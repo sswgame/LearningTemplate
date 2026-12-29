@@ -65,13 +65,6 @@ namespace sw
         /** @brief 구독과 대기 큐를 비웁니다. */
         ~EventDispatcherSubsystem() override;
 
-        /** @brief 기본 채널에서 이벤트 @p T 를 @p pObject 의 멤버 함수 @p Method 로 구독합니다. 돌려준 구독이 사라지면 해제됩니다. */
-        template <typename T, auto Method, typename Class>
-        [[nodiscard]] Subscription subscribe( Class* pObject )
-        {
-            return subscribe<T, Method>( getDefaultChannel(), pObject );
-        }
-
         /**
          * @brief 지정한 채널에서 이벤트 @p T 를 @p pObject 의 멤버 함수 @p Method 로 구독합니다. 돌려준 구독이 사라지면 해제됩니다.
          * @details 채널은 타입을 지운 멀티캐스트(`ChannelMulticast`) 하나이고 그 코드는 Core 에만 있다 — 구체 타입으로 바꾸는 일은 구독자 쪽 함수(`dispatchToMethod`)가 한다.
@@ -160,13 +153,6 @@ namespace sw
         /** @brief 모든 구독과 큐를 비웁니다. */
         void clear();
 
-        /** @brief 기본 채널 이름을 반환합니다. */
-        static const hashed_string& getDefaultChannel()
-        {
-            static const hashed_string s_defaultChannel{ "DefaultChannel" };
-            return s_defaultChannel;
-        }
-
         /**
          * @brief 지금 스레드에서 버스 함수(`publish` 등)를 불러도 되는지 반환합니다. 큐를 비우는 스레드이거나 아직 주인이 없으면 true 입니다.
          * @details 바로 알리고 싶은 쪽이 고르는 기준이다(`GameEventUtil::send`). true 면 `publish`(구독자가 그 자리에서 받는다), 아니면 `push`
@@ -241,6 +227,20 @@ namespace sw
         void publishErased( const hashed_string& channel, EventTypeID type, const EventBase& eventRef );
         /** @brief 채널 + 타입의 멀티캐스트를 찾거나 만듭니다. `_busSpinLock` 을 잡은 채로 부르십시오. */
         shared_ptr<ChannelMulticast> getOrCreateChannelLocked( const hashed_string& channel, EventTypeID type ) SW_REQUIRES_LOCK( _busSpinLock );
+
+        /** @brief 기본 채널에서 이벤트 @p T 를 @p pObject 의 멤버 함수 @p Method 로 구독합니다. 돌려준 구독이 사라지면 해제됩니다. */
+        template <typename T, auto Method, typename Class>
+        [[nodiscard]] Subscription subscribe( Class* pObject )
+        {
+            return subscribe<T, Method>( getDefaultChannel(), pObject );
+        }
+
+        /** @brief 기본 채널 이름을 반환합니다. */
+        static const hashed_string& getDefaultChannel()
+        {
+            static const hashed_string s_defaultChannel{ "DefaultChannel" };
+            return s_defaultChannel;
+        }
 
     private:
         mutable SpinLock _busSpinLock;

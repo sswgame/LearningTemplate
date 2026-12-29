@@ -321,8 +321,6 @@ namespace sw
          * @return 이름이 비었거나 같은 이름이 이미 있으면 알리고(`Registration.EmptyName` · `Registration.DuplicateName`) 빈 구독입니다 — 뒤에 올린 것이 앞의 것을 소리 없이 바꾸지 않게.
          */
         [[nodiscard]] Subscription registerAbilityClass( const hashed_string& className, AbilityFactoryFunction factory );
-        /** @return `registerAbilityClass` 와 같은 규칙입니다. */
-        [[nodiscard]] Subscription registerAttributeSetClass( const hashed_string& className, AttributeSetFactoryFunction factory );
         /** @brief 어빌리티 클래스 T 를 이름으로 등록합니다. 기본 생성자로 만듭니다. */
         template <typename T>
         [[nodiscard]] Subscription registerAbilityClass( const hashed_string& className )
@@ -351,6 +349,9 @@ namespace sw
         {
             return unique_ptr<TBase>( make_unique<T>() );
         }
+
+        /** @return `registerAbilityClass` 와 같은 규칙입니다. */
+        [[nodiscard]] Subscription registerAttributeSetClass( const hashed_string& className, AttributeSetFactoryFunction factory );
 
     private:
         RegistrationList<AbilityFactoryFunction>      _abilityFactories;      ///< 어빌리티 클래스 이름 → 팩토리(목록이 소유)
@@ -400,8 +401,6 @@ namespace sw
         [[nodiscard]] expected<int32> addAbilitySet( const AbilitySetDef& def );
         /** @brief 큐 정의를 추가하고 그 번호(읽은 순서)를 돌려줍니다. id 는 큐 태그다. */
         [[nodiscard]] expected<int32> addCue( const AbilityCueDef& def ) { return _cues.tryAdd( def ); }
-        /** @brief 정의를 모두 지웁니다. 실행 계산 어휘는 그대로 둡니다. */
-        void clearDefinitions();
 
         // --------------------------------------------------------------------------
         // 찾기와 만들기
@@ -412,8 +411,6 @@ namespace sw
         /** @brief @p cueTag 나 그 가장 가까운 조상 태그의 큐 정의입니다. 없으면 nullptr 입니다(그 큐는 연출 없이 이벤트만 나간다). */
         const AbilityCueDef* findCue( TagID cueTag ) const;
 
-        uint32 getEffectCount() const { return static_cast<uint32>( _effects.getCount() ); }
-        uint32 getAbilityCount() const { return static_cast<uint32>( _abilities.getCount() ); }
         uint32 getAbilitySetCount() const { return static_cast<uint32>( _abilitySets.getCount() ); }
         uint32 getCueCount() const { return static_cast<uint32>( _cues.getCount() ); }
 

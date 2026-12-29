@@ -149,8 +149,6 @@ namespace sw
         void initialize( const AIDirectorProfile* pProfile, const SpawnTable* pSpawnTable, uint32 seed );
         /** @brief 같은 프로필과 시드로 판을 처음부터 다시 시작합니다. 기본 긴장도 모델도 처음으로 돌립니다. */
         void restart();
-        /** @brief 게임의 긴장도 모델로 교체합니다. 빌려 쓰며, nullptr 이면 기본 모델(`getBuiltinIntensityModel`)을 씁니다. */
-        void setIntensityModel( IAIDirectorIntensityModel* pModel ) { _pCustomModel = pModel; }
         /** @brief 조우 조건을 판정할 세계와 플레이어 상태를 정합니다. 값은 복사하지만 안의 포인터는 빌려 씁니다. */
         void setContext( const AIDirectorContext& context ) { _context = context; }
         /** @brief 시간을 흘리고 단계, 스폰, 풀을 돌립니다. */
@@ -162,18 +160,13 @@ namespace sw
         /** @brief 쌓인 이벤트를 @p outEvents 뒤에 붙이고 비웁니다. */
         void pollEvents( vector<AIDirectorEvent>& outEvents );
 
-        AIDirectorIntensityModel&        getBuiltinIntensityModel() { return _builtinModel; }
-        const IAIDirectorIntensityModel& getIntensityModel() const;
-        const AIDirectorProfile*         getProfile() const { return _pProfile; }
-        const SpawnTable*                getSpawnTable() const { return _pSpawnTable; }
-        const SpawnDirector&             getSpawnDirector() const { return _spawnDirector; }
-        /** @brief 풀마다의 상태입니다. 칸은 프로필의 풀 순서(`AIDirectorProfile::getPools`)와 같습니다. */
-        const vector<AIDirectorPoolState>& getPoolStates() const { return _poolStates; }
-        hashed_string                      getPhase() const;
-        int32                              getPhaseIndex() const { return _phaseIndex; }
-        float32                            getPhaseTime() const { return _phaseTime; }
-        float32                            getTime() const { return _time; }
-        float32                            getIntensity() const { return _intensity; }
+        AIDirectorIntensityModel& getBuiltinIntensityModel() { return _builtinModel; }
+        const AIDirectorProfile*  getProfile() const { return _pProfile; }
+        hashed_string             getPhase() const;
+        int32                     getPhaseIndex() const { return _phaseIndex; }
+        float32                   getPhaseTime() const { return _phaseTime; }
+        float32                   getTime() const { return _time; }
+        float32                   getIntensity() const { return _intensity; }
         /** @brief 지금 단계의 스폰 배율(단계 배율 × 단계 곡선)입니다. 프로필을 묶기 전이면 0 입니다. 스폰 테이블 없이 직접 세우는 게임이 읽습니다. */
         float32 getSpawnScale() const;
         /** @brief 페이싱이 시작 단계로 돌아온 횟수입니다. 판의 "몇 번째 파도"에 해당합니다. */
@@ -188,7 +181,7 @@ namespace sw
         /**
          * @brief 감독 상태를 씁니다. 시간, 단계, 순환, 긴장도, 고른 횟수, 풀, 항목, 난수, 프로필 단계 수, 기본 긴장도 모델, 스폰 감독(리플렉션 상태 칸)을 싣는다.
          *        핫 리로드와 세이브가 웨이브를 이어 가는 데 쓴다.
-         *        게임 긴장도 모델(`setIntensityModel`)과 쌓인 이벤트는 싣지 않는다.
+         *        쌓인 이벤트는 싣지 않는다.
          *        `writeState` 의 바이트로 이어 갑니다. 먼저 같은 프로필과 테이블로 `initialize` 한 감독에 부릅니다.
          *        프로필 구조(단계, 풀, 항목, 신호 수)가 다르거나 끝까지 읽지 못하면 false 를 반환하고 감독은 그대로이다(`validateRead`). 이때 부른 쪽은 처음부터 돈다.
          *        쌓인 이벤트는 비운다(`finishStateRead`).
@@ -201,7 +194,7 @@ namespace sw
         /**
          * @brief 판을 이어 가며 프로필을 @p pProfile 로 바꿉니다(핫 리로드 — 다시 읽어 떼어 낸 새 객체). 지금 상태를 쓰고 새 프로필로 묶은 뒤 그 상태를 읽는다(`writeState` · `readState`).
          * @details 국면 · 풀 · 항목 번호가 그대로 이어지므로 구조(국면 · 풀 · 항목 · 신호 수)가 같은 변경(수치 · 조건)만 받는다. 구조가 다르면 옛 프로필로 되돌리고 false 이며, 부른 쪽은 다음 시작에서 새 프로필을 쓴다.
-         *          테이블 · 시드 · 게임 긴장도 모델 · 문맥은 그대로이고 쌓인 이벤트는 비운다(`readState` 와 같다). @p pProfile 은 빌려 쓴다.
+         *          테이블 · 시드 · 문맥은 그대로이고 쌓인 이벤트는 비운다(`readState` 와 같다). @p pProfile 은 빌려 쓴다.
          */
         [[nodiscard]] bool rebindProfile( const AIDirectorProfile* pProfile );
 
@@ -209,7 +202,6 @@ namespace sw
         using EncounterState = AIDirectorEncounterState;
         using PoolState      = AIDirectorPoolState;
 
-        IAIDirectorIntensityModel& getModel();
         /** @brief 풀이 지금 단계에서 도는가(페이싱 목록이 비었거나 지금 단계를 담는다). */
         bool isPoolActive( const AIDirectorPoolDef& pool ) const;
         /** @brief 풀의 쿨다운이 지났는가(아직 고른 적 없으면 지났다). */
@@ -238,10 +230,9 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<AIDirectorEvent> _eventBuffer;
         PROPERTY( Transient )
-        vector<float32>            _scratchWeights;
-        const AIDirectorProfile*   _pProfile;
-        const SpawnTable*          _pSpawnTable;
-        IAIDirectorIntensityModel* _pCustomModel;
+        vector<float32>          _scratchWeights;
+        const AIDirectorProfile* _pProfile;
+        const SpawnTable*        _pSpawnTable;
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random;
         PROPERTY( RuntimeState, Min = 0 )

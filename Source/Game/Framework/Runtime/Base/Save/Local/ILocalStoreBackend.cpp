@@ -80,16 +80,17 @@ namespace sw
             {LocalStoreOperation::Erase,  { &LocalStoreOperationOps::isValidSlot, &LocalStoreOperationOps::erase }},
             { LocalStoreOperation::List,   { &LocalStoreOperationOps::isValidList, &LocalStoreOperationOps::list }},
         } );
-    } // namespace
 
-    bool LocalStoreRequest::tryMakeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion )
-    {
-        const bool bValid = request._operation < LocalStoreOperation::Count && kLocalStoreOperationRows[request._operation]._isValid( request );
-        if ( bValid )
-            return false;
-        outCompletion = makeCompletion( request, LocalStoreResult::Invalid );
-        return true;
-    }
+        /** @brief 백엔드에 닿기 전에 거절할 요청이면(이름, 상한) Invalid 완료를 만들고 true 입니다. */
+        bool tryMakeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion )
+        {
+            const bool bValid = request._operation < LocalStoreOperation::Count && kLocalStoreOperationRows[request._operation]._isValid( request );
+            if ( bValid )
+                return false;
+            outCompletion = LocalStoreRequest::makeCompletion( request, LocalStoreResult::Invalid );
+            return true;
+        }
+    } // namespace
 
     LocalStoreCompletion LocalStoreRequest::execute( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext )
     {

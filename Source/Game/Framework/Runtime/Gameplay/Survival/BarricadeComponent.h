@@ -45,7 +45,6 @@ namespace sw
         void damage( float32 amount );
         /** @brief 내구도를 @p amount 만큼 고칩니다(최대까지). 쌓인 무리는 치운 것으로 봅니다. */
         void    repair( float32 amount );
-        bool    isBuilt() const { return _bStartsAsSite == SW_FALSE || _bBuilt == SW_TRUE; }
         bool    isStanding() const { return isBuilt() && _damageTaken < _maxHealth; }
         float32 getRadius() const { return _radius; }
         float32 getHeight() const { return _height; }
@@ -59,6 +58,7 @@ namespace sw
         void showState();
         /** @brief 상호작용을 끝낸 쪽이 `buildOrRepair` 합니다. */
         void handleUsed( const GameObject& user ) { (void)buildOrRepair( user ); }
+        bool isBuilt() const { return _bStartsAsSite == SW_FALSE || _bBuilt == SW_TRUE; }
 
     private:
         Subscription _usedSubscription; ///< 같은 오브젝트의 상호작용 완료 구독

@@ -95,8 +95,6 @@ namespace sw
         /** @brief 오늘 근무를 합니다. 급여를 반환하고, 직업이 없거나 오늘 이미 일했으면 값이 없습니다. @p mood 는 0..1, @p skills 는 승진 조건입니다. */
         optional<int32> takeShift( float32 mood, const LifeSkillComponent* pSkills );
 
-        /** @brief 지금 단계입니다. 단계 목록이 비었으면 nullptr 입니다. */
-        const LifeStageDef* findStage() const;
         FUNCTION( Watch = "Career.Stage", Tooltip = "Life stage name, empty without stages" )
         hashed_string getStageName() const;
         FUNCTION( Watch = "Career.Generation", Tooltip = "Generation of the family line, from 1" )
@@ -120,6 +118,8 @@ namespace sw
         const LifeCareerDef* findCareer() const;
         /** @brief 한 세대의 날 수입니다. 끝나지 않는 단계(0 일)가 있으면 0 입니다. */
         int32 computeLifeDays() const;
+        /** @brief 지금 단계입니다. 단계 목록이 비었으면 nullptr 입니다. */
+        const LifeStageDef* findStage() const;
 
     private:
         PROPERTY( Category = "Life", DisplayName = "Stages", Tooltip = "Life stages in order" )

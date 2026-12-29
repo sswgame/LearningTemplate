@@ -144,9 +144,6 @@ namespace sw
          */
         static string makeResultLine( int32 exitCode, uint32 stageCount, uint32 failedCount, uint32 notRunCount );
 
-        /** @brief 자식 경로 @p path 의 확장자 앞에 `.<백엔드>` 를 끼웁니다(`a/b.log` → `a/b.dx12.log`, 확장자가 없으면 끝에 붙인다). */
-        static AbsolutePath insertBackendSuffix( const AbsolutePath& path, string_view backend );
-
         /**
          * @brief 백엔드마다 자식을 동시에 띄우고 모두 끝나기를 기다린 뒤 모은 종료 코드를 돌려줍니다(파일 머리 주석의 규칙).
          * @details 끝에 진 단계를 백엔드로 접은 요약(`foldFailures`)을 로그에 남기고, 표준 출력의 마지막 줄로 `makeResultLine` 을 쓴다.

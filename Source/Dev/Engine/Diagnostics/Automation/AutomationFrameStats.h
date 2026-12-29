@@ -63,7 +63,6 @@ namespace sw
          * @details 꺼진 프로파일러는 프레임을 접지 않아 앞서 켜져 있던 때의 값이 남아 있다 — 그때는 표를 비운다.
          */
         void recordFrame( float64 milliseconds, const FrameProfilerSubsystem& profiler );
-        bool isRecording() const { return _bRecording; }
 
         /** @brief 프레임 시간(밀리초) 목록을 요약합니다(백분위는 가장 가까운 순위 — 정렬한 목록의 ceil(p × n) 번째). 빈 목록이면 모두 0 입니다. 스코프 표는 `end` 가 채운다. */
         static FrameStatsSummary summarize( vector<float64> millisecondList );

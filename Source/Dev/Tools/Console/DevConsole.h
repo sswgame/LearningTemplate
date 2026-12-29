@@ -64,12 +64,6 @@ namespace sw
         [[nodiscard]] DevConsoleReply execute( string_view line ) const;
 
         /**
-         * @brief 로그로 내보낼 줄 `> <명령> : <답>` 을 만듭니다. 머리(`> <명령> : `)까지 포함해 `DebugReplyLine::kMaxBytes` 를 넘지 않으며,
-         *        넘으면 답을 자르고 끝에 ` truncated=<원래 길이>` 를 붙입니다(명령이 길어도 같다).
-         */
-        [[nodiscard]] static string makeLogLine( string_view command, string_view reply );
-
-        /**
          * @brief 줄의 마지막 낱말을 마칠 후보를 사전순으로 채웁니다. 첫 낱말은 내장 명령 · 개발 명령 · 전역 변수, `set`/`get` 뒤는 전역 변수,
          *        `help` 뒤는 개발 명령입니다.
          */

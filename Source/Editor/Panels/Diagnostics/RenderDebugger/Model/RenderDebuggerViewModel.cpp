@@ -24,6 +24,36 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 셰이더 멤버 성분의 수 종류를 칸 해석으로 옮깁니다. bool 은 부호 없는 정수로, 4 바이트로 못 읽는 성분은 16 진수로 본다. */
+        BufferViewScalar toViewScalar( ShaderScalarType scalar )
+        {
+            switch ( scalar )
+            {
+                case ShaderScalarType::Float:
+                {
+                    return BufferViewScalar::Float;
+                }
+                case ShaderScalarType::Int:
+                {
+                    return BufferViewScalar::Int;
+                }
+                case ShaderScalarType::Uint:
+                case ShaderScalarType::Bool:
+                {
+                    return BufferViewScalar::Uint;
+                }
+                case ShaderScalarType::Unknown:
+                case ShaderScalarType::Count:
+                {
+                    break;
+                }
+            }
+            return BufferViewScalar::Hex;
+        }
+    } // namespace
+
     RenderDebuggerSources RenderDebuggerViewModel::findEditorSources()
     {
         RenderDebuggerSources sources{};
@@ -371,32 +401,6 @@ namespace sw::editor
         return layout;
     }
 
-    BufferViewScalar BufferViewLayout::toViewScalar( ShaderScalarType scalar )
-    {
-        switch ( scalar )
-        {
-            case ShaderScalarType::Float:
-            {
-                return BufferViewScalar::Float;
-            }
-            case ShaderScalarType::Int:
-            {
-                return BufferViewScalar::Int;
-            }
-            case ShaderScalarType::Uint:
-            case ShaderScalarType::Bool:
-            {
-                return BufferViewScalar::Uint;
-            }
-            case ShaderScalarType::Unknown:
-            case ShaderScalarType::Count:
-            {
-                break;
-            }
-        }
-        return BufferViewScalar::Hex;
-    }
-
     uint32 BufferViewLayout::getRowCount( size_t byteCount ) const
     {
         if ( _stride == 0 )
@@ -446,5 +450,4 @@ namespace sw::editor
         }
         return true;
     }
-
 } // namespace sw::editor

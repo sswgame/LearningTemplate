@@ -57,10 +57,6 @@ namespace sw::editor
          * @details 클립을 읽지 못했으면 부르는 쪽이 부르지 않는다. 실패해도 같은 경로 · 클립으로 매 프레임 다시 놓거나 읽지 않는다.
          */
         void syncBody( Scene* pScene, string_view clipPath );
-        /** @brief @p pScene 에 놓은 몸의 애니메이터입니다. 몸이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
-        [[nodiscard]] SkeletalAnimatorComponent* findAnimator( Scene* pScene ) const;
-        /** @brief @p animator 가 읽은 클립 @p clipPath 입니다. 아직 읽지 않았거나 읽지 못했으면 nullptr 입니다. */
-        [[nodiscard]] static const AnimationClip* findOpenClip( const SkeletalAnimatorComponent& animator, string_view clipPath );
         /** @brief @p pScene 에 몸(애니메이터)이 있으면 true 입니다. */
         [[nodiscard]] bool hasBody( Scene* pScene ) const { return findAnimator( pScene ) != nullptr; }
         /** @brief 몸이 읽은 클립 @p clipPath 의 요약을 채웁니다. 몸이 없거나 클립을 아직(또는 끝내) 읽지 못했으면 false 입니다. */
@@ -87,6 +83,8 @@ namespace sw::editor
 
         /** @brief 몸 루트의 애니메이터에 클립 @p clipPath 를 읽혀 재생합니다. 읽지 못하면 상태 줄이 알린다. */
         void playClip( SkeletalAnimatorComponent& animator, string_view clipPath );
+        /** @brief @p pScene 에 놓은 몸의 애니메이터입니다. 몸이 없으면 nullptr 입니다(이 호출 안에서만 씁니다). */
+        [[nodiscard]] SkeletalAnimatorComponent* findAnimator( Scene* pScene ) const;
 
     private:
         EditorPreviewPrefabSlot _body;           ///< 입힐 몸 프리팹(입력란 · 확정 경로 · 놓은 몸)

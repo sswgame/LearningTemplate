@@ -116,8 +116,6 @@ namespace sw
         void reset();
         /** @brief 입자 · 지난 루트의 월드 자리를 @p delta 만큼 옮깁니다(월드 원점 이동). 흔들림은 그대로 잇는다 — 옮기지 않으면 순간이동으로 읽어 자세로 되돌린다. */
         void applyWorldOffset( const float3& delta );
-        /** @brief 시뮬레이션 상태가 있는지입니다. */
-        bool isSimulating() const { return _bInitialized == SW_TRUE; }
         /** @brief 입자의 월드 위치입니다. */
         const vector<float3>& getParticles() const { return _positions; }
         /** @brief 지난 시뮬레이션의 애니메이션 자세(월드)입니다. 입자와의 차이가 흔들림이다(지글 감시 값 · 진단). */

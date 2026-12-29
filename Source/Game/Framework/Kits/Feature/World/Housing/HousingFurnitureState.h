@@ -52,7 +52,6 @@ namespace sw
         HousingUseResult withdraw( HousingLayout& layout, uint32 placementID, Inventory& bag, const hashed_string& itemID, int32 count );
 
         uint32 getSeatPlacement() const { return _seatPlacementID; }
-        uint32 getOpenPlacement() const { return _openPlacementID; }
         /** @brief 휴식 버프가 @p today 부터 남은 날 수입니다(없으면 0). */
         int32 getRestedDays( int32 today ) const { return _restedUntilDay > today ? _restedUntilDay - today : 0; }
         /** @brief 모든 보관함에 든 물건 수입니다. */

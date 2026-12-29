@@ -816,14 +816,6 @@ namespace sw
         return pAbility != nullptr && pAbility->isActive();
     }
 
-    void AbilitySystemComponent::cancelAbility( AbilitySpecHandle handle )
-    {
-        const ScopedListLock lock{ *this };
-        Ability*             pAbility = findAbility( handle );
-        if ( pAbility != nullptr )
-            pAbility->cancelAbility();
-    }
-
     void AbilitySystemComponent::cancelAbilitiesWithTags( const TagContainer& tags, const Ability* pIgnore )
     {
         if ( tags.getTagCount() == 0 )
@@ -904,11 +896,6 @@ namespace sw
             if ( spec._bPendingRemove == SW_FALSE && spec._inputID == inputID )
                 spec._pAbility->setInputPressed( false );
         }
-    }
-
-    Subscription AbilitySystemComponent::registerAbilityActivated( const AbilityActivatedDelegate& delegate )
-    {
-        return _abilityActivatedMulticast.add( delegate );
     }
 
     Subscription AbilitySystemComponent::registerAbilityEnded( const AbilityEndedDelegate& delegate )
@@ -1638,11 +1625,6 @@ namespace sw
                 return false;
         }
         return true;
-    }
-
-    Subscription AbilitySystemComponent::registerEffectApplied( const EffectDelegate& delegate )
-    {
-        return _effectAppliedMulticast.add( delegate );
     }
 
     Subscription AbilitySystemComponent::registerEffectRemoved( const EffectDelegate& delegate )

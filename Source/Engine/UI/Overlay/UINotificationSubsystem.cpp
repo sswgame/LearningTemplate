@@ -45,6 +45,13 @@ namespace sw
                 }
                 return "notification info";
             }
+
+            /** @brief 올린 차례가 @p order 인 항목의 위젯 이름입니다. @p part 가 비면 항목 루트(`<번호>`), 아니면 `<번호>.<part>`(`Message`, `Count`)입니다. */
+            static hashed_string getEntryWidgetName( uint64 order, string_view part = string_view{} )
+            {
+                const string root = to_string( order );
+                return hashed_string( part.empty() ? root : UIDocumentCacheSubsystem::makePrefixedName( root, part ) );
+            }
         };
     } // namespace
 
@@ -115,12 +122,6 @@ namespace sw
         _queuedList.push_back( std::move( entry ) );
     }
 
-    hashed_string UINotificationSubsystem::getEntryWidgetName( uint64 order, string_view part )
-    {
-        const string root = to_string( order );
-        return hashed_string( part.empty() ? root : UIDocumentCacheSubsystem::makePrefixedName( root, part ) );
-    }
-
     void UINotificationSubsystem::update( RealSeconds unscaledDeltaTime )
     {
         // 0) 사라지는 중인 항목: 페이드가 끝나면 위젯을 지운다.
@@ -179,7 +180,7 @@ namespace sw
         {
             if ( entry._bAnnounced )
                 continue;
-            const TextWidget* pMessage = pScreen->getTree().findWidget<TextWidget>( getEntryWidgetName( entry._order, UINotificationSubsystemInternal::kMessageName ) );
+            const TextWidget* pMessage = pScreen->getTree().findWidget<TextWidget>( UINotificationSubsystemInternal::getEntryWidgetName( entry._order, UINotificationSubsystemInternal::kMessageName ) );
             if ( pMessage == nullptr || pMessage->getDisplayText().empty() )
                 continue; // 아직 배치 전이다 — 다음 갱신에 다시 본다
             const UIAnnouncePriority priority = entry._desc._type == UINotificationType::Warning ? UIAnnouncePriority::Assertive : UIAnnouncePriority::Polite;
@@ -232,7 +233,7 @@ namespace sw
             return;
         }
         // 같은 조각을 항목마다 붙이므로 붙이기 전에 이름을 항목 번호로 가른다(붙은 뒤에는 "name is used twice" 경고가 난다).
-        const hashed_string          rootName = getEntryWidgetName( entry._order );
+        const hashed_string          rootName = UINotificationSubsystemInternal::getEntryWidgetName( entry._order );
         vector<UIBindingDef>         bindings;
         expected<unique_ptr<Widget>> built = engine::EngineScopeUtil::getSubsystem<UIDocumentCacheSubsystem>().instantiateFragment( _pUI->getEngineDefaultAssets()._uiNotificationEntry.get(), pStack->computeTreeDepth(),
                                                                                                                                     rootName.c_str(), bindings );
@@ -264,10 +265,10 @@ namespace sw
         Widget*   pEntry  = pScreen != nullptr ? pScreen->getTree().findWidgetByID( entry._widget ) : nullptr;
         if ( pEntry == nullptr )
             return; // 아직 기다리는 중이다
-        TextWidget* pMessage = castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kMessageName ) ) );
+        TextWidget* pMessage = castTo<TextWidget>( pEntry->findDescendant( UINotificationSubsystemInternal::getEntryWidgetName( entry._order, Internal::kMessageName ) ) );
         if ( pMessage != nullptr )
             pMessage->setText( entry._desc._text );
-        TextWidget* pCount = castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kCountName ) ) );
+        TextWidget* pCount = castTo<TextWidget>( pEntry->findDescendant( UINotificationSubsystemInternal::getEntryWidgetName( entry._order, Internal::kCountName ) ) );
         if ( pCount != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;

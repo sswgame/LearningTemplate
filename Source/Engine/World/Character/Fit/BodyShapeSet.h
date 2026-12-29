@@ -77,8 +77,6 @@ namespace sw
         void setBone( const hashed_string& bone, const float3& scale, const float3& offset );
         /** @brief 보정을 @p weight 만큼 겹칩니다. 스케일은 lerp(1, s, w) 를 곱하고, 오프셋은 o × w, 회전 각은 r × w 를 더합니다. */
         void accumulate( const BoneProportionEntry& entry, float32 weight );
-        /** @brief 보정의 회전 각(도)을 쿼터니언으로 바꿉니다. 적용은 지금 로컬 회전 뒤(본 자기 축)에 곱한다. */
-        static quaternion makeRotation( const BoneProportionEntry& entry );
         /** @brief 본의 보정입니다. 없으면 nullptr 입니다. */
         const BoneProportionEntry* findBone( const hashed_string& bone ) const;
         /** @brief 보정들입니다. */
@@ -181,17 +179,12 @@ namespace sw
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 이름의 축입니다. 없으면 nullptr 입니다. */
         const BodyShapeAxis* findAxis( const hashed_string& name ) const;
-        /** @brief 축들입니다. */
-        const vector<BodyShapeAxis>& getAxes() const { return _axes; }
         /**
          * @brief 이 스켈레톤이 일부러 받지 않는 채널(`<Unsupported name/>`)인지 반환합니다. 이런 채널 값은 `evaluate` 가 오류 없이 버린다.
          * @details 아이템은 뼈가 아니라 채널 이름(`Bust.Compression`)에 값을 적는다. 채널을 본 · 모프로 옮기는 매핑은 스켈레톤마다 이 파일이 가진다 —
          *          같은 아이템이 사람 · 작은 몸 · 짐승 스켈레톤에 그대로 맞는다. 매핑도 선언도 없는 채널은 오류다(조용히 건너뛰지 않는다).
          */
-        bool                         isUnsupported( const hashed_string& axis ) const;
-        const vector<hashed_string>& getUnsupported() const { return _unsupportedList; }
-        /** @brief 발 들림 축 이름입니다(`footLiftAxis`). 비어 있으면 없다. */
-        const hashed_string& getFootLiftAxis() const { return _params._footLiftAxis; }
+        bool isUnsupported( const hashed_string& axis ) const;
         /** @brief 축 값들에서 발 들림(m)을 구합니다. 발 들림 축이 없으면 0, 값이 없으면 그 축의 기본값이고 범위로 묶습니다. */
         float32 computeFootLift( vector_reference<const BodyShapeValue> values ) const;
         /**

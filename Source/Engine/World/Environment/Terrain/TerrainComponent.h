@@ -149,22 +149,11 @@ namespace sw
          * @return 메시를 바꾼 청크 수입니다(들고 있던 메시를 꺼낸 것 포함). 새로 만든 수는 `_chunkMeshBuildCount` 가 센다.
          */
         uint32 updateLODs( const float3& viewPosition, bool bKeepHysteresis = true );
-        /**
-         * @brief 높이 쓰기로 낡은 청크 메시를 앞에서부터 최대 @p maxCount 개 다시 만듭니다. 틱이 프레임마다 부르고(쓰기도 한 번 부른다) 테스트가 직접 부릅니다.
-         * @return 다시 만든 청크 수입니다. 남은 것은 `getStaleChunkCount` 입니다.
-         */
-        uint32 rebuildStaleChunkMeshes( uint32 maxCount );
-        /** @brief 낡은 청크 메시를 엔진 설정(`EngineConfig::_terrain`)의 프레임 한도만큼 다시 만듭니다. 설정 없는 씬이면 오류를 남기고 그대로 둡니다. */
-        void rebuildStaleChunkMeshes();
         /** @brief 높이를 썼지만 메시를 아직 다시 만들지 않은 청크 수입니다. */
         uint32 getStaleChunkCount() const { return static_cast<uint32>( _staleChunks.size() ); }
 
         /** @brief 월드 (x, z) 의 지형 높이를 구합니다. 지형 밖이거나 구멍이면 false 를 반환합니다. */
         [[nodiscard]] bool tryGetHeightAt( float32 worldX, float32 worldZ, float32& outHeight ) const { return _heightfield.tryGetHeightAt( worldX, worldZ, outHeight ); }
-        /** @brief 월드 (x, z) 의 지형 노멀입니다. 지형 밖이면 false 입니다. */
-        [[nodiscard]] bool tryGetNormalAt( float32 worldX, float32 worldZ, float3& outNormal ) const { return _heightfield.tryGetNormalAt( worldX, worldZ, outNormal ); }
-        /** @brief 월드 (x, z) 가 구멍이면 true 입니다. */
-        bool isHoleAt( float32 worldX, float32 worldZ ) const { return _heightfield.isHoleAt( worldX, worldZ ); }
         /** @brief 월드 (x, z) 의 레이어 가중치(합 1)를 반환합니다. */
         SurfaceLayerWeights computeLayerWeightsAt( float32 worldX, float32 worldZ ) const { return _heightfield.computeLayerWeightsAt( worldX, worldZ ); }
         /** @brief CPU 높이장을 반환합니다(물리 충돌 `TerrainColliderComponent` 와 배치 표면이 읽습니다). */
@@ -277,16 +266,9 @@ namespace sw
         const string& getLayerWeightsPath() const { return _layerWeightsPath.path(); }
         void          setHeightfieldPath( string_view path ) { _heightfieldPath = path; }
         void          setLayerWeightsPath( string_view path ) { _layerWeightsPath = path; }
-        void          setDetailTexturePath( string_view path ) { _detailTexturePath = path; }
         void          setMaterialPath( string_view path ) { _materialPath = path; }
         void          setSize( const float2& size ) { _size = size; }
-        void          setHeightRange( float32 heightMin, float32 heightMax );
-        void          setChunkCells( uint32 chunkCells ) { _chunkCells = chunkCells; }
         void          setLODDistance( float32 lodDistance ) { _lodDistance = lodDistance; }
-        /** @brief 지오모프(LOD 교체 때의 튐을 정점 셰이더가 거친 LOD 높이로 섞어 없앤다 - E4)를 켜고 끕니다. 켜면 지오모프 머티리얼을 쓰고 정점이 섞기 값을 담습니다. 읽기 전(`reloadTerrain`)에 정합니다. */
-        void setGeomorphEnabled( bool bGeomorph ) { _bGeomorph = bGeomorph ? SW_TRUE : SW_FALSE; }
-        bool isGeomorph() const { return _bGeomorph == SW_TRUE; }
-        void setLayers( const vector<TerrainLayer>& layers ) { _layers = layers; }
         /** @brief 레이어들입니다(스플랫 채널 순서). */
         const vector<TerrainLayer>& getLayers() const { return _layers; }
 
@@ -378,6 +360,13 @@ namespace sw
         [[nodiscard]] bool serializeHoleEdits( StateIO& io );
         /** @brief `serializeState` 의 스플랫 묶음입니다(마지막 묶음). 읽을 때 맞지 않으면 알리고 아카이브를 실패로 남깁니다. */
         void serializeSplatEdits( StateIO& io );
+        /**
+         * @brief 높이 쓰기로 낡은 청크 메시를 앞에서부터 최대 @p maxCount 개 다시 만듭니다. 틱이 프레임마다 부르고(쓰기도 한 번 부른다) 테스트가 직접 부릅니다.
+         * @return 다시 만든 청크 수입니다. 남은 것은 `getStaleChunkCount` 입니다.
+         */
+        uint32 rebuildStaleChunkMeshes( uint32 maxCount );
+        /** @brief 낡은 청크 메시를 엔진 설정(`EngineConfig::_terrain`)의 프레임 한도만큼 다시 만듭니다. 설정 없는 씬이면 오류를 남기고 그대로 둡니다. */
+        void rebuildStaleChunkMeshes();
 
     private:
         PROPERTY( Category = "Terrain", DisplayName = "Heightfield", Tooltip = "Imported .heightfield asset" )

@@ -447,24 +447,6 @@ namespace sw
          */
         void setIndirectCountsFilledByGPU( bool bByGPU );
         /**
-         * @brief GPU 가 개수를 맡지 못하게 된 업로드(컬링 뷰 버퍼를 다 갖추지 못함)에서 인자를 CPU 개수로 다시 올립니다.
-         * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`IndirectArgsReset`)이 한다.
-         * @return 올릴 것이 없으면 `Accepted`, 인자 버퍼가 없으면 `Rejected`, 그 밖에는 갱신 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
-         */
-        [[nodiscard]] RHISubmitResult uploadCPUIndirectCounts( IRHIDevice* pDevice );
-        /**
-         * @brief 컬링이 이 업로드의 버퍼로 모든 슬롯을 돌 수 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다.
-         * @details 슬롯 구간(인자 · 가시 목록의 크기와 UAV)과 컬링이 읽는 SRV(인스턴스 · 배치 표 · 차례 목록)를 모두 본다. 하나라도 빠진 채 GPU 개수 길에 들면
-         *          그 프레임 컬링이 돌지 않아 인자에 지난 프레임 개수가 남는다(`FramePassRecorder::collectCullJobs`).
-         */
-        bool hasAllCullViewBuffers() const
-        {
-            return _cullArgs._buffer != nullptr && hasAllVisibleBuffers() && isCullSlotReady( 0u ) && _instances._srv != kInvalidDescriptorIndex &&
-                   _batchInfo._srv != kInvalidDescriptorIndex && _instanceOrder._srv != kInvalidDescriptorIndex;
-        }
-        /** @brief 모든 컬링 슬롯의 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 간접 인자는 이 검사 뒤에 만들어집니다. */
-        bool hasAllVisibleBuffers() const { return _cullVisible._buffer != nullptr && _cullVisible._capacityElements >= _cullLayout.getVisibleCount(); }
-        /**
          * @brief 마지막 upload 가 실제로 개수를 컴퓨트에 맡겼는지 반환합니다.
          * @details "원한다" 와 "실제로 된다" 는 다르다. 가시 목록이나 배치 구간 버퍼를 만들지 못했으면
          *          개수를 0으로 올리지 않는다. 컬링 디스패치와 가시 목록 바인딩은 이 값을 따라야
@@ -610,6 +592,26 @@ namespace sw
         [[nodiscard]] RHISubmitResult uploadDirtySlots( const RHIUploadPhase& phase, GPUSceneDirtySlots& dirty, RHIStructuredBuffer& buffer, const void* pData, uint32 stride, uint32 count, uint64 generationBefore );
         /** @brief 배치의 퍼뮤테이션에 화면 왜곡 · 굴절 · 순서 무관 · 외곽선 define 이 있는지 다시 봅니다(CPU 내용이 바뀐 스냅샷을 적용할 때). */
         void refreshScreenEffectBatches();
+        /**
+         * @brief GPU 가 개수를 맡지 못하게 된 업로드(컬링 뷰 버퍼를 다 갖추지 못함)에서 인자를 CPU 개수로 다시 올립니다.
+         * @details GPU 가 개수를 맡는 동안의 프레임마다 되돌리기는 CPU 가 하지 않는다 — 컬링 앞의 GPU 커널(`IndirectArgsReset`)이 한다.
+         * @return 올릴 것이 없으면 `Accepted`, 인자 버퍼가 없으면 `Rejected`, 그 밖에는 갱신 결과입니다. `Accepted` 가 아니면 `upload` 가 표를 더티로 남긴다.
+         */
+        [[nodiscard]] RHISubmitResult uploadCPUIndirectCounts( IRHIDevice* pDevice );
+
+        /**
+         * @brief 컬링이 이 업로드의 버퍼로 모든 슬롯을 돌 수 있는지 확인합니다. 없으면 GPU 개수를 쓰면 안 됩니다.
+         * @details 슬롯 구간(인자 · 가시 목록의 크기와 UAV)과 컬링이 읽는 SRV(인스턴스 · 배치 표 · 차례 목록)를 모두 본다. 하나라도 빠진 채 GPU 개수 길에 들면
+         *          그 프레임 컬링이 돌지 않아 인자에 지난 프레임 개수가 남는다(`FramePassRecorder::collectCullJobs`).
+         */
+        bool hasAllCullViewBuffers() const
+        {
+            return _cullArgs._buffer != nullptr && hasAllVisibleBuffers() && isCullSlotReady( 0u ) && _instances._srv != kInvalidDescriptorIndex &&
+                   _batchInfo._srv != kInvalidDescriptorIndex && _instanceOrder._srv != kInvalidDescriptorIndex;
+        }
+
+        /** @brief 모든 컬링 슬롯의 가시 목록 구간이 버퍼 안에 있는지 확인합니다. 간접 인자는 이 검사 뒤에 만들어집니다. */
+        bool hasAllVisibleBuffers() const { return _cullVisible._buffer != nullptr && _cullVisible._capacityElements >= _cullLayout.getVisibleCount(); }
 
     private:
         /** @brief 패킷에서 받은 스냅샷입니다. 이 안의 것만 GT 가 만든 값입니다. */

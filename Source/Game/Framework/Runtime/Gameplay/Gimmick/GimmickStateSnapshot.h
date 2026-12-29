@@ -71,14 +71,16 @@ namespace sw
         uint32 apply( GameObjectManager& manager, uint32* pOutSkippedCount = nullptr ) const;
 
         /** @brief 스키마 결합형 바이트로 씁니다(`_entries` 순서 그대로). 선언한 범위 밖 값(상한을 넘는 항목 수 등)이 있으면 false 이고 @p outBytes 는 비어 있습니다. */
-        [[nodiscard]] bool write( vector<uint8>& outBytes ) const;
-        /** @brief 스키마 결합형 바이트를 읽습니다. `Ok` 가 아니면 번들은 그대로입니다. */
-        [[nodiscard]] LayoutReadResult read( const uint8* pData, size_t size );
+        [[nodiscard]] bool             write( vector<uint8>& outBytes ) const;
         [[nodiscard]] LayoutReadResult read( const vector<uint8>& bytes ) { return read( bytes.data(), bytes.size() ); }
 
         /** @brief 번들의 스키마 결합형 바이트 해시입니다. 두 기계의 회로가 같은 상태인지 비교합니다. */
         uint64 computeHash() const;
         /** @brief 키의 항목입니다. 없으면 nullptr 입니다. */
         const GimmickStateEntry* findEntry( uint64 ownerKey ) const;
+
+    private:
+        /** @brief 스키마 결합형 바이트를 읽습니다. `Ok` 가 아니면 번들은 그대로입니다. */
+        [[nodiscard]] LayoutReadResult read( const uint8* pData, size_t size );
     };
 } // namespace sw

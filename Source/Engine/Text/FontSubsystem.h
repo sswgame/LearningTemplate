@@ -117,8 +117,6 @@ namespace sw
         [[nodiscard]] bool initialize( const AssetID& assetID );
         /** @brief 이미 읽은 카탈로그로 시작합니다(테스트와 도구). 검사와 기본 패밀리 열기는 `initialize` 와 같습니다. */
         [[nodiscard]] bool initializeFromCatalog( FontCatalogDef catalog );
-        /** @brief 연 면, 연쇄, 경고 기록을 모두 해제합니다. 다시 `initialize` 할 수 있습니다. */
-        void shutdown();
         /** @brief 파일 이름으로 시스템 글꼴을 찾습니다(`SystemFontLocator::findSystemFontFile`). 없으면 빈 경로입니다. 에디터 ImGui 글꼴이 같은 색인을 쓴다. */
         [[nodiscard]] AbsolutePath findSystemFontFile( string_view fileName ) const { return _systemFontLocator.findSystemFontFile( fileName ); }
 
@@ -169,6 +167,8 @@ namespace sw
         FontFaceID openFontFile( const AssetID& assetID, uint32 faceIndex, bool bAssetPath );
         /** @brief 처음이면 경고를 남기고 true 입니다(키 하나에 한 번). */
         [[nodiscard]] bool tryClaimWarning( const string& key ) const;
+        /** @brief 연 면, 연쇄, 경고 기록을 모두 해제합니다. 다시 `initialize` 할 수 있습니다. */
+        void shutdown();
 
     private:
         unique_ptr<IFontRasterizer> _rasterizer;

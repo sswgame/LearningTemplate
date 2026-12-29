@@ -86,8 +86,6 @@ namespace sw
         /** @brief 번역이 @p text 인 쌍의 원문을 찾습니다(낡은 번역의 이전 원문이며, PO `#| msgid` 에 씁니다). 없으면 빈 값입니다. */
         string findSourceOfText( string_view text ) const;
 
-        /** @brief 비교용으로 정규화합니다. ASCII 소문자로 바꾸고, 공백 묶음을 하나로 줄이고, 앞뒤 공백과 끝 문장부호(. ! ? : …)를 뗍니다. */
-        static string normalizeSource( string_view source );
         /** @brief 0..1 유사도입니다. 1 - 편집 거리 / 긴 쪽 글자 수(UTF-8 글자 단위)로 계산합니다. */
         static float32 computeSimilarity( string_view lhs, string_view rhs );
 

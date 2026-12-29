@@ -43,9 +43,6 @@ namespace sw::editor
         /** @brief 낸 잡의 태스크 그룹입니다(게임 스레드에서 낸다 — `TaskSubsystem::addToTaskGroup`). */
         TaskGroupHandle&       getTaskGroup() { return _taskGroup; }
         const TaskGroupHandle& getTaskGroup() const { return _taskGroup; }
-        /** @brief 중단 신호입니다. `EditorBackgroundJobSubsystem::requestStop` 이 올린다(내리지 않는다). */
-        StopSource&       getStopSource() { return _stop; }
-        const StopSource& getStopSource() const { return _stop; }
 
         /**
          * @brief 잡 본문을 @p after 가 끝난 뒤에 TaskSubsystem 워커에서 돌리고 낸 잡의 핸들을 돌려줍니다. @p after 가 빈 핸들이면 바로 돈다.
@@ -72,6 +69,11 @@ namespace sw::editor
 
         /** @brief 에디터 잡 하나가 제출 때 잡아 둔 중단 신호입니다(`beginRequest` 가 채운다). 에디터 범위가 없으면 nullptr — 멈출 일이 없다. */
         [[nodiscard]] static StopToken getStopSignal();
+
+    private:
+        /** @brief 중단 신호입니다. `EditorBackgroundJobSubsystem::requestStop` 이 올린다(내리지 않는다). */
+        StopSource&       getStopSource() { return _stop; }
+        const StopSource& getStopSource() const { return _stop; }
 
     private:
         TaskGroupHandle _taskGroup{};

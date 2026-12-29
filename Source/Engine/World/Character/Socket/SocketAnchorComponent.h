@@ -41,8 +41,7 @@ namespace sw
          */
         void onTick( TickContext& context ) override;
 
-        const hashed_string& getSocketName() const { return _socketName; }
-        void                 setSocketName( const hashed_string& socketName ) { _socketName = socketName; }
+        void setSocketName( const hashed_string& socketName ) { _socketName = socketName; }
         /** @brief 지금 포즈의 소켓 자리 · 회전으로 로컬 변환을 맞춥니다(배율은 그대로). 소켓을 찾지 못하면 false 이고 그대로입니다. */
         bool snapToSocket();
         /** @brief 부모 기준 높이입니다(m). 걸음새로 오르내리는 뼈를 따라가는지 시나리오가 본다. */

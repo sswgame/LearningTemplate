@@ -69,8 +69,6 @@ namespace sw
         float3 getLinearColor() const;
         /** @brief 빛 색을 sRGB 로 설정합니다(인스펙터에 적는 값과 같은 공간). */
         void setColor( const SRGBColor& color );
-        /** @brief 색온도(K)를 정합니다. 1000 ~ 15000 으로 자른다. 켜기는 `setUseTemperature` 다. */
-        void setTemperature( float32 kelvin );
         /** @brief 색온도를 빛 색에 곱할지 정합니다. */
         void setUseTemperature( bool bUseTemperature );
 
@@ -120,8 +118,6 @@ namespace sw
          *          쿠키(`getCookieTexturePath`)와 같이 넣을 때 만든 열쇠를 돌려준다 — 수집이 빛마다 프레임마다 경로 글을 견주지 않는다.
          */
         const hashed_string& getIESProfilePath() const { return _iesProfile.getKey(); }
-        /** @brief IES 프로필 경로를 정합니다. 빈 경로는 프로필을 끈다. */
-        void setIESProfilePath( string_view path );
         /**
          * @brief 빛 텍스처(쿠키)의 텍스처 경로입니다. 비면 쿠키가 없습니다.
          * @details 렌더러가 프레임마다 모아(`GPULightBuffer::collectSceneLights` 의 쿠키 목록) 쿠키 아틀라스(`LightCookieAtlas`)의 칸에 그리고, 칸 번호를 원소의 `_extra.w` 에 적는다.

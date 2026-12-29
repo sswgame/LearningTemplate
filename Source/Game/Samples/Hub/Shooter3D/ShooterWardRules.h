@@ -44,7 +44,6 @@ namespace sw
         [[nodiscard]] bool update( GameSeconds frameTime );
 
         ShooterHackState getState() const { return _state; }
-        int32            getSelected() const { return _selected; }
         int32            getDial( int32 index ) const { return _dials[static_cast<size_t>( index )]; }
         int32            getDialCount() const { return static_cast<int32>( _dials.size() ); }
 

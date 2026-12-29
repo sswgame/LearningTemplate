@@ -820,11 +820,6 @@ namespace sw
         return collectFoldersInto( folder, outFolders, depth );
     }
 
-    bool FileUtil::collectFolders( const DiskPath& folder, vector<DiskPath>& outFolders, const ScanDepth depth )
-    {
-        return collectFoldersInto( folder, outFolders, depth );
-    }
-
     bool FileUtil::tryMakeRelativePath( const DiskPath& rootDir, const DiskPath& path, string& outResult )
     {
         if ( rootDir.empty() || path.empty() )

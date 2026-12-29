@@ -55,7 +55,7 @@ namespace sw
                     if ( seen >= rank )
                         break;
                 }
-                return ( FrameProfileSessionSubsystem::getPacingBinLowerMicro( binIndex ) + FrameProfileSessionSubsystem::getPacingBinLowerMicro( binIndex + 1 ) ) / 2;
+                return ( FrameProfileSessionSubsystemInternal::getPacingBinLowerMicro( binIndex ) + FrameProfileSessionSubsystemInternal::getPacingBinLowerMicro( binIndex + 1 ) ) / 2;
             }
 
             static constexpr uint32 kItemCountTextSize = 24; ///< 항목 수 글 칸(int64 열 자리 + 부호)
@@ -94,6 +94,14 @@ namespace sw
                     SW_LOG_INFO_ID( "CacheStats.ItemsHitMissRate2", "[CacheStats]   %#  items %#  hit %#  miss %#  rate %.1f%%  clear %#", row._name, pItemCount, row._hitCount, row._missCount, ratePercent,
                                     row._clearCount );
                 }
+            }
+
+            /** @brief 칸 @p binIndex 의 아래 끝(마이크로초)입니다. */
+            static int64 getPacingBinLowerMicro( uint32 binIndex )
+            {
+                if ( binIndex < FrameProfileSessionSubsystem::kPacingFineBinCount )
+                    return static_cast<int64>( binIndex ) * FrameProfileSessionSubsystem::kPacingBinMicro;
+                return FrameProfileSessionSubsystem::kPacingBinMicro * FrameProfileSessionSubsystem::kPacingFineBinCount + static_cast<int64>( binIndex - FrameProfileSessionSubsystem::kPacingFineBinCount ) * FrameProfileSessionSubsystem::kPacingCoarseBinMicro;
             }
         };
     } // namespace
@@ -455,13 +463,6 @@ namespace sw
         return static_cast<uint32>( MathUtil::clamp<int64>( binIndex, 0, static_cast<int64>( kPacingBinCount ) - 1 ) );
     }
 
-    int64 FrameProfileSessionSubsystem::getPacingBinLowerMicro( uint32 binIndex )
-    {
-        if ( binIndex < kPacingFineBinCount )
-            return static_cast<int64>( binIndex ) * kPacingBinMicro;
-        return kPacingBinMicro * kPacingFineBinCount + static_cast<int64>( binIndex - kPacingFineBinCount ) * kPacingCoarseBinMicro;
-    }
-
     FrameProfileSessionSubsystem::FramePacing FrameProfileSessionSubsystem::computePacing( const uint32* pBins, uint32 binCount )
     {
         FramePacing pacing{};
@@ -482,7 +483,7 @@ namespace sw
         const int64 twoAndHalf = pacing._medianMicro * 5 / 2;
         for ( uint32 index = 0; index < binCount; ++index )
         {
-            const int64 lowerMicro = getPacingBinLowerMicro( index );
+            const int64 lowerMicro = FrameProfileSessionSubsystemInternal::getPacingBinLowerMicro( index );
             if ( lowerMicro >= oneAndHalf )
                 pacing._overOneAndHalfMedian += pBins[index];
             if ( lowerMicro >= twoAndHalf )

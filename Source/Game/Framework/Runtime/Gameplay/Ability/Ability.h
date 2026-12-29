@@ -155,18 +155,10 @@ namespace sw
 
         /** @brief 이 어빌리티를 보유한 컴포넌트입니다. 부여하기 전이면 nullptr 입니다. */
         AbilitySystemComponent* getAbilitySystem() const { return _pAbilitySystem; }
-        /** @brief 이 어빌리티를 보유한 오브젝트입니다(언리얼의 Avatar 에 해당). */
-        GameObject* getAvatar() const;
         /** @brief 부여된 스펙의 핸들입니다. */
         AbilitySpecHandle getSpecHandle() const { return _specHandle; }
-        /** @brief 부여된 레벨입니다. */
-        int32 getLevel() const { return _level; }
         /** @brief 실행 중이면 true 입니다. */
         bool isActive() const { return _bActive == SW_TRUE; }
-        /** @brief 지금 실행 중인 발동이 이벤트로 시작됐으면 true 입니다. 그 이벤트는 `getTriggerEventData` 로 읽습니다. */
-        bool wasTriggeredByEvent() const { return _bTriggeredByEvent == SW_TRUE; }
-        /** @brief 지금 실행 중인 발동을 시작한 이벤트입니다. `wasTriggeredByEvent` 가 false 이면 빈 값입니다. */
-        const AbilityEventData& getTriggerEventData() const { return _triggerEventData; }
         /** @brief 이 어빌리티의 입력이 지금 눌려 있으면 true 입니다. */
         bool isInputPressed() const { return _bInputPressed == SW_TRUE; }
         /** @brief 상태 복원이 실행 중이던 발동을 다시 세우는 `activateAbility` 안이면 true 입니다. 상태에 이미 든 바깥 일(탄 · 생성)을 또 하지 않게 구현이 봅니다. */
@@ -186,25 +178,18 @@ namespace sw
         AbilityEffectSpec makeOutgoingSpec( const hashed_string& effectID ) const;
         /** @brief 주인에게 스펙을 겁니다. */
         ActiveEffectHandle applyEffectSpecToOwner( const AbilityEffectSpec& spec );
-        /** @brief 대상에게 스펙을 겁니다. 틱 중이면 틱 직후로 미룹니다(`AbilitySystemComponent::applyEffectSpecToTarget` 과 같음). */
-        ActiveEffectHandle applyEffectSpecToTarget( const AbilityEffectSpec& spec, const AbilitySystemComponent* pTarget );
-        /** @brief 오브젝트 @p target 에 스펙을 겁니다 — 대상 컴포넌트를 틱 안에서 찾지 않는다(`AbilitySystemComponent::applyEffectSpecToTarget( spec, GameObjectHandle )`). */
-        void applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target );
 
         // --------------------------------------------------------------------------
         // 작업. 어빌리티가 실행되는 동안만 살아 있고, 끝나면 모두 정리된다
         // --------------------------------------------------------------------------
-        /** @brief 작업을 붙이고 시작합니다. 어빌리티가 실행 중이 아니라서 붙이지 않았거나, 시작하면서 바로 끝났으면(지연 0) nullptr 을 반환합니다. */
-        AbilityTask* addTask( unique_ptr<AbilityTask> pTask );
         /** @brief @p delay 뒤에 @p onFinished 를 부르는 작업입니다(언리얼의 `UAbilityTask_WaitDelay` 에 해당). */
         AbilityTask* waitDelay( Duration delay, const Delegate<void()>& onFinished );
-        /**
-         * @brief 주인에게 @p eventTag 나 그 하위 태그의 게임플레이 이벤트가 오면 @p onEvent 를 부르는 작업입니다(언리얼의 `UAbilityTask_WaitGameplayEvent` 에 해당).
-         * @param bOnlyTriggerOnce 처음 한 번만 받고 끝낼지 여부
-         */
-        AbilityTask* waitGameplayEvent( TagID eventTag, const Delegate<void( const AbilityEventData& )>& onEvent, bool bOnlyTriggerOnce );
         /** @brief 아직 끝나지 않은 작업의 수입니다. */
         uint32 getActiveTaskCount() const;
+
+    protected:
+        /** @brief 오브젝트 @p target 에 스펙을 겁니다 — 대상 컴포넌트를 틱 안에서 찾지 않는다(`AbilitySystemComponent::applyEffectSpecToTarget( spec, GameObjectHandle )`). */
+        void applyEffectSpecToTarget( const AbilityEffectSpec& spec, GameObjectHandle target );
 
     private:
         /** @brief 컴포넌트가 부여할 때 기록합니다. */
@@ -230,6 +215,10 @@ namespace sw
         void removeFinishedTasks();
         /** @brief 모든 작업을 끝내고 지웁니다. 어빌리티가 끝날 때 부릅니다. */
         void endAllTasks();
+        /** @brief 이 어빌리티를 보유한 오브젝트입니다(언리얼의 Avatar 에 해당). */
+        GameObject* getAvatar() const;
+        /** @brief 작업을 붙이고 시작합니다. 어빌리티가 실행 중이 아니라서 붙이지 않았거나, 시작하면서 바로 끝났으면(지연 0) nullptr 을 반환합니다. */
+        AbilityTask* addTask( unique_ptr<AbilityTask> pTask );
 
     private:
         AbilityDef                      _def;

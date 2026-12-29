@@ -1814,6 +1814,17 @@ namespace sw
                                 writeResult._stats._inputBytes );
                 return CookStreamedResult{ CookOutputResult::Written, writeResult._contentHash };
             }
+
+            /**
+             * @brief 원본 @p sizeBytes 바이트 항목(@p relativePath)이 팩에서 차지할 크기의 어림입니다 — 페이로드를 섹터(`kPackSectorAlignment`)로 올리고 FAT 줄 · 블록 표 줄(가장 작은 블록 기준) ·
+             *        경로를 더한다. 압축은 세지 않는다(줄기만 하므로 위로 어림이다). 데이터 상속을 펼친 글은 커질 수 있어 쓰기 끝의 크기 확인(`cookDomainPack`)이 마지막 문이다.
+             */
+            static uint64 estimateEntryPackBytes( string_view relativePath, uint64 sizeBytes )
+            {
+                const uint64 sector     = kPackSectorAlignment;
+                const uint64 blockCount = ( sizeBytes + kPackMinBlockSize - 1 ) / kPackMinBlockSize;
+                return ( sizeBytes + sector - 1 ) / sector * sector + sizeof( PackFileEntryOnDisk ) + blockCount * sizeof( PackBlockEntryOnDisk ) + relativePath.size() + 1;
+            }
         };
     } // namespace
 
@@ -1893,13 +1904,6 @@ namespace sw
         return name;
     }
 
-    uint64 PackCooker::estimateEntryPackBytes( string_view relativePath, uint64 sizeBytes )
-    {
-        const uint64 sector     = kPackSectorAlignment;
-        const uint64 blockCount = ( sizeBytes + kPackMinBlockSize - 1 ) / kPackMinBlockSize;
-        return ( sizeBytes + sector - 1 ) / sector * sector + sizeof( PackFileEntryOnDisk ) + blockCount * sizeof( PackBlockEntryOnDisk ) + relativePath.size() + 1;
-    }
-
     uint64 PackCooker::estimateFixedPackBytes()
     {
         return sizeof( PackHeader ) + kPackSectorAlignment;
@@ -1959,7 +1963,7 @@ namespace sw
                     chunkIndex                           = *assignedIndex;
                 }
             }
-            chunkPlacedList[chunkIndex].push_back( Placed{ PackStreamWriter::makePathHash( entry._relativePath ), estimateEntryPackBytes( entry._relativePath, entry._sizeBytes ) } );
+            chunkPlacedList[chunkIndex].push_back( Placed{ PackStreamWriter::makePathHash( entry._relativePath ), PackCookerInternal::estimateEntryPackBytes( entry._relativePath, entry._sizeBytes ) } );
         }
 
         // 몫의 예산은 한도에서 팩 하나의 고정 크기를 뺀 것이다. 항목 크기는 팩 안 어림이다(섹터 패딩 · 색인 줄).

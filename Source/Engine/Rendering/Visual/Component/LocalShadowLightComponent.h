@@ -33,8 +33,6 @@ namespace sw
          *          스폿은 바깥 원뿔을 덮는 정사각 투영이고 +U 가 빛의 로컬 +X 다(LightExtension::sampleSpotCookie). 아틀라스 칸은 2D 빛 쿠키와 나눠 쓴다(`LightCookieAtlas`).
          */
         hashed_string getCookieTexturePath() const override { return _cookieTexturePath.getKey(); }
-        /** @brief 쿠키 텍스처 경로를 정합니다. 빈 경로는 쿠키를 끈다. */
-        void setCookieTexturePath( string_view path );
 
     protected:
         /** @brief `LightComponent` 의 생성자 인자를 넘깁니다. 그림자는 끈 채 시작한다(언리얼 · 유니티의 점광 · 스폿 기본값과 같다). */

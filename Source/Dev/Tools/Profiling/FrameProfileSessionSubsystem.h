@@ -134,8 +134,6 @@ namespace sw
         [[nodiscard]] static optional<uint32> findMemoryRound( uint64 frameNumber, uint64 frameTarget );
         /** @brief 간격(마이크로초)이 드는 칸 번호입니다. 범위 밖은 처음 · 마지막 칸입니다. */
         static uint32 findPacingBinIndex( int64 intervalMicro );
-        /** @brief 칸 @p binIndex 의 아래 끝(마이크로초)입니다. */
-        static int64 getPacingBinLowerMicro( uint32 binIndex );
         /** @brief 간격 히스토그램(@p binCount 칸, 칸 폭은 `getPacingBinLowerMicro`)에서 페이싱 · p95 를 구합니다. 순수 함수입니다. */
         static FramePacing computePacing( const uint32* pBins, uint32 binCount );
 

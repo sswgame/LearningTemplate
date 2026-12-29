@@ -736,11 +736,6 @@ namespace sw
     JSONDocument::JSONDocument( JSONDocument&& ) noexcept            = default;
     JSONDocument& JSONDocument::operator=( JSONDocument&& ) noexcept = default;
 
-    void JSONDocument::clear()
-    {
-        getOrCreateImpl().root = nullptr;
-    }
-
     void JSONDocument::secureZero()
     {
         if ( _impl == nullptr )

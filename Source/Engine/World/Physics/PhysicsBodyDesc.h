@@ -147,27 +147,6 @@ namespace sw
         [[nodiscard]] bool validate() const;
 
         /**
-         * @brief Cone 관절이면 비틀림 축과 기준 축이 서로 수직인 단위 축인지 봅니다. 다른 종류는 true 입니다.
-         * @details Jolt 5.6 `SwingTwistConstraint` 의 조건이다(2D 는 Cone 을 만들지 않아 `supportsJoint` 가 먼저 거절한다).
-         */
-        [[nodiscard]] bool areConeAxesValid() const
-        {
-            if ( _type != PhysicsJointType::Cone )
-                return true;
-            const bool bUnitAxes = MathUtil::abs( _axis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon && MathUtil::abs( _normalAxis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon;
-            return bUnitAxes && MathUtil::abs( _axis.dot( _normalAxis ) ) <= MathUtil::kCoarseEpsilon;
-        }
-
-        /** @brief Cone 관절이면 비틀림 한계가 [-π, π] 안의 아래 <= 위이고 스윙 반각이 [0, π] 인 유한한 값인지 봅니다. 다른 종류는 true 입니다. */
-        [[nodiscard]] bool areConeLimitsValid() const
-        {
-            if ( _type != PhysicsJointType::Cone )
-                return true;
-            const bool bTwist = MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && -MathUtil::kPi <= _minLimit && _minLimit <= _maxLimit && _maxLimit <= MathUtil::kPi;
-            return bTwist && 0.0f <= _swingLimitNormal && _swingLimitNormal <= MathUtil::kPi && 0.0f <= _swingLimitPlane && _swingLimitPlane <= MathUtil::kPi;
-        }
-
-        /**
          * @brief Distance 관절이면 두 점이 유한하고 0 보다 멀며, 한계를 켰으면 0 <= 아래 <= 위인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
          * @details 두 백엔드 입구(`createJoint`)가 같은 규칙으로 거절한다. Box2D 3.2 는 0 이하 · 무한 길이를 거절하고, Jolt 5.6 은 아래 > 위를 단언하며
          *          음수 한계를 "지금 거리" 로 바꿔 읽는다(`DistanceConstraintSettings::mMinDistance`). 둘 다 Release 에서는 그대로 짓는다.
@@ -180,20 +159,6 @@ namespace sw
             if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
                 return false;
             return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit );
-        }
-
-        /**
-         * @brief Pulley 관절이면 바퀴 점이 유한하고 로프 길이가 있으며, 한계를 켰으면 0 <= 아래 <= 위 · 위 > 0 인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
-         * @details Jolt 5.6 `PulleyConstraint::SetLength` 는 0 <= 아래 <= 위를 단언한다.
-         */
-        [[nodiscard]] bool isPulleyValid() const
-        {
-            if ( _type != PhysicsJointType::Pulley )
-                return true;
-            const float32 length = ( _anchor - _fixedPointA ).getLength() + ( _anchorB - _fixedPointB ).getLength();
-            if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
-                return false;
-            return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit && 0.0f < _maxLimit );
         }
 
         /**
@@ -224,6 +189,42 @@ namespace sw
             if ( MathUtil::isFinite( axisLength ) == false || axisLength <= MathUtil::kEpsilon )
                 return false;
             return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && _minLimit <= 0.0f && 0.0f <= _maxLimit && _minLimit < _maxLimit );
+        }
+
+    private:
+        /**
+         * @brief Cone 관절이면 비틀림 축과 기준 축이 서로 수직인 단위 축인지 봅니다. 다른 종류는 true 입니다.
+         * @details Jolt 5.6 `SwingTwistConstraint` 의 조건이다(2D 는 Cone 을 만들지 않아 `supportsJoint` 가 먼저 거절한다).
+         */
+        [[nodiscard]] bool areConeAxesValid() const
+        {
+            if ( _type != PhysicsJointType::Cone )
+                return true;
+            const bool bUnitAxes = MathUtil::abs( _axis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon && MathUtil::abs( _normalAxis.getLength() - 1.0f ) <= MathUtil::kCoarseEpsilon;
+            return bUnitAxes && MathUtil::abs( _axis.dot( _normalAxis ) ) <= MathUtil::kCoarseEpsilon;
+        }
+
+        /** @brief Cone 관절이면 비틀림 한계가 [-π, π] 안의 아래 <= 위이고 스윙 반각이 [0, π] 인 유한한 값인지 봅니다. 다른 종류는 true 입니다. */
+        [[nodiscard]] bool areConeLimitsValid() const
+        {
+            if ( _type != PhysicsJointType::Cone )
+                return true;
+            const bool bTwist = MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && -MathUtil::kPi <= _minLimit && _minLimit <= _maxLimit && _maxLimit <= MathUtil::kPi;
+            return bTwist && 0.0f <= _swingLimitNormal && _swingLimitNormal <= MathUtil::kPi && 0.0f <= _swingLimitPlane && _swingLimitPlane <= MathUtil::kPi;
+        }
+
+        /**
+         * @brief Pulley 관절이면 바퀴 점이 유한하고 로프 길이가 있으며, 한계를 켰으면 0 <= 아래 <= 위 · 위 > 0 인 유한한 값인지 봅니다. 다른 종류는 true 입니다.
+         * @details Jolt 5.6 `PulleyConstraint::SetLength` 는 0 <= 아래 <= 위를 단언한다.
+         */
+        [[nodiscard]] bool isPulleyValid() const
+        {
+            if ( _type != PhysicsJointType::Pulley )
+                return true;
+            const float32 length = ( _anchor - _fixedPointA ).getLength() + ( _anchorB - _fixedPointB ).getLength();
+            if ( MathUtil::isFinite( length ) == false || length <= 0.0f )
+                return false;
+            return _bLimitsEnabled == false || ( MathUtil::isFinite( _minLimit ) && MathUtil::isFinite( _maxLimit ) && 0.0f <= _minLimit && _minLimit <= _maxLimit && 0.0f < _maxLimit );
         }
     };
 

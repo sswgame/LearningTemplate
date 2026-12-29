@@ -223,8 +223,6 @@ namespace sw
         PROPERTY( DisplayName = "Release Cooldown", Min = 0.0, Units = s )
         Duration _releaseCooldown{ Duration::fromSeconds( 0.3 ) }; ///< 벽 · 난간 · 로프를 놓은 뒤 다시 잡지 않는 시간
 
-        /** @brief 고를 수 있는 장비 수입니다(`_rideGear` 포함). */
-        int32 getRideGearCount() const { return 1 + static_cast<int32>( _rideGears.size() ); }
         /** @brief @p index 번째 장비입니다(0 = `_rideGear`). 범위 밖이면 `_rideGear` 입니다. */
         const RideGearDef& getRideGear( int32 index ) const;
 
@@ -232,6 +230,10 @@ namespace sw
         TraversalOutput step( const ITraversalWorld& world, const TraversalInput& input, const TraversalBody& body, CharacterTraversalState& inoutState, float32 deltaTime ) const;
         /** @brief 상태 @p state 의 손 · 발 접점입니다. */
         TraversalContacts computeContacts( const CharacterTraversalState& state, const float3& feet, float32 facingYaw ) const;
+
+    private:
+        /** @brief 고를 수 있는 장비 수입니다(`_rideGear` 포함). */
+        int32 getRideGearCount() const { return 1 + static_cast<int32>( _rideGears.size() ); }
     };
 
     /** @brief 다음 걸음으로 이어 가는 이동 방식 상태 전부입니다(복제 · 예측 · 스냅샷). */

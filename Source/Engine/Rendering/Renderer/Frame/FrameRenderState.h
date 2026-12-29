@@ -273,6 +273,7 @@ namespace sw
                 return end;
             }
 
+        private:
             /** @brief 두 데칼이 머티리얼 텍스처 칸에 거는 SRV 가 모두 같으면 true 입니다. */
             static bool hasSameTextures( const FrameDecalDraw& lhs, const FrameDecalDraw& rhs )
             {

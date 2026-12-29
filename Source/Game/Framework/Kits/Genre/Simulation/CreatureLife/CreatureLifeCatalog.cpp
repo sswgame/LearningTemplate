@@ -111,11 +111,6 @@ namespace sw
         return VectorUtil::contains( _habitats, habitatID );
     }
 
-    bool CreatureSpeciesDef::hasAbility( const hashed_string& abilityID ) const
-    {
-        return VectorUtil::contains( _abilities, abilityID );
-    }
-
     bool CreatureSpeciesDef::canOfferRequest( const hashed_string& questID ) const
     {
         return VectorUtil::contains( _requests, questID );
@@ -136,18 +131,6 @@ namespace sw
         , _habitatOrders{}
         , _appeal{}
     {
-    }
-
-    expected<int32> CreatureLifeCatalog::addHabitat( const HabitatDef& habitat )
-    {
-        const int32 cellCount         = habitat._topology.getCellCount();
-        const bool  bMalformedHabitat = cellCount <= 0 || static_cast<int32>( habitat._cells.size() ) != cellCount;
-        if ( bMalformedHabitat )
-            return unexpected( Error{ ErrorType::InvalidArgument, "the habitat pattern does not fill its topology", habitat._id.c_str() } );
-        const expected<int32> added = _habitatCatalog.tryAdd( habitat );
-        if ( added.has_value() )
-            rebuildHabitatOrder();
-        return added;
     }
 
     void CreatureLifeCatalog::rebuildHabitatOrder()

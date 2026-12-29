@@ -49,6 +49,31 @@ namespace sw
                 code = CultureTable::makeParentCode( code );
             }
         }
+
+        /** @struct LocalizationSubsystemInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct LocalizationSubsystemInternal
+        {
+            /** @brief 올라온 프로젝트 경로입니다(올린 순서, 사본). */
+            static vector<string> collectProjectPaths()
+            {
+                return LocalizationModuleProject::getEntries().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
+                {
+                    vector<string> paths;
+                    for ( const LocalizationModuleProject* pProject : list.getItems() )
+                    {
+                        paths.push_back( string( pProject->_pProjectPath ) );
+                    }
+                    return paths;
+                } );
+            }
+
+            /** @brief 등록 목록이 바뀔 때마다(올리기 · 빼기) 오르는 번호입니다. 맞추는 쪽(`LocalizationSubsystem::syncModuleProjects`)이 앞에 본 번호와 비교해 다시 맞출 때를 안다. */
+            static uint32 getRegistrationGeneration()
+            {
+                return LocalizationModuleProject::getEntries().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
+                { return list.getGeneration(); } );
+            }
+        };
     } // namespace
 
     LocalizationSubsystem::LocalizationSubsystem()
@@ -84,23 +109,6 @@ namespace sw
         return SubsystemInitResult::Succeeded;
     }
 
-    void LocalizationSubsystem::clear()
-    {
-        {
-            UniqueLock<shared_mutex> lock{ _mutex };
-            _projects.clear();
-            _bModuleProjectsSynced = SW_FALSE; // 탑재가 비었으니 다음 맞추기는 등록 번호와 상관없이 다시 올린다
-            _looseTable.clear();
-            _currentLanguage.clear();
-            rebuildTablesLocked();
-            rebuildLookupChainLocked();
-        }
-        syncLocaleTag();
-        _onLanguageChanged.removeAll();
-        clearMissingKeys();
-        _textRevision.fetch_add( 1, std::memory_order_relaxed );
-    }
-
     // ------------------------------------------------------------------------------
     // 2) 데이터
     // ------------------------------------------------------------------------------
@@ -114,19 +122,6 @@ namespace sw
         return true;
     }
 
-    bool LocalizationSubsystem::loadCultureTableFromDetachedText( string_view xmlText )
-    {
-        CultureTable         loaded;
-        const expected<void> read = loaded.loadFromDetachedText( xmlText, "<cultures>" );
-        if ( read.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "LocalizationSubsystem.CultureTableNotLoaded", "Culture table is not loaded: %#", read.error() );
-            return false;
-        }
-        applyCultureTable( std::move( loaded ) );
-        return true;
-    }
-
     void LocalizationSubsystem::applyCultureTable( CultureTable&& loaded )
     {
         {
@@ -136,15 +131,6 @@ namespace sw
             rebuildLookupChainLocked();
         }
         _textRevision.fetch_add( 1, std::memory_order_relaxed );
-    }
-
-    CultureInfo LocalizationSubsystem::resolveCulture( string_view culture ) const
-    {
-        ScopedSharedLock<shared_mutex> lock{ _mutex };
-        const CultureInfo*             pCulture = _cultureTable.resolveCulture( culture );
-        if ( pCulture == nullptr )
-            pCulture = _cultureTable.resolveCulture( _fallbackLanguage );
-        return pCulture != nullptr ? *pCulture : CultureInfo{};
     }
 
     bool LocalizationSubsystem::loadTimeZoneTable( const AssetID& assetID )
@@ -338,29 +324,10 @@ namespace sw
         return true;
     }
 
-    vector<string> LocalizationModuleProject::collectProjectPaths()
-    {
-        return getEntries().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
-        {
-            vector<string> paths;
-            for ( const LocalizationModuleProject* pProject : list.getItems() )
-            {
-                paths.push_back( string( pProject->_pProjectPath ) );
-            }
-            return paths;
-        } );
-    }
-
-    uint32 LocalizationModuleProject::getRegistrationGeneration()
-    {
-        return getEntries().withLock( []( const RegistrationList<const LocalizationModuleProject>& list )
-        { return list.getGeneration(); } );
-    }
-
     bool LocalizationSubsystem::syncModuleProjects()
     {
         // 번호는 목록을 읽기 전에 본다 — 그 사이에 등록이 바뀌면 다음 부름이 번호가 달라 다시 맞춘다.
-        const uint32 registrationGeneration = LocalizationModuleProject::getRegistrationGeneration();
+        const uint32 registrationGeneration = LocalizationSubsystemInternal::getRegistrationGeneration();
         if ( _bModuleProjectsSynced != SW_FALSE && registrationGeneration == _syncedModuleProjectGeneration )
             return _bModuleProjectsComplete != SW_FALSE;
         const bool bComplete           = syncModuleProjectsInternal();
@@ -372,7 +339,7 @@ namespace sw
 
     bool LocalizationSubsystem::syncModuleProjectsInternal()
     {
-        const vector<string> registeredList = LocalizationModuleProject::collectProjectPaths();
+        const vector<string> registeredList = LocalizationSubsystemInternal::collectProjectPaths();
         vector<string>       toMountList;
         string               language;
         bool                 bRemoved{ false };

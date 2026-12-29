@@ -61,8 +61,6 @@ namespace sw::editor
         void publish( EditorSelectionContext context, string_view assetPath, uint64 objectID );
         /** @brief 문맥 @p context 의 칸입니다. 아직 알린 적 없으면 번호가 0 이고, 애셋이 없는 선택이면 경로가 비어 있다. */
         const EditorSelectionSyncEntry& getEntry( EditorSelectionContext context ) const;
-        /** @brief 오브젝트 @p object 가 무슨 애셋에서 왔는지입니다 — 프리팹 인스턴스면 그 프리팹, 아니면 메시 · 스프라이트 텍스처. 없으면 빈 글입니다. */
-        [[nodiscard]] static string findObjectAssetPath( const GameObject& object );
 
     private:
         EnumArray<EditorSelectionContext, EditorSelectionSyncEntry> _entries{};

@@ -55,6 +55,33 @@ namespace sw::editor
                 return VectorUtil::findIndexIf( names, [name]( const string& paramName )
                 { return StringUtil::equals( paramName, name, TextCase::IgnoreCase ); } );
             }
+
+            /** @brief "a=1; b=2" 를 이름과 값 쌍으로 나눕니다. 이름 없는 조각은 건너뜁니다. */
+            static void parseParams( string_view params, vector<string>& outNames, vector<string>& outValues )
+            {
+                outNames.clear();
+                outValues.clear();
+                for ( const string_view pair : InstancedStructText::splitList( params, ';' ) )
+                {
+                    string_view name;
+                    string_view value;
+                    if ( StringUtil::trySplitKeyValue( pair, name, value ) == false )
+                        continue; // 이름 없는 조각은 검증이 알린다(`collectIssues`). 값은 따옴표째 둔다 — `formatParams` 가 그대로 되써 글이 돌아온다
+                    outNames.push_back( string( name ) );
+                    outValues.push_back( string( value ) );
+                }
+            }
+
+            /** @brief 이름과 값 쌍을 "a=1; b=2" 로 잇습니다. */
+            static string formatParams( const vector<string>& names, const vector<string>& values )
+            {
+                StringBuilder<constant::buffer::kMax512> result;
+                for ( size_t index = 0; index < names.size() && index < values.size(); ++index )
+                {
+                    result.appendFormat( "%#%#=%#", index > 0 ? "; " : "", names[index], values[index] );
+                }
+                return result.toString();
+            }
         };
     } // namespace
 
@@ -332,7 +359,7 @@ namespace sw::editor
         GimmickGraphNode& node = _nodes[*index];
         vector<string>    names;
         vector<string>    values;
-        parseParams( node._params, names, values );
+        GimmickGraphEditModelInternal::parseParams( node._params, names, values );
         const optional<size_t> found      = GimmickGraphEditModelInternal::findParamIndex( names, name );
         const GimmickNodeType* pType      = findType( node );
         const optional<uint32> paramIndex = pType != nullptr ? pType->findParam( hashed_string( name ) ) : nullopt;
@@ -354,7 +381,7 @@ namespace sw::editor
             names.push_back( string( name ) );
             values.push_back( written );
         }
-        node._params = formatParams( names, values );
+        node._params = GimmickGraphEditModelInternal::formatParams( names, values );
         return true;
     }
 
@@ -475,7 +502,7 @@ namespace sw::editor
     {
         vector<string> names;
         vector<string> values;
-        parseParams( params, names, values );
+        GimmickGraphEditModelInternal::parseParams( params, names, values );
         const optional<size_t> found = GimmickGraphEditModelInternal::findParamIndex( names, paramInfo._name.view() );
         if ( found.has_value() == false )
             return string();
@@ -484,31 +511,6 @@ namespace sw::editor
             return written;
         const expected<AssetReferenceTarget> target = AssetIndex::readReferenceText( written ); // 매개변수 값은 참조 하나다
         return target.has_value() ? target->_path : written;
-    }
-
-    void GimmickGraphEditModel::parseParams( string_view params, vector<string>& outNames, vector<string>& outValues )
-    {
-        outNames.clear();
-        outValues.clear();
-        for ( const string_view pair : InstancedStructText::splitList( params, ';' ) )
-        {
-            string_view name;
-            string_view value;
-            if ( StringUtil::trySplitKeyValue( pair, name, value ) == false )
-                continue; // 이름 없는 조각은 검증이 알린다(`collectIssues`). 값은 따옴표째 둔다 — `formatParams` 가 그대로 되써 글이 돌아온다
-            outNames.push_back( string( name ) );
-            outValues.push_back( string( value ) );
-        }
-    }
-
-    string GimmickGraphEditModel::formatParams( const vector<string>& names, const vector<string>& values )
-    {
-        StringBuilder<constant::buffer::kMax512> result;
-        for ( size_t index = 0; index < names.size() && index < values.size(); ++index )
-        {
-            result.appendFormat( "%#%#=%#", index > 0 ? "; " : "", names[index], values[index] );
-        }
-        return result.toString();
     }
 
     void GimmickGraphEditModel::exportDef( GimmickDef& outDef, ValidationContext& context ) const

@@ -125,7 +125,5 @@ namespace sw
          * @return 돌린 각(라디안, 조준 방향 둘레의 부호 있는 각)을 반환합니다.
          */
         static float32 alignUpAxis( RigPoseBuffer& pose, uint32 bone, const float3& localAxis, const float3& localUp, const float3& poleDirection );
-        /** @brief 본의 지금 로컬 회전에 제한을 겁니다. */
-        static void applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigJointLimit& limit );
     };
 } // namespace sw

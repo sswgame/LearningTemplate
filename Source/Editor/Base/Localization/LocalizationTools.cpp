@@ -704,6 +704,70 @@ namespace sw
                     }
                 }
             }
+
+            /** @brief 결과를 로그로 남깁니다. 사람이 읽는 보고입니다. */
+            static void logGatherResult( const LocalizationGatherResult& result )
+            {
+                const TextGatherReport& report = result._report;
+                SW_LOG_INFO_ID( "LocalizationTools.ProjectFilesAddedChanged", "[GatherText] project '%#': %# files, +%# added, ~%# changed, -%# removed, %# unchanged%#", result._projectName.c_str(), result._fileCount,
+                                report._addedList.size(), report._changedList.size(), report._removedList.size(), report._unchangedCount,
+                                result._bOutOfDate ? " (OUT OF DATE)" : ( result._bWritten ? " (written)" : "" ) );
+                // 줄을 모아 한 번에 쓴다. 정보 로그가 빠지는 배포 구성에서도 같은 코드를 쓴다.
+                StringBuilder<constant::buffer::kMax1024> details;
+                for ( const string& key : report._addedList )
+                {
+                    details.appendFormat( "\n  + %#", key );
+                }
+                for ( const string& key : report._changedList )
+                {
+                    details.appendFormat( "\n  ~ %#", key );
+                }
+                for ( const string& key : report._removedList )
+                {
+                    details.appendFormat( "\n  - %#", key );
+                }
+                for ( const LocalizationCultureReport& culture : result._cultures )
+                {
+                    details.appendFormat( "\n  %#: %# current, %# stale, %# review, %# missing, %# orphan removed, %# exact + %# fuzzy from translation memory", culture._culture,
+                                          culture._stateCounts[TranslationState::Current], culture._stateCounts[TranslationState::Stale], culture._stateCounts[TranslationState::Review], culture._stateCounts[TranslationState::Missing], culture._orphanCount, culture._prefilledExact,
+                                          culture._prefilledFuzzy );
+                }
+                if ( details.size() > 0 )
+                    SW_LOG_INFO_ID( "LocalizationTools.GatherTextDone", "[GatherText] %#%#", result._projectName.c_str(), details.c_str() );
+                for ( const TextGatherIssue& issue : report._issues )
+                {
+                    if ( issue._severity == LogLevel::Error )
+                        SW_LOG_ERROR_ID( "LocalizationTools.GatherTextIssue", "[GatherText] %#: %#", issue._location.c_str(), issue._message.c_str() );
+                    else
+                        SW_LOG_WARNING_ID( "LocalizationTools.GatherTextIssue", "[GatherText] %#: %#", issue._location.c_str(), issue._message.c_str() );
+                }
+            }
+
+            /** @brief 확인 모드의 통과 조건입니다. 테이블이 최신이고, 문제(경고 포함)가 없고, 출시 문화권의 번역이 모두 최신이면 true 입니다. 실패 이유는 오류로 남깁니다. */
+            static bool isCheckClean( const LocalizationGatherResult& result )
+            {
+                bool bClean{ true };
+                if ( result._bOutOfDate )
+                {
+                    SW_LOG_ERROR_ID( "LocalizationTools.ProjectTablesTranslationMemory", "[CheckText] project '%#': tables, translation memory or PO files are out of date - run App --gather-text and commit the result", result._projectName.c_str() );
+                    bClean = false;
+                }
+                if ( result._report._issues.empty() == false )
+                {
+                    SW_LOG_ERROR_ID( "LocalizationTools.ProjectGatherIssueSee", "[CheckText] project '%#': %# gather issue(s) - see the lines above", result._projectName.c_str(), result._report._issues.size() );
+                    bClean = false;
+                }
+                for ( const LocalizationCultureReport& culture : result._cultures )
+                {
+                    const bool bIncompleteStaged = culture._bStaged && culture.countIncomplete() > 0;
+                    if ( bIncompleteStaged == false )
+                        continue;
+                    SW_LOG_ERROR_ID( "LocalizationTools.ProjectCultureMissingStale", "[CheckText] project '%#' culture '%#': %# missing, %# stale, %# review - translate them (or --export-po / --import-po)", result._projectName.c_str(),
+                                     culture._culture.c_str(), culture._stateCounts[TranslationState::Missing], culture._stateCounts[TranslationState::Stale], culture._stateCounts[TranslationState::Review] );
+                    bClean = false;
+                }
+                return bClean;
+            }
         };
     } // namespace
 
@@ -913,68 +977,6 @@ namespace sw
         return true;
     }
 
-    void LocalizationTools::logGatherResult( const LocalizationGatherResult& result )
-    {
-        const TextGatherReport& report = result._report;
-        SW_LOG_INFO_ID( "LocalizationTools.ProjectFilesAddedChanged", "[GatherText] project '%#': %# files, +%# added, ~%# changed, -%# removed, %# unchanged%#", result._projectName.c_str(), result._fileCount,
-                        report._addedList.size(), report._changedList.size(), report._removedList.size(), report._unchangedCount,
-                        result._bOutOfDate ? " (OUT OF DATE)" : ( result._bWritten ? " (written)" : "" ) );
-        // 줄을 모아 한 번에 쓴다. 정보 로그가 빠지는 배포 구성에서도 같은 코드를 쓴다.
-        StringBuilder<constant::buffer::kMax1024> details;
-        for ( const string& key : report._addedList )
-        {
-            details.appendFormat( "\n  + %#", key );
-        }
-        for ( const string& key : report._changedList )
-        {
-            details.appendFormat( "\n  ~ %#", key );
-        }
-        for ( const string& key : report._removedList )
-        {
-            details.appendFormat( "\n  - %#", key );
-        }
-        for ( const LocalizationCultureReport& culture : result._cultures )
-        {
-            details.appendFormat( "\n  %#: %# current, %# stale, %# review, %# missing, %# orphan removed, %# exact + %# fuzzy from translation memory", culture._culture,
-                                  culture._stateCounts[TranslationState::Current], culture._stateCounts[TranslationState::Stale], culture._stateCounts[TranslationState::Review], culture._stateCounts[TranslationState::Missing], culture._orphanCount, culture._prefilledExact,
-                                  culture._prefilledFuzzy );
-        }
-        if ( details.size() > 0 )
-            SW_LOG_INFO_ID( "LocalizationTools.GatherTextDone", "[GatherText] %#%#", result._projectName.c_str(), details.c_str() );
-        for ( const TextGatherIssue& issue : report._issues )
-        {
-            if ( issue._severity == LogLevel::Error )
-                SW_LOG_ERROR_ID( "LocalizationTools.GatherTextIssue", "[GatherText] %#: %#", issue._location.c_str(), issue._message.c_str() );
-            else
-                SW_LOG_WARNING_ID( "LocalizationTools.GatherTextIssue", "[GatherText] %#: %#", issue._location.c_str(), issue._message.c_str() );
-        }
-    }
-
-    bool LocalizationTools::isCheckClean( const LocalizationGatherResult& result )
-    {
-        bool bClean{ true };
-        if ( result._bOutOfDate )
-        {
-            SW_LOG_ERROR_ID( "LocalizationTools.ProjectTablesTranslationMemory", "[CheckText] project '%#': tables, translation memory or PO files are out of date - run App --gather-text and commit the result", result._projectName.c_str() );
-            bClean = false;
-        }
-        if ( result._report._issues.empty() == false )
-        {
-            SW_LOG_ERROR_ID( "LocalizationTools.ProjectGatherIssueSee", "[CheckText] project '%#': %# gather issue(s) - see the lines above", result._projectName.c_str(), result._report._issues.size() );
-            bClean = false;
-        }
-        for ( const LocalizationCultureReport& culture : result._cultures )
-        {
-            const bool bIncompleteStaged = culture._bStaged && culture.countIncomplete() > 0;
-            if ( bIncompleteStaged == false )
-                continue;
-            SW_LOG_ERROR_ID( "LocalizationTools.ProjectCultureMissingStale", "[CheckText] project '%#' culture '%#': %# missing, %# stale, %# review - translate them (or --export-po / --import-po)", result._projectName.c_str(),
-                             culture._culture.c_str(), culture._stateCounts[TranslationState::Missing], culture._stateCounts[TranslationState::Stale], culture._stateCounts[TranslationState::Review] );
-            bClean = false;
-        }
-        return bClean;
-    }
-
     bool LocalizationTools::runGatherCommand( WriteMode mode, string_view projectArgument )
     {
         vector<string> projectPaths;
@@ -995,9 +997,9 @@ namespace sw
                 bSucceeded = false;
                 continue;
             }
-            logGatherResult( result );
+            LocalizationToolsInternal::logGatherResult( result );
             // 검사를 앞 결과와 잇기 전에 돌린다 — 앞 프로젝트가 져도 뒤 프로젝트의 오류가 모두 남아야 한 번에 고친다.
-            const bool bProjectClean = result._report.hasErrors() == false && ( mode == WriteMode::Apply || isCheckClean( result ) );
+            const bool bProjectClean = result._report.hasErrors() == false && ( mode == WriteMode::Apply || LocalizationToolsInternal::isCheckClean( result ) );
             bSucceeded               = bSucceeded && bProjectClean;
         }
         return bSucceeded;

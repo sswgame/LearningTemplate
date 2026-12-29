@@ -122,9 +122,6 @@ namespace sw
         /** @brief 의존을 더하고(같은 타입은 한 번) 그 번호를 돌려줍니다. 런타임 스키마의 의존 표 차례와 같습니다. */
         uint32 addDependency( const string& fieldName, const string& fullyQualifiedName );
         void   addEnum( const ParsedLayoutEnum& enumInfo );
-
-        /** @brief 플래그가 아닌 열거형의 등록 값 표 이름입니다(`static constexpr int64 …[]`). */
-        static string makeEnumValueTableName( const ParsedLayoutEnum& enumInfo );
     };
 
     /** @brief 헤더 하나의 타입마다 스키마를 계획하고 그 표를 냅니다. 계획(`makePlan`)을 먼저 부릅니다. */

@@ -78,8 +78,6 @@ namespace sw
          * @return 이미 기록 중이거나, 활성 장면이 없거나, 빌드 id 가 없거나, 첫 키를 찍지 못하거나, 조종 시스템이 붙이기를 거절하면 실패입니다(아무것도 바꾸지 않는다).
          */
         [[nodiscard]] expected<void> startRecording( uint32 keyIntervalTicks );
-        /** @brief 기록을 멈추고 버립니다. 기록 중이 아니면 할 일이 없습니다. */
-        void stopRecording();
         /**
          * @brief 기록을 멈추고 기록한 파일을 돌려줍니다. 기록 중이 아니었으면 실패입니다.
          * @details 디스크에 두는 일은 부른 쪽 몫이다(`ReplayFile::write`). 언리얼 `UDemoNetDriver` 가 그릇을 `INetworkReplayStreamer` 에 맡기는 것과 같은 갈림이다.
@@ -88,8 +86,6 @@ namespace sw
         [[nodiscard]] expected<ReplayFile> finishRecording();
         FUNCTION( Watch = "Replay.Recording", Tooltip = "1 while a replay is being recorded (also during a killcam), else 0" )
         bool isRecording() const { return _pRecording != nullptr; }
-        /** @brief 기록을 시작한 틱입니다. 기록 중이 아니면 0 입니다. */
-        uint32 getRecordingStartTick() const;
         /** @brief 기록을 시작한 뒤 돈 조종 틱 수입니다. 기록 중이 아니면 0 입니다. */
         FUNCTION( Watch = "Replay.RecordedTicks", Tooltip = "Control ticks recorded since the replay recording started (0 when not recording)" )
         uint32 getRecordedTickCount() const;
@@ -116,8 +112,6 @@ namespace sw
          * @return 틀고 있지 않거나, 켤 때 시작할 화면 카메라가 없거나, 조작 맵을 읽지 못하거나, 재생 카메라를 세우지 못하면 실패입니다.
          */
         [[nodiscard]] expected<void> setFreeCamera( bool bFreeCamera );
-        /** @brief 재생 카메라를 씬 자리 @p position · 회전(라디안, 피치 · 요 · 롤) @p rotation 으로 옮깁니다. 자유 시점이 꺼져 있으면 실패입니다. */
-        [[nodiscard]] expected<void> setFreeCameraPose( const float3& position, const float3& rotation );
         FUNCTION( Watch = "Replay.FreeCamera", Tooltip = "1 while the playing replay looks through its free camera, else 0" )
         bool isFreeCamera() const;
         /** @brief 재생을 멈추고 게임 시간 정지를 풉니다. 킬캠이었으면 죽은 자리로 돌아가 기록을 잇는다(`startKillcam`). 틀고 있지 않으면 할 일이 없습니다. */
@@ -168,6 +162,10 @@ namespace sw
          * @details 첫 씬이 서면 명령줄 요청(`ReplayLaunchSubsystem`)을 한 번 건다. 기록 중이 아니면 그 밖에 할 일이 없다. 조종 시스템이 기록기를 놓았거나 활성 장면이 바뀌었으면 기록을 멈춘다.
          */
         void update( GameSeconds deltaTime );
+
+    private:
+        /** @brief 기록을 멈추고 버립니다. 기록 중이 아니면 할 일이 없습니다. */
+        void stopRecording();
 
     private:
         /** @brief 기록 하나(세계 · 기록기 · 스트리밍 번호). 기록기가 세계 주소를 빌리므로 힙에 둔다(정의는 .cpp). */

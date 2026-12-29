@@ -72,8 +72,6 @@ namespace sw
         int32 getReleaseCount() const { return _releaseCount; }
         int32 getOverflowCount() const { return _overflowCount; }
         int32 getHitCount() const { return _hitCount; }
-        /** @brief 이펙트 · 천에 게시한 힘장 수입니다(쥔 것이 있으면 2, 없으면 0). */
-        int32 getPublishedFieldCount() const { return _publishedFieldCount; }
 
     private:
         void stepOnce();

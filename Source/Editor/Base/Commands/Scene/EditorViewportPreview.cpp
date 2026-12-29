@@ -62,6 +62,22 @@ namespace sw::editor
                 const bool bReturnsHandle = method._pReturnType != nullptr && method._pReturnType->_builtinIndex == ReflectBuiltinOf<GameObjectHandle>::kIndex;
                 return bSignature && bReturnsHandle && method._invoker.isBound();
             }
+
+            /** @brief @p type 과 기반 타입에서 `EditorPreview` 메타가 @p previewType 인 메서드를 찾습니다. 없으면 nullptr 입니다. */
+            static const FunctionInfo* findPreviewMethod( const TypeInfo& type, string_view previewType )
+            {
+                if ( previewType.empty() )
+                    return nullptr;
+                for ( const TypeInfo* pType : type.getTypeChain() )
+                {
+                    for ( const FunctionInfo& method : pType->_methods )
+                    {
+                        if ( method._metadata->getEditor()._editorPreview == previewType )
+                            return &method;
+                    }
+                }
+                return nullptr;
+            }
         };
     } // namespace
 
@@ -120,7 +136,7 @@ namespace sw::editor
                     const TypeInfo* pType = ( pComp != nullptr ) ? pComp->getTypeInfo() : nullptr;
                     if ( pType == nullptr )
                         continue;
-                    const FunctionInfo* pMethod = findPreviewMethod( *pType, kDialogueLinePreview );
+                    const FunctionInfo* pMethod = EditorViewportPreviewInternal::findPreviewMethod( *pType, kDialogueLinePreview );
                     if ( pMethod == nullptr )
                         continue;
                     if ( EditorViewportPreviewInternal::hasDialogueLineArgs( *pMethod ) == false )
@@ -143,21 +159,6 @@ namespace sw::editor
         }
         if ( text.empty() == false )
             SW_LOG_INFO_ID( "EditorViewportPreview.DialoguePreview", "Dialogue preview [speaker %#]: %#", speakerID, string{ text }.c_str() );
-    }
-
-    const FunctionInfo* EditorViewportPreview::findPreviewMethod( const TypeInfo& type, string_view previewType )
-    {
-        if ( previewType.empty() )
-            return nullptr;
-        for ( const TypeInfo* pType : type.getTypeChain() )
-        {
-            for ( const FunctionInfo& method : pType->_methods )
-            {
-                if ( method._metadata->getEditor()._editorPreview == previewType )
-                    return &method;
-            }
-        }
-        return nullptr;
     }
 
     void EditorViewportPreview::applyMaterial( Material* pMaterial, string_view assetPath )

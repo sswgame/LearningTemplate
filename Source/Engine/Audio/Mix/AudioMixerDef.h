@@ -303,6 +303,8 @@ namespace sw
 
         /** @brief 감쇠 프리셋 목록을 검사합니다(이름, 거리, 곡선 키 순서). 이벤트 라이브러리도 같은 검사를 씁니다. */
         static void validateAttenuations( const vector<AudioAttenuationDef>& attenuations, ValidationContext& context );
+
+    private:
         /** @brief 스냅샷이 가리키는 버스, 센드, 이펙트, 파라미터가 그래프에 있는지 검사합니다. */
         void validateSnapshots( ValidationContext& context ) const;
     };

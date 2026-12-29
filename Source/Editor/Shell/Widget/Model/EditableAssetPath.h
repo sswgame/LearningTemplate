@@ -54,9 +54,6 @@ namespace sw::editor
         bool operator==( string_view other ) const { return string_view( _committed ) == other; }
         bool operator!=( string_view other ) const { return string_view( _committed ) != other; }
 
-        /** @brief @p text 가 확정할 수 있는 에셋 id 인지 봅니다(앞뒤 공백을 뺀 글이 비지 않고 OS 절대 경로가 아니다). */
-        [[nodiscard]] static bool isAssetID( string_view text );
-
     private:
         string _committed; ///< 읽기 · 쓰기가 쓰는 경로
         string _draft;     ///< 텍스트 칸이 고치는 글. 칸을 고치지 않는 동안은 확정 경로와 같다

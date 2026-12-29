@@ -157,6 +157,37 @@ namespace sw::editor
                 }
                 EditorObjectRemoval::remove( manager, pendingDestroys[last - 1] );
             }
+
+            /** @brief XML 스냅샷으로 복제해 같은 부모 아래에 붙입니다. */
+            static GameObject* duplicate( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pOriginal )
+            {
+                if ( EditorPlaySessionSubsystem::validateSceneEdit( "Duplicate GameObject" ) == false )
+                    return nullptr;
+                if ( pManager == nullptr || pOriginal == nullptr )
+                    return nullptr;
+
+                // 서브트리 전체를 복제한다(유니티 Ctrl+D, 언리얼 Duplicate). 씬은 자식을 별도 씬 오브젝트로 저장하므로, 선택한 것만 복제하면
+                // 자식은 원본 밑에 남는다. 복사 · 붙여 넣기와 같은 길이다(상태를 담고 배치로 읽는다).
+                using Internal                             = EditorSceneCommandsInternal;
+                EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
+                vector<ObjectClipboardEntry>    entries;
+                if ( Internal::appendSubtreeEntries( pOriginal, pWorkspace, entries ) == false )
+                    return nullptr;
+                vector<GameObject*> copies;
+                if ( Internal::loadObjectCopies( *pManager, entries, copies ) == false )
+                {
+                    SW_LOG_WARNING_ID( "EditorSceneCommands.DuplicateFailedReadCopied", "Duplicate of '%#' failed to read a copied state - nothing was duplicated", pOriginal->getName().c_str() );
+                    return nullptr;
+                }
+
+                GameObject*                              pNewObject = copies.front();
+                StringBuilder<constant::buffer::kMax256> newName;
+                newName.appendFormat( "%#_Copy", pOriginal->getName().c_str() );
+                pNewObject->setName( hashed_string( newName.c_str() ) );
+                Internal::recordCopies( transaction, "Duplicate GameObject", entries, copies, pWorkspace );
+                EditorSceneCommands::select( pNewObject, SelectionMode::Replace );
+                return pNewObject;
+            }
         };
     } // namespace
 
@@ -178,36 +209,6 @@ namespace sw::editor
         transaction.recordCreation( pCreated, "Create GameObject" );
         select( pCreated, SelectionMode::Replace );
         return pCreated;
-    }
-
-    GameObject* EditorSceneCommands::duplicate( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pOriginal )
-    {
-        if ( EditorPlaySessionSubsystem::validateSceneEdit( "Duplicate GameObject" ) == false )
-            return nullptr;
-        if ( pManager == nullptr || pOriginal == nullptr )
-            return nullptr;
-
-        // 서브트리 전체를 복제한다(유니티 Ctrl+D, 언리얼 Duplicate). 씬은 자식을 별도 씬 오브젝트로 저장하므로, 선택한 것만 복제하면
-        // 자식은 원본 밑에 남는다. 복사 · 붙여 넣기와 같은 길이다(상태를 담고 배치로 읽는다).
-        using Internal                             = EditorSceneCommandsInternal;
-        EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        vector<ObjectClipboardEntry>    entries;
-        if ( Internal::appendSubtreeEntries( pOriginal, pWorkspace, entries ) == false )
-            return nullptr;
-        vector<GameObject*> copies;
-        if ( Internal::loadObjectCopies( *pManager, entries, copies ) == false )
-        {
-            SW_LOG_WARNING_ID( "EditorSceneCommands.DuplicateFailedReadCopied", "Duplicate of '%#' failed to read a copied state - nothing was duplicated", pOriginal->getName().c_str() );
-            return nullptr;
-        }
-
-        GameObject*                              pNewObject = copies.front();
-        StringBuilder<constant::buffer::kMax256> newName;
-        newName.appendFormat( "%#_Copy", pOriginal->getName().c_str() );
-        pNewObject->setName( hashed_string( newName.c_str() ) );
-        Internal::recordCopies( transaction, "Duplicate GameObject", entries, copies, pWorkspace );
-        select( pNewObject, SelectionMode::Replace );
-        return pNewObject;
     }
 
     bool EditorSceneCommands::reparent( EditorTransaction& transaction, GameObject* pChild, GameObject* pNewParent, string_view undoLabel )
@@ -307,7 +308,7 @@ namespace sw::editor
         const EditorTransaction group( transactionLabel );
         for ( GameObject* pSource : roots )
         {
-            GameObject* pCopy = duplicate( transaction, pManager, pSource );
+            GameObject* pCopy = EditorSceneCommandsInternal::duplicate( transaction, pManager, pSource );
             if ( pCopy != nullptr )
                 outCreatedList.push_back( pCopy );
         }

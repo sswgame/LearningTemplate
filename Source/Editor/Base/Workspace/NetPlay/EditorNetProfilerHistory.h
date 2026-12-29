@@ -31,7 +31,6 @@ namespace sw::editor
         static constexpr uint32 kCapacity = 256;
 
         void push( const EditorNetProfilerSample& sample ) { _ring.push( sample ); }
-        void clear() { _ring.clear(); }
 
         int32 getCount() const { return static_cast<int32>( _ring.size() ); }
         /** @brief 가장 최근 표본입니다. 비었으면 nullptr 입니다. */

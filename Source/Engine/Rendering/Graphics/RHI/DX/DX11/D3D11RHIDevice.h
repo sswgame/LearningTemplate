@@ -156,8 +156,6 @@ namespace sw
          *          D3D11 이 금지하는 것이 바로 그 경우다.
          */
         void writeTimestampSlot( ID3D11DeviceContext* pContext, uint32 slotIndex );
-        /** @brief D3D11 디버그 레이어의 CORRUPTION/ERROR 메시지를 로그로 비웁니다(배포가 아닌 구성에서 레이어를 켠 실행, 프레임 끝). */
-        void flushDebugMessages( const utf8* pStage );
 
         /** @brief 프레임 스트림 컨텍스트(즉시 컨텍스트)입니다. 백버퍼 패스와 Present 가 여기에 기록합니다. */
         IRHICommandContext* getFrameStreamContext() override;
@@ -167,17 +165,6 @@ namespace sw
          * @details 그 뒤의 전송 제출은 진입에서 `Rejected` 이다. GPU 는 실제로 살아 있어 프레임 · 대기는 계속 돈다(Vulkan 과 같은 한계).
          */
         bool debugRemoveDevice() override { return simulateDeviceLost( _device != nullptr ); }
-        /**
-         * @brief 런타임에 장치 제거 이유(`GetDeviceRemovedReason`)를 묻고, 제거됐으면 전송 손실로 표시합니다(`RHITransferSerials::markLost`). 어느 스레드에서나 부릅니다.
-         * @details DXGI_ERROR_DEVICE_REMOVED · DEVICE_RESET · DEVICE_HUNG 등 제거 이유가 실패인 모든 경우가 이 한 곳으로 표시된다 — 호출 결과를 보는 자리마다 따로 표시하면 빠뜨린 자리의 티켓이
-         *          손실 뒤에도 `Pending` 으로 남는다. 장치가 없으면 false 입니다.
-         */
-        bool pollDeviceRemoved();
-        /**
-         * @brief 장치를 잃었으면 true 입니다(이미 표시했거나 `pollDeviceRemoved` — 드라이버에 묻는다). 전송 제출 함수가 진입에서 보고 `Rejected` 를 돌려줍니다(계약 2).
-         * @details 표시만 읽는 공용 질의는 `IRHIDevice::isDeviceLost` 다. 이름을 가른 까닭은 이쪽이 `GetDeviceRemovedReason` 을 부르고 처음 보면 손실을 표시하기 때문이다.
-         */
-        bool pollDeviceLost();
 
         /** @brief 백엔드 종류(DirectX11)를 반환합니다. */
         RHIBackend getBackendType() const override { return RHIBackend::DirectX11; }
@@ -474,6 +461,19 @@ namespace sw
         [[nodiscard]] bool resizeSwapChainBuffers( D3D11RHISwapChain& swapChain, const RHISurfaceRotation& rotation );
         /** @brief 백버퍼를 가리키는 참조(RTV · 컨텍스트 바인딩 · 기록이 끝난 커맨드 리스트)를 모두 놓습니다 — `ResizeBuffers` 앞(크기 · 색 공간 바꿈 공통). */
         void releaseSwapChainReferences( D3D11RHISwapChain& swapChain );
+        /** @brief D3D11 디버그 레이어의 CORRUPTION/ERROR 메시지를 로그로 비웁니다(배포가 아닌 구성에서 레이어를 켠 실행, 프레임 끝). */
+        void flushDebugMessages( const utf8* pStage );
+        /**
+         * @brief 런타임에 장치 제거 이유(`GetDeviceRemovedReason`)를 묻고, 제거됐으면 전송 손실로 표시합니다(`RHITransferSerials::markLost`). 어느 스레드에서나 부릅니다.
+         * @details DXGI_ERROR_DEVICE_REMOVED · DEVICE_RESET · DEVICE_HUNG 등 제거 이유가 실패인 모든 경우가 이 한 곳으로 표시된다 — 호출 결과를 보는 자리마다 따로 표시하면 빠뜨린 자리의 티켓이
+         *          손실 뒤에도 `Pending` 으로 남는다. 장치가 없으면 false 입니다.
+         */
+        bool pollDeviceRemoved();
+        /**
+         * @brief 장치를 잃었으면 true 입니다(이미 표시했거나 `pollDeviceRemoved` — 드라이버에 묻는다). 전송 제출 함수가 진입에서 보고 `Rejected` 를 돌려줍니다(계약 2).
+         * @details 표시만 읽는 공용 질의는 `IRHIDevice::isDeviceLost` 다. 이름을 가른 까닭은 이쪽이 `GetDeviceRemovedReason` 을 부르고 처음 보면 손실을 표시하기 때문이다.
+         */
+        bool pollDeviceLost();
 
     private:
         // ------------------------------------------------------------------------------

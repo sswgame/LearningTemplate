@@ -143,12 +143,6 @@ namespace sw
         [[nodiscard]] bool validateSignatureText( string_view sourceName ) const;
 
         /**
-         * @brief 서명이 거는 글입니다 — 빌드 · 팩 이름 · 팩 해시 · 지운 경로의 수와 목록(줄 단위, 목록 순서 그대로). 서명하는 쪽과 확인하는 쪽이 같은 함수를 쓴다.
-         * @details 줄바꿈이 든 값은 필드 경계를 흐리므로 서명과 검증이 먼저 거절한다.
-         */
-        static string makeSigningPayload( const PackPatchManifest& manifest );
-
-        /**
          * @brief 패치 팩의 색인 요약(@p indexDigest — 쓰기가 센 `PackWriteResult::_indexDigest`)을 목록에 적고 목록 내용에 ES256 으로 서명합니다.
          * @param privateKeyPEM 개인 키(PKCS#8 PEM) — 저장소에 두지 않고 부르는 쪽이 저장소 밖 파일에서 읽어 넘긴다.
          * @return 줄바꿈이 든 필드가 있거나 · 서명에 실패하면 이유를 남기고 false 입니다. 팩 바이트를 받지 않는다 — 통째 읽기를 형식으로 막는다.

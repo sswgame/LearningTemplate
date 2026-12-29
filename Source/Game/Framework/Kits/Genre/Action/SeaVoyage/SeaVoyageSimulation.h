@@ -218,7 +218,6 @@ namespace sw
         const vector<SeaFighter>&   getBoarders() const { return _boarders; }                                                        ///< 건너간 쪽(도착한 갑판의 로컬)
         bool                        isBoarding() const { return _bBoarding == SW_TRUE; }
         bool                        isRaided() const { return _bRaided == SW_TRUE; } ///< 적이 내 배로 넘어왔다
-        bool                        isClosingIn() const;                             ///< 적이 현측전을 그만두고 붙으러 온다
         bool                        isBiting() const { return _fishLine.isOpen(); }
         int32                       getFishCount() const { return _fishCount; }
         const vector<SeaIslandDef>& getIslands() const { return _islands; }
@@ -237,11 +236,7 @@ namespace sw
         bool                      isCharted( size_t site ) const { return site < _chartedList.size() && _chartedList[site] != 0; }
         int32                     getChartedCount() const;
         const vector<SeaSiteDef>& getSites() const { return _sites; }
-        /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
-        int32 findSiteAround( float32 radiusScale ) const;
 
-        /** @brief @p shooter 의 어느 현측(0 우현, 1 좌현)이 @p target 을 겨눕니다. 사거리 밖이거나 각이 안 맞으면 -1 입니다. */
-        static int32 findBearingSide( const SeaPose& shooter, const SeaPose& target, float32 range );
         /** @brief 조타 AI — 멀면 다가가고 사거리 안이면 현측을 돌립니다. @p outRudder 는 -1..1(+ 오른쪽)입니다. */
         static void computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle );
         /** @brief 월드(x · z) 자리를 배 로컬 갑판 좌표로 옮깁니다. */
@@ -264,6 +259,9 @@ namespace sw
         void buyNextUpgrade();
         /** @brief 목록 순서로 산 `_upgradeCount` 개의 강화 값(화력 · 누수 · 선원)을 내 배에 다시 계산합니다. */
         void applyUpgrades();
+        bool isClosingIn() const; ///< 적이 현측전을 그만두고 붙으러 온다
+        /** @brief 플레이어 배에서 반경의 @p radiusScale 곱 안인 가장 가까운 지점입니다. 없으면 -1 입니다. */
+        int32 findSiteAround( float32 radiusScale ) const;
 
     private:
         PROPERTY( RuntimeState )

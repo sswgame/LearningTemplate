@@ -56,9 +56,6 @@ namespace sw
         /** @brief 소리 그래프인지입니다. */
         bool isGraph() const { return _pGraph != nullptr; }
 
-        /** @brief 길이입니다. */
-        Duration getDurationSeconds() const { return _sampleRate == 0 ? Duration::zero() : Duration::fromSeconds( static_cast<float64>( _frameCount ) / static_cast<float64>( _sampleRate ) ); }
-
         /**
          * @brief 디코드한 PCM(정수 8, 16, 24, 32 비트와 float 32 비트)을 float 클립으로 바꿉니다. 3 채널 이상은 채널 마스크(WAV 순서)의 배치로
          *        명시 다운믹스(ITU-R BS.775, `AudioDownmix`)해 스테레오로 줄입니다.
@@ -94,11 +91,6 @@ namespace sw
         AudioClipCache( const AudioClipCache& )            = delete;
         AudioClipCache& operator=( const AudioClipCache& ) = delete;
 
-        /** @brief 이 초 이상 긴 소리는 통째로 풀지 않고 스트리밍합니다(기본 `kDefaultStreamMinSeconds`). 0 이면 스트리밍할 수 있는 형식은 모두 스트리밍합니다. 이미 캐시된 클립은 바뀌지 않습니다. */
-        void setStreamMinSeconds( Duration minLength ) { _streamMin = minLength; }
-        /** @brief 지금 스트리밍 기준 길이입니다. */
-        Duration getStreamMinSeconds() const { return _streamMin; }
-
         /** @brief 공통 디코더가 못 읽는 형식에 쓸 대체 디코더를 겁니다(nullptr 이면 없음). */
         void setFallbackDecoder( AudioFallbackDecodeFunction pFunction ) { _pFallbackDecoder = pFunction; }
 
@@ -115,9 +107,6 @@ namespace sw
          * @details "요청한 적 없음" 을 상태 열거형의 한 값으로 두지 않는다 — 그러면 `Failed` 와 한데 묶는 호출처가 생긴다(`AssetHandle.h` 머리말).
          */
         optional<AsyncLoadState> findLoadState( const hashed_string& path ) const;
-
-        /** @brief 지금 디코드해 캐시에 넣고 반환합니다. 이미 있으면 그것을 반환합니다. 읽기나 디코드에 실패하면 nullptr 를 반환합니다. */
-        shared_ptr<const AudioClipData> loadClip( const hashed_string& path );
 
         /**
          * @brief 디코드를 요청합니다. 엔진 태스크가 있으면 워커에서, 없으면 지금 디코드합니다. 이미 준비됐거나 디코드 중이면 아무것도 하지 않습니다.

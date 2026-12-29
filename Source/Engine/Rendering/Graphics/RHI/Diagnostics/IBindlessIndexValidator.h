@@ -77,6 +77,8 @@ namespace sw
         bool validate( RHIBufferSRVIndex index, const hashed_string& fieldName, uint32 element = 0 ) const;
         /** @brief 구조 버퍼 원소 크기 대조입니다(`IBindlessIndexValidator::validateStride`). */
         bool validateStride( const hashed_string& fieldName, uint32 shaderStride, RHIBufferSRVIndex buffer ) const;
+
+    private:
         /** @brief 디바이스에 걸린 검사 칸의 지금 사슬입니다. 디바이스나 칸이 없으면 nullptr 입니다. */
         IBindlessIndexValidator* findValidator() const;
     };

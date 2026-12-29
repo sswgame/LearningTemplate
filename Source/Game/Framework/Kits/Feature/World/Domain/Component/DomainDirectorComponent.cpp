@@ -127,13 +127,6 @@ namespace sw
         return bAdded;
     }
 
-    void DomainDirectorComponent::closeDomain( uint32 serial )
-    {
-        GameObjectManager* const pManager = findMutableManager();
-        if ( pManager != nullptr )
-            close( *pManager, serial );
-    }
-
     bool DomainDirectorComponent::declareByName( const hashed_string& casterName, const hashed_string& domainID )
     {
         GameObjectManager* const pManager = findMutableManager();

@@ -100,19 +100,11 @@ namespace sw
          * @details 연결 열림(`onConnectionOpened`)이 주체로 부른다. 테스트는 주체 없는 루프백 연결에 계정을 직접 넘긴다.
          */
         void acceptConnection( int32 connectionID, uint64 accountID );
-        /** @brief 아바타 행동 하나의 판정을 알립니다(`HubPlayerController` 의 `Server` 함수 몸이 부른다). */
-        void reportAction( HubPlayerController& agent, HubActionResult result );
-        /** @brief 아바타의 공격 재사용 대기가 끝나는 월드 서버 틱입니다(대기가 없으면 지금 틱). */
-        uint32 computeAttackReadyTick( uint32 avatarID ) const;
 
-        /** @brief 연결이 열렸습니다 — 주체(계정)로 들입니다(라우터 사건 · 핫 리로드 뒤 붙어 있는 연결). */
-        void onConnectionOpened( int32 connectionID );
         /** @brief 연결이 닫혔습니다 — 읽는 중이면 버리고, 들인 아바타는 진행 쓰기를 맡기고 내보냅니다. */
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason );
 
-        bool                   isActive() const { return _pPeers != nullptr; }
         HubSimulation&         getWorld() { return _world; }
-        const HubSimulation&   getWorld() const { return _world; }
         const HubServerStats&  getStats() const { return _stats; }
         const HubProfileStore& getProfiles() const { return _profiles; }
         int32                  getOnlineCount() const { return static_cast<int32>( _agentMap.size() ); }
@@ -201,6 +193,12 @@ namespace sw
         void publishNetObject( uint32 netObjectID, const HubPublishedNetObject& value, float32 importance );
         /** @brief 복제 객체를 복제기에서 내립니다. 올린 적이 없으면 아무것도 하지 않습니다. */
         void removePublishedNetObject( uint32 netObjectID );
+        /** @brief 아바타 행동 하나의 판정을 알립니다(`HubPlayerController` 의 `Server` 함수 몸이 부른다). */
+        void reportAction( HubPlayerController& agent, HubActionResult result );
+        /** @brief 아바타의 공격 재사용 대기가 끝나는 월드 서버 틱입니다(대기가 없으면 지금 틱). */
+        uint32 computeAttackReadyTick( uint32 avatarID ) const;
+        /** @brief 연결이 열렸습니다 — 주체(계정)로 들입니다(라우터 사건 · 핫 리로드 뒤 붙어 있는 연결). */
+        void onConnectionOpened( int32 connectionID );
 
     private:
         HubSimulation   _world;

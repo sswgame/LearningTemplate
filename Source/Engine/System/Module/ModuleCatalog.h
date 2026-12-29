@@ -136,8 +136,6 @@ namespace sw
 
         /** @brief 표 글의 `module` · `resolve` 줄을 읽어 더합니다. 모르는 줄 · 칸 수 · 값이 틀리면 오류입니다. */
         [[nodiscard]] expected<void> parseTable( string_view text, string_view sourcePath );
-        /** @brief 모듈을 더합니다. 같은 이름이 이미 있으면 오류입니다. */
-        [[nodiscard]] expected<void> addManifest( ModuleManifest manifest );
 
         /** @brief 이름으로 찾습니다. 없으면 nullptr 입니다. */
         const ModuleManifest* findManifest( string_view name ) const;
@@ -161,6 +159,10 @@ namespace sw
 
         /** @brief 이 빌드가 담는 대상입니다(`build::kWithClientCode` 는 Client, `build::kWithServerCode` 는 Server). CMake 해석이 쓴 마스크와 같습니다. */
         static uint8 getBuildTargetMask();
+
+    private:
+        /** @brief 모듈을 더합니다. 같은 이름이 이미 있으면 오류입니다. */
+        [[nodiscard]] expected<void> addManifest( ModuleManifest manifest );
 
     private:
         vector<ModuleManifest> _manifests;

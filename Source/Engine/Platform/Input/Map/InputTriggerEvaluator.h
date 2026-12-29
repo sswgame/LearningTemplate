@@ -93,8 +93,6 @@ namespace sw
         float32 getEffectiveTriggerTime( const ActionBinding& binding ) const;
         /** @brief 이 바인딩이 "홀드에 닿았다" 를 보는 시간입니다. 홀드 트리거는 바인딩 시간, 나머지는 맵 값입니다. */
         float32 getHoldTime( const ActionBinding& binding ) const;
-        /** @brief 바인딩의 첫 슬롯이 마우스 단추면 true 입니다(끌기 · 더블클릭 거리를 보는 바인딩). */
-        static bool isPointerBinding( const ActionBinding& binding );
 
         /**
          * @brief @p sample 로 @p state 를 한 프레임 진행하고 발화(`_bTriggered`)를 정합니다. 눌림 · 뗌 · 홀드 · 연타 · 끌기 · 펄스 타이머가 모두 여기서 바뀝니다.

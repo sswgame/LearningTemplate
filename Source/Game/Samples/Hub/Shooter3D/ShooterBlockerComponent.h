@@ -31,10 +31,6 @@ namespace sw
 
         /** @brief 윗면 높이입니다. */
         float32 getTop() const { return _center._y + _halfSize._y; }
-        /** @brief 월드 방향을 상자 틀로 옮깁니다(세로 성분은 그대로). */
-        float3 toBoxDirection( const float3& direction ) const { return float3{ direction.dot( _axisX ), direction._y, direction.dot( _axisZ ) }; }
-        /** @brief 상자 틀 방향을 월드로 옮깁니다. */
-        float3 fromBoxDirection( const float3& local ) const { return _axisX * local._x + float3{ 0.0f, local._y, 0.0f } + _axisZ * local._z; }
         /** @brief 월드 점을 상자 틀(가운데 원점)로 옮깁니다. */
         float3 toBoxSpace( const float3& point ) const { return toBoxDirection( point - _center ); }
         /** @brief 상자 틀 점을 월드로 옮깁니다. */
@@ -72,6 +68,12 @@ namespace sw
             outNormal          = fromBoxDirection( normal );
             return true;
         }
+
+    private:
+        /** @brief 월드 방향을 상자 틀로 옮깁니다(세로 성분은 그대로). */
+        float3 toBoxDirection( const float3& direction ) const { return float3{ direction.dot( _axisX ), direction._y, direction.dot( _axisZ ) }; }
+        /** @brief 상자 틀 방향을 월드로 옮깁니다. */
+        float3 fromBoxDirection( const float3& local ) const { return _axisX * local._x + float3{ 0.0f, local._y, 0.0f } + _axisZ * local._z; }
     };
 
     /**
@@ -104,7 +106,6 @@ namespace sw
         ShooterArenaBox computeBox() const;
         /** @brief 지금 막는지입니다. 몸(주 씬 컴포넌트)이 꺼진 소품(터진 드럼통)은 막지 않습니다. */
         bool isBlocking() const;
-        void setHalfSize( const float3& halfSize ) { _halfSize = halfSize; }
 
     private:
         PROPERTY( Category = "Blocker", DisplayName = "Half Size", Tooltip = "Half extents of the box around the object position", Units = m )

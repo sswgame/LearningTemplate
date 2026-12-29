@@ -91,11 +91,13 @@ namespace sw
         using Factory = unique_ptr<IRenderDebugHook> ( * )();
         /** @brief 걸린 만들기 함수로 하나 만듭니다. 걸린 것이 없으면(배포 · 전용 서버) nullptr 입니다. */
         [[nodiscard]] static unique_ptr<IRenderDebugHook> create();
-        /** @brief 만들기 함수를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 것이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
-        [[nodiscard]] static Subscription subscribe( Factory factory );
 
         /** @struct AutoRegister @brief 개발 도구가 정적 객체로 만들기 함수를 겁니다 — 공통 틀 `StaticAutoRegister` 라 건 이미지가 내려가면 뗀다. */
         SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, Factory, &IRenderDebugHook::subscribe );
+
+    private:
+        /** @brief 만들기 함수를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 것이 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다(이미지에 하나다). */
+        [[nodiscard]] static Subscription subscribe( Factory factory );
     };
 
     /**
@@ -190,8 +192,6 @@ namespace sw
         static FrameDebuggerSettings stepStop( const vector<FrameDebugDrawEvent>& events, const FrameDebuggerSettings& current, int32 delta );
         /** @brief 기록에서 멈춤 지점의 번호입니다. 없으면 nullopt 입니다. */
         static optional<uint32> findStopEvent( const vector<FrameDebugDrawEvent>& events, const FrameDebuggerSettings& settings );
-        /** @brief PSO 바인딩 레이아웃을 한 줄씩 글로 옮깁니다(`FrameDebugDrawEvent::_pBindings`). */
-        static void describeBindings( const ShaderBindingLayout& layout, vector<string>& outList );
 
         // ------------------------------------------------------------------------------
         // 3) 그래프 밖 버퍼

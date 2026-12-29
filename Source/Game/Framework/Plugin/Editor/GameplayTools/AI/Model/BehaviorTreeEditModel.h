@@ -47,8 +47,6 @@ namespace sw::editor
         /** @brief "노드 없음" 번호입니다(루트의 부모, 빈 트리의 루트). 번호는 1 부터라 0 이 비어 있다. */
         static constexpr uint32 kNoNode = 0;
 
-        /** @brief 노드가 없는 빈 문서로 되돌립니다. */
-        void clear();
         /**
          * @brief 파일 글을 읽어 모델을 바꿉니다. 모르는 노드 · 속성 이름, 루트가 둘이거나 없는 글은 읽지 않고 이유(`Error`)를 돌려줍니다(모델은 그대로).
          * @details 동작 이름이 레지스트리에 있는지는 보지 않는다 - 그것은 `validate` 의 문제 표시다(편집기는 아직 안 만든 작업의 트리도 열 수 있어야 한다).
@@ -107,14 +105,7 @@ namespace sw::editor
         bool selectNodeTask( uint32 id, string_view task );
         /** @brief 칸 그리드가 노드 @p id 의 칸 인스턴스(`_params` · `_actionParams`)를 고쳤습니다 — "Edit Behavior Node" 로 알립니다(리플렉션 그리드는 인스턴스를 바로 고친다). */
         void commitNodeParams( uint32 id );
-        /** @brief 루트가 0 인 깊이입니다. 없는 번호면 0 입니다. */
-        uint32 getDepth( uint32 id ) const;
 
-        // 저장 전에 고쳐야 할 문제: 루트 없음, 자식이 모자란 컴포짓, 자식 수가 하나가 아닌 데코레이터, 빈 작업 · 키, 틀린 조건식, 등록되지 않은 동작 이름, 음수 시간.
-        /**
-         * @brief 문제를 @p context 에 적습니다. 결과의 출처 id(`_sourceID`)는 문제가 난 노드 번호이고, 트리 전체의 문제면 0 입니다(노드 번호는 1 부터).
-         */
-        void validate( ValidationContext& context ) const;
         /**
          * @brief `validate` 의 결과를 그래프 위젯 꼴로 옮깁니다(노드 번호 0 은 트리 전체의). 패널 뷰는 리플렉션 헤더를 보지 않으므로 이 꼴만 받는다.
          * @details 세대가 그대로면 지난 결과를 돌려준다(조건식 컴파일을 프레임마다 되풀이하지 않는다).
@@ -149,6 +140,13 @@ namespace sw::editor
         void                           writeNode( uint32 id, const XMLNode& parentXML ) const;
         /** @brief 편집 연산 안에서 노드를 고치려고 찾습니다. 세대를 올린다(고치지 않고 돌아와도 캐시만 버려진다). */
         BehaviorTreeEditNode* findMutable( uint32 id );
+        /** @brief 루트가 0 인 깊이입니다. 없는 번호면 0 입니다. */
+        uint32 getDepth( uint32 id ) const;
+        // 저장 전에 고쳐야 할 문제: 루트 없음, 자식이 모자란 컴포짓, 자식 수가 하나가 아닌 데코레이터, 빈 작업 · 키, 틀린 조건식, 등록되지 않은 동작 이름, 음수 시간.
+        /**
+         * @brief 문제를 @p context 에 적습니다. 결과의 출처 id(`_sourceID`)는 문제가 난 노드 번호이고, 트리 전체의 문제면 0 입니다(노드 번호는 1 부터).
+         */
+        void validate( ValidationContext& context ) const;
 
     private:
         vector<BehaviorTreeEditNode>         _nodes{}; ///< 번호(`_id`) 오름차순. 새 노드는 `_nextID++` 로 맨 뒤에만 붙고 지우기는 순서를 지켜 `find` 가 이분 탐색한다

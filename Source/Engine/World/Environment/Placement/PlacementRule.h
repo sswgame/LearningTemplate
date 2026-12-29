@@ -188,8 +188,6 @@ namespace sw
         static float32 computeSlope( const float3& normal );
         /** @brief 배치 자리 @p position(u, 표면 높이, v)이 제외 모양 하나라도 안이면 true 입니다. 3D 에서는 월드 (x, y, z) 그대로다. */
         static bool isExcluded( const vector<PlacedVolumeShape>& exclusions, const float3& position );
-        /** @brief 비중대로 고른 항목 번호입니다. @p unit 은 [0, 1) 입니다. 비중 합이 0 이면 비어 있습니다. */
-        static optional<int32> pickEntry( const vector<float32>& entryWeights, float32 unit );
         /** @brief (시드, 번호, 셀)을 섞은 32 비트 해시를 반환합니다. */
         static uint32 hashCandidate( uint32 seed, uint32 candidateIndex, uint32 stream );
         /** @brief 해시를 [0, 1) 실수로 바꿉니다(상위 24 비트). */

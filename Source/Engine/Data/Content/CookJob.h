@@ -235,16 +235,6 @@ namespace sw
          * @return 폴더가 없으면 빈 목록으로 true, 순회가 도중에 멈췄으면(부분 목록 — 구울 것을 빠뜨린다) false 입니다.
          */
         [[nodiscard]] static bool collectFiles( const AbsolutePath& folderPath, string_view extension, vector<AbsolutePath>& outFiles );
-        /**
-         * @brief 지금 폴더를 훑은 목록 입력의 해시입니다(기록이 새것인지 볼 때). 폴더가 없으면 없음입니다.
-         * @return 순회가 도중에 멈췄으면 오류입니다 — 부분 목록의 해시나 "폴더 없음" 으로 접으면 폴더가 없던 기록과 같아질 수 있다.
-         */
-        [[nodiscard]] static expected<optional<uint64>> computeListingHash( const AbsolutePath& folderPath, string_view extension );
-        /**
-         * @brief 이미 모은 목록 @p files(@p folderPath 아래 파일)의 해시입니다 — 폴더 기준 상대 경로를 정렬해 해시한다. 디스크를 보지 않는다.
-         * @details `collectFiles` 는 쿠커에 넘긴 그 목록으로 해시한다. 폴더를 다시 훑으면 두 훑기 사이에 생긴 파일 때문에 쿠커가 쓴 목록과 기록이 다른 스냅숏이 된다.
-         */
-        static uint64 computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& files );
 
         /** @brief 디스크 파일 입력 하나를 기록합니다(쿠커가 `AssetIO` 를 거치지 않고 읽은 파일). 경로는 `recordDiskReadInput` 처럼 맞춥니다. 절대 경로를 만들지 못하면 false 입니다. */
         [[nodiscard]] bool recordDiskInput( const DiskPath& diskPath, optional<uint64> contentHash );
@@ -273,8 +263,6 @@ namespace sw
          * @details DDC 항목 머리에 그대로 적혀 64 비트 키 충돌을 미스로 바꾼다(`DerivedDataCache::find`).
          */
         static string makeKeyDescription( const CookJobDesc& desc, const vector<CookInput>& inputs );
-        /** @brief 지금까지 기록한 입력의 키 기준 글입니다. */
-        string makeKeyDescription() const { return makeKeyDescription( _desc, _inputs ); }
 
     private:
         CookJobDesc           _desc;

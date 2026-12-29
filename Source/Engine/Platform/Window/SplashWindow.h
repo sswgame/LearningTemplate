@@ -129,20 +129,6 @@ namespace sw
         static void scaleBgraImage( const uint8* pSource, uint32 sourceWidth, uint32 sourceHeight,
                                     uint8* pOutPixel, uint32 destinationWidth, uint32 destinationHeight );
 
-        /**
-         * @brief 현재 플랫폼의 스플래시 백엔드를 만들어 반환합니다. 창이 없는 구성 · 이 세션에서 띄울 수 없는 세션이면 nullptr 입니다.
-         * @details 리눅스는 메인 창과 같은 계층(`SW_WINDOW_BACKEND`)의 서버가 있어야 한다 — X11 은 `DISPLAY`, Wayland 는 `WAYLAND_DISPLAY`(와 `SW_ENABLE_WAYLAND` 로 지은 빌드).
-         */
-        static unique_ptr<ISplashBackend> createPlatformSplash();
-
-        /**
-         * @brief 스플래시 이미지(textures/splash.dds)를 로드합니다. `initialize` 앞에 부른다(`open`). 부르지 않으면 이미지 없는 스플래시다.
-         * @details 성공하면 픽셀은 항상 BGRA 32bpp 입니다. 플랫폼 백엔드가 채널 순서를 다시 묻지
-         *          않아도 되도록 여기서 맞춰 줍니다(`normalizeSplashToBgra`).
-         *          `initialize` 가 에셋을 읽지 않으므로 창 테스트가 에셋 없이 창만 본다(Win32SplashBackendTest).
-         */
-        [[nodiscard]] bool loadSplashImage( const AssetID& imageID );
-
     private:
         /**
          * @brief 로드한 스플래시 픽셀을 BGRA 순서로 맞춥니다. 이미 BGRA 면 아무것도 하지 않습니다.
@@ -150,6 +136,13 @@ namespace sw
          *          (메모리에서 B,G,R,X)를 원하므로, 플랫폼마다 따로 뒤집을 이유가 없습니다.
          */
         void normalizeSplashToBgra();
+        /**
+         * @brief 스플래시 이미지(textures/splash.dds)를 로드합니다. `initialize` 앞에 부른다(`open`). 부르지 않으면 이미지 없는 스플래시다.
+         * @details 성공하면 픽셀은 항상 BGRA 32bpp 입니다. 플랫폼 백엔드가 채널 순서를 다시 묻지
+         *          않아도 되도록 여기서 맞춰 줍니다(`normalizeSplashToBgra`).
+         *          `initialize` 가 에셋을 읽지 않으므로 창 테스트가 에셋 없이 창만 본다(Win32SplashBackendTest).
+         */
+        [[nodiscard]] bool loadSplashImage( const AssetID& imageID );
 
     private:
         string                     _status;

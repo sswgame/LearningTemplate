@@ -152,7 +152,7 @@ namespace sw
             /** @brief 자식의 로그 · 보고 경로입니다. 부모가 받은 경로가 있으면 거기에 `.<백엔드>` 를 끼우고, 없으면 기본 폴더의 `<백엔드><접미사>` 입니다. */
             static AbsolutePath makeChildPath( const AbsolutePath& parentPath, const AbsolutePath& defaultFolder, string_view backend, const utf8* pDefaultSuffix )
             {
-                return parentPath.empty() ? defaultFolder.join( backend ).appendSuffix( pDefaultSuffix ) : AutomationPerBackend::insertBackendSuffix( parentPath, backend );
+                return parentPath.empty() ? defaultFolder.join( backend ).appendSuffix( pDefaultSuffix ) : AutomationPerBackendInternal::insertBackendSuffix( parentPath, backend );
             }
 
             /**
@@ -426,6 +426,14 @@ namespace sw
                 if ( FileUtil::writeFile( reportPath, json ).has_value() == false )
                     SW_LOG_ERROR_ID( "ScenarioPerBackend.PerBackendCouldNot", "[Scenario] per-backend: could not write the report %#", reportPath.c_str() );
             }
+
+            /** @brief 자식 경로 @p path 의 확장자 앞에 `.<백엔드>` 를 끼웁니다(`a/b.log` → `a/b.dx12.log`, 확장자가 없으면 끝에 붙인다). */
+            static AbsolutePath insertBackendSuffix( const AbsolutePath& path, string_view backend )
+            {
+                StringBuilder<constant::buffer::kMax128> suffixBuilder;
+                suffixBuilder.appendFormat( ".%#%#", backend, PathUtil::getExtension( path.str() ) );
+                return path.removeExtension().appendSuffix( suffixBuilder.view() );
+            }
         };
     } // namespace
 
@@ -616,13 +624,6 @@ namespace sw
                                                                                                                      {"notRun", notRunCount}
         } );
         return string( buffers );
-    }
-
-    AbsolutePath AutomationPerBackend::insertBackendSuffix( const AbsolutePath& path, string_view backend )
-    {
-        StringBuilder<constant::buffer::kMax128> suffixBuilder;
-        suffixBuilder.appendFormat( ".%#%#", backend, PathUtil::getExtension( path.str() ) );
-        return path.removeExtension().appendSuffix( suffixBuilder.view() );
     }
 
     vector<string> AutomationPerBackend::findRecordMismatches( const vector<AutomationBackendRecords>& recordList )

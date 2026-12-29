@@ -198,15 +198,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 결과를 버립니다. 비어 있으면 아무 일도 하지 않습니다. */
-            void discard() noexcept
-            {
-                if ( isValid() )
-                    _pDevice->discardTextureReadback( _ticket );
-                releaseHeldSlot( _pHeldSlot );
-                clear();
-            }
-
         private:
             /** @brief 티켓 · 계수 칸을 놓지 않고 비웁니다(옮겨 간 쪽 · 이미 놓은 쪽). */
             void clear() noexcept
@@ -214,6 +205,15 @@ namespace sw
                 _pDevice   = nullptr;
                 _ticket    = RHITransferTicket{};
                 _pHeldSlot = nullptr;
+            }
+
+            /** @brief 결과를 버립니다. 비어 있으면 아무 일도 하지 않습니다. */
+            void discard() noexcept
+            {
+                if ( isValid() )
+                    _pDevice->discardTextureReadback( _ticket );
+                releaseHeldSlot( _pHeldSlot );
+                clear();
             }
 
         private:

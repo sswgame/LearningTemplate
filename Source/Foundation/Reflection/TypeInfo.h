@@ -519,8 +519,6 @@ namespace sw
             _derived._parentLink._pType.store( pParent != this ? pParent : nullptr, std::memory_order_release ); // 읽기가 잠금 없이 부모의 칸을 따라간다
             _derived._parentMissGeneration.store( 0, std::memory_order_relaxed );
         }
-        /** @brief 레지스트리가 가진 타입이면 true 입니다(`registerClass` 가 내용 세대를 적는다). 사본 · 미등록은 0 이라 false 입니다. */
-        bool isRegistryOwned() const { return _contentGeneration != 0; }
         /**
          * @brief 부모 포인터를 따라 조상 테이블을 만듭니다. 체인을 모두 찾았고 테이블 깊이 안에 들어오면 true 입니다.
          * @details 이름이 없거나, 순환이거나, 테이블보다 깊으면 `kAncestorDepthNone` 을 적고 false 를 반환한다. 그 타입은 다음
@@ -534,18 +532,6 @@ namespace sw
         {
             _castHeader._ancestorDepth.store( constant::reflection::kAncestorDepthUnknown, std::memory_order_relaxed );
         }
-        /**
-         * @brief 부모에게서 물려받은 캐시(상속 포함 목록 · 그 이름 맵의 발행, POD · 세이브 · 검증 판정)를 거둡니다. 다시 지을 때까지 상속 목록을 물으면 멈춥니다.
-         * @details 자기 내용이 바뀌는 대입 · 묘비만 부른다. 자손을 다시 잇는 일(`TypeRegistry::relinkAffectedLocked`)은 거두지 않고 새 판으로 바로 바꾼다 — 거둔 틈에 다른
-         *          스레드의 조회가 멈췄다. 옛 판은 지우지 않는다(`TypeInheritedPropertySlot`).
-         */
-        void clearInheritedProperties();
-        /**
-         * @brief 선언에서 파생된 캐시(이름 맵, 상속 포함 목록, 부모 포인터, 조상 테이블, POD 판정)를 모두 비웁니다.
-         * @details 복사 대입과 이동 대입이 함께 쓴다. 파생 캐시는 `_derived` 한 칸이라 `_derived = {}` 로 모두 비워진다 — 새 캐시는 `TypeDerivedCache` 에 둔다
-         *          (예전의 손 목록은 빠뜨리면 대입된 타입이 이전 타입의 캐시로 답했다). 조상 테이블만 맨 앞 `_castHeader` 에 있어 따로 비운다.
-         */
-        void invalidateDerivedCaches();
         /**
          * @brief 자기 이름 맵(아직 없을 때만)을 짓고, 상속 병합 목록 · 그 이름 맵을 지금의 부모 사슬로 새 판으로 지어 발행합니다.
          * @details 레지스트리에 든 타입은 `TypeRegistry` 가 독점 잠금 안에서 부른다(`relinkAffectedLocked` — 사슬 걷기는 레지스트리 타입에서 잠그지 않는다). 레지스트리를
@@ -677,6 +663,21 @@ namespace sw
         /** @brief 선언 멤버(파생 캐시 · 조상 표 · 내용 세대 밖)를 @p source 에서 가져오고 파생 캐시를 비웁니다. 복사 · 이동 대입이 함께 쓴다(값 범주대로 목록을 복사하거나 옮긴다). */
         template <typename TSource>
         void assignDeclared( TSource&& source );
+
+        /** @brief 레지스트리가 가진 타입이면 true 입니다(`registerClass` 가 내용 세대를 적는다). 사본 · 미등록은 0 이라 false 입니다. */
+        bool isRegistryOwned() const { return _contentGeneration != 0; }
+        /**
+         * @brief 부모에게서 물려받은 캐시(상속 포함 목록 · 그 이름 맵의 발행, POD · 세이브 · 검증 판정)를 거둡니다. 다시 지을 때까지 상속 목록을 물으면 멈춥니다.
+         * @details 자기 내용이 바뀌는 대입 · 묘비만 부른다. 자손을 다시 잇는 일(`TypeRegistry::relinkAffectedLocked`)은 거두지 않고 새 판으로 바로 바꾼다 — 거둔 틈에 다른
+         *          스레드의 조회가 멈췄다. 옛 판은 지우지 않는다(`TypeInheritedPropertySlot`).
+         */
+        void clearInheritedProperties();
+        /**
+         * @brief 선언에서 파생된 캐시(이름 맵, 상속 포함 목록, 부모 포인터, 조상 테이블, POD 판정)를 모두 비웁니다.
+         * @details 복사 대입과 이동 대입이 함께 쓴다. 파생 캐시는 `_derived` 한 칸이라 `_derived = {}` 로 모두 비워진다 — 새 캐시는 `TypeDerivedCache` 에 둔다
+         *          (예전의 손 목록은 빠뜨리면 대입된 타입이 이전 타입의 캐시로 답했다). 조상 테이블만 맨 앞 `_castHeader` 에 있어 따로 비운다.
+         */
+        void invalidateDerivedCaches();
     };
 
 } // namespace sw

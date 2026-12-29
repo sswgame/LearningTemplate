@@ -137,15 +137,6 @@ namespace sw
             const void* _pData{ nullptr }; ///< 첫 내용. 없으면 nullptr
             uint32      _dataBytes{ 0 };   ///< 첫 내용 바이트(`_sizeBytes` 이하)
         };
-        /**
-         * @brief GL 버퍼를 만들고 핸들을 돌려줍니다. 어느 스레드에서든 부른다.
-         * @details 컨텍스트를 쥔 스레드는 그 자리에서 만든다. 쥐지 않은 스레드(업로드 워커 · 게임 스레드)는 핸들과 크기만 표에 넣고, 첫 내용을 복사해 생성 대기열에 둔다.
-         *          실제 생성은 컨텍스트를 쥔 스레드가 그 핸들의 이름을 처음 풀 때(`resolveGlBuffer`) 한다. 그래서 그 핸들의 갱신 · 바인딩 · 해제는 모두 생성 뒤에 나간다.
-         *          GL 호출은 컨텍스트가 걸린 스레드에서만 뜻이 있다(https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-wglmakecurrent "A thread must set a current
-         *          rendering context before calling any OpenGL functions. Otherwise, all OpenGL calls are ignored."). 언리얼 OpenGLDrv 가 핸들을 먼저 내주고 생성을 RHI 스레드로 미루는 자리다.
-         * @return 만들 수 없으면(초기화 전 · 크기 0) 0 입니다.
-         */
-        RHIBufferHandle createGlBuffer( const OpenGLBufferCreateDesc& desc );
         /** @brief 빈 OpenGL 디바이스를 만듭니다. @p deviceGeneration 은 등록표가 붙인 이 장치의 세대입니다(전송 티켓에 싣는다). */
         explicit OpenGLRHIDevice( uint32 deviceGeneration );
         /** @brief 컨텍스트와 GL 객체를 정리합니다. */
@@ -180,11 +171,6 @@ namespace sw
          * @details 다른 창은 `endFrame` 의 표시 목록에 오른다. 프레임 끝에는 메인 창으로 돌아간다(다음 프레임 · 다른 스레드의 바인딩이 메인 창을 본다).
          */
         OpenGLRHISwapChain* useSwapChain( IRHISwapChain* pSwapChain );
-        /**
-         * @brief @p swapChain 창에 컨텍스트를 걸고 그 창을 걸린 창으로 적습니다(표시 목록에는 올리지 않는다). 이미 걸려 있으면 할 일이 없습니다. 실패하면 false 이고 적지 않습니다.
-         * @details 창을 바꾸는 길은 이것 하나다 — 플랫폼 문맥을 바로 부르면 걸린 창의 기록(`_pCurrentSwapChain`)과 어긋나 다음 프레임의 백버퍼가 다른 창에 그려진다(GLX 는 프레임 시작에 다시 걸지 않는다).
-         */
-        [[nodiscard]] bool bindSwapChain( OpenGLRHISwapChain& swapChain );
 
         /** @brief 프레임을 엽니다(컨텍스트 되찾기, 뷰포트, 타임스탬프 수거). 백버퍼 클리어는 beginRenderPass(`kRHIBackBufferTexture`)가 합니다. */
         void beginFrameInternal() override;
@@ -231,9 +217,6 @@ namespace sw
          * @note 등록표는 `_bindless._mutex` 가 지킨다 — 진단(`BindlessIndexValidator`)은 GL 컨텍스트 없이 어느 스레드에서나 묻는다.
          */
         bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const override;
-
-        /** @brief RHI 텍스처 핸들에 대응하는 GL 텍스처 이름을 반환합니다. 없으면 0 입니다. */
-        uint32 getGlTextureName( RHITextureHandle texture ) const;
 
         /** @brief 백엔드 이름 문자열을 반환합니다. */
         const utf8* getBackendName() const override { return "OpenGL (glad 4.6 Core)"; }
@@ -498,6 +481,22 @@ namespace sw
         /** @brief 불투명 텍스처 핸들로 OpenGLTextureRecord 를 찾습니다. */
         OpenGLTextureRecord*       resolveTexture( RHITextureHandle handle );
         const OpenGLTextureRecord* resolveTexture( RHITextureHandle handle ) const;
+        /**
+         * @brief GL 버퍼를 만들고 핸들을 돌려줍니다. 어느 스레드에서든 부른다.
+         * @details 컨텍스트를 쥔 스레드는 그 자리에서 만든다. 쥐지 않은 스레드(업로드 워커 · 게임 스레드)는 핸들과 크기만 표에 넣고, 첫 내용을 복사해 생성 대기열에 둔다.
+         *          실제 생성은 컨텍스트를 쥔 스레드가 그 핸들의 이름을 처음 풀 때(`resolveGlBuffer`) 한다. 그래서 그 핸들의 갱신 · 바인딩 · 해제는 모두 생성 뒤에 나간다.
+         *          GL 호출은 컨텍스트가 걸린 스레드에서만 뜻이 있다(https://learn.microsoft.com/en-us/windows/win32/api/wingdi/nf-wingdi-wglmakecurrent "A thread must set a current
+         *          rendering context before calling any OpenGL functions. Otherwise, all OpenGL calls are ignored."). 언리얼 OpenGLDrv 가 핸들을 먼저 내주고 생성을 RHI 스레드로 미루는 자리다.
+         * @return 만들 수 없으면(초기화 전 · 크기 0) 0 입니다.
+         */
+        RHIBufferHandle createGlBuffer( const OpenGLBufferCreateDesc& desc );
+        /**
+         * @brief @p swapChain 창에 컨텍스트를 걸고 그 창을 걸린 창으로 적습니다(표시 목록에는 올리지 않는다). 이미 걸려 있으면 할 일이 없습니다. 실패하면 false 이고 적지 않습니다.
+         * @details 창을 바꾸는 길은 이것 하나다 — 플랫폼 문맥을 바로 부르면 걸린 창의 기록(`_pCurrentSwapChain`)과 어긋나 다음 프레임의 백버퍼가 다른 창에 그려진다(GLX 는 프레임 시작에 다시 걸지 않는다).
+         */
+        [[nodiscard]] bool bindSwapChain( OpenGLRHISwapChain& swapChain );
+        /** @brief RHI 텍스처 핸들에 대응하는 GL 텍스처 이름을 반환합니다. 없으면 0 입니다. */
+        uint32 getGlTextureName( RHITextureHandle texture ) const;
 
     private:
         // ------------------------------------------------------------------------------

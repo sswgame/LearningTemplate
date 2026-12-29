@@ -126,9 +126,6 @@ namespace sw
             return AssetReferenceRelease::Erased;
         }
 
-        /** @brief 쥔 쪽이 없고 바쁘지도 고정하지도 않은 칸입니다. */
-        static bool isUnused( const Slot& slot ) { return slot._refCount == 0 && TPolicy::isBusy( slot ) == false && TPolicy::isPinned( slot ) == false; }
-
         /** @brief 쓰지 않는 칸이면 지우고 값을 @p outErased 로 꺼냅니다(늦은 해제 — 올리는 스레드가 바쁜 표시를 내린 뒤 · 고정을 푼 뒤 부른다). 유예 대상이면 남깁니다. 지웠으면 true 입니다. */
         bool eraseIfUnused( iterator it, Payload& outErased )
         {
@@ -202,6 +199,8 @@ namespace sw
 
     private:
         static bool canRetain( const Slot& slot ) { return slot._bRetentionDropped == false && TPolicy::canRetain( slot ); }
+        /** @brief 쥔 쪽이 없고 바쁘지도 고정하지도 않은 칸입니다. */
+        static bool isUnused( const Slot& slot ) { return slot._refCount == 0 && TPolicy::isBusy( slot ) == false && TPolicy::isPinned( slot ) == false; }
 
     private:
         Map  _map;

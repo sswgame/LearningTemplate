@@ -42,7 +42,6 @@ namespace sw
         float32             _offset{ 0.0f };     ///< 누른 시각 - 목표 시각. 음수면 이르다
 
         bool isHit() const { return _pWindow != nullptr; }
-        bool isEarly() const { return _offset < 0.0f; }
     };
 
     /**
@@ -59,10 +58,6 @@ namespace sw
          * @param pfnOtherSchema 창에 함께 적는 키트 속성(스킬 체크의 `bonus`)을 답합니다. 부르는 쪽이 따로 읽습니다.
          */
         [[nodiscard]] bool load( const XMLNode& node, ValidationContext& context, bool ( *pfnOtherSchema )( const utf8* pName ) = nullptr );
-        /** @brief 모든 창을 곱해 넓히거나 좁힙니다(난이도 · 접근성). */
-        void setScale( float32 scale ) { _scale = scale > 0.0f ? scale : 1.0f; }
-        /** @brief 입력 지연 보정(초)입니다. 판정 전에 누른 시각에서 뺍니다. */
-        void setOffset( float32 offset ) { _offset = offset; }
 
         TimingResult judge( float32 targetTime, float32 pressTime ) const;
         /** @brief 목표 @p targetTime 의 모든 창의 늦은 쪽이 닫히는 시각입니다. 놓침은 이 시각에 일어난 일이라, 여러 일을 시각 순으로 줄 세울 때 이 값을 키로 쓴다(갱신을 쪼갠 정도에 순서가 달라지지 않는다). */
@@ -77,7 +72,5 @@ namespace sw
         vector<TimingWindow> _windows{};                       ///< 좁은 것부터
         Duration             _widestEarly{ Duration::zero() }; ///< 창들의 이른 폭 가운데 가장 넓은 것(`setWindows` 가 채운다 — 리듬 판은 노트마다 프레임마다 묻는다)
         Duration             _widestLate{ Duration::zero() };  ///< 창들의 늦은 폭 가운데 가장 넓은 것
-        float32              _scale{ 1.0f };
-        float32              _offset{ 0.0f };
     };
 } // namespace sw

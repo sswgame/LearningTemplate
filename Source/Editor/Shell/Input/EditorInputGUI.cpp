@@ -252,13 +252,6 @@ namespace sw::editor
         }
     }
 
-    ScopedEditorPopup EditorInputGUI::beginItemTooltip()
-    {
-        // 막힌 항목에도 띄운다 — 막혔을 때 까닭이 가장 필요한 글이다(`EditorWidgets::drawTooltip` 과 같은 판정).
-        const bool bHovered = ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort );
-        return ScopedEditorPopup( bHovered && ImGui::BeginTooltip(), ScopedEditorPopup::Type::Tooltip );
-    }
-
     ScopedEditorPopup EditorInputGUI::beginTooltip()
     {
         return ScopedEditorPopup( ImGui::BeginTooltip(), ScopedEditorPopup::Type::Tooltip );
@@ -267,14 +260,6 @@ namespace sw::editor
     ScopedEditorPopup EditorInputGUI::beginItemContextMenu( const utf8* pPopupID )
     {
         if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right ) )
-            ImGui::OpenPopup( pPopupID );
-        return ScopedEditorPopup( ImGui::BeginPopup( pPopupID ), ScopedEditorPopup::Type::Popup );
-    }
-
-    ScopedEditorPopup EditorInputGUI::beginWindowContextMenu( const utf8* pPopupID )
-    {
-        const bool bOverEmpty = ImGui::IsWindowHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) && ImGui::IsAnyItemHovered() == false;
-        if ( bOverEmpty && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right ) )
             ImGui::OpenPopup( pPopupID );
         return ScopedEditorPopup( ImGui::BeginPopup( pPopupID ), ScopedEditorPopup::Type::Popup );
     }

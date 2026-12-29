@@ -6,15 +6,19 @@
 
 namespace sw
 {
-    uint32 WaterWaveMath::countActiveWaves( const float4 ( &waves )[kMaxWaveCount] )
+    namespace
     {
-        uint32 count{ 0 };
-        for ( const float4& wave : waves )
+        /** @brief 파도 수(진폭 > 0 인 슬롯)를 반환합니다. 가파름 Q 를 나누는 수입니다. */
+        uint32 countActiveWaves( const float4 ( &waves )[WaterWaveMath::kMaxWaveCount] )
         {
-            count += shadermath::GerstnerMath::countWave( wave._y, wave._z );
+            uint32 count{ 0 };
+            for ( const float4& wave : waves )
+            {
+                count += shadermath::GerstnerMath::countWave( wave._y, wave._z );
+            }
+            return count;
         }
-        return count;
-    }
+    } // namespace
 
     float3 WaterWaveMath::computeDisplacement( const float2& origin, float32 time, float32 gravity, const float4 ( &waves )[kMaxWaveCount] )
     {

@@ -441,14 +441,6 @@ namespace sw
         [[nodiscard]] static expected<SubsystemGraph> computeGraph( const vector<SubsystemNode>& nodes );
 
         /**
-         * @brief 이 스레드에서 초기화 중인 서브시스템이 범위 조회 · 엔진 서브시스템 칸으로 @p target 을 얻었음을 알립니다(컬렉션의 조회가 소유한 칸을 돌려줄 때, `engine::EngineScopeUtil::getSubsystem` · `findSubsystem` 이 소유자가 있는 칸을 읽을 때 부른다).
-         * @details @p target 이 지금 초기화 중인 목록(가장 안쪽)의 것인데 그 서브시스템 자신도, 선언한 의존(간접 포함, 역방향 의존 칸으로 생긴 것도)도 아니면 그 초기화는 진다:
-         *          `initializeAt` 이 종료를 부르고 `Failed` 로 바꾸며 `getError` 에 두 이름을 적는다. 의존을 빼먹은 조회는 이름 순서가 우연히 맞으면 지나가다가
-         *          서브시스템 하나를 더하는 순간 아직 서지 않은 객체를 읽는다. 그 모양을 기동에서 바로 멈춘다(언리얼 `InitializeDependency` 가 맡는 자리).
-         *          다른 목록(상위 범위 · 매단 자식)의 객체는 범위 수명이 지키므로 보지 않는다. 초기화 밖 · 다른 스레드의 조회는 아무 일도 하지 않는다.
-         */
-        static void recordInitializeLookup( const Subsystem& target );
-        /**
          * @brief 주인이 @p pSlotOwner 인 서브시스템 칸(`SubsystemSlot`)을 읽었음을 초기화 중 의존 검사(`recordInitializeLookup`)에 알립니다 — 칸 길도 범위 조회와 같은 검사를 지난다.
          * @details 칸은 `initializeAll` 앞에 묶여 아직 서지 않은 서브시스템을 줄 수 있다. 초기화 밖에서는 스레드 지역 값 하나를 읽고 끝나고(범위 길과 같다),
          *          창구는 프레임마다 많이 불리므로 배포(Shipping)에서는 통째로 빠진다(`SW_DO_CHECKS` — 언리얼 `DO_CHECK` 자리). 빌려 건 객체(주인 nullptr)는 볼 것이 없다.
@@ -549,6 +541,14 @@ namespace sw
         Subsystem* findOwner( uint64 typeHash ) const;
         /** @brief 찾은 칸의 객체를 돌려줍니다. 소유한 서브시스템의 칸이면 초기화 중 의존 검사에 알린다(`recordInitializeLookup`). */
         static void* resolveEntry( const Entry& entry );
+        /**
+         * @brief 이 스레드에서 초기화 중인 서브시스템이 범위 조회 · 엔진 서브시스템 칸으로 @p target 을 얻었음을 알립니다(컬렉션의 조회가 소유한 칸을 돌려줄 때, `engine::EngineScopeUtil::getSubsystem` · `findSubsystem` 이 소유자가 있는 칸을 읽을 때 부른다).
+         * @details @p target 이 지금 초기화 중인 목록(가장 안쪽)의 것인데 그 서브시스템 자신도, 선언한 의존(간접 포함, 역방향 의존 칸으로 생긴 것도)도 아니면 그 초기화는 진다:
+         *          `initializeAt` 이 종료를 부르고 `Failed` 로 바꾸며 `getError` 에 두 이름을 적는다. 의존을 빼먹은 조회는 이름 순서가 우연히 맞으면 지나가다가
+         *          서브시스템 하나를 더하는 순간 아직 서지 않은 객체를 읽는다. 그 모양을 기동에서 바로 멈춘다(언리얼 `InitializeDependency` 가 맡는 자리).
+         *          다른 목록(상위 범위 · 매단 자식)의 객체는 범위 수명이 지키므로 보지 않는다. 초기화 밖 · 다른 스레드의 조회는 아무 일도 하지 않는다.
+         */
+        static void recordInitializeLookup( const Subsystem& target );
 
     private:
         vector<OwnedSubsystem>  _ownedList;             ///< 추가한 순서(자리). 소유한다(`destroyAll` 이 `_pDestroy` 로 지운다)

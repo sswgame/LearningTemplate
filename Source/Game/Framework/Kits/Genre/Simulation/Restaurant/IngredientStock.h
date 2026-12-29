@@ -67,8 +67,6 @@ namespace sw
         int32 addFresh( const hashed_string& itemID, int32 count, int32 shelfLife, int64 unitCost );
         /** @brief 이미 인벤토리에 들어간 것(가게에서 산 것)의 배치만 적습니다. */
         void recordBatch( const hashed_string& itemID, int32 count, int32 shelfLife, int64 unitCost );
-        /** @brief @p count 개가 모두 있으면 오래된 것부터 빼고 원가 합을 @p outCost 에 더합니다. 모자라면 아무것도 빼지 않고 false 를 반환합니다. */
-        [[nodiscard]] bool consume( const hashed_string& itemID, int32 count, int64& outCost );
         /** @brief 목록의 재료 x @p times 가 다 있으면 모두 뺍니다(전부 빼거나 아무것도 빼지 않습니다). */
         [[nodiscard]] bool consumeItems( const ItemStackList& items, int32 times, int64& outCost );
         /** @brief 하루를 넘깁니다. 남은 날을 줄이고 0 이 된 배치를 인벤토리에서 버립니다. */
@@ -76,7 +74,6 @@ namespace sw
 
         /** @brief 그 재료의 가장 가까운 남은 날을 반환합니다. 상하는 배치가 없으면 비어 있습니다. */
         optional<int32> findEarliestExpiry( const hashed_string& itemID ) const;
-        int32           getBatchCount( const hashed_string& itemID ) const;
 
         /**
          * @brief 배치(재료, 원가, 개수, 남은 날)를 씁니다. 빌린 창고는 저장하지 않습니다(주인이 저장합니다).
@@ -90,6 +87,9 @@ namespace sw
         /** @brief 배치 합이 인벤토리 개수를 넘으면 오래된 배치부터 줄입니다(밖에서 뺀 만큼). */
         void reconcile( const hashed_string& itemID );
         void sortBatches();
+        /** @brief @p count 개가 모두 있으면 오래된 것부터 빼고 원가 합을 @p outCost 에 더합니다. 모자라면 아무것도 빼지 않고 false 를 반환합니다. */
+        [[nodiscard]] bool consume( const hashed_string& itemID, int32 count, int64& outCost );
+        int32              getBatchCount( const hashed_string& itemID ) const;
 
     private:
         PROPERTY( RuntimeState )

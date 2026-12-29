@@ -36,8 +36,6 @@ namespace sw::editor
         void capture( uint64 sequence, const EditorUICaptureJob* pCaptureJob );
         /** @brief 소유한 클론을 모두 지웁니다. */
         void clear();
-        /** @brief 캡처된 메인 DrawData가 있으면 true입니다. */
-        bool isValid() const;
         /** @brief 렌더 스레드가 그릴 메인 DrawData입니다. 없으면 nullptr입니다. */
         ImDrawData* getMainDrawData();
         /** @brief 캡처 요청이 있던 프레임이면 모든 뷰포트를 합친 DrawData 입니다(화면 좌표, 감싸는 사각형이 표시 영역). 없으면 nullptr 입니다. */
@@ -52,6 +50,10 @@ namespace sw::editor
         ImDrawData* getPlatformWindowDrawData( uint32 index );
         /** @brief 보조 창 @p index 의 렌더러 칸(`ImGuiViewport::RendererUserData` — 그 창의 스왑체인)입니다. */
         void* getPlatformWindowRendererData( uint32 index ) const;
+
+    private:
+        /** @brief 캡처된 메인 DrawData가 있으면 true입니다. */
+        bool isValid() const;
 
     private:
         struct Impl;

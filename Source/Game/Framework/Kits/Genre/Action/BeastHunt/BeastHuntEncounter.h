@@ -170,7 +170,6 @@ namespace sw
         bool                   isDiving() const { return _bDiving; }
         float32                getBreath() const { return _breath.getRemaining(); }
         int32                  getGlideCount() const { return _glideCount; }
-        int32                  getDiveCount() const { return _diveCount; }
         bool                   isAlerted() const { return _bAlerted; }
         bool                   isHeavyDropped() const { return _bHeavyDropped; }
         const float2&          getHeavyPosition() const { return _heavyPosition; }
@@ -198,7 +197,6 @@ namespace sw
         // ---- 읽기 ----
         BeastHuntPhase               getPhase() const { return _stage; }
         BeastHuntMonsterState        getMonsterState() const { return _mood; }
-        BeastHuntAction              getAction() const { return _action; }
         const HealthStateMachine&    getHunterHealth() const { return _hunter; }
         const HealthStateMachine&    getMonsterHealth() const { return _quarry; }
         const StrikeState&           getStrike() const { return _strike; }

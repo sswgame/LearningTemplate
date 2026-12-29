@@ -90,8 +90,7 @@ namespace sw
             return _pSlot[slot];
         }
 
-        vector<TScratch>&       getSlots() { return _slots; }
-        const vector<TScratch>& getSlots() const { return _slots; }
+        vector<TScratch>& getSlots() { return _slots; }
 
     private:
         vector<TScratch> _slots;

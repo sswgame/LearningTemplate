@@ -48,8 +48,6 @@ namespace sw::editor
         const AppearanceSelection& getSelection() const { return _selection; }
         /** @brief 선택이 바뀔 때마다 오르는 번호입니다. 입혀 보기 결과를 다시 계산할지 가릴 때 씁니다(바뀌었을 수 있는 쪽으로 기웁니다). */
         uint32 getRevision() const { return _revision; }
-        /** @brief 지금 상태를 "저장된 상태" 로 맞춥니다. 저장 뒤에 부릅니다. */
-        void markSaved() { _state.markSaved( _selection ); }
         /** @brief 저장이 끝난 선택 @p saved 를 "저장된 상태" 로 맞춥니다 - 비동기 저장은 맡길 때의 선택과 편집 단계(`getEditStep`)를 넘긴다(그 사이 편집은 미저장으로 남는다). */
         void   markSaved( const AppearanceSelection& saved, uint64 editStep ) { _state.markSavedAt( saved, editStep ); }
         uint64 getEditStep() const { return _state.getEditStep(); }
@@ -75,7 +73,6 @@ namespace sw::editor
         /** @brief 피부 층 하나의 값(색 · 불투명도 · 배치 · 대칭 · 숨김)을 바꿉니다. */
         bool setSkinLayer( uint32 index, const SkinLayerValue& value );
         bool setNumber( const hashed_string& parameter, float32 value );
-        bool setColor( const hashed_string& parameter, const float4& color );
         bool setOption( const hashed_string& parameter, const hashed_string& option );
         /** @brief @p other 가 @p param 과 같은 대칭 그룹의 다른 매개변수(같은 종류)이면 true 입니다. */
         static bool isSymmetryPartner( const CustomizationParamDef& param, const CustomizationParamDef& other );
@@ -83,13 +80,10 @@ namespace sw::editor
         void setNumberSymmetric( const vector<CustomizationParamDef>& parameters, const CustomizationParamDef& param, float32 value );
         /** @brief 색을 정하고 대칭 그룹의 짝도 같은 색으로 바꿉니다. */
         void setColorSymmetric( const vector<CustomizationParamDef>& parameters, const CustomizationParamDef& param, const float4& color );
-        /** @brief 꾸미기 값을 지웁니다(스키마 기본값으로 돌아갑니다). 없으면 false 입니다. */
-        [[nodiscard]] bool removeValue( const hashed_string& parameter );
-        bool               setBodyType( const hashed_string& bodyType );
-        bool               setBodyShape( const hashed_string& bodyShape );
-        bool               setFace( const hashed_string& face );
-        bool               setBasePreset( const hashed_string& basePresetID );
-        bool               setSeed( uint32 seed );
+        bool setBodyType( const hashed_string& bodyType );
+        bool setBodyShape( const hashed_string& bodyShape );
+        bool setFace( const hashed_string& face );
+        bool setBasePreset( const hashed_string& basePresetID );
         /** @brief 쥔 끄는 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 창이 그리기마다 부른다. */
         void flushEdit() { _state.flush(); }
 
@@ -122,6 +116,8 @@ namespace sw::editor
         /** @brief 편집 창구(`DocumentEditRecorder::edit`)로 @p mutate 를 부르고, 바뀌었으면 세대를 올립니다. 이 .cpp 만 쓴다. */
         template <typename TMutate>
         bool commitEdit( string_view label, TMutate&& mutate );
+
+        bool setColor( const hashed_string& parameter, const float4& color );
 
     private:
         using CaptureDelegate = EditorDocumentState<AppearanceSelection, AppearanceSelection>::CaptureDelegate;

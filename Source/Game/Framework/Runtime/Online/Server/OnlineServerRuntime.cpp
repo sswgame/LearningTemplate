@@ -752,11 +752,6 @@ namespace sw
         }
     }
 
-    OnlineServiceHost& OnlineServerRuntime::getHost()
-    {
-        return ::sw::internal::LowLevelReportUtil::requireNonNull( _parts.get(), SW_FUNCTION_SIGNATURE )._host;
-    }
-
     uint16 OnlineServerRuntime::getListenPort() const
     {
         return _bInitialized == SW_TRUE ? _parts->_host.getListenPort() : 0;

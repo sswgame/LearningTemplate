@@ -59,8 +59,6 @@ namespace sw::editor
          *         `Invalid` 일 때도 가능하면 기본값 인스턴스를 보관하고 있어, 창이 오류를 보이며 Reset 으로 고칠 수 있습니다.
          */
         [[nodiscard]] ReadResult open( const TypeInfo& type, const DiskPath& absolutePath, string_view elementName = {} );
-        /** @brief 인스턴스를 해제합니다. */
-        void shutdown();
 
         /** @brief 파일을 다시 읽어 현재 값을 덮습니다(편집을 버린다). 결과는 `open` 과 같습니다. */
         [[nodiscard]] ReadResult revert();
@@ -103,10 +101,6 @@ namespace sw::editor
         [[nodiscard]] expected<string> tryMakeDifferenceText() const;
         /** @brief `tryMakeDifferenceText` 의 글 @p differenceText 를 저장하지 않은 값으로 입힙니다(자동 저장 사본 복원). 읽지 못하면 false 이고 값은 그대로입니다. */
         [[nodiscard]] bool restoreDifferenceText( string_view differenceText );
-        /** @brief 요소 모드(XML 파일 안의 설정 요소 하나)면 true 입니다. */
-        [[nodiscard]] bool isElementMode() const { return _elementName.empty() == false; }
-        /** @brief 타입이 바탕 층(`REFLECT( Meta = "ConfigBaseLayer" )` — 값이 파일에만 있다)이면 true 입니다. 그때 저장은 모든 키를 쓰고 되돌리기는 파일 값입니다. */
-        [[nodiscard]] bool isBaseLayer() const;
 
         /** @brief 되돌리기 단계가 쥘 지금 값 전체의 글입니다(차이 글이 아니다 — 필수 칸이 기본값인 중간 상태도 그대로 담는다). 열려 있지 않으면 빈 글입니다. */
         [[nodiscard]] string captureText() const;
@@ -118,7 +112,6 @@ namespace sw::editor
         /** @brief 편집할 현재 값입니다. 그리드가 `applyEdit` 안에서 고친다. 열려 있지 않으면 nullptr 입니다. */
         void*           getInstance() { return _current.get(); }
         const TypeInfo* getType() const { return _pType; }
-        const string&   getPath() const { return _path.str(); }
 
     private:
         /** @brief 파일 글 @p fileText 를 @p pInstance 에 엄격하게 읽습니다(JSON 은 파일 전체, 요소 모드는 그 요소). 요소가 없으면 `Missing` 입니다. */
@@ -133,6 +126,12 @@ namespace sw::editor
         void replaceWithDefault();
         /** @brief 문서를 새로 읽었습니다 — 되돌리기 기록을 비우고 지금이 저장 지점이다. */
         void resetEditState();
+        /** @brief 인스턴스를 해제합니다. */
+        void shutdown();
+        /** @brief 요소 모드(XML 파일 안의 설정 요소 하나)면 true 입니다. */
+        [[nodiscard]] bool isElementMode() const { return _elementName.empty() == false; }
+        /** @brief 타입이 바탕 층(`REFLECT( Meta = "ConfigBaseLayer" )` — 값이 파일에만 있다)이면 true 입니다. 그때 저장은 모든 키를 쓰고 되돌리기는 파일 값입니다. */
+        [[nodiscard]] bool isBaseLayer() const;
 
     private:
         const TypeInfo*   _pType;

@@ -51,6 +51,9 @@ namespace sw
                 io.value( paletteNumber );
                 io.value( length );
             }
+
+            /** @brief 청크 좌표 → 사전 키입니다(x 가 높은 32비트). 게임이 청크마다 뷰를 둘 때도 같은 키를 쓴다. */
+            static uint64 makeChunkKey( int32 chunkX, int32 chunkZ ) { return MathUtil::packInt32Pair( chunkX, chunkZ ); }
         };
     } // namespace
 
@@ -128,7 +131,7 @@ namespace sw
     {
         if ( isChunkInside( chunkX, chunkZ ) == false )
             return false;
-        const uint64 key = makeChunkKey( chunkX, chunkZ );
+        const uint64 key = VoxelWorldInternal::makeChunkKey( chunkX, chunkZ );
         if ( ContainerUtil::contains( _chunkMap, key ) )
             return true;
         VoxelChunk chunk;
@@ -145,7 +148,7 @@ namespace sw
 
     void VoxelWorld::unloadChunk( int32 chunkX, int32 chunkZ )
     {
-        const uint64 key     = makeChunkKey( chunkX, chunkZ );
+        const uint64 key     = VoxelWorldInternal::makeChunkKey( chunkX, chunkZ );
         const auto   chunkIt = _chunkMap.find( key );
         if ( chunkIt == _chunkMap.end() )
             return;
@@ -183,7 +186,7 @@ namespace sw
         {
             forEachRingChunk( centerChunkX, centerChunkZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
-                if ( isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _chunkMap, makeChunkKey( chunkX, chunkZ ) ) )
+                if ( isChunkInside( chunkX, chunkZ ) == false || ContainerUtil::contains( _chunkMap, VoxelWorldInternal::makeChunkKey( chunkX, chunkZ ) ) )
                     return true;
                 if ( loadChunk( chunkX, chunkZ ) == false )
                 {
@@ -396,7 +399,7 @@ namespace sw
             const bool bChunkInRange = 0 <= chunkX && chunkX < savedCountX && 0 <= chunkZ && chunkZ < savedCountZ;
             if ( io.validate( bChunkInRange ) == false )
                 return;
-            const uint64 key = makeChunkKey( chunkX, chunkZ );
+            const uint64 key = VoxelWorldInternal::makeChunkKey( chunkX, chunkZ );
             if ( io.validate( ContainerUtil::contains( storedMap, key ) == false ) == false )
                 return; // 같은 청크가 두 번 실렸다
             vector<VoxelBlockRun> runs;
@@ -450,7 +453,7 @@ namespace sw
     {
         if ( isChunkInside( chunkX, chunkZ ) == false )
             return nullptr;
-        const auto chunkIt = _chunkMap.find( makeChunkKey( chunkX, chunkZ ) );
+        const auto chunkIt = _chunkMap.find( VoxelWorldInternal::makeChunkKey( chunkX, chunkZ ) );
         return chunkIt != _chunkMap.end() ? &chunkIt->second : nullptr;
     }
 

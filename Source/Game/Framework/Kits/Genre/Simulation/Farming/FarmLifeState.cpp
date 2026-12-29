@@ -216,11 +216,6 @@ namespace sw
         return true;
     }
 
-    const FarmAnimalState* FarmLifeState::findAnimalState( const hashed_string& animal ) const
-    {
-        return VectorUtil::findBy<&FarmAnimalState::_animal>( _animals, animal );
-    }
-
     FarmTendResult FarmLifeState::tendAnimal( const FarmAnimalDef& animal, ReputationState& reputation, Inventory& bag, int32 day, int32 yieldBonus )
     {
         FarmAnimalState* const pFound = VectorUtil::findBy<&FarmAnimalState::_animal>( _animals, animal._id );

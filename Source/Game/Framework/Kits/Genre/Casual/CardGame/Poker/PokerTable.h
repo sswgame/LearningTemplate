@@ -52,8 +52,6 @@ namespace sw
 
         static constexpr uint8 kAceHigh = 14;
 
-        /** @brief 트럼프 숫자(에이스 = 1)를 포커 숫자(에이스 = 14)로 바꿉니다. */
-        static uint8 toPokerRank( uint8 rank ) { return rank == StandardRank::kAce ? kAceHigh : rank; }
         /** @brief 정확히 5장의 족보를 판정합니다. */
         static PokerHandValue evaluateFive( const Card* pCard );
         /** @brief @p count 장(5..7) 중 가장 센 5장을 판정합니다. 5장보다 적으면 점수 0 인 빈 결과를 반환합니다. */
@@ -137,17 +135,6 @@ namespace sw
         vector<int32> _eligibleSeats{}; ///< 이 팟을 가져갈 수 있는 자리이다(폴드하지 않았고 이만큼 냈다)
         PROPERTY( Min = 0 )
         int32 _amount{ 0 };
-
-        /**
-         * @brief 자리별로 낸 금액에서 메인 팟과 사이드 팟을 만듭니다. 폴드한 자리의 칩은 팟에 들어가지만 가져갈 수 없습니다.
-         * @details 가져갈 사람이 같은 이웃 팟은 하나로 합친다. 아무도 가져갈 수 없는 꼭대기(폴드한 사람만 낸 몫)는 아래 팟에 붙는다.
-         */
-        static void makePots( const vector<int32>& contributions, const vector<uint8>& foldedList, vector<PokerPot>& outPots );
-        /**
-         * @brief 팟마다 가장 높은 점수(`PokerHandValue::_score`)를 가진 자리들이 나눠 갖습니다. 나눠지지 않는 칩은 @p firstSeat 부터
-         *        자리 순서로 한 개씩 줍니다(버튼 왼쪽부터). @p outWonList 은 자리별로 받은 칩입니다.
-         */
-        static void distributePots( const vector<PokerPot>& pots, const vector<uint32>& scores, int32 firstSeat, vector<int32>& outWonList );
     };
 
     /** @brief 테이블에서 일어난 일을 알리는 이벤트입니다. */
@@ -228,7 +215,6 @@ namespace sw
         bool            canRaise( int32 seat ) const;
         int32           computePotTotal() const;
         const CardPile& getBoard() const { return _board; }
-        void            pollEvents( vector<PokerEvent>& outEvents );
 
     private:
         [[nodiscard]] bool openHand();

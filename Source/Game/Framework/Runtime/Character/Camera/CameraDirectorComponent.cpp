@@ -469,11 +469,6 @@ namespace sw
         return _director.activatePreset( *_pCatalog, id );
     }
 
-    bool CameraDirectorComponent::activatePreset( const hashed_string& id, const BlendCurveDef& blend )
-    {
-        return _director.activatePreset( *_pCatalog, id, blend );
-    }
-
     hashed_string CameraDirectorComponent::activateNextPreset()
     {
         const vector<CameraPresetDef>& presets   = _pCatalog->getAll();

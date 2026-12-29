@@ -6,15 +6,6 @@
 
 namespace sw
 {
-    float32 DrawBannerDef::computeChance( const hashed_string& id ) const
-    {
-        return DeterministicRandom32::computeWeightedChance(
-            _entries, []( const DrawEntryDef& entry )
-        { return entry._weight; },
-            [&id]( const DrawEntryDef& entry )
-        { return entry._id == id; } );
-    }
-
     optional<hashed_string> GachaState::draw( const DrawBannerDef& banner )
     {
         const bool bPity = banner._pityCount > 0 && _sinceTop + 1 >= banner._pityCount;
@@ -33,5 +24,4 @@ namespace sw
     {
         return MathUtil::clamp( getOwnedCount( id ) - 1, 0, banner._maxLimitBreak );
     }
-
 } // namespace sw

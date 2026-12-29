@@ -381,8 +381,6 @@ namespace sw
         [[nodiscard]] SW_API static const RenderPassTypeInfo& find( RenderPassTypeKey type );
         /** @brief 이름 열쇠의 줄입니다. 표에 없으면 nullptr 입니다 — 로드 검증이 데이터의 철자를 거절할 때 쓴다(`RenderPipelineAsset::validate`). */
         [[nodiscard]] SW_API static const RenderPassTypeInfo* tryGet( RenderPassTypeKey type );
-        /** @brief 표에 없는 종류 이름(코드의 오타 · 검증을 지나지 않은 데이터)을 오류로 남기고 멈춥니다. 조용히 Invalid 줄로 물러나면 그 패스가 아무것도 안 하는 채로 지나간다. */
-        [[noreturn]] SW_API static void reportUnknownType( NameHash nameHash );
 
         /**
          * @brief 패스 PSO 의 셰이더 경로와 define 을 정합니다. 런타임 PSO 생성과 셰이더 쿠커가 함께 부릅니다.

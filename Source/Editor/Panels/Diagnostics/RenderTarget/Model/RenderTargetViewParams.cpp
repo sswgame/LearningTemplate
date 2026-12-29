@@ -111,20 +111,21 @@ namespace sw::editor
                 }
                 return MathUtil::isFinite( outValue );
             }
+
+            /** @brief 아래 끝 @p low 보다 확실히 큰 위 끝입니다. @p high 가 이미 그렇다면 그대로다(폭은 `kMinRangeSpan` 과 |low| × `kMinRelativeSpan` 가운데 큰 쪽 이상). */
+            static float32 makeRangeHigh( float32 low, float32 high )
+            {
+                // 절대 폭만 더하면 |low| 가 크면(32 이상) 더한 값이 반올림에 묻혀 폭이 0 이 된다 — 그 크기의 한 걸음보다 넓게 잡는다.
+                const float32 span = MathUtil::max( RenderTargetViewParams::kMinRangeSpan, MathUtil::abs( low ) * RenderTargetViewParams::kMinRelativeSpan );
+                return MathUtil::max( high, low + span );
+            }
         };
     } // namespace
 
     void RenderTargetViewParams::setValueRange( float32 low, float32 high )
     {
         _rangeLow  = low;
-        _rangeHigh = makeRangeHigh( low, high );
-    }
-
-    float32 RenderTargetViewParams::makeRangeHigh( float32 low, float32 high )
-    {
-        // 절대 폭만 더하면 |low| 가 크면(32 이상) 더한 값이 반올림에 묻혀 폭이 0 이 된다 — 그 크기의 한 걸음보다 넓게 잡는다.
-        const float32 span = MathUtil::max( kMinRangeSpan, MathUtil::abs( low ) * kMinRelativeSpan );
-        return MathUtil::max( high, low + span );
+        _rangeHigh = RenderTargetViewParamsInternal::makeRangeHigh( low, high );
     }
 
     bool RenderTargetHistogram::rebuild( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, const RenderTargetViewParams& viewParams,
@@ -163,7 +164,7 @@ namespace sw::editor
             high                 = bAnyValue ? found._high : 1.0f;
         }
         _low                = low;
-        _high               = RenderTargetViewParams::makeRangeHigh( low, high );
+        _high               = RenderTargetViewParamsInternal::makeRangeHigh( low, high );
         const float32 scale = static_cast<float32>( kBucketCount ) / ( _high - _low );
         *this               = TaskSubsystem::parallelReduce(
             pTasks, layout._height, Internal::kRowsPerBlock, *this,

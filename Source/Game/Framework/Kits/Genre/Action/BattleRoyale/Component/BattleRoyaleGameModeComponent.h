@@ -209,7 +209,6 @@ namespace sw
         const vector<BattleRoyaleGroundItem>& getGroundItems() const { return _groundItems; }
         /** @brief 바닥 무더기 목록이 바뀔 때마다 늘어나는 번호입니다 — 뷰가 다시 세울지 정한다. */
         uint32 getGroundItemRevision() const { return _groundItemRevision; }
-        int32  getPersonCount() const { return static_cast<int32>( _people.size() ); }
         /** @brief 사람의 절대 자리입니다(비행기 · 낙하 높이 포함). 없는 번호면 원점입니다. */
         AbsolutePosition getPersonPosition( int32 person ) const;
         /** @brief 판 좌표(0..맵 크기)의 자리를 땅 위의 절대 자리로 옮깁니다. */
@@ -375,6 +374,7 @@ namespace sw
         bool               isDriver( int32 person ) const;
         optional<int32>    findNearbyVehicle( const float2& position ) const;
         [[nodiscard]] bool attachItem( Person& inoutPerson, const hashed_string& itemID ) const;
+        int32              getPersonCount() const { return static_cast<int32>( _people.size() ); }
 
     private:
         PROPERTY( Category = "Squads", DisplayName = "Squad Count", Min = 2 )

@@ -300,8 +300,6 @@ namespace sw
          *          `addArgument` 로 넣어 둔 커스텀 인자는 함께 사라집니다.
          */
         void initialize();
-        /** @brief 파싱 결과는 프로세스가 끝날 때까지 쓰므로 할 일이 없습니다. */
-        void shutdown() {}
 
         /**
          * @brief main 함수가 받은 UTF-8 인자 목록을 파싱합니다(Linux 또는 표준 C++).
@@ -498,8 +496,6 @@ namespace sw
          *          재현 명령)이 `find( '=' )` · 하이픈 떼기를 따로 적으면 공백 · 빈 키 처리가 파서와 어긋난다. 등록된 이름인지는 보지 않습니다.
          */
         [[nodiscard]] static string_view getArgumentName( string_view argumentLine );
-        /** @brief 엔진이 서기 전 @p option 이 적힌 첫 줄(앞뒤 공백을 뗀 글)입니다. 없으면 빈 값이다 — `isFlagGivenBeforeParse` · `findValueBeforeParse` 의 찾기 하나. */
-        [[nodiscard]] static optional<string_view> findLineBeforeParse( int32 argc, utf8* pPpArgv[], const CommandLineOption& option );
 
     private:
         /** @brief 보류표에 담을 키의 접두어입니다. 이것으로 시작하는 미등록 키만 남깁니다. */

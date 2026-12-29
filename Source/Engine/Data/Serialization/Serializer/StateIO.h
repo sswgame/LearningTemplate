@@ -97,7 +97,6 @@ namespace sw
                     return true;
             }
         };
-
     } // namespace internal
 
     /**
@@ -194,33 +193,6 @@ namespace sw
         void value( TagID& inoutTag );
         /** @brief 게임 플래그입니다(`declaredName`). 상태 칸의 값 형식 코덱도 이것이다(`findStateValue`). */
         void value( FlagName& inoutFlag );
-        /**
-         * @brief 선언 표의 이름(`TagID` · `FlagName`)입니다. 표 철자를 이름 글로 놓고, 읽을 때 그 표에 없는 이름이면 오류를 남기고 읽기를 거절합니다. 빈 이름은 빈 이름입니다.
-         * @details 언리얼 `FGameplayTag` 의 SaveGame 직렬화처럼 이름으로 싣는다(해시로 실으면 표가 바뀐 뒤 다른 이름으로 읽힌다). 없는 이름을 빈 이름으로 바꿔 읽지 않는다 —
-         *          빠진 태그 · 플래그가 조용히 "없음" 으로 읽히면 저장한 진행이 말없이 사라진다. 형식의 표(`TName::Registry`)는 부르는 TU 가 include 한다.
-         *          칸 하나만 경고하고 버리는 곳은 `GameFlags::serializeState` 의 플래그 칸뿐이다. 플래그 칸은 이름 · 값 쌍이 서로 묶이지 않고 빠진 플래그는 기본값 0 과 같다.
-         *          조건 인자 · 진영 같은 단일 칸은 비우면 뜻이 바뀌고, 태그 집합은 능력 효과 · 태그 개수와 묶여 있어 한 칸만 빼면 서로 어긋난다. 그래서 그 둘은 거절한다.
-         */
-        template <typename TName>
-        void declaredName( TName& inoutName )
-        {
-            hashed_string name = inoutName.isValid() ? hashed_string( inoutName.getString() ) : hashed_string{};
-            value( name );
-            if ( isReading() == false || isOk() == false )
-                return;
-            if ( name.empty() )
-            {
-                inoutName = TName{};
-                return;
-            }
-            const auto found = TName::Registry::find( name.view() );
-            if ( found.has_value() == false )
-            {
-                rejectUndeclaredName( name );
-                return;
-            }
-            inoutName = *found;
-        }
         /**
          * @brief 저장 글 하나로 싣는 값(`T::toText` · `T::assign` — 에셋 참조 · 데이터 경로)입니다. 글 처리기(`SerializeContext::registerTextValue`)와 같은 글을 놓고 같은 풀기로 읽으며, 풀 수 없는 글이면 읽기를 거절합니다.
          * @details 값 형식의 `serializeState( TStateIO& )` 가 이것 하나를 부른다 — 형식 인자로 받아 그 머리가 `StateIO.h` 를 끌지 않는다.
@@ -498,16 +470,9 @@ namespace sw
         void end() { validate( _nestedDepth != 0 || _pArchive->getRemainingBytes() == 0 ); }
         /** @brief 지금 읽기 · 쓰기를 실패로 남깁니다. */
         void fail() { _pArchive->setError(); }
-        /** @brief 읽은 이름 @p name 이 선언 표에 없다고 알리고(`StateIO.UndeclaredName`) 읽기를 거절합니다(`declaredName`). */
-        void rejectUndeclaredName( const hashed_string& name );
 
         /** @brief 개수 하나입니다. 읽을 때 원소마다 적어도 @p minBytesPerElement 바이트라 남은 바이트로 담을 수 없는 개수를 거절합니다. @p inoutCount 는 쓸 값을 넣어 부릅니다. */
         void serializeCount( uint32 minBytesPerElement, uint32& inoutCount );
-        /**
-         * @brief 목록의 개수입니다. 쓸 때는 @p writtenCount(목록 크기)를 uint32 로 좁혀 쓰고, 담기지 않으면 쓰지 않고 실패로 남깁니다. 읽을 때는 `serializeCount` 와 같이 거릅니다.
-         * @return 쓴 · 읽은 개수입니다. 실패면 0 입니다.
-         */
-        [[nodiscard]] uint32 listCount( uint32 minBytesPerElement, size_t writtenCount );
 
         /**
          * @brief 개수 + 원소들입니다. 읽을 때 목록을 비우고 기본값 원소를 하나 더할 때마다 @p element 를 부릅니다. 거절되면 그 자리에서 멈춥니다.
@@ -741,20 +706,15 @@ namespace sw
             const TypeInfo& type = requireReflectedType( typeFullyQualifiedName<T>() );
             writeReflectedHeader( type, findReflectedLayoutHash( type ), outArchive );
         }
-        /** @brief 타입 정보로 머리를 씁니다. `reflected` 의 쓰기도 이것을 부른다 — 머리 모양이 한 곳에서 나온다. */
-        static void writeReflectedHeader( const TypeInfo& type, uint64 layoutHash, Archive& outArchive );
 
         static void writeInt2( Archive& outArchive, const int2& value );
-        static void readInt2( Archive& archive, int2& outValue );
 
-        static void               writeRandom( Archive& outArchive, const DeterministicRandom32& random );
-        [[nodiscard]] static bool readRandom( Archive& archive, DeterministicRandom32& outRandom );
+        static void writeRandom( Archive& outArchive, const DeterministicRandom32& random );
 
         static void               writeStepTimer( Archive& outArchive, const FixedStepTimer& timer );
         [[nodiscard]] static bool readStepTimer( Archive& archive, FixedStepTimer& inoutTimer );
 
         static void               writeCountdown( Archive& outArchive, const Countdown& countdown );
-        [[nodiscard]] static bool readCountdown( Archive& archive, Countdown& outCountdown );
         static void               writeRateAccumulator( Archive& outArchive, const RateAccumulator& accumulator );
         [[nodiscard]] static bool readRateAccumulator( Archive& archive, RateAccumulator& outAccumulator );
 
@@ -791,6 +751,44 @@ namespace sw
         [[nodiscard]] static Archive makeOwnedReadArchive( const vector<uint8>& bytes );
         /** @brief 판을 올린 @p bytes 를 이 입구가 소유하고 거기서 이어 읽습니다(`header` · `reflectedObject`). */
         void continueFromBytes( const vector<uint8>& bytes );
+
+        /**
+         * @brief 선언 표의 이름(`TagID` · `FlagName`)입니다. 표 철자를 이름 글로 놓고, 읽을 때 그 표에 없는 이름이면 오류를 남기고 읽기를 거절합니다. 빈 이름은 빈 이름입니다.
+         * @details 언리얼 `FGameplayTag` 의 SaveGame 직렬화처럼 이름으로 싣는다(해시로 실으면 표가 바뀐 뒤 다른 이름으로 읽힌다). 없는 이름을 빈 이름으로 바꿔 읽지 않는다 —
+         *          빠진 태그 · 플래그가 조용히 "없음" 으로 읽히면 저장한 진행이 말없이 사라진다. 형식의 표(`TName::Registry`)는 부르는 TU 가 include 한다.
+         *          칸 하나만 경고하고 버리는 곳은 `GameFlags::serializeState` 의 플래그 칸뿐이다. 플래그 칸은 이름 · 값 쌍이 서로 묶이지 않고 빠진 플래그는 기본값 0 과 같다.
+         *          조건 인자 · 진영 같은 단일 칸은 비우면 뜻이 바뀌고, 태그 집합은 능력 효과 · 태그 개수와 묶여 있어 한 칸만 빼면 서로 어긋난다. 그래서 그 둘은 거절한다.
+         */
+        template <typename TName>
+        void declaredName( TName& inoutName )
+        {
+            hashed_string name = inoutName.isValid() ? hashed_string( inoutName.getString() ) : hashed_string{};
+            value( name );
+            if ( isReading() == false || isOk() == false )
+                return;
+            if ( name.empty() )
+            {
+                inoutName = TName{};
+                return;
+            }
+            const auto found = TName::Registry::find( name.view() );
+            if ( found.has_value() == false )
+            {
+                rejectUndeclaredName( name );
+                return;
+            }
+            inoutName = *found;
+        }
+
+        /** @brief 읽은 이름 @p name 이 선언 표에 없다고 알리고(`StateIO.UndeclaredName`) 읽기를 거절합니다(`declaredName`). */
+        void rejectUndeclaredName( const hashed_string& name );
+        /**
+         * @brief 목록의 개수입니다. 쓸 때는 @p writtenCount(목록 크기)를 uint32 로 좁혀 쓰고, 담기지 않으면 쓰지 않고 실패로 남깁니다. 읽을 때는 `serializeCount` 와 같이 거릅니다.
+         * @return 쓴 · 읽은 개수입니다. 실패면 0 입니다.
+         */
+        [[nodiscard]] uint32 listCount( uint32 minBytesPerElement, size_t writtenCount );
+        /** @brief 타입 정보로 머리를 씁니다. `reflected` 의 쓰기도 이것을 부른다 — 머리 모양이 한 곳에서 나온다. */
+        static void writeReflectedHeader( const TypeInfo& type, uint64 layoutHash, Archive& outArchive );
 
     private:
         Archive*            _pArchive;         ///< 지금 읽고 쓰는 아카이브 — 처음엔 받은 것, 판을 올리면 `_pUpgradedArchive`

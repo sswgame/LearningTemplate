@@ -147,8 +147,6 @@ namespace sw
         void writeString( string_view str );
         /** @brief 길이 접두사가 붙은 문자열을 읽어 옵니다. 실패면 빈 글이고 `isError()` 가 섭니다. */
         [[nodiscard]] string readString();
-        /** @brief 길이 접두사가 붙은 문자열을 복사 없이 뷰로 읽어 옵니다(읽기 모드 전용). 실패면 빈 뷰이고 `isError()` 가 섭니다. */
-        [[nodiscard]] string_view readStringView();
 
         /** @brief 오류가 났는지 반환합니다. */
         bool isError() const { return _bError == SW_TRUE; }
@@ -282,10 +280,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) 압축 섹션 (CompressionStream 연계). 압축 객체는 `serializeObject` 에 `SerializeWriteParams::withCompression` 이다
         // ------------------------------------------------------------------------------
-        /** @brief 압축 코덱을 적용해 페이로드 블록을 기록합니다. */
-        [[nodiscard]] bool writeCompressedSection( const void* pData, uint64 byteSize, CompressionCodecType codecType = CompressionCodecType::RLE );
-        /** @brief 압축된 페이로드 블록을 읽고 원본 바이트로 복원합니다. */
-        [[nodiscard]] bool readCompressedSection( vector<uint8>& outBytes );
 
         // ------------------------------------------------------------------------------
         // 3) 가변 길이 정수 (VarInt / ZigZag) 스트리밍
@@ -325,6 +319,10 @@ namespace sw
         void reserveBytes( size_t size );
         /** @brief 비밀 아카이브면 버퍼의 바이트를 지웁니다. */
         void wipeIfSecret();
+        /** @brief 압축 코덱을 적용해 페이로드 블록을 기록합니다. */
+        [[nodiscard]] bool writeCompressedSection( const void* pData, uint64 byteSize, CompressionCodecType codecType = CompressionCodecType::RLE );
+        /** @brief 압축된 페이로드 블록을 읽고 원본 바이트로 복원합니다. */
+        [[nodiscard]] bool readCompressedSection( vector<uint8>& outBytes );
 
     private:
         vector<uint8> _bytes;

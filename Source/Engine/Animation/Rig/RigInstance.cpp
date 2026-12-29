@@ -288,11 +288,6 @@ namespace sw
             _slotWeights.push_back( RigNamedWeight{ slotName, weight } );
     }
 
-    void RigInstance::clearSlotWeight( const hashed_string& slotName )
-    {
-        VectorUtil::removeSingleBy<&RigNamedWeight::_name>( _slotWeights, slotName );
-    }
-
     float32 RigInstance::getSlotWeight( const hashed_string& slotName ) const
     {
         const RigNamedWeight* const pSlot = VectorUtil::findBy<&RigNamedWeight::_name>( _slotWeights, slotName );

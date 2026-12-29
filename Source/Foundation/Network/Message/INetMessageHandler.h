@@ -183,8 +183,6 @@ namespace sw
         /** @brief 이 처리기가 보낸 전달 통지 메시지 하나의 판정입니다(라우터 `poll` 가 사건 뒤, 메시지 앞에 부른다). */
         virtual void onDeliveryNotification( const NetDeliveryNotification& /*notification*/ ) {}
 
-        /** @brief @p type 가 이 처리기의 영역과 마스크 안이면 true 를 반환합니다. */
-        bool isMessageTypeHandled( uint8 type ) const;
         /**
          * @brief 메시지 하나(첫 바이트가 종류)를 라우터 없이 직접 전달합니다. 라우터를 쓰지 않는 게임이나 테스트에서 씁니다. 맡은 종류가 아니면 NotMine 을 반환합니다.
          * @details 직접 전달하는 쪽은 연결 사건도 `onConnectionOpened` 와 `onConnectionClosed` 로 직접 넘긴다.
@@ -205,5 +203,9 @@ namespace sw
          * @return 본문을 읽지 못했으면 Malformed 를 반환하며, 라우터가 세고 버립니다. 낡은 것을 버린 경우는 Handled 입니다.
          */
         virtual NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) = 0;
+
+    private:
+        /** @brief @p type 가 이 처리기의 영역과 마스크 안이면 true 를 반환합니다. */
+        bool isMessageTypeHandled( uint8 type ) const;
     };
 } // namespace sw

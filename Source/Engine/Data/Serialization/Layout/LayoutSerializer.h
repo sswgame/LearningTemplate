@@ -203,7 +203,6 @@ namespace sw
             return findSchemaWith<T>( &LayoutSerializer::findSchema );
         }
 
-        [[nodiscard]] static expected<const LayoutSchema*> findSchema( const TypeInfo& type );
         /** @brief 형식에서 스키마 하나를 고르는 함수입니다(레이아웃 스키마 `findSchema` · 복제 스키마 `ReplicatedLayout::findSchema`). */
         using SchemaLookupFunction = expected<const LayoutSchema*> ( * )( const TypeInfo& type );
         /** @brief 스키마가 적격이고 의존 스키마가 모두 적격인지 확인합니다(첫 확인 뒤로는 원자 읽기 한 번). `findSchema` 과 복제 스키마(`ReplicatedLayout`)가 씁니다. */
@@ -283,6 +282,7 @@ namespace sw
         /** @brief 필드만 읽고 남은 비트는 보지 않습니다 — 복제 상태 뒤에 다른 값이 이어지는 메시지(`ReplicatedLayout::readFull`)가 씁니다. */
         [[nodiscard]] static LayoutReadResult readPropertiesWithSchema( const LayoutSchema& schema, BitReader& reader, void* pObject );
         /** @brief 최상위 필드 @p fieldIndex 하나를 비교합니다(바뀐 칸 비트). */
-        [[nodiscard]] static bool equalsFieldWithSchema( const LayoutSchema& schema, uint32 fieldIndex, const void* pA, const void* pB );
+        [[nodiscard]] static bool                          equalsFieldWithSchema( const LayoutSchema& schema, uint32 fieldIndex, const void* pA, const void* pB );
+        [[nodiscard]] static expected<const LayoutSchema*> findSchema( const TypeInfo& type );
     };
 } // namespace sw

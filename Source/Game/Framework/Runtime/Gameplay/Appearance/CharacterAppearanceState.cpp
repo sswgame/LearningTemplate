@@ -47,24 +47,6 @@ namespace sw
         ++_specRevision;
     }
 
-    void CharacterAppearanceState::setVisibleVisual( const hashed_string& slot, const hashed_string& visualID )
-    {
-        AppearanceSlotRequest* pRequest = _spec.findSlot( slot );
-        if ( pRequest == nullptr || pRequest->_visibleVisual == visualID )
-            return;
-        pRequest->_visibleVisual = visualID;
-        ++_specRevision;
-    }
-
-    void CharacterAppearanceState::setSlotState( const hashed_string& slot, const hashed_string& state )
-    {
-        AppearanceSlotRequest* pRequest = _spec.findSlot( slot );
-        if ( pRequest == nullptr || pRequest->_state == state )
-            return;
-        pRequest->_state = state;
-        ++_specRevision;
-    }
-
     void CharacterAppearanceState::setCustomization( const CustomizationValueSet& values )
     {
         if ( _spec._customization == values )

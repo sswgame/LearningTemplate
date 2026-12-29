@@ -71,6 +71,46 @@ namespace sw
                                  source );
                 return false;
             }
+
+            /**
+             * @brief 지금 폴더를 훑은 목록 입력의 해시입니다(기록이 새것인지 볼 때). 폴더가 없으면 없음입니다.
+             * @return 순회가 도중에 멈췄으면 오류입니다 — 부분 목록의 해시나 "폴더 없음" 으로 접으면 폴더가 없던 기록과 같아질 수 있다.
+             */
+            static expected<optional<uint64>> computeListingHash( const AbsolutePath& folderPath, string_view extension )
+            {
+                if ( FileUtil::isFolder( folderPath ) == false )
+                    return optional<uint64>{};
+                vector<AbsolutePath> files;
+                // 도중에 멈춘 목록의 해시는 믿을 수 없다(경로는 `FileUtil::collectFiles` 가 알린다). 부르는 쪽은 오류를 "바뀌었다" 로 다뤄 다시 굽는다.
+                if ( FileUtil::collectFiles( folderPath, extension, files, ScanDepth::Recursive ) == false )
+                    return unexpected( Error{ ErrorType::ExternalFailure, "the cook input folder could not be listed", folderPath.str() } );
+                return optional<uint64>{ computeListingHash( folderPath, files ) };
+            }
+
+            /**
+             * @brief 이미 모은 목록 @p files(@p folderPath 아래 파일)의 해시입니다 — 폴더 기준 상대 경로를 정렬해 해시한다. 디스크를 보지 않는다.
+             * @details `collectFiles` 는 쿠커에 넘긴 그 목록으로 해시한다. 폴더를 다시 훑으면 두 훑기 사이에 생긴 파일 때문에 쿠커가 쓴 목록과 기록이 다른 스냅숏이 된다.
+             */
+            static uint64 computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& files )
+            {
+                const string   root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folderPath.str() ) );
+                vector<string> relativeList;
+                relativeList.reserve( files.size() );
+                for ( const AbsolutePath& filePath : files )
+                {
+                    const string normalized = PathUtil::normalizeSeparators( filePath.str() );
+                    relativeList.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
+                }
+                VectorUtil::sort( relativeList );
+                string canonical;
+                for ( const string& relative : relativeList )
+                {
+                    canonical.append( relative ).append( "\n" );
+                }
+                // 빈 목록도 "폴더가 있다" 이므로 0(폴더 없음)과 다르다.
+                canonical.append( "listing" );
+                return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
+            }
         };
     } // namespace
 
@@ -152,7 +192,7 @@ namespace sw
             }
             case CookInputType::Listing:
             {
-                return CookJob::computeListingHash( FileUtil::toDiskPath( _source ), _extension );
+                return CookJobInternal::computeListingHash( FileUtil::toDiskPath( _source ), _extension );
             }
             case CookInputType::Count:
             {
@@ -255,41 +295,9 @@ namespace sw
         input._source    = folderPath.str();
         input._extension = string( extension );
         if ( bFolder )
-            input._contentHash = computeListingHash( folderPath, outFiles );
+            input._contentHash = CookJobInternal::computeListingHash( folderPath, outFiles );
         pJob->recordInput( input );
         return true;
-    }
-
-    expected<optional<uint64>> CookJob::computeListingHash( const AbsolutePath& folderPath, string_view extension )
-    {
-        if ( FileUtil::isFolder( folderPath ) == false )
-            return optional<uint64>{};
-        vector<AbsolutePath> files;
-        // 도중에 멈춘 목록의 해시는 믿을 수 없다(경로는 `FileUtil::collectFiles` 가 알린다). 부르는 쪽은 오류를 "바뀌었다" 로 다뤄 다시 굽는다.
-        if ( FileUtil::collectFiles( folderPath, extension, files, ScanDepth::Recursive ) == false )
-            return unexpected( Error{ ErrorType::ExternalFailure, "the cook input folder could not be listed", folderPath.str() } );
-        return optional<uint64>{ computeListingHash( folderPath, files ) };
-    }
-
-    uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& files )
-    {
-        const string   root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folderPath.str() ) );
-        vector<string> relativeList;
-        relativeList.reserve( files.size() );
-        for ( const AbsolutePath& filePath : files )
-        {
-            const string normalized = PathUtil::normalizeSeparators( filePath.str() );
-            relativeList.push_back( normalized.size() > root.size() ? string( normalized.substr( root.size() + 1 ) ) : normalized );
-        }
-        VectorUtil::sort( relativeList );
-        string canonical;
-        for ( const string& relative : relativeList )
-        {
-            canonical.append( relative ).append( "\n" );
-        }
-        // 빈 목록도 "폴더가 있다" 이므로 0(폴더 없음)과 다르다.
-        canonical.append( "listing" );
-        return Hash::compute( canonical.c_str(), canonical.size(), TextCase::Exact );
     }
 
     optional<CookInput> CookJob::makeDiskInput( const DiskPath& diskPath, optional<uint64> contentHash )

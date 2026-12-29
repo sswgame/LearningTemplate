@@ -110,14 +110,8 @@ namespace sw
          * @details GUID 가 팩 밖의 에셋이면 오류다. 데이터 줄은 그 팩의 에셋만 적는다(언리얼 GameFeature 플러그인이 제 Content 만 등록하는 자리). 런타임 풀기 · 선언 표 · 쿠커가 모두 이 함수를 지난다.
          */
         [[nodiscard]] static expected<string> makeEntryID( string_view packRoot, const ContentPackEntry& entry, optional<string> guidAssetID );
-        /** @brief 에셋 @p assetID 가 팩 @p packRoot 안(루트 자체는 아님)이면 true 입니다. */
-        [[nodiscard]] static bool isInPack( string_view packRoot, string_view assetID );
         /** @brief (종류, 소유)가 정확히 같은 줄입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const ContentPackEntry* findEntry( string_view type, string_view owner ) const;
-        /** @brief @p packRoot 를 의존으로 적었으면 true 입니다. */
-        [[nodiscard]] bool hasDependency( string_view packRoot ) const;
-        /** @brief 두 팩 루트가 같은 팩인지 봅니다(끝 `/` 를 떼고 대소문자를 가리지 않는다). 팩 루트 비교는 모두 이 판정 하나를 쓴다. */
-        [[nodiscard]] static bool isSamePackRoot( string_view left, string_view right );
         /** @brief 머리에 `automationOnly="true"` 를 적었으면 true 입니다. */
         [[nodiscard]] bool isAutomationOnly() const { return _bAutomationOnly; }
         /** @brief 머리의 `dlcAppID` 입니다. DLC 가 아니면 0 입니다. */
@@ -125,6 +119,10 @@ namespace sw
 
         const vector<ContentPackEntry>&      getEntries() const { return _entries; }
         const vector<ContentPackDependency>& getDependencies() const { return _dependencies; }
+
+    private:
+        /** @brief @p packRoot 를 의존으로 적었으면 true 입니다. */
+        [[nodiscard]] bool hasDependency( string_view packRoot ) const;
 
     private:
         vector<ContentPackDependency> _dependencies;

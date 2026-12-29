@@ -314,14 +314,6 @@ namespace sw
         return index;
     }
 
-    expected<int32> BehaviorTree::addCondition( optional<int32> parent, const utf8* pName, BehaviorTaskFunction function )
-    {
-        const expected<int32> index = addNode( parent, BehaviorNodeType::Condition, pName );
-        if ( index.has_value() )
-            _nodes[static_cast<size_t>( *index )]._function = function;
-        return index;
-    }
-
     expected<int32> BehaviorTree::addMoveTo( optional<int32> parent, const hashed_string& destinationKey, float32 repathDistance )
     {
         const expected<int32> index = addNode( parent, BehaviorNodeType::MoveTo, destinationKey.c_str() );

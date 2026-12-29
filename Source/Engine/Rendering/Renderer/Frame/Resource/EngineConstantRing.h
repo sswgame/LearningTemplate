@@ -168,8 +168,6 @@ namespace sw
         [[nodiscard]] bool initialize( IRHIDevice* pDevice );
         /** @brief 슬롯을 디바이스에 돌려주고 비웁니다. 디바이스가 살아 있을 때 부릅니다. */
         void release( IRHIDevice* pDevice );
-        /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다(destroy 를 부르면 해제 후 사용입니다). */
-        void clear();
 
         /** @brief 프레임 시작: 다음 덩어리 묶음으로 넘어가고 커서를 0 번 슬롯으로 되돌립니다. 뷰 · 프레임 표도 비운다(슬롯이 되감겼다). */
         void beginFrame();
@@ -214,6 +212,8 @@ namespace sw
         static bool appendChunk( IRHIDevice* pDevice, FrameSlots& frameSlots );
         /** @brief 이번 묶음이 @p ticket 번 슬롯을 갖도록 덩어리를 붙입니다. 병렬 기록 중이거나 덩어리를 못 만들면 멈춥니다(건너뛸 길이 없다). */
         void growForTicket( uint32 ticket );
+        /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다(destroy 를 부르면 해제 후 사용입니다). */
+        void clear();
 
     private:
         FrameSlots     _frameSlots[constant::render::kMaxFrameCountInFlight];

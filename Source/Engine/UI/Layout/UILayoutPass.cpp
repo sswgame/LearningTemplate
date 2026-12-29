@@ -32,7 +32,7 @@ namespace sw
                 if ( maxLength > 0.0f )
                     length = MathUtil::min( length, maxLength );
                 const UIAlignment placeAlignment = alignment == UIAlignment::Fill ? UIAlignment::Start : alignment;
-                outOffset                        = UILayoutPass::computeAlignmentOffset( placeAlignment, inner - length );
+                outOffset                        = UILayoutPassInternal::computeAlignmentOffset( placeAlignment, inner - length );
                 outLength                        = length;
             }
 
@@ -68,6 +68,40 @@ namespace sw
                 placed._axisY       = parent._axisY;
                 placed._translation = parent.transformPoint( localPosition );
                 return placed;
+            }
+
+            /**
+             * @brief 슬롯 사각형 안에서 위젯 사각형을 정합니다(여백, 정렬, 정해진 크기, 최대).
+             * @param fixedSize 위젯의 정해진 크기입니다(`Widget::computeFixedSize`, 0 인 축은 정해지지 않음).
+             * @param desired 위젯의 원하는 크기입니다(measure 결과). Fill 정렬이면 쓰지 않습니다.
+             */
+            static void applySlot( const WidgetLayoutSlot& slot, const float2& fixedSize, const float2& desired, const float2& slotPosition, const float2& slotSize, float2& outPosition, float2& outSize )
+            {
+                const float2  padding     = UILayoutPass::getPaddingSize( slot._padding );
+                const float32 innerWidth  = MathUtil::max( 0.0f, slotSize._x - padding._x );
+                const float32 innerHeight = MathUtil::max( 0.0f, slotSize._y - padding._y );
+                float32       offsetX     = 0.0f;
+                float32       offsetY     = 0.0f;
+                UILayoutPassInternal::applySlotAxis( slot._horizontalAlignment, fixedSize._x, slot._maxSize._x, desired._x, innerWidth, offsetX, outSize._x );
+                UILayoutPassInternal::applySlotAxis( slot._verticalAlignment, fixedSize._y, slot._maxSize._y, desired._y, innerHeight, offsetY, outSize._y );
+                outPosition._x = slotPosition._x + slot._padding._x + offsetX;
+                outPosition._y = slotPosition._y + slot._padding._y + offsetY;
+            }
+
+            /** @brief 정렬이 남은 공간 @p freeSpace 에서 앞쪽으로 띄우는 길이입니다(Fill 과 Start 는 0, Center 는 절반, End 는 전부). */
+            static float32 computeAlignmentOffset( UIAlignment alignment, float32 freeSpace )
+            {
+                switch ( alignment )
+                {
+                    case UIAlignment::Fill:
+                    case UIAlignment::Start:
+                        return 0.0f;
+                    case UIAlignment::Center:
+                        return freeSpace * 0.5f;
+                    case UIAlignment::End:
+                        return freeSpace;
+                }
+                return 0.0f;
             }
         };
     } // namespace
@@ -212,9 +246,9 @@ namespace sw
         float2 position{};
         float2 size{};
         if ( parentDirection == TextDirection::RightToLeft )
-            applySlot( UILayoutPassInternal::makeMirroredSlot( widget.getLayoutSlot() ), widget.computeFixedSize(), widget.getDesiredSize(), slotPosition, slotSize, position, size );
+            UILayoutPassInternal::applySlot( UILayoutPassInternal::makeMirroredSlot( widget.getLayoutSlot() ), widget.computeFixedSize(), widget.getDesiredSize(), slotPosition, slotSize, position, size );
         else
-            applySlot( widget.getLayoutSlot(), widget.computeFixedSize(), widget.getDesiredSize(), slotPosition, slotSize, position, size );
+            UILayoutPassInternal::applySlot( widget.getLayoutSlot(), widget.computeFixedSize(), widget.getDesiredSize(), slotPosition, slotSize, position, size );
         if ( parentGeometry.isAxisAligned() && context._uiScale > 0.0f )
         {
             UILayoutPassInternal::snapAxis( parentGeometry._translation._x, context._uiScale, position._x, size._x );
@@ -299,34 +333,5 @@ namespace sw
         if ( isUnbounded( available ) )
             return kUIUnbounded;
         return MathUtil::max( 0.0f, available - used );
-    }
-
-    void UILayoutPass::applySlot( const WidgetLayoutSlot& slot, const float2& fixedSize, const float2& desired, const float2& slotPosition, const float2& slotSize,
-                                  float2& outPosition, float2& outSize )
-    {
-        const float2  padding     = getPaddingSize( slot._padding );
-        const float32 innerWidth  = MathUtil::max( 0.0f, slotSize._x - padding._x );
-        const float32 innerHeight = MathUtil::max( 0.0f, slotSize._y - padding._y );
-        float32       offsetX     = 0.0f;
-        float32       offsetY     = 0.0f;
-        UILayoutPassInternal::applySlotAxis( slot._horizontalAlignment, fixedSize._x, slot._maxSize._x, desired._x, innerWidth, offsetX, outSize._x );
-        UILayoutPassInternal::applySlotAxis( slot._verticalAlignment, fixedSize._y, slot._maxSize._y, desired._y, innerHeight, offsetY, outSize._y );
-        outPosition._x = slotPosition._x + slot._padding._x + offsetX;
-        outPosition._y = slotPosition._y + slot._padding._y + offsetY;
-    }
-
-    float32 UILayoutPass::computeAlignmentOffset( UIAlignment alignment, float32 freeSpace )
-    {
-        switch ( alignment )
-        {
-            case UIAlignment::Fill:
-            case UIAlignment::Start:
-                return 0.0f;
-            case UIAlignment::Center:
-                return freeSpace * 0.5f;
-            case UIAlignment::End:
-                return freeSpace;
-        }
-        return 0.0f;
     }
 } // namespace sw

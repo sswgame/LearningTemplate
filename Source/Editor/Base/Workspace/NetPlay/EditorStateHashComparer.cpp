@@ -13,6 +13,37 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 틱 순으로 정렬된 두 목록에서 둘 다 있는 틱 수를 셉니다. */
+        uint32 countCommonTicks( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList )
+        {
+            uint32 count      = 0;
+            size_t leftIndex  = 0;
+            size_t rightIndex = 0;
+            while ( leftIndex < leftList.size() && rightIndex < rightList.size() )
+            {
+                const uint64 leftTick  = leftList[leftIndex]._tick;
+                const uint64 rightTick = rightList[rightIndex]._tick;
+                if ( leftTick == rightTick )
+                {
+                    ++count;
+                    ++leftIndex;
+                    ++rightIndex;
+                }
+                else if ( leftTick < rightTick )
+                {
+                    ++leftIndex;
+                }
+                else
+                {
+                    ++rightIndex;
+                }
+            }
+            return count;
+        }
+    } // namespace
+
     EditorStateHashComparer::EditorStateHashComparer()
         : _sources{}
         , _channels{}
@@ -260,32 +291,5 @@ namespace sw::editor
         _comparison                 = comparison;
         _bComparisonCurrent         = SW_TRUE;
         return true;
-    }
-
-    uint32 EditorStateHashComparer::countCommonTicks( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList )
-    {
-        uint32 count      = 0;
-        size_t leftIndex  = 0;
-        size_t rightIndex = 0;
-        while ( leftIndex < leftList.size() && rightIndex < rightList.size() )
-        {
-            const uint64 leftTick  = leftList[leftIndex]._tick;
-            const uint64 rightTick = rightList[rightIndex]._tick;
-            if ( leftTick == rightTick )
-            {
-                ++count;
-                ++leftIndex;
-                ++rightIndex;
-            }
-            else if ( leftTick < rightTick )
-            {
-                ++leftIndex;
-            }
-            else
-            {
-                ++rightIndex;
-            }
-        }
-        return count;
     }
 } // namespace sw::editor

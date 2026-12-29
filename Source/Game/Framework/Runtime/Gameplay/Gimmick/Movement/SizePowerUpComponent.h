@@ -36,7 +36,6 @@ namespace sw
         void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
-        void stepOnce();
 
         /** @brief 커집니다. 이미 크거나 머리 위가 막혀 있으면 false 입니다. */
         bool grow();
@@ -51,6 +50,7 @@ namespace sw
         void handleHit( const HitInfo& hit );
         /** @brief 같은 오브젝트의 캐릭터 이동에 활강을 켜고 끕니다. 캐릭터 이동이 없으면 false 입니다. */
         bool applyGlide( bool bGlide );
+        void stepOnce();
 
     private:
         PROPERTY( Category = "Power", DisplayName = "Grown Scale", Min = 1.0 )

@@ -134,7 +134,6 @@ namespace sw
 
         uint32  getResolution() const { return _resolution; }
         float32 getExtent() const { return _extent; }
-        float32 getTexelSize() const { return _texelSize; }
         /** @brief 창의 최소 모서리(월드 x, z)입니다. */
         float2 getOrigin() const;
 
@@ -191,8 +190,6 @@ namespace sw
             void reset( uint32 resolution );
             /** @brief 칸 크기 @p texelSize(m)에서 속도 @p speed · 잦아듦 @p damping 으로 걷게 합니다. 속도 0 은 끈다. 풀 수 없는 속도는 오류를 남기고 끈다. */
             void setMedium( float32 texelSize, float32 speed, float32 damping );
-            /** @brief 속도 @p speed 의 물결을 칸 크기 @p texelSize 에서 발산 없이 풀려면 고정 시간 하나를 나눌 걸음 수입니다. 속도가 0 이하면 0(끔)이고, 상한을 넘는 수는 상한 + 1 로 붙는다. */
-            static uint32 computeStepCount( float32 texelSize, float32 speed );
             /**
              * @brief 칸 단위 자리 (@p cellX, @p cellZ)(칸 i 의 가운데는 i + 0.5) 둘레 반지름 @p radiusCells 안을 누릅니다 — 가운데가 @p depth(m)만큼 꺼지고 바깥 절반이 솟는다.
              * @return 누른 칸의 사각형입니다(꺼져 있거나 닿는 안쪽 칸이 없으면 빈 사각형).

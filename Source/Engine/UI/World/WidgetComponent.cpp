@@ -262,12 +262,6 @@ namespace sw
         return property.writeValue( *pWidget, widgetValue );
     }
 
-    void WidgetComponent::setScaleWithDistance( bool bScale, float32 referenceDistance )
-    {
-        _bScaleWithDistance = bScale;
-        _referenceDistance  = MathUtil::max( WidgetComponentInternal::kMinReferenceDistance, referenceDistance );
-    }
-
     string WidgetComponent::getRenderTargetPath() const
     {
         StringBuilder<constant::buffer::kMax256> resultBuilder;
@@ -477,11 +471,6 @@ namespace sw
         applyPlacementOn( inoutView._pMarkerScreen, placement );
     }
 
-    void WidgetComponent::applyPlacement( const WidgetMarkerPlacement& placement )
-    {
-        applyPlacementOn( _pWidgetSubsystem != nullptr ? _pWidgetSubsystem->getMarkers().findScreen() : nullptr, placement );
-    }
-
     void WidgetComponent::applyPlacementOn( const UIScreen* pScreen, const WidgetMarkerPlacement& placement )
     {
         Widget* pMarker = _pWidgetSubsystem != nullptr && pScreen != nullptr ? _markerCache.find( *pScreen, _markerWidget ) : nullptr;
@@ -672,12 +661,6 @@ namespace sw
         MeshComponent*     pMesh    = pQuad != nullptr ? pQuad->getComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr )
             pMesh->setLocalScale( getWorldQuadScale() );
-    }
-
-    void WidgetComponent::setWorldSize( const float2& worldSize )
-    {
-        _worldSize = worldSize;
-        applyWorldQuadScale();
     }
 
     void WidgetComponent::onPropertyChanged( PropertyName propertyName )

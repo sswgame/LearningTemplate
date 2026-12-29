@@ -33,25 +33,8 @@ namespace sw::editor
         }
         bool operator!=( const MaterialPreviewInputs& other ) const { return ( *this == other ) == false; }
 
-        // 머티리얼 패널의 구 미리보기를 셈합니다.
-        // GPU 미리보기 창(로드맵 9 의 다중 월드 툴 창)이 오기 전까지 임시로 쓰는 것입니다. 셰이더 코드는 보지 않고 관례 이름의 값만 읽어
-        /**
-         * @brief 글(`"1 0 0 1"` · `"1,0,0,1"`)에서 실수를 정확히 @p N 개 읽습니다. 개수는 배열 형식이 정한다.
-         * @details 모자라거나 남거나 숫자가 아닌 토큰이 있으면 false 이고 @p outValues 은 그대로다 — 빠진 칸을 0 으로 메우지 않는다.
-         *          값을 못 읽은 행은 패널이 원문 칸으로 보여 사용자가 고치게 한다.
-         */
-        template <uint32 N>
-        [[nodiscard]] static bool parseFloats( string_view text, float32 ( &outValues )[N] )
-        {
-            return StringUtil::parseExactFloats( text, MaterialPacking::kValueSeparators, outValues, N );
-        }
         /** @brief 값 글을 실수 @p count 개(1..4)로 읽습니다. @p bColor 면 `parseColor` 처럼 알파를 적지 않은 RGB 도 읽는다. 못 읽으면 false 이고 @p outValues 은 그대로다. */
         [[nodiscard]] static bool parseValue( string_view text, uint32 count, bool bColor, float32 ( &outValues )[4] );
-        /**
-         * @brief 색 값(RGB 또는 RGBA)을 읽습니다. 알파를 적지 않은 글은 알파 1 이다 — 엔진이 색을 묶는 규칙(`MaterialPacking`)과 같은 형식이다.
-         * @details 셋도 넷도 아니거나 숫자가 아닌 토큰이 있으면 false 이고 @p outValues 은 그대로다.
-         */
-        [[nodiscard]] static bool parseColor( string_view text, float32 ( &outValues )[4] );
         /** @brief 머티리얼 값 목록에서 미리보기 값을 모읍니다(지금 값, 비었으면 기본값). */
         static MaterialPreviewInputs makeFromProperties( const vector<MaterialProperty>& properties );
         /**

@@ -46,11 +46,6 @@ namespace sw::editor
         const utf8* getPopupID() const override { return kPopupID; }
         const utf8* getPopupTitle() const override { return _mode == QuickSearchMode::QuickOpen ? "Quick Open" : "Command Palette"; }
 
-        /** @brief @p mode 입구로 엽니다. 다른 입구로 열려 있으면 그 입구로 다시 엽니다. */
-        static void open( QuickSearchMode mode );
-        static void close();
-        /** @brief 같은 입구로 열려 있으면 닫고, 아니면 @p mode 입구로 엽니다. */
-        static void toggle( QuickSearchMode mode );
         /** @brief 명령 등록 줄이 가리키는 인자 없는 입구입니다(`editor.quickOpen` · `editor.commandPalette`). */
         template <QuickSearchMode TMode>
         static void toggleMode()
@@ -81,6 +76,10 @@ namespace sw::editor
         [[nodiscard]] bool resolvePendingExecute( int32 filteredCount, bool bIndexOutstanding, bool bExecute );
         /** @brief 후보 전체의 가장 넓은 종류 표시 폭입니다. 목록이나 글꼴 크기가 바뀔 때만 다시 잰다. */
         float32 updateWidestBadgeWidth();
+        /** @brief @p mode 입구로 엽니다. 다른 입구로 열려 있으면 그 입구로 다시 엽니다. */
+        static void open( QuickSearchMode mode );
+        /** @brief 같은 입구로 열려 있으면 닫고, 아니면 @p mode 입구로 엽니다. */
+        static void toggle( QuickSearchMode mode );
 
     private:
         vector<EditorSearchItem>                _items;     ///< 먼저 거르는 항목(Quick Open: 씬 오브젝트 · 에셋, Command Palette: 명령 · 창 · 씬 오브젝트 · 에셋). 에셋은 색인이 오면 붙는다

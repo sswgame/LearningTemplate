@@ -108,9 +108,6 @@ namespace sw
          */
         static uint32 computeInputChecksum( const uint8* pReport );
 
-        /** @brief 적응형 방아쇠가 있는 모델입니다(DualSense · DualSense Edge). */
-        bool supportsTriggerEffect() const { return _model == SonyPadModel::DualSense; }
-
         /** @brief 두 모터 세기 [0, 1] 를 둡니다(@p low 는 왼쪽 저주파, @p high 는 오른쪽 고주파). `takeOutputReport` 가 냅니다. */
         void setVibration( float32 low, float32 high );
         /** @brief 방아쇠 한쪽의 효과를 둡니다. 적응형 방아쇠가 없는 모델이면 false 입니다. */
@@ -131,5 +128,9 @@ namespace sw
 
         /** @brief 블루투스 출력 보고의 CRC32 입니다. HIDP 머리 바이트 0xA2 와 보고 앞 74 바이트를 잇습니다. @p pReport 는 `kBluetoothReportSize` 바이트 이상입니다. */
         static uint32 computeOutputChecksum( const uint8* pReport );
+
+    private:
+        /** @brief 적응형 방아쇠가 있는 모델입니다(DualSense · DualSense Edge). */
+        bool supportsTriggerEffect() const { return _model == SonyPadModel::DualSense; }
     };
 } // namespace sw

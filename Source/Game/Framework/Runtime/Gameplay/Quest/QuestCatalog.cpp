@@ -53,6 +53,17 @@ namespace sw
             {QuestTrackedObjectiveType::Interact, false},
             {     QuestTrackedObjectiveType::Cue, false},
         } );
+
+        /** @brief 종류 @p type 의 목표가 태그 대상이면 true 입니다. `QuestTrackedObjectiveType` 에 없는 종류(게임이 정한 것)는 이름 대상이다. */
+        bool isTagTargetType( const hashed_string& type )
+        {
+            for ( const QuestTrackedObjectiveType counted : EnumRange<QuestTrackedObjectiveType>{} )
+            {
+                if ( type == QuestObjective::getCountedTypeName( counted ) )
+                    return kTagTargets[counted];
+            }
+            return false;
+        }
     } // namespace
 
     hashed_string QuestObjective::getCountedTypeName( QuestTrackedObjectiveType type )
@@ -64,16 +75,6 @@ namespace sw
             return hashed_string{};
         }
         return pInfo->getNameByValue( static_cast<int64>( type ) );
-    }
-
-    bool QuestObjective::isTagTargetType( const hashed_string& type )
-    {
-        for ( const QuestTrackedObjectiveType counted : EnumRange<QuestTrackedObjectiveType>{} )
-        {
-            if ( type == getCountedTypeName( counted ) )
-                return kTagTargets[counted];
-        }
-        return false;
     }
 
     const QuestStep* QuestDef::findStage( const hashed_string& stageID ) const
@@ -98,7 +99,6 @@ namespace sw
 
     bool QuestCatalog::loadQuest( const XMLNode& questNode, ValidationContext& context )
     {
-
         // 기본값 · 범위는 스키마가 정한다. 칸 하나라도 오류면 그 퀘스트를 넣지 않는다(오류는 readProperties 가 남긴다).
         auto [quest, bValid] = XMLFields::readProperties<QuestDef>( questNode, context );
         if ( quest._id.empty() )
@@ -115,7 +115,7 @@ namespace sw
                 auto [objective, bObjectiveRead] = XMLFields::readProperties<QuestObjective>( node, context );
                 bValid                           = bObjectiveRead && bValid;
                 // 대상은 아이템 · 이름 · 태그 하나다. 태그로 세는 종류(`isTagTargetType`)는 태그 칸이어야 한다(선언되지 않은 태그는 칸 읽기가 이미 거절했다).
-                const bool bTagType      = QuestObjective::isTagTargetType( objective._type );
+                const bool bTagType      = isTagTargetType( objective._type );
                 const bool bTagTarget    = objective._tag.isValid();
                 const bool bNameTarget   = objective._target.empty() == false || objective._item.empty() == false;
                 const bool bBothNames    = objective._target.empty() == false && objective._item.empty() == false;

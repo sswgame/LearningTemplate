@@ -173,8 +173,7 @@ namespace sw
         {
         }
 
-        const utf8* getPrefix() const { return _pPrefix; }
-        string      makeTopic( string_view suffix ) const
+        string makeTopic( string_view suffix ) const
         {
             StringBuilder<constant::buffer::kMax128> topic;
             topic.appendFormat( "%#%#", _pPrefix, suffix );

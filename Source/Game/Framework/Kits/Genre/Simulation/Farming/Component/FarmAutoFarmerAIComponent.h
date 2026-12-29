@@ -54,9 +54,6 @@ namespace sw
         /** @brief 따를 디렉터입니다(디렉터가 세운 뒤 · 빙의시키기 전에 부른다). */
         void linkGameMode( GameObjectHandle gameMode ) { _gameMode = gameMode; }
 
-        /** @brief `farm.walkUpTo` 입니다. 섰고 위를 보면 멈추고 성공, 아니면 걸으며 실패합니다(뒤따르는 도구 쓰기를 돌리지 않는다). 트리 데이터가 이름으로 부른다. */
-        static ActionResult taskWalkUpTo( ActionContext& context, const FarmWalkUpToParams& params );
-
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;
 

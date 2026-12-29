@@ -22,25 +22,11 @@ namespace sw::editor
         return nullptr;
     }
 
-    void EditorPopupSubsystem::openPopup( string_view id )
-    {
-        EditorPopup* pPopup = findPopup( id );
-        if ( pPopup != nullptr )
-            pPopup->open();
-    }
-
     void EditorPopupSubsystem::closePopup( string_view id )
     {
         EditorPopup* pPopup = findPopup( id );
         if ( pPopup != nullptr )
             pPopup->close();
-    }
-
-    void EditorPopupSubsystem::togglePopup( string_view id )
-    {
-        EditorPopup* pPopup = findPopup( id );
-        if ( pPopup != nullptr )
-            pPopup->toggle();
     }
 
     bool EditorPopupSubsystem::isPopupOpen( string_view id ) const

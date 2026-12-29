@@ -126,8 +126,6 @@ namespace sw
         int32 getPendingCount() const override;
         void  shutdown() override;
 
-        MemoryServiceDatabase& getDatabase() { return *_pDatabase; }
-
     private:
         mutable mutex                                      _mutex; ///< 완료 큐를 보호한다. `submit` 은 아무 스레드에서나 부른다
         vector<unique_ptr<ServiceStoreJob>> _completedList SW_GUARDED_BY( _mutex );

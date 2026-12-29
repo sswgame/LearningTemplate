@@ -121,8 +121,6 @@ namespace sw
         }
         /** @brief 쉬는 인스턴스가 @p count 개가 되도록 미리 만들어 꺼 둡니다(상한을 넘지 않는다). 만든 수를 반환합니다. */
         uint32 prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName );
-        /** @brief 쉬는 인스턴스를 모두 지웁니다(꺼낸 것은 그대로). */
-        void clear( GameObjectManager& manager );
         /** @brief 쉬는 인스턴스와 꺼낸 인스턴스를 모두 지웁니다(상태 스냅샷 앞 · 판 끝). */
         void destroyAll( GameObjectManager& manager );
 
@@ -149,6 +147,8 @@ namespace sw
         void trimIdle( GameObjectManager& manager );
         /** @brief 살아 있는 오브젝트입니다. 지워졌거나 지워지는 중이면 nullptr 입니다. */
         static GameObject* findLive( GameObjectManager& manager, GameObjectHandle handle );
+        /** @brief 쉬는 인스턴스를 모두 지웁니다(꺼낸 것은 그대로). */
+        void clear( GameObjectManager& manager );
 
     private:
         string                            _prefabPath;

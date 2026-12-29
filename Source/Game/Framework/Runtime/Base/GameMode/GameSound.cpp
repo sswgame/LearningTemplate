@@ -89,15 +89,6 @@ namespace sw
     {
     }
 
-    void GameSoundQueue::queueClip( const hashed_string& path )
-    {
-        SW_ASSERT( path.empty() == false );
-        Entry entry;
-        entry._name = path;
-        entry._type = Type::Clip;
-        _entries.push_back( entry );
-    }
-
     void GameSoundQueue::queueEvent( const hashed_string& eventName, const optional<float3>& position )
     {
         if ( eventName.empty() )

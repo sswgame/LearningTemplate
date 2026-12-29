@@ -105,13 +105,6 @@ namespace sw::editor
         /** @brief 지금까지 `submitView` 가 호스트에 뷰를 알린 프레임 수입니다. 감시 값과 테스트에 씁니다. */
         uint32 getSubmittedFrameCount() const { return _submittedFrameCount; }
         /**
-         * @brief 이 뷰포트의 렌더 타깃을 @p path(디스크 경로)에 이미지로 씁니다 — 확장자가 `.png` 면 PNG, 아니면 PPM 입니다(`ScreenshotRequestQueueSubsystem::requestScreenshot`). 파일은 몇 프레임 뒤에 생깁니다.
-         * @details 한 번이라도 그린 뷰포트만 쓸 수 있다. 시나리오 눈 확인(`-gv_editorPreviewScreenshot`)이 쓴다.
-         * @return 이 요청의 표입니다 — 결과는 `findImageFileResult` 로 읽는다(같은 실행의 다른 요청과 섞이지 않는다). 렌더 타깃이 없거나 아직 그리지 않았거나
-         *         경로가 절대 경로가 아니면 0 이고 아무것도 요청하지 않습니다.
-         */
-        [[nodiscard]] uint32 requestImageFile( const AbsolutePath& path ) const;
-        /**
          * @brief 이 뷰포트의 렌더 타깃을 PNG 바이트로 받을 요청을 넣고 그 표를 돌려줍니다 — 파일을 거치지 않는다(`ScreenshotRequestQueueSubsystem::requestScreenshotPNGBytes`). 끝은 그 표로 `findImageFileResult`, 바이트는 `takeImagePNGBytes` 로 받는다.
          * @details 한 번이라도 그린 뷰포트만 쓸 수 있다. 캐릭터 편집 창의 프리셋 썸네일이 쓴다. @p requestName 은 로그에 남길 이름이다.
          * @return 렌더 타깃이 없거나 아직 그리지 않았거나 요청 이름이 비면 0 이고 아무것도 요청하지 않습니다.
@@ -132,8 +125,6 @@ namespace sw::editor
          * @param fieldOfViewY 세로 시야각(라디안). 0 이하이면 지금 값을 둔다.
          */
         void setFreeCamera( const float3& eye, float32 yaw, float32 pitch, float32 fieldOfViewY );
-        /** @brief 자유 카메라를 끄고 오빗 카메라로 돌아갑니다(대상 · 거리는 마지막 오빗 값이다). */
-        void clearFreeCamera() { _bFreeCamera = SW_FALSE; }
         /** @brief 자유 카메라(`setFreeCamera`)로 보고 있으면 true 입니다. */
         bool isFreeCamera() const { return _bFreeCamera; }
         /** @brief 반지름 @p radius 의 구가 화면에 들어오게 거리를 맞추고 대상을 @p center 로 둡니다. */
@@ -184,6 +175,13 @@ namespace sw::editor
         static GameObject* spawnSky( GameObjectManager& manager, string_view prefabPath );
         /** @brief 미리보는 대상이 제 하늘을 가졌으면 환경 하늘을 끄고, 없으면 켭니다 — 하늘은 씬에 하나라 둘이면 둘 다 그려지지 않는다(`SkyComponent::tryGetSky`). */
         void syncEnvironmentSky();
+        /**
+         * @brief 이 뷰포트의 렌더 타깃을 @p path(디스크 경로)에 이미지로 씁니다 — 확장자가 `.png` 면 PNG, 아니면 PPM 입니다(`ScreenshotRequestQueueSubsystem::requestScreenshot`). 파일은 몇 프레임 뒤에 생깁니다.
+         * @details 한 번이라도 그린 뷰포트만 쓸 수 있다. 시나리오 눈 확인(`-gv_editorPreviewScreenshot`)이 쓴다.
+         * @return 이 요청의 표입니다 — 결과는 `findImageFileResult` 로 읽는다(같은 실행의 다른 요청과 섞이지 않는다). 렌더 타깃이 없거나 아직 그리지 않았거나
+         *         경로가 절대 경로가 아니면 0 이고 아무것도 요청하지 않습니다.
+         */
+        [[nodiscard]] uint32 requestImageFile( const AbsolutePath& path ) const;
 
     private:
         Scene*             _pScene;

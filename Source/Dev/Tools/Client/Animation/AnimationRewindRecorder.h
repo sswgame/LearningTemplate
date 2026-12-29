@@ -106,8 +106,7 @@ namespace sw
         /** @brief 요청과 다르면 켜고 끄고 창을 맞춥니다. */
         void syncWithRequest();
         /** @brief 프레임을 마칩니다 — 창 밖을 버리고 시계를 흘립니다(평가 한 번에 한 번, 기록 뒤). */
-        void    endFrame( float32 deltaSeconds );
-        float64 getClock() const { return _clock; }
+        void endFrame( float32 deltaSeconds );
         /** @brief 스켈레탈 유닛의 이번 프레임을 기록합니다(평가 뒤 · 게임 스레드). */
         void recordMesh( const SkeletalMeshComponent& skeletalMesh, uint64 frameIndex );
         /** @brief 포즈가 없는 대상(스프라이트 애니메이터)의 상태를 기록합니다. */
@@ -128,8 +127,6 @@ namespace sw
         const AnimationRewindTrack* findTrack( const ComponentHandle& target ) const;
         /** @brief 기록이 든 바이트(포즈 · 프레임 머리 · 상태 근사)입니다. */
         uint64 getByteCount() const { return _byteCount; }
-        /** @brief 기록을 비웁니다. */
-        void clear();
 
         /** @brief 압축 포즈를 풉니다. 본 수가 다르면 @p outPose 를 맞춥니다. */
         static void decodePose( const AnimationRewindFrame& frame, Pose& outPose );
@@ -148,6 +145,8 @@ namespace sw
 
         /** @brief 트랙 목록에 맞춰 핸들 색인을 다시 짓습니다(트랙을 지운 뒤). */
         void rebuildTrackIndex();
+        /** @brief 기록을 비웁니다. */
+        void clear();
 
     private:
         vector<AnimationRewindTrack> _tracks;

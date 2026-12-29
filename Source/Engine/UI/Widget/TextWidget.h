@@ -78,13 +78,7 @@ namespace sw
         void                   setTextStyle( const TextLayoutStyle& style );
         const TextLayoutStyle& getTextStyle() const { return _style; }
         /** @brief 텍스트 색(직선 RGBA)을 바꿉니다. 바뀌면 Paint 만 합니다. */
-        void          setColor( const float4& color );
-        const float4& getColor() const { return _color; }
-        /** @brief 외곽선(색, 두께는 UI 단위)을 바꿉니다. Paint 만 합니다. */
-        void setOutline( const float4& color, float32 width );
-        /** @brief 리치 텍스트 표기를 읽을지 바꿉니다. Layout 입니다. */
-        void setRichText( bool bRichText );
-        bool isRichText() const { return _bRichText; }
+        void setColor( const float4& color );
 
         bool usesGlyphAtlas() const override { return true; }
         /** @brief 글(리치 텍스트 표기를 벗긴 보이는 글)을 이름으로 내보입니다. `accessibleName` 이 있으면 그것을 읽습니다. 글이 비거나 아이콘 글자(사용자 정의 영역)뿐이면 역할 `None` 입니다. */

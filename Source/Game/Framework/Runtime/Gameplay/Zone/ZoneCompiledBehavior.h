@@ -173,7 +173,6 @@ namespace sw
 
         const vector<ZoneCompiledBehavior>& getModules() const { return _modules; }
         bool                                isEmpty() const { return _modules.empty(); }
-        const string&                       getSourceName() const { return _sourceName; }
 
     private:
         vector<ZoneCompiledBehavior> _modules;

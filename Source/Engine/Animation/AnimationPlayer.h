@@ -95,14 +95,11 @@ namespace sw
         /** @brief 멈추고 비웁니다. */
         void stop() { (void)play( nullptr, LoopMode::Once ); }
         /**
-         * @brief 시간을 흘립니다(속도 배율 적용). 지나간 알림은 @p pOutFiredList 에 덧붙입니다(선택).
+         * @brief 시간을 흘립니다. 지나간 알림은 @p pOutFiredList 에 덧붙입니다(선택).
          * @details 페이드 중이면 두 슬롯이 함께 흐르고, 각자 자기 가중치로 알림을 낸다.
          */
         void update( float32 deltaSeconds, vector<AnimationFiredNotify>* pOutFiredList );
 
-        /** @brief 재생 속도 배율입니다(음수는 0 으로 막습니다). */
-        void    setSpeed( float32 speed ) { _speed = speed > 0.0f ? speed : 0.0f; }
-        float32 getSpeed() const { return _speed; }
         /** @brief 페이드 중에 다른 페이드로 끊긴 횟수입니다. 끊길 때 섞이던 슬롯이 버려지므로, 포즈를 내는 쪽은 이 값이 오르면 직전 포즈에서 이어서 섞어야 합니다. */
         uint32 getInterruptCount() const { return _interruptCount; }
         /** @brief 현재(또는 마지막) 페이드 길이입니다. */
@@ -157,7 +154,6 @@ namespace sw
         Slot     _slots[2];
         Duration _fadeDuration;
         float32  _fadeElapsed;
-        float32  _speed;
         Duration _inertializationHalfLife;
         uint32   _interruptCount;
         uint32   _inertializationCount;

@@ -35,6 +35,8 @@ namespace sw
         [[nodiscard]] static AutomationScenarioSnapshot capture( bool bCountOwned );
         /** @brief 앞 지문 @p baseline 뒤로 @p current 에 샌 것을 한 줄에 하나씩(`UISubtitles: subtitles`, `EventDispatcherSubsystem subscribers: 12 -> 13`) 채웁니다. 줄어든 것은 새지 않은 것이다. */
         [[nodiscard]] static vector<string> describeLeaks( const AutomationScenarioSnapshot& baseline, const AutomationScenarioSnapshot& current );
+
+    private:
         /** @brief 이름 @p name 의 칸입니다. 없으면 nullptr 입니다. */
         [[nodiscard]] const AutomationScenarioSnapshotEntry* findEntry( string_view name ) const;
     };

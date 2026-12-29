@@ -273,7 +273,6 @@ namespace sw
 
     FitSolver::FitSolver()
         : _operatorRegistry{}
-        , _iterationCount{ FitSolverInternal::kDefaultIterationCount }
     {
         _operatorRegistry.registerDefaultOperators();
     }
@@ -405,7 +404,7 @@ namespace sw
         }
 
         // 1) 변형: 야코비 방식이다. 쌍마다 변위를 쌓고 정점마다 평균을 한 번에 적용한다.
-        for ( uint32 iteration = 0; iteration < _iterationCount; ++iteration )
+        for ( uint32 iteration = 0; iteration < FitSolverInternal::kDefaultIterationCount; ++iteration )
         {
             FitSolverInternal::clearDisplacements( state );
             {

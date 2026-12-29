@@ -64,8 +64,6 @@ namespace sw
 
         bool                  hasMoves() const { return _moves.empty() == false; }
         const CommandMoveDef& getMove( int32 index ) const { return _moves[static_cast<size_t>( index )]; }
-        /** @brief 지금 진행 중인 기술입니다. 없으면 nullptr 입니다. */
-        const CommandMoveDef* getPlayingMove() const;
         /** @brief 후딜을 캔슬해 끼어든 횟수입니다. */
         int32 getCancelCount() const { return _cancelCount; }
 

@@ -400,8 +400,6 @@ namespace sw
         NetHandleResult receive( NetMessageKey<NetDestructionPoseMessage>, const NetMessageContext& context, const DestructionPoseBody& body );
         NetHandleResult receive( NetMessageKey<NetDestructionHashMessage>, const NetMessageContext& context, const DestructionHashBody& body );
 
-        /** @brief 덩어리를 그리는 서버 틱입니다. 보간 지연만큼 과거이며 소수입니다. 자세를 하나도 받지 않았으면 음수입니다. */
-        float64                            getRenderTick() const { return _renderClock.getRenderTick(); }
         const DestructionReplicationStats& getStats() const { return _stats; }
 
     private:

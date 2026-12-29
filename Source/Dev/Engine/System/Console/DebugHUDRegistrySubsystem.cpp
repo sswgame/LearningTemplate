@@ -40,6 +40,20 @@ namespace sw
                 bOutShown = bOff == false;
                 return true;
             }
+
+            /** @brief @p name 이 명령의 예약어라 섹션 이름으로 쓸 수 없으면 true 입니다. */
+            static bool isReservedName( string_view name )
+            {
+                bool bIgnoredValue{ false };
+                if ( StringUtil::tryParseBool( name, bIgnoredValue ) ) // `hud <낱말>` 의 첫 낱말은 불리언 철자 표(on · off · 1 · true …)로 먼저 읽히므로 섹션 이름이 될 수 없다
+                    return true;
+                for ( const utf8* pReserved : DebugHUDRegistrySubsystemInternal::kReservedNames )
+                {
+                    if ( StringUtil::equals( name, pReserved, TextCase::IgnoreCase ) )
+                        return true;
+                }
+                return false;
+            }
         };
     } // namespace
 
@@ -128,19 +142,6 @@ namespace sw
     {
     }
 
-    bool DebugHUDRegistrySubsystem::isReservedName( string_view name )
-    {
-        bool bIgnoredValue{ false };
-        if ( StringUtil::tryParseBool( name, bIgnoredValue ) ) // `hud <낱말>` 의 첫 낱말은 불리언 철자 표(on · off · 1 · true …)로 먼저 읽히므로 섹션 이름이 될 수 없다
-            return true;
-        for ( const utf8* pReserved : DebugHUDRegistrySubsystemInternal::kReservedNames )
-        {
-            if ( StringUtil::equals( name, pReserved, TextCase::IgnoreCase ) )
-                return true;
-        }
-        return false;
-    }
-
     Subscription DebugHUDRegistrySubsystem::subscribeEntry( const DebugHUDSectionRegistration* pRegistration )
     {
         const auto getName = []( const DebugHUDSectionRegistration& registration )
@@ -151,7 +152,7 @@ namespace sw
             return {};
         const string_view name          = pRegistration->_pName;
         const bool        bHasSeparator = name[0] == '-' || name.find_first_of( DebugHUDRegistrySubsystemInternal::kSeparators ) != string_view::npos;
-        if ( bHasSeparator || isReservedName( name ) )
+        if ( bHasSeparator || DebugHUDRegistrySubsystemInternal::isReservedName( name ) )
         {
             SW_LOG_WARNING_ID( "DebugHUDSubsystem.DebugHUDSectionReserved", "Debug HUD section '%#' has a reserved name or a separator - the registration is ignored", pRegistration->_pName );
             return {};
@@ -184,12 +185,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _registration.getItems();
-    }
-
-    uint32 DebugHUDRegistrySubsystem::getCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _registration.getCount();
     }
 
     uint64 DebugHUDRegistrySubsystem::getRevision() const

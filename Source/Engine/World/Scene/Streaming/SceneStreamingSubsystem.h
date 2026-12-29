@@ -187,8 +187,6 @@ namespace sw
          * @return 위치(X · Z)나 반경이 유한하지 않거나 반경이 음수인 원점이 있으면 오류를 남기고 false 이며 지난 원점을 그대로 둡니다(값을 맞춰 넣지 않는다).
          */
         [[nodiscard]] bool setExternalSources( span<const StreamingSource> sources );
-        /** @brief 바깥 원점을 버리고 카메라 원점으로 돌아갑니다. */
-        void clearExternalSources();
         /** @brief 바깥 원점을 쓰는 중이면 true 입니다. */
         bool usesExternalSources() const { return _bExternalSources; }
 

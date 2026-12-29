@@ -551,10 +551,9 @@ namespace sw
         int32                             countSetPieces( const BeastHuntLoadoutDef& loadout, const hashed_string& setID ) const;
         const vector<BeastHuntSeasonDef>& getSeasons() const { return _catalogSeason.getAll(); }
         /** @brief 저장이 없는 첫 야영지의 재료입니다(`<Pantry>`). */
-        const ItemStackList&               getStarterPantry() const { return _starterPantry; }
-        const vector<BeastHuntMonsterDef>& getMonsters() const { return _catalogMonster.getAll(); }
-        const BeastHuntArmorDef*           findArmor( const hashed_string& id ) const { return _catalogArmor.find( id ); }
-        const BeastHuntMonsterDef*         findMonster( const hashed_string& id ) const { return _catalogMonster.find( id ); }
+        const ItemStackList&       getStarterPantry() const { return _starterPantry; }
+        const BeastHuntArmorDef*   findArmor( const hashed_string& id ) const { return _catalogArmor.find( id ); }
+        const BeastHuntMonsterDef* findMonster( const hashed_string& id ) const { return _catalogMonster.find( id ); }
         /** @brief @p members 명의 체력 배율입니다. 표에 없으면 빈 값입니다. */
         optional<float32> findHealthScale( int32 members ) const;
 

@@ -90,7 +90,6 @@ namespace sw
         , _npcCatalog{}
         , _eventCatalog{}
         , _conditionSchema{}
-        , _pActivityRegistry{ nullptr }
         , _bUnknownIdleActivity{ SW_FALSE }
     {
     }
@@ -124,7 +123,7 @@ namespace sw
 
     const ScheduleActivityRegistry& ScheduleCatalog::getActivityRegistry() const
     {
-        return _pActivityRegistry != nullptr ? *_pActivityRegistry : ScheduleActivityRegistry::getBuiltin();
+        return ScheduleActivityRegistry::getBuiltin();
     }
 
     bool ScheduleCatalog::isNPCOfArchetype( const NPCScheduleDef& npc, const hashed_string& archetypeID ) const

@@ -70,7 +70,6 @@ namespace sw::editor
         bool isDown( EditorMouseButton button ) const { return _downArray[static_cast<size_t>( button )]; }
         bool wasPressed( EditorMouseButton button ) const { return _pressedArray[static_cast<size_t>( button )]; }
         bool wasReleased( EditorMouseButton button ) const { return _releasedArray[static_cast<size_t>( button )]; }
-        bool wasDoubleClicked( EditorMouseButton button ) const { return _doubleClickedArray[static_cast<size_t>( button )]; }
         bool isDragging( EditorMouseButton button ) const { return _draggingArray[static_cast<size_t>( button )]; }
         bool wasClickedWithoutDrag( EditorMouseButton button ) const { return _clickedWithoutDrags[static_cast<size_t>( button )]; }
         bool hasModifier( ModifierKey modifierBit ) const { return EnumUtil::hasAnyFlag( _modifierMask, modifierBit ); }
@@ -125,8 +124,7 @@ namespace sw::editor
         void setModeLayerEnabled( string_view layer, bool bEnabled );
 
         /** @brief 에디터 입력 맵입니다(값으로 소유 — 늘 있다). */
-        InputMap&       getInputMap() { return _map; }
-        const InputMap& getInputMap() const { return _map; }
+        InputMap& getInputMap() { return _map; }
         /** @brief 지금 켜진 패널 레이어 이름입니다. 포커스 패널에 레이어가 없으면 빈 이름입니다. */
         const hashed_string& getFocusedPanelLayer() const { return _focusedPanelLayer; }
 
@@ -147,8 +145,6 @@ namespace sw::editor
         bool isShortcutModified( string_view action ) const;
         /** @brief 기본과 다른 액션 수입니다(감시 값 `Editor.ShortcutOverrideCount`). */
         uint32 countModifiedShortcuts() const;
-        /** @brief 사용자 재배치 파일 경로입니다(`State/Editor/editorbindings.xml`). */
-        static AbsolutePath getUserBindingsPath();
 
     private:
         /** @brief 기본 맵을 다시 읽고, 같은 레이어 겹침을 검사하고, 사용자 재배치를 입힙니다. 실패하면 false 입니다. */

@@ -73,8 +73,6 @@ namespace sw
         string findSlotLabel( int32 slot ) const;
         /** @brief 쓰러진 동안 보일 대사입니다. 그 밖이면 빈 글입니다. */
         string findDialogueLine() const;
-        /** @brief 지금 @p slot 자리의 선택지 정의입니다. 정의가 없는 자리(시작 · 갈림길 · 계속)는 nullptr 입니다. */
-        const RunUpgradeDef* findChoiceDef( int32 slot ) const;
 
         FUNCTION( Watch = "Survivors.Phase", Tooltip = "SurvivorsPhase name of the run" )
         optional<SurvivorsPhase> findPhase() const;
@@ -122,6 +120,8 @@ namespace sw
         /** @brief 계정 진행을 파일에 씁니다(이 실행이 거절한 파일은 `PlayerStatsSubsystem` 이 막아 덮지 않는다). */
         void saveProgress() const;
         void stepAutoPlay( GameSeconds frameTime );
+        /** @brief 지금 @p slot 자리의 선택지 정의입니다. 정의가 없는 자리(시작 · 갈림길 · 계속)는 nullptr 입니다. */
+        const RunUpgradeDef* findChoiceDef( int32 slot ) const;
 
     private:
         PROPERTY( Required, Category = "Run", DisplayName = "Rules" )

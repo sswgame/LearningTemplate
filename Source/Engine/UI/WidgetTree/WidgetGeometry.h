@@ -160,8 +160,6 @@ namespace sw
         PROPERTY( DisplayName = "Pivot", Tooltip = "Pivot in the widget's own rect (0..1)" )
         float2 _pivot{ 0.5f, 0.5f };
 
-        /** @brief 아무것도 바꾸지 않는 변환이면 true 입니다(피벗은 보지 않습니다). */
-        bool isIdentity() const;
         /**
          * @brief 이 변환을 레이아웃 사각형 @p geometry 에 겹친 기하를 만듭니다.
          * @details 피벗 점(사각형 안의 _pivot 비율)을 고정한 채 배율, 기울임, 회전을 적용하고 _translation 만큼 옮긴다.
@@ -170,6 +168,10 @@ namespace sw
 
         bool operator==( const WidgetRenderTransform& other ) const;
         bool operator!=( const WidgetRenderTransform& other ) const { return ( *this == other ) == false; }
+
+    private:
+        /** @brief 아무것도 바꾸지 않는 변환이면 true 입니다(피벗은 보지 않습니다). */
+        bool isIdentity() const;
     };
 
     /**

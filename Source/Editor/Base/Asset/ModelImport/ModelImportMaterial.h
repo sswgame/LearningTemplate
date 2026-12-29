@@ -59,12 +59,6 @@ namespace sw::editor
          */
         [[nodiscard]] static bool populateMaterialSections( ModelImportUtil::ImportMesh& inoutBody, const cgltf_data& data, const vector<string>& materialNames, string_view sourcePath, ModelImportResult& inoutResult );
 
-        /** @brief glTF 메시의 VRM 1인칭 가시성을 찾습니다. 적지 않은 메시(와 nullptr)는 Auto 입니다. 이름은 `ModelImportUtil::makeMeshName` 입니다. */
-        [[nodiscard]] static VrmFirstPersonMode findFirstPersonMode( const cgltf_data& data, const VrmAvatarDef& avatar, const cgltf_mesh* pMesh );
-
-        /** @brief 삼각형의 꼭짓점 중 머리 아래 본(`headBones[본] == SW_TRUE`)에 가중치가 있는 것이 하나라도 있는지 알려 줍니다. */
-        [[nodiscard]] static bool triangleTouchesHead( const ModelImportUtil::ImportMesh& body, const vector<uint8>& headBones, size_t triangle );
-
         /**
          * @brief 구간 머티리얼이 쓰는 텍스처의 원본 이미지 바이트를 모읍니다. glTF 텍스처 번호로 찾으며, 파일 이름은 이미지 이름입니다(겹치면 `writeEmbeddedImage` 가 바이트를 견준다).
          * @details 내장 이미지(bufferView)는 바이트 그대로, data URI 이미지(`data:image/…;base64,`)는 풀어서 가져오고, 바깥 파일(uri)은 원본 트리 안에서 읽는다(`readImageBytes`).
@@ -96,18 +90,6 @@ namespace sw::editor
          * @details 텍스처의 쓰임은 glTF 머티리얼 칸이 정한다(기본색 · 발광 → Color, 노멀 → Normal, 금속도 거칠기 → ORM). 머티리얼은 엔진 PBR 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)을 부모로 다른 칸만 적는다.
          */
         [[nodiscard]] static bool writePBRMaterial( const ModelImportResult& result, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
-        /** @brief glTF 머티리얼 하나를 PBR 머티리얼 값으로 읽습니다(@p rawName 이 머티리얼 파일 이름의 바탕이다. 텍스처는 glTF 이미지 이름이고, 이름이 없으면 머티리얼 이름에 칸 이름을 붙인다). 바깥 이미지 파일을 못 읽으면 false 입니다. */
-        [[nodiscard]] static bool readPBRMaterialValues( const cgltf_material& material, const string& rawName, const AbsolutePath& sourcePath, ModelImportPBRMaterial& outPBR );
-        /**
-         * @brief PBR 머티리얼 견본(`EngineDefaultAssets::_pbrMaterialTemplate`)의 글과 경로를 읽습니다. 모델마다 한 번 읽어 머티리얼마다 넘긴다(머티리얼마다 기본 에셋 표 · 견본을 다시 읽지 않는다).
-         * @return 읽지 못하면 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] static bool readPBRTemplate( const AbsolutePath& sourcePath, string& outTemplateText, string& outTemplatePath );
-        /** @brief PBR 머티리얼 하나의 텍스처 원본과 머티리얼(`writeSlotMaterial`)을 씁니다(`writePBRMaterial` 의 몸). 견본은 `readPBRTemplate`, 원본 서술은 `AssetImportPathFilter::readSourceMeta` 가 읽은 것이다. */
-        [[nodiscard]] static bool writePBRMaterialFile( const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
-                                                        const AssetMeta& sourceMeta, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
-        /** @brief glTF 이미지 하나의 원본 바이트를 읽습니다(내장은 그대로, 바깥 파일은 원본 옆에서). 바깥 파일을 못 읽으면 오류를 남기고 false 입니다. */
-        [[nodiscard]] static bool readImageBytes( const cgltf_image& image, const AbsolutePath& sourcePath, ModelImportTexture& outTexture );
 
         /**
          * @brief 견본 @p templateText(경로 @p templatePath)에 값을 채운 @p fullText 를 견본과 다른 칸만 남긴 머티리얼 글로 줄입니다. 이름은 @p fileStem 입니다.

@@ -37,14 +37,6 @@ namespace sw
 
     WrapPanel::~WrapPanel() = default;
 
-    void WrapPanel::setOrientation( UIOrientation orientation )
-    {
-        if ( _orientation == orientation )
-            return;
-        _orientation = orientation;
-        invalidate( WidgetDirty::Layout );
-    }
-
     void WrapPanel::setItemSpacing( float32 itemSpacing )
     {
         if ( _itemSpacing == itemSpacing )

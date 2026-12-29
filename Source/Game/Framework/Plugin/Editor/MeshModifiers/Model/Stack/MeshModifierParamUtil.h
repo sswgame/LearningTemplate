@@ -74,19 +74,6 @@ namespace sw::editor
             inoutList.erase( itFirst, itFirst + static_cast<ptrdiff_t>( stride ) );
             return true;
         }
-        /** @brief 항목 @p index 를 바로 아래에 복제합니다. 범위 밖이거나 항목 수가 @p maxCount 에 이미 찼으면 false 입니다. */
-        template <typename TElement>
-        [[nodiscard]] static bool duplicateItem( vector<TElement>& inoutList, size_t index, size_t maxCount, size_t stride = 1 )
-        {
-            SW_ASSERT( stride > 0 );
-            const size_t count = inoutList.size() / stride;
-            if ( index >= count || count >= maxCount )
-                return false;
-            const auto       itFirst = inoutList.begin() + static_cast<ptrdiff_t>( index * stride );
-            vector<TElement> copy( itFirst, itFirst + static_cast<ptrdiff_t>( stride ) ); // insert 가 재할당해도 원본을 읽도록 먼저 복사한다
-            inoutList.insert( itFirst + static_cast<ptrdiff_t>( stride ), copy.begin(), copy.end() );
-            return true;
-        }
         /** @brief 항목 @p index 와 그 위 항목을 바꿉니다. 첫 항목이거나 범위 밖이면 false 입니다. */
         template <typename TElement>
         [[nodiscard]] static bool moveItemUp( vector<TElement>& inoutList, size_t index, size_t stride = 1 )
@@ -160,5 +147,20 @@ namespace sw::editor
         static void makeGroupOrder( const vector<MeshModifierParamDef>& defs, vector<const utf8*>& outGroups );
         /** @brief 매개변수가 구역 @p group(빈 글은 구역 없음)에 속하면 true 입니다. */
         static bool isInGroup( const MeshModifierParamDef& def, string_view group );
+
+    private:
+        /** @brief 항목 @p index 를 바로 아래에 복제합니다. 범위 밖이거나 항목 수가 @p maxCount 에 이미 찼으면 false 입니다. */
+        template <typename TElement>
+        [[nodiscard]] static bool duplicateItem( vector<TElement>& inoutList, size_t index, size_t maxCount, size_t stride = 1 )
+        {
+            SW_ASSERT( stride > 0 );
+            const size_t count = inoutList.size() / stride;
+            if ( index >= count || count >= maxCount )
+                return false;
+            const auto       itFirst = inoutList.begin() + static_cast<ptrdiff_t>( index * stride );
+            vector<TElement> copy( itFirst, itFirst + static_cast<ptrdiff_t>( stride ) ); // insert 가 재할당해도 원본을 읽도록 먼저 복사한다
+            inoutList.insert( itFirst + static_cast<ptrdiff_t>( stride ), copy.begin(), copy.end() );
+            return true;
+        }
     };
 } // namespace sw::editor

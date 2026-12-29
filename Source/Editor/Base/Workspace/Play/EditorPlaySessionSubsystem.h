@@ -295,8 +295,6 @@ namespace sw::editor
         static uint32 getHeldSceneEditCount();
         /** @brief 이번 프레임에 Step 이 예약되어 있으면 true 입니다. */
         static bool hasPendingStep();
-        /** @brief F8 로 조종을 놓은(Eject) 세션이면 true 입니다. 정지하면 false 로 돌아간다. UI 의 플레이 배치(`EditorPlayCommands::update`)가 읽는다. */
-        static bool isEjected();
         /** @brief Simulate(월드만 실행하는 세션)이면 true 입니다. 정지 상태이면 false 입니다. */
         static bool isSimulating();
         /**
@@ -304,8 +302,6 @@ namespace sw::editor
          * @details 플레이 중(또는 Step 대기)이고 Simulate 가 아닐 때 true 이다. Simulate 는 씬만 틱하므로 false 이다.
          */
         static bool isPlayerActive();
-        /** @brief 씬을 여는 중이라 시작이 미뤄져 있으면 true 입니다. 로드가 끝나면 `update` 가 시작합니다. */
-        static bool isPlayQueued();
 
         /** @brief 플레이 세션 상태를 바꿉니다. 이때 스냅샷 캡처와 롤백 복구도 처리합니다. */
         SW_EDITOR_API static void setState( const EditorPlaySessionWriteKey& key, PlaySessionState state );
@@ -324,20 +320,14 @@ namespace sw::editor
         static void play( const EditorPlaySessionWriteKey& key );
         /** @brief 월드만 실행하는 Simulate 를 시작합니다. 플레이 중이면 Simulate 로 바꿉니다. */
         static void simulate( const EditorPlaySessionWriteKey& key );
-        /** @brief `play` 와 `simulate` 의 본체입니다. @p bSimulate 가 세션 종류를 정하고 상태를 플레이로 바꿉니다. */
-        static void startSession( PlaySessionData& data, bool bSimulate );
         /** @brief 시뮬레이션을 일시정지합니다. */
         static void pause( const EditorPlaySessionWriteKey& key ) { setState( key, PlaySessionState::Paused ); }
         /** @brief 시뮬레이션을 정지하고 씬을 롤백합니다. */
         static void stop( const EditorPlaySessionWriteKey& key ) { setState( key, PlaySessionState::Stopped ); }
         /** @brief @p frameCount 프레임을 진행한 뒤 일시정지합니다. 정지 상태이면 플레이를 시작합니다. */
         static void stepFrames( const EditorPlaySessionWriteKey& key, uint32 frameCount );
-        /** @brief `stepFrames` 의 본체입니다. 0 은 무시하고 `kMaxStepFrameCount` 로 자릅니다. */
-        static void stepFrames( PlaySessionData& data, uint32 frameCount );
         /** @brief 예약된 Step 한 프레임을 소비하고, 다 소비하면 일시정지로 되돌립니다. */
         static void consumePendingStep( const EditorPlaySessionWriteKey& key );
-        /** @brief `consumePendingStep` 의 본체입니다. */
-        static void consumePendingStep( PlaySessionData& data );
 
         /**
          * @brief 다음 Play 를 @p position 에서 시작하게 합니다("카메라 위치에서 시작"). Simulate 에는 쓰지 않습니다.
@@ -349,11 +339,6 @@ namespace sw::editor
         static void clearStartPosition( PlaySessionData& data );
         /** @brief 현재 세션의 상태를 고칠 수 있게 반환합니다(게임 스레드 — 시작 위치 · Eject · 남길 변경 · 플레이 옵션). 컨텍스트가 없으면 nullptr 입니다. */
         static PlaySessionData* findData( const EditorPlaySessionWriteKey& key );
-        /**
-         * @brief 시작 위치로 옮길 오브젝트를 고릅니다. `kPlayerStartTag` 태그를 가진 오브젝트를 먼저 찾고, 없으면 게임 카메라를 가진 오브젝트의 최상위 조상을 고릅니다.
-         * @return 찾은 오브젝트입니다. 없으면 nullptr 입니다.
-         */
-        static GameObject* findStartObject( GameObjectManager& manager, CameraComponent* pGameCamera );
 
         /**
          * @brief Play 를 시작할 때 활성 씬을 스냅샷으로 찍습니다. 활성 씬의 세대, 이름, 소스 경로와 오브젝트의 프리팹 연결도 함께 저장합니다.

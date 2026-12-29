@@ -42,26 +42,20 @@ namespace sw
          */
         static DualQuaternion fromMatrix( const float4x4& mat, float3& outScale );
 
-        /** @brief 실수부 길이로 양쪽을 나눠 단위 듀얼 쿼터니언으로 만듭니다. */
-        void normalize();
-        /** @brief 정규화한 사본을 반환합니다. */
-        [[nodiscard]] DualQuaternion normalized() const;
-
-        /** @brief 이동 성분을 반환합니다. */
-        float3 getTranslation() const;
-        /** @brief 회전 성분을 반환합니다. */
-        quaternion getRotation() const;
-        /** @brief 변환 행렬로 되돌립니다. 스케일은 항상 1 입니다. */
-        float4x4 toMatrix4x4() const;
-
         /**
          * @brief 단위 듀얼 쿼터니언으로 점을 옮깁니다(회전 뒤 이동). `toMatrix4x4()` 로 옮긴 것과 같고, mesh_skin.hlsl 의 DQ 경로가 같은 식입니다.
          */
         float3 transformPoint( const float3& point ) const;
-        /** @brief 회전만으로 방향을 옮깁니다(이동 없음). */
-        float3 transformDirection( const float3& direction ) const;
 
         /** @brief 두 변환을 선형 결합한 뒤 정규화(DLB)해 최단 경로 스크루 보간을 만듭니다. */
         static DualQuaternion blend( const DualQuaternion& a, const DualQuaternion& b, float32 t );
+
+    private:
+        /** @brief 실수부 길이로 양쪽을 나눠 단위 듀얼 쿼터니언으로 만듭니다. */
+        void normalize();
+        /** @brief 이동 성분을 반환합니다. */
+        float3 getTranslation() const;
+        /** @brief 회전만으로 방향을 옮깁니다(이동 없음). */
+        float3 transformDirection( const float3& direction ) const;
     };
 } // namespace sw

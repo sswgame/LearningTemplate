@@ -847,6 +847,14 @@ namespace sw
                 return failedCount == 0;
             }
         };
+
+        /** @brief 쿠킹을 시작하지 못한 요약입니다(실패 하나로 센다 — `App --cook-shaders` 가 실패로 끝난다). */
+        ShaderCookSummary makeFailed()
+        {
+            ShaderCookSummary summary{};
+            summary._failedCount = 1;
+            return summary;
+        }
     } // namespace
 
     void ShaderBatchCooker::collectBakeVariants( const vector<ShaderCookRequest>& requests, const vector<RHIBackend>& backends, vector<ShaderCompileDesc>& outDescs )
@@ -900,14 +908,14 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleRuleInvalid", "%#", rule.error() );
                 else
                     SW_LOG_ERROR_ID( "ShaderCooker.SampleNeedsEmptyStaging", "A sample cook needs an empty cooked folder (it would remove the binaries it does not cook): '%#'", cookedDir.str() );
-                return ShaderCookSummary::makeFailed();
+                return makeFailed();
             }
             sampleAxes = rule->_coverAxes;
         }
 
         vector<ShaderCookRequest> requests;
         if ( ShaderBatchCookerInternal::collectRequests( contentRoot, requests ) == false )
-            return ShaderCookSummary::makeFailed();
+            return makeFailed();
         if ( scope == ShaderCookScope::Sample )
         {
             const size_t requestCount = requests.size();
@@ -1169,13 +1177,13 @@ namespace sw
         if ( cookedDir.empty() )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookNeedsCooked", "Shader cook needs -cooked-dir=<folder> (the staging folder of cooked shaders, scenes and prefabs)" );
-            return ShaderCookSummary::makeFailed();
+            return makeFailed();
         }
         state._resolver = ShaderSourceResolver::make( engine::EngineScopeUtil::getSubsystem<AssetPaths>() );
         if ( state._resolver.has_value() == false )
         {
             SW_LOG_ERROR_ID( "ShaderCooker.ShaderCookCannotResolve", "Shader cook cannot resolve the shader include roots (see the error above)" );
-            return ShaderCookSummary::makeFailed();
+            return makeFailed();
         }
         state._cookedDir = cookedDir;
 

@@ -109,10 +109,9 @@ namespace sw
         /** @brief 메모리 캐시의 시각을 @p now 로 옮기고 호스트, 예약 작업, 키트, 서버 등록 하트비트를 돌립니다. */
         void update( UnixMilliseconds now );
 
-        bool               isInitialized() const { return _bInitialized == SW_TRUE; }
-        OnlineServiceHost& getHost();
-        uint16             getListenPort() const;
-        int32              getConnectionCount() const;
+        bool   isInitialized() const { return _bInitialized == SW_TRUE; }
+        uint16 getListenPort() const;
+        int32  getConnectionCount() const;
         /** @brief 키트들의 진행 중인 일 수 합입니다(`IOnlineServerKit::getOpenJobCount`). 종료 드레인이 0 이 될 때까지 기다린다. */
         int32 getOpenJobCount() const;
         /** @brief 종료 드레인 시작을 키트마다 알립니다(초기화 순서). */

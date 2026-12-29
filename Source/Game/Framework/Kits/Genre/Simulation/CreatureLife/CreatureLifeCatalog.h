@@ -135,7 +135,6 @@ namespace sw
         ScheduleCondition     _visitCondition{}; ///< 찾아오는 때(`phases`)와 날씨(`weathers`)이며 비어 있으면 언제나 온다. NPC 일정과 같은 조건 판정을 쓴다
 
         bool isFavoriteHabitat( const hashed_string& habitatID ) const;
-        bool hasAbility( const hashed_string& abilityID ) const;
         bool canOfferRequest( const hashed_string& questID ) const;
         bool canAppearIn( DayPhase phase, const hashed_string& weatherID ) const;
     };
@@ -217,8 +216,6 @@ namespace sw
         static constexpr AssetTypeDesc kAssetType = AssetTypeDesc::makePackData( kDataType, {} );
 
         CreatureLifeCatalog();
-
-        [[nodiscard]] expected<int32> addHabitat( const HabitatDef& habitat );
 
         const HabitatDef*                 findHabitat( const hashed_string& id ) const { return _habitatCatalog.find( id ); }
         const CreatureSpeciesDef*         findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }

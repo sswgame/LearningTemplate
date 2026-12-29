@@ -48,10 +48,10 @@ namespace sw
     TimingResult TimingJudge::judge( float32 targetTime, float32 pressTime ) const
     {
         TimingResult result;
-        result._offset = pressTime - _offset - targetTime;
+        result._offset = pressTime - targetTime;
         for ( const TimingWindow& window : _windows )
         {
-            const bool bInside = result._offset < 0.0f ? -result._offset <= window._earlyWidth.toSecondsFloat32() * _scale : result._offset <= window._lateWidth.toSecondsFloat32() * _scale;
+            const bool bInside = result._offset < 0.0f ? -result._offset <= window._earlyWidth.toSecondsFloat32() : result._offset <= window._lateWidth.toSecondsFloat32();
             if ( bInside )
             {
                 result._pWindow = &window;
@@ -63,7 +63,7 @@ namespace sw
 
     float32 TimingJudge::computeExpiryTime( float32 targetTime ) const
     {
-        return targetTime + _offset + _widestLate.toSecondsFloat32() * _scale;
+        return targetTime + _widestLate.toSecondsFloat32();
     }
 
     bool TimingJudge::hasExpired( float32 targetTime, float32 now ) const
@@ -73,6 +73,6 @@ namespace sw
 
     float32 TimingJudge::getEarliestWidth() const
     {
-        return _widestEarly.toSecondsFloat32() * _scale;
+        return _widestEarly.toSecondsFloat32();
     }
 } // namespace sw

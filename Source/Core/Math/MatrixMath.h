@@ -10,7 +10,6 @@
 
 namespace sw
 {
-
     // ------------------------------------------------------------------------------
     // 1) quaternion — 축-각 · 오일러 각 · 행렬에서 만들고 곱으로 합성
     // ------------------------------------------------------------------------------
@@ -71,8 +70,6 @@ namespace sw
         static quaternion makeFromYawPitchRoll( float32 yaw, float32 pitch, float32 roll ) noexcept;
         /** @brief 오일러 각(라디안)으로 회전을 만듭니다. `_x` 가 피치, `_y` 가 요, `_z` 가 롤입니다. */
         static quaternion makeFromYawPitchRoll( const float3& angles ) noexcept;
-        /** @brief 회전 행렬의 위 3x3 에서 쿼터니언을 뽑습니다. 스케일이 섞인 행렬이면 decomposeLossy() 를 쓰십시오. */
-        static quaternion makeFromRotationMatrix( const float4x4& matrix ) noexcept;
 
         /** @brief from 에서 to 쪽으로 최대 maxAngle(라디안)만큼 돌린 회전을 구합니다. to 를 지나치지는 않습니다. */
         static quaternion rotateTowards( const quaternion& from, const quaternion& to, float32 maxAngle ) noexcept;
@@ -99,8 +96,6 @@ namespace sw
 
         /** @brief 노름(길이)을 반환합니다. */
         float32 norm() const noexcept;
-        /** @brief 노름의 제곱을 반환합니다. */
-        float32 normSquared() const noexcept;
 
         /**
          * @brief 정규화한 사본을 반환합니다. 길이가 0 이면 단위 쿼터니언입니다.
@@ -174,6 +169,10 @@ namespace sw
         quaternion operator+() const noexcept { return *this; }
         /** @brief 모든 성분의 부호를 뒤집습니다(단항 -). 같은 회전을 나타냅니다. */
         quaternion operator-() const noexcept;
+
+    private:
+        /** @brief 노름의 제곱을 반환합니다. */
+        float32 normSquared() const noexcept;
     };
 
     /** @brief 성분별로 더합니다. */

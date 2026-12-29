@@ -37,8 +37,6 @@ namespace sw
         float32 computeWeight( const float3& position ) const;
         /** @brief 셀 나누기가 묻는 덮는 월드 상자입니다(블렌드 반경 포함). 무한 볼륨은 덮는 자리가 없어 false 입니다. */
         bool tryComputeStreamingBounds( AABB& outBox ) const override;
-        /** @brief 우선순위입니다. 큰 것이 나중에 섞여 이긴다. */
-        float32 getPriority() const { return _priority; }
         /** @brief 모양입니다. */
         const VolumeShape& getVolume() const { return _volume; }
         /** @brief 모양 · 블렌드 반경 · 무게 · 우선순위를 정합니다. 음수 반경은 0, 무게는 0..1 로 자른다. */

@@ -204,23 +204,6 @@ namespace sw
             return builtinIndex == ReflectBuiltinIndex::kfloat64 ? &kFloat64Argument : &kFloat32Argument;
         }
 
-        /** @brief 인자 하나를 그 타입으로 바꿔 본문 목록에 넣습니다. 바꿀 수 없거나 실을 수 없는 값이면 false 입니다. */
-        [[nodiscard]] static bool addArgument( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, const ReflectedValue& argument )
-        {
-            const ArgumentOps* pOps = findArgumentOps( parameter );
-            TaskValue          value;
-            if ( pOps == nullptr || parameter._pType->_pConvert( argument, value ) == false )
-                return false;
-            return pOps->_pAdd( inoutBody, parameter, value );
-        }
-
-        /** @brief 인자 하나를 그 종류의 목록에서 꺼냅니다. 목록이 비었거나 실을 수 없는 값이면 false 입니다. 타입 안의 범위(int32 · 등록된 열거자)는 부를 때 인자 변환이 봅니다. */
-        [[nodiscard]] static bool takeArgument( const RemoteCallBody& body, ArgumentCursor& inoutCursor, const FunctionParameterInfo& parameter, ReflectedValue& outValue )
-        {
-            const ArgumentOps* pOps = findArgumentOps( parameter );
-            return pOps != nullptr && pOps->_pTake( body, inoutCursor, outValue );
-        }
-
         /** @brief 받는 쪽이 이 역할의 함수를 받는지 봅니다 — 서버는 `Server`, 클라이언트는 `Client` · `Multicast` 다. */
         static bool isRoleReceivedBy( FunctionNetRole role, NetPeerRole receiver )
         {
@@ -295,6 +278,24 @@ namespace sw
                     return ReadResult::Invalid;
             }
             return ReadResult::Read;
+        }
+
+    private:
+        /** @brief 인자 하나를 그 타입으로 바꿔 본문 목록에 넣습니다. 바꿀 수 없거나 실을 수 없는 값이면 false 입니다. */
+        [[nodiscard]] static bool addArgument( RemoteCallBody& inoutBody, const FunctionParameterInfo& parameter, const ReflectedValue& argument )
+        {
+            const ArgumentOps* pOps = findArgumentOps( parameter );
+            TaskValue          value;
+            if ( pOps == nullptr || parameter._pType->_pConvert( argument, value ) == false )
+                return false;
+            return pOps->_pAdd( inoutBody, parameter, value );
+        }
+
+        /** @brief 인자 하나를 그 종류의 목록에서 꺼냅니다. 목록이 비었거나 실을 수 없는 값이면 false 입니다. 타입 안의 범위(int32 · 등록된 열거자)는 부를 때 인자 변환이 봅니다. */
+        [[nodiscard]] static bool takeArgument( const RemoteCallBody& body, ArgumentCursor& inoutCursor, const FunctionParameterInfo& parameter, ReflectedValue& outValue )
+        {
+            const ArgumentOps* pOps = findArgumentOps( parameter );
+            return pOps != nullptr && pOps->_pTake( body, inoutCursor, outValue );
         }
     };
 } // namespace sw

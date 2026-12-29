@@ -67,8 +67,6 @@ namespace sw::editor
         const ModuleResolution& getResolution() const { return _resolution; }
         /** @brief 해석에서 꺼진 까닭입니다. 켜져 있으면 비어 있습니다. */
         string findInactiveReason( const string& name ) const;
-        /** @brief 카탈로그의 모듈마다 한 줄입니다(매니페스트 순서). */
-        const vector<ModuleRow>& getRows() const { return _rows; }
 
         // ------------------------------------------------------------------------------
         // 2) 필터 · 고름

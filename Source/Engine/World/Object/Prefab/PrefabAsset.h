@@ -194,8 +194,6 @@ namespace sw
          * @details 저작 형식(원본 경로 + 오버라이드)과 쿠킹본 형식(펼친 상태)을 섞을 수 있다. 펼친 노드는 원본의 중첩 인스턴스를 뒤 노드로 이미 가지고 있다.
          */
         [[nodiscard]] bool setNestedInstances( vector<PrefabInstanceNode> nodes );
-        /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일(XML · JSON)로 쓸 수 없습니다. */
-        bool hasResolvedNestedInstances() const;
         /** @brief 원본 경로를 둔(저작본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 로드가 원본을 읽어 순환을 본다. */
         bool hasSourceNestedInstances() const;
 
@@ -229,6 +227,8 @@ namespace sw
         [[nodiscard]] bool resolveVariant( string_view basePath, string_view overrideXML, vector<PrefabInstanceNode> ownNodes, string_view sourceName );
         /** @brief 변형을 파일에 쓸 값을 만듭니다 — 부모와 다른 점과 물려받지 않은 노드입니다. 부모를 읽지 못하거나 물려받은 노드를 지웠거나 옮겼으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool tryMakeVariantFileProperties( string& outOverrideXML, vector<PrefabInstanceNode>& outOwnNodes ) const;
+        /** @brief 펼친(쿠킹본 형식) 중첩 인스턴스가 하나라도 있으면 true 입니다. 이런 프리팹은 저작 파일(XML · JSON)로 쓸 수 없습니다. */
+        bool hasResolvedNestedInstances() const;
 
     private:
         string                     _name;

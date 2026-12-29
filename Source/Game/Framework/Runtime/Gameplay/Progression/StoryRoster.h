@@ -67,10 +67,12 @@ namespace sw
         /** @brief 지금 주인공의 다음 챕터를 마치고 그 id 를 돌려줍니다(주인공이 없거나 다 마쳤으면 빈 값). */
         [[nodiscard]] optional<hashed_string> completeChapter( const StoryRules& rules );
         int32                                 getCompletedCount( const hashed_string& characterID ) const { return NamedCount::get( _progressList, characterID ); }
-        bool                                  isChapterDone( const StoryRules& rules, const hashed_string& chapterID ) const;
         /** @brief 지금 파티로 볼 수 있는 아직 안 본 첫 대화를 본 것으로 적고 돌려줍니다. */
         [[nodiscard]] optional<hashed_string> playPartyChat( const StoryRules& rules, const vector<hashed_string>& parties );
         const hashed_string&                  getCurrent() const { return _current; }
+
+    private:
+        bool isChapterDone( const StoryRules& rules, const hashed_string& chapterID ) const;
 
     private:
         PROPERTY( RuntimeState )

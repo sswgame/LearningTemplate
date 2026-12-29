@@ -66,8 +66,6 @@ namespace sw
         const float2& getAxisMaximum() const { return _axisMaximum; }
         /** @brief 쓰는 축마다 최댓값이 최솟값보다 큰지입니다. 아니면 정규화할 수 없다(그래프 로드가 막는다). */
         bool hasValidAxisRange() const;
-        /** @brief 표본과 삼각분할을 모두 지웁니다. */
-        void clear();
         /** @brief 표본 개수입니다. */
         uint32 getSampleCount() const { return static_cast<uint32>( _samples.size() ); }
         /** @brief 표본 목록입니다. 1D 면 x 오름차순입니다. */
@@ -101,6 +99,8 @@ namespace sw
         void computeTriangleWeights( const float2& parameter, vector<float32>& outWeights ) const;
         /** @brief 파라미터 공간의 점을 축 범위로 정규화한 [0, 1]² 공간으로 옮깁니다(가두지 않습니다). */
         float2 toNormalized( const float2& position ) const;
+        /** @brief 표본과 삼각분할을 모두 지웁니다. */
+        void clear();
 
     private:
         vector<BlendSpaceSample>   _samples;

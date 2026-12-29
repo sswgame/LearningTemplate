@@ -98,9 +98,7 @@ namespace sw
         void syncSetting();
         /** @brief 지금 테마가 바뀔 때마다 부르는 칸입니다(`add` 가 돌려준 구독을 든다). */
         UIThemeChangedEvent& onThemeChanged() { return _onThemeChanged; }
-        /** @brief 테마 @p themeName(빈 이름이면 지금 테마)의 서술입니다. 둘 다 비었거나 목록에 없으면 nullptr 입니다. */
-        const UIThemeDef* findTheme( const hashed_string& themeName ) const;
-        /** @brief 화면의 스타일 시트를 화면의 테마(`UIScreen::getThemeOverride`, 빈 이름이면 지금 테마) 시트, 화면 시트 순서로 다시 적용하고 트리 전체를 다시 맞추게 합니다. */
+        /** @brief 화면의 스타일 시트를 화면의 테마(빈 이름이면 지금 테마) 시트, 화면 시트 순서로 다시 적용하고 트리 전체를 다시 맞추게 합니다. */
         void rebuildStyleResolver( UIScreen& screen ) const;
 
     private:
@@ -113,6 +111,8 @@ namespace sw
         hashed_string findSettingTheme() const;
         /** @brief 지금 보여야 할 테마입니다: 기본이 아닌 설정 테마 → 게임 테마 → 기본 테마(목록에 없는 게임 테마는 건너뛴다). */
         hashed_string findEffectiveTheme() const;
+        /** @brief 테마 @p themeName(빈 이름이면 지금 테마)의 서술입니다. 둘 다 비었거나 목록에 없으면 nullptr 입니다. */
+        const UIThemeDef* findTheme( const hashed_string& themeName ) const;
 
     private:
         UIThemeCatalog            _catalog;

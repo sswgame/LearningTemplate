@@ -96,11 +96,6 @@ namespace sw
         return remaining;
     }
 
-    void IntentRewindSession::cancelSeek()
-    {
-        _bSeeking = SW_FALSE;
-    }
-
     uint32 IntentRewindSession::getRemainingTickCount() const
     {
         if ( _bSeeking == SW_FALSE || _pWorld == nullptr )

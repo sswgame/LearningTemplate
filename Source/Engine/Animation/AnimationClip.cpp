@@ -126,11 +126,6 @@ namespace sw
     {
     }
 
-    const AnimationClipCurve* AnimationClip::findCurve( const hashed_string& name ) const
-    {
-        return VectorUtil::findBy<&AnimationClipCurve::_name>( _curves, name );
-    }
-
     bool AnimationClip::compressFrom( const AnimationRawClip& rawClip, const IAnimationCodec& codec, const AnimationCodecSettings& settings, AnimationCodecStats* pOutStats )
     {
         vector<uint8>       bytes;

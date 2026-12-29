@@ -95,9 +95,7 @@ namespace sw
         /** @brief 공격 버튼입니다. `_attackBufferFrames` 동안 기억했다가, 쓸 수 있는 첫 프레임에 기술을 냅니다. */
         void pressAttack();
         /** @brief 패리(가드) 버튼입니다. 방어 규칙의 `reflectTime` 동안 가까운 적 탄을 되받아칩니다. */
-        void pressGuard();
-        /** @brief 장비 · 성장이 창 길이를 바꾸는 입구(`DefenseState::setModifiers`)입니다. */
-        DefenseState&       getDefense() { return _defense; }
+        void                pressGuard();
         const DefenseState& getDefense() const { return _defense; }
         /**
          * @brief 총을 쏩니다. 나간 알마다 플레이어 편 투사체가 생깁니다(탄속 · 사거리 · 피해는 장전한 조합 `WeaponState::getShot`).

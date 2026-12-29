@@ -147,16 +147,10 @@ namespace sw
         int32 getFatigueLeft() const;
         /** @brief 지금 직업의 레벨입니다. 직업이 없으면 0 입니다. */
         FUNCTION( Watch = "MonsterHunt.JobLevel", Tooltip = "Level of the current hunter job (0 = no job)" )
-        int32          getJobLevel() const { return _progress._job.getLevel( _progress._job.getMainJob() ); }
-        const JobTree& getJobTree() const { return _progress._job; }
+        int32 getJobLevel() const { return _progress._job.getLevel( _progress._job.getMainJob() ); }
 
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
-        /** @brief 규칙 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
-        const MonsterHuntInvestigation& getInvestigation() const { return requireRun()._investigation; }
-        const MonsterHuntHaggle&        getHaggle() const { return requireRun()._haggle; }
-        const MonsterHuntBestiary&      getBestiary() const { return requireRun()._bestiary; }
-        const MonsterHuntCombat&        getCombat() const { return requireRun()._combat; }
-        const MonsterHuntAlchemy&       getAlchemy() const { return requireRun()._alchemy; }
+        const MonsterHuntCombat& getCombat() const { return requireRun()._combat; }
         FUNCTION( Watch = "MonsterHunt.Phase", Tooltip = "MonsterHuntPhase name of the monster hunt" )
         MonsterHuntPhase getPhase() const { return _phase; }
         /** @brief 지금 제안(흥정이 끝났으면 받을 보상)입니다. 열린 판에서만 부른다. */
@@ -298,6 +292,11 @@ namespace sw
         void reportEvents();
         /** @brief 판을 @p result(`Win` · `Lose`)로 끝내고 결과를 보여 주는 시간을 셉니다. */
         void finishGame( MatchResult result );
+        /** @brief 규칙 상태 참조는 열린 판에서만 부른다(`isStarted`, 클라이언트 뷰는 열린 판에서만 돈다). 열리지 않았으면 멈춘다(`requireRun`). */
+        const MonsterHuntInvestigation& getInvestigation() const { return requireRun()._investigation; }
+        const MonsterHuntHaggle&        getHaggle() const { return requireRun()._haggle; }
+        const MonsterHuntBestiary&      getBestiary() const { return requireRun()._bestiary; }
+        const MonsterHuntAlchemy&       getAlchemy() const { return requireRun()._alchemy; }
 
     private:
         PROPERTY( Category = "Contract", DisplayName = "Contract", Tooltip = "Contract id (catalog)" )

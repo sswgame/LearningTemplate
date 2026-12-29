@@ -182,7 +182,6 @@ namespace sw
         const DraftState&           getDraft() const { return _draft; }
         int32                       getWinner() const { return _winner; }
         uint32                      getStepCount() const { return _stepCount; }
-        float32                     getTime() const { return static_cast<float32>( _stepCount ) * kStep; }
         uint32                      getSeed() const { return _seed; }
         const vector<LaneUnit>&     getUnits() const { return _units; }
         const vector<LaneChampion>& getChampions() const { return _champions; }
@@ -242,7 +241,8 @@ namespace sw
         int2    computeCell( const float2& position ) const;
         int32   findBrush( const float2& position ) const;
         /** @brief 챔피언 최대 체력을 다시 셉니다. 살아 있으면 오른 만큼 채우고 내리면 자릅니다. */
-        void refreshMaxHealth( const LaneChampion& champion );
+        void    refreshMaxHealth( const LaneChampion& champion );
+        float32 getTime() const { return static_cast<float32>( _stepCount ) * kStep; }
 
     private:
         /** @brief 공격로 하나입니다. 점은 팀 0 쪽부터입니다. */

@@ -74,8 +74,31 @@ namespace sw
             {
                 outText.append( keyword );
                 outText.append( " \"" );
-                outText.append( PortableObjectFile::escapeText( value ) );
+                outText.append( PortableObjectFileInternal::escapeText( value ) );
                 outText.append( "\"\n" );
+            }
+
+            /** @brief PO 따옴표 안에 넣을 텍스트로 바꿉니다(백슬래시, 따옴표, 줄바꿈, 탭을 이스케이프합니다). */
+            static string escapeText( string_view text )
+            {
+                string escaped;
+                escaped.reserve( text.size() + 8 );
+                for ( const utf8 character : text )
+                {
+                    if ( character == '\\' )
+                        escaped.append( "\\\\" );
+                    else if ( character == PortableObjectFileInternal::kDoubleQuote )
+                        escaped.append( "\\\"" );
+                    else if ( character == '\n' )
+                        escaped.append( "\\n" );
+                    else if ( character == '\t' )
+                        escaped.append( "\\t" );
+                    else if ( character == '\r' )
+                        escaped.append( "\\r" );
+                    else
+                        escaped.push_back( character );
+                }
+                return escaped;
             }
         };
 
@@ -199,28 +222,6 @@ namespace sw
         };
     } // namespace
 
-    string PortableObjectFile::escapeText( string_view text )
-    {
-        string escaped;
-        escaped.reserve( text.size() + 8 );
-        for ( const utf8 character : text )
-        {
-            if ( character == '\\' )
-                escaped.append( "\\\\" );
-            else if ( character == PortableObjectFileInternal::kDoubleQuote )
-                escaped.append( "\\\"" );
-            else if ( character == '\n' )
-                escaped.append( "\\n" );
-            else if ( character == '\t' )
-                escaped.append( "\\t" );
-            else if ( character == '\r' )
-                escaped.append( "\\r" );
-            else
-                escaped.push_back( character );
-        }
-        return escaped;
-    }
-
     expected<void> PortableObjectFile::parse( string_view text )
     {
         PortableObjectParseState state;
@@ -260,7 +261,7 @@ namespace sw
     {
         string text;
         text.append( "msgid \"\"\nmsgstr \"\"\n" );
-        StringBuilder<>::appendFormatTo( text, "\"Language: %#\\n\"\n\"X-Localization-Project: %#\\n\"\n", escapeText( _language ), escapeText( _projectName ) );
+        StringBuilder<>::appendFormatTo( text, "\"Language: %#\\n\"\n\"X-Localization-Project: %#\\n\"\n", PortableObjectFileInternal::escapeText( _language ), PortableObjectFileInternal::escapeText( _projectName ) );
         text.append( "\"MIME-Version: 1.0\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n" );
         text.append( "\"X-Message-Format: ICU\\n\"\n\"X-Generator: SWEngine LocalizationTools\\n\"\n" );
         for ( const PortableObjectEntry& entry : _entries )

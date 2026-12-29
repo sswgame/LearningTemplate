@@ -86,8 +86,6 @@ namespace sw
          * @details 카탈로그 파일(쿠킹 루트 표의 루트)은 규칙 줄(`assetRules`)이 없는 속성 값이 사람이 읽는 글로 보이면 경고한다 — 확인 모드가 져서 새 카탈로그의 화면 글이 번역 표 밖에 남지 않는다.
          */
         static void gatherAssetFile( const LocalizationProject& project, TextGatherer& gatherer, string_view fileText, string_view origin );
-        /** @brief 결과를 로그로 남깁니다. 사람이 읽는 보고입니다. */
-        static void logGatherResult( const LocalizationGatherResult& result );
         /**
          * @brief `--gather-text`(Apply) 와 `--check-text`(CheckOnly) 의 본문입니다. @p projectArgument 가 비어 있으면 기본 대상을 모두 처리합니다.
          * @return 오류가 없고 모든 프로젝트를 읽었으면 true 입니다. 프로세스 종료 코드가 됩니다.
@@ -96,8 +94,6 @@ namespace sw
          *          새 키를 번역 없이 넣거나 수집을 다시 돌리지 않은 변경은 여기서 걸린다. 목록 밖 문화권(번역가에게 PO 만 낸 것)은 개수만 보고한다.
          */
         static bool runGatherCommand( WriteMode mode, string_view projectArgument );
-        /** @brief 확인 모드의 통과 조건입니다. 테이블이 최신이고, 문제(경고 포함)가 없고, 출시 문화권의 번역이 모두 최신이면 true 입니다. 실패 이유는 오류로 남깁니다. */
-        static bool isCheckClean( const LocalizationGatherResult& result );
 
         /** @brief 프로젝트의 문화권마다 `po/<culture>.po` 를 씁니다. 원문, 맥락, 설명, 최대 길이, 자리 표시자, 번역, 번역가 메모, fuzzy, 이전 원문을 담습니다. */
         [[nodiscard]] static bool exportProjectPo( string_view projectPath, vector<LocalizationExchangeResult>& outResults );

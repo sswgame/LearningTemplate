@@ -392,12 +392,7 @@ namespace sw
         Radians             getCurrentSpread() const { return Radians::fromRadians( _currentSpread ); }
         bool                isReloading() const { return _reload.isActive(); }
         /** @brief 연사 쿨다운이 남았으면 true 입니다(다음 발까지 기다린다). */
-        bool isCoolingDown() const { return _cooldown.isActive(); }
-        /** @brief 탄창에 들어가는 탄 수입니다. 약실 한 발(`_bChambered`)은 탄이 남아 있을 때만 셉니다. */
-        int32 getCapacity() const { return _def._magazineSize + ( _def._bChambered == SW_TRUE && _magazineAmmo > 0 ? 1 : 0 ); }
-        /** @brief 재장전 진행 비율(0..1)입니다. 재장전 중이 아니면 0 입니다. */
-        float32                      getReloadProgress() const;
-        float32                      getHeat() const { return _heat; }
+        bool                         isCoolingDown() const { return _cooldown.isActive(); }
         float32                      getZeroDistance() const { return _zeroDistance; }
         const vector<hashed_string>& getAttachmentIDs() const { return _attachmentIDs; }
 
@@ -420,6 +415,10 @@ namespace sw
         void rebuild( const ProjectileDef& projectile );
         /** @brief 재장전이 끝난 것처럼 예비탄에서 빈 만큼 옮깁니다. */
         void finishReload();
+        /** @brief 탄창에 들어가는 탄 수입니다. 약실 한 발(`_bChambered`)은 탄이 남아 있을 때만 셉니다. */
+        int32 getCapacity() const { return _def._magazineSize + ( _def._bChambered == SW_TRUE && _magazineAmmo > 0 ? 1 : 0 ); }
+        /** @brief 재장전 진행 비율(0..1)입니다. 재장전 중이 아니면 0 입니다. */
+        float32 getReloadProgress() const;
 
     private:
         // 상태는 모두 리플렉션 상태 칸이라 상태 바이트와 오브젝트 스냅숏 · 상태 해시가 같은 칸을 싣는다(주인 컴포넌트의 상태 칸으로 들어가도 쿨다운이 빠지지 않는다).

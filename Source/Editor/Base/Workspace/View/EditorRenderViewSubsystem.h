@@ -89,19 +89,6 @@ namespace sw::editor
         uint32           _height{ 0 };
         uint32           _requestedWidth{ 0 };
         uint32           _requestedHeight{ 0 };
-
-        /** @brief 타깃의 지금 값을 뜹니다. */
-        static EditorViewTargetState capture( const EditorViewTarget& target )
-        {
-            EditorViewTargetState state;
-            state._pTextureID      = target._pTextureID;
-            state._renderTarget    = target._renderTarget;
-            state._width           = target._width;
-            state._height          = target._height;
-            state._requestedWidth  = target.getRequestedWidth();
-            state._requestedHeight = target.getRequestedHeight();
-            return state;
-        }
     };
 
     /** @brief 미리보기 타깃 하나의 UI 쪽 값입니다(`EditorViewTargetState` 와 id). */

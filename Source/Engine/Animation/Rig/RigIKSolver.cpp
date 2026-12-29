@@ -80,7 +80,7 @@ namespace sw
                 {
                     pose.aimBoneAt( chainBones[index], chainBones[index + 1], pPosition[index + 1] );
                     if ( index < limits.size() && limits[index]._type != RigJointLimitType::None )
-                        RigIKSolver::applyJointLimit( pose, chainBones[index], limits[index] );
+                        RigIKSolverInternal::applyJointLimit( pose, chainBones[index], limits[index] );
                 }
             }
 
@@ -88,6 +88,33 @@ namespace sw
             {
                 return ContainerUtil::containsIf( limits, []( const RigJointLimit& limit )
                 { return limit._type != RigJointLimitType::None; } );
+            }
+
+            /** @brief 본의 지금 로컬 회전에 제한을 겁니다. */
+            static void applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigJointLimit& limit )
+            {
+                if ( limit._type == RigJointLimitType::None )
+                    return;
+                const quaternion delta = ( limit._referenceRotation.inverse() * pose.getLocalRotation( bone ) ).normalized();
+                quaternion       swing{};
+                quaternion       twist{};
+                quaternion       limited{};
+                if ( limit._type == RigJointLimitType::Cone )
+                {
+                    delta.toSwingTwist( limit._boneAxis, swing, twist );
+                    if ( swing._w < 0.0f )
+                        swing = -swing;
+                    swing                    = quaternion::rotateTowards( quaternion::Identity, swing, limit._swingLimit );
+                    const float32 twistAngle = MathUtil::clamp( twist.getTwistAngle( limit._boneAxis ), -limit._twistLimit, limit._twistLimit );
+                    limited                  = swing * quaternion::makeFromAxisAngle( limit._boneAxis, twistAngle );
+                }
+                else
+                {
+                    delta.toSwingTwist( limit._hingeAxis, swing, twist );
+                    const float32 angle = MathUtil::clamp( twist.getTwistAngle( limit._hingeAxis ), limit._minAngle, limit._maxAngle );
+                    limited             = quaternion::makeFromAxisAngle( limit._hingeAxis, angle );
+                }
+                pose.setLocalRotation( bone, ( limit._referenceRotation * limited ).normalized() );
             }
         };
     } // namespace
@@ -245,7 +272,7 @@ namespace sw
                     continue;
                 pose.rotateModel( joint, quaternion::rotateTowards( quaternion::Identity, quaternion::fromToRotation( toEnd, toGoal ), settings._maxStepAngle ) );
                 if ( index - 1 < limits.size() && limits[index - 1]._type != RigJointLimitType::None )
-                    applyJointLimit( pose, joint, limits[index - 1] );
+                    RigIKSolverInternal::applyJointLimit( pose, joint, limits[index - 1] );
             }
             if ( ( pose.getModelPosition( endBone ) - goal ).getLength() <= settings._tolerance )
                 return true;
@@ -298,31 +325,5 @@ namespace sw
         const float32 angle = MathUtil::atan2( aim.dot( up.cross( pole ) ), up.dot( pole ) );
         pose.rotateModel( bone, quaternion::makeFromAxisAngle( aim, angle ) );
         return angle;
-    }
-
-    void RigIKSolver::applyJointLimit( RigPoseBuffer& pose, uint32 bone, const RigJointLimit& limit )
-    {
-        if ( limit._type == RigJointLimitType::None )
-            return;
-        const quaternion delta = ( limit._referenceRotation.inverse() * pose.getLocalRotation( bone ) ).normalized();
-        quaternion       swing{};
-        quaternion       twist{};
-        quaternion       limited{};
-        if ( limit._type == RigJointLimitType::Cone )
-        {
-            delta.toSwingTwist( limit._boneAxis, swing, twist );
-            if ( swing._w < 0.0f )
-                swing = -swing;
-            swing                    = quaternion::rotateTowards( quaternion::Identity, swing, limit._swingLimit );
-            const float32 twistAngle = MathUtil::clamp( twist.getTwistAngle( limit._boneAxis ), -limit._twistLimit, limit._twistLimit );
-            limited                  = swing * quaternion::makeFromAxisAngle( limit._boneAxis, twistAngle );
-        }
-        else
-        {
-            delta.toSwingTwist( limit._hingeAxis, swing, twist );
-            const float32 angle = MathUtil::clamp( twist.getTwistAngle( limit._hingeAxis ), limit._minAngle, limit._maxAngle );
-            limited             = quaternion::makeFromAxisAngle( limit._hingeAxis, angle );
-        }
-        pose.setLocalRotation( bone, ( limit._referenceRotation * limited ).normalized() );
     }
 } // namespace sw

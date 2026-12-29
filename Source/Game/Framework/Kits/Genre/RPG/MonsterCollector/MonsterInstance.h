@@ -98,8 +98,6 @@ namespace sw
         int32 countMoves() const;
         /** @brief PP 가 남은 기술이 하나라도 있으면 true 입니다. 없으면 기술 명령이 발버둥이 됩니다(`MonsterBattleRules::makeStruggleMove`). */
         bool hasUsableMove() const;
-        /** @brief 노력치 여섯 칸의 합입니다(`kMaxEvTotal` 이하가 규칙이다). */
-        int32 getEvTotal() const;
         /** @brief 이 기술을 가진 슬롯을 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findMoveSlot( const hashed_string& moveID ) const;
         /**
@@ -160,6 +158,10 @@ namespace sw
          */
         [[nodiscard]] static optional<MonsterInstance> breed( const MonsterCollectorCatalog& catalog, const MonsterInstance& first, const MonsterInstance& second,
                                                               DeterministicRandom32& random );
+
+    private:
+        /** @brief 노력치 여섯 칸의 합입니다(`kMaxEvTotal` 이하가 규칙이다). */
+        int32 getEvTotal() const;
     };
 
     /** @brief 성장에서 일어난 일입니다. */
@@ -225,7 +227,6 @@ namespace sw
         void  markCaught( const hashed_string& speciesID );
         int32 getSeenCount() const { return static_cast<int32>( _seenList.size() ); }
         int32 getCaughtCount() const { return static_cast<int32>( _caughtList.size() ); }
-        bool  hasCaught( const hashed_string& speciesID ) const;
         /**
          * @brief 파티와 박스의 개체를 씁니다. 박스 정원은 만들 때 받은 설정이라 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 파티가 6을 넘거나 박스가 정원을 넘거나 카탈로그에 없는 개체이거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다.

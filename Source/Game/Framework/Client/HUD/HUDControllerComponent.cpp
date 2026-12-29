@@ -51,17 +51,6 @@ namespace sw
         openScreen();
     }
 
-    void HUDControllerComponent::setDocumentPath( string_view documentPath )
-    {
-        if ( _documentPath == documentPath )
-            return;
-        _documentPath = string( documentPath );
-        if ( _screen.isHeld() == false )
-            return;
-        closeScreen();
-        openScreen();
-    }
-
     UIScreen* HUDControllerComponent::getScreen() const
     {
         return _screen.find();
@@ -139,5 +128,4 @@ namespace sw
         _pOwner->_pViewModel = nullptr;
         _pOwner->applyViewModelToScreen();
     }
-
 } // namespace sw

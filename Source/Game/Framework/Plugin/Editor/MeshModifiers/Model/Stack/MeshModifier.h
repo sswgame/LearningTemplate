@@ -83,8 +83,6 @@ namespace sw::editor
 
         /** @brief 기준 공간 점을 모디파이어 공간으로 옮깁니다. */
         float3 toModifierSpace( const float3& point ) const;
-        /** @brief 모디파이어 공간 점을 기준 공간으로 돌려놓습니다. */
-        float3 toBaseSpace( const float3& modifierPoint ) const;
         /** @brief 기준 공간 방향을 모디파이어 공간으로 옮깁니다(평행 이동 없음). */
         float3 toModifierDirection( const float3& direction ) const;
         /** @brief 모디파이어 공간 방향을 기준 공간으로 돌려놓습니다. */
@@ -471,8 +469,6 @@ namespace sw::editor
         static constexpr MeshModifierParamRange kWorldPositionRange{ -100000.0f, 100000.0f }; ///< 월드 좌표(m)
         static constexpr MeshModifierParamRange kSeedRange{ 0.0f, 65535.0f };                 ///< 난수 씨앗(Int)
         static constexpr MeshModifierParamRange kTextureChannelRange{ 0.0f, 4.0f };           ///< `packGPUTextureGrid` 채널(0 R · 1 G · 2 B · 3 A · 4 밝기)
-        /** @brief 텍스처 표본 @p color 의 채널 @p channel(0 R · 1 G · 2 B · 3 A, 그 밖은 밝기) 값입니다. CPU 변위와 GPU 격자(`packGPUTextureGrid`)가 같은 고르기를 쓴다. */
-        static float32 pickTextureChannel( const float4& color, int32 channel );
 
         /** @brief 패널 추가 메뉴의 툴팁으로 보일 설명 한 줄(영문)입니다. 기본은 빈 글입니다. */
         virtual const utf8* getDescription() const { return ""; }
@@ -490,14 +486,10 @@ namespace sw::editor
         const float3&          getVector3( uint32 paramIndex ) const { return _paramValues[paramIndex]._value; }
         const vector<float32>& getNumberList( uint32 paramIndex ) const { return _paramValues[paramIndex]._numbers; }
         const string&          getText( uint32 paramIndex ) const { return _paramValues[paramIndex]._text; }
-        /** @brief 곡선 값을 구합니다. 키가 없으면 0, 하나면 그 값입니다. 범위 밖은 끝 키 값입니다. */
-        float32 evaluateCurve( uint32 paramIndex, float32 x ) const;
         /** @brief 스칼라 값(Float · Int · Bool · Axis)을 선언 범위로 잘라 넣습니다. Int · Axis 는 반올림합니다. */
         void setScalar( uint32 paramIndex, float32 value );
         /** @brief 벡터 값을 선언 범위로 잘라 넣습니다. */
         void setVector3( uint32 paramIndex, const float3& value );
-        /** @brief 선형 곡선 키를 넣습니다. x 는 [0,1] 로 자르고 x 순서로 정렬합니다(보간 · 접선을 정하려면 `setParamValue`). */
-        void setCurveKeys( uint32 paramIndex, const vector<float2>& keys );
         /** @brief 수 목록을 넣습니다. 원소는 선언 범위로 자르고, 길이는 `getSafeStride` 의 배수로 자릅니다. */
         void setNumberList( uint32 paramIndex, const vector<float32>& numbers );
         /** @brief 참조 · 경로 글을 넣습니다. */
@@ -542,33 +534,12 @@ namespace sw::editor
         /** @brief 병렬 덩어리 하나의 정점 수입니다. 디스패치 비용(수십 us)보다 덩어리 일이 충분히 크게 잡는다. */
         static constexpr uint32 kChunkVertexCount = 4096;
 
-        /** @brief 정점 수를 `kChunkVertexCount` 로 나눈 덩어리 수입니다. */
-        static uint32 computeChunkCount( size_t vertexCount );
-        /**
-         * @brief [0, count) 덩어리 번호를 작업 관리자 @p pTaskManager(평가의 `_pTaskManager`)로 나눠 돌립니다. nullptr 이면 현재 스레드가 한 번에 돕니다.
-         * @details 본문은 자기 덩어리의 정점만 쓰고, 스크래치는 본문 안에서 가져야 한다(덩어리마다 다른 스레드일 수 있다).
-         */
-        static void runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
-        /**
-         * @brief 텍스처 에셋 한 장의 한 채널(0 R · 1 G · 2 B · 3 A · 4 밝기)을 `MeshModifier::kGPUTextureResolution` 제곱 격자로 눌러 GPU 프로그램에 싣습니다.
-         * @details 앞에 float4 하나(x = 얻었다 1 · 못 얻었다 0)가 붙고, 얻었을 때만 격자(텍셀 중심 (i + 0.5) / 해상도의 표본 값을 행 우선으로 float4 하나에 넷)가 뒤따른다.
-         *          셰이더가 같은 규약(텍셀 중심 · 반복 감김 · 이중선형)으로 읽으니 원본이 그 해상도 이하면 CPU 표본과 같고, 크면 격자 해상도로 무뎌진다.
-         * @return 경로가 비었거나 입력이 없거나 표본에 실패하면 "못 얻었다" 한 칸만 싣고 false 입니다(호출자는 그래도 프로그램을 만들 수 있다 - 셰이더가 항등으로 둔다).
-         */
-        static bool packGPUTextureGrid( const MeshModifierContext& context, const string& assetPath, int32 channel, vector<float4>& outValues );
         /** @brief 수 @p count 개를 float4 하나에 넷씩 @p outValues 뒤에 붙입니다. 마지막 float4 의 남는 칸은 0 입니다(GPU 프로그램의 평탄한 목록 꼴). */
         static void packFloats( const float32* pValue, size_t count, vector<float4>& outValues );
         /** @brief 성분 번호(0 · 1 · 2)로 값을 읽습니다. */
         static float32 getComponent( const float3& value, uint32 axisIndex );
         /** @brief 성분 번호로 값을 씁니다. */
         static void setComponent( float3& inoutValue, uint32 axisIndex, float32 component );
-        /** @brief 점 · 벡터를 주축 틀(주축 · 다음 축 · 그다음 축 성분)로 바꿉니다. 셰이더와 함께 쓰는 식(mesh_modifier_math.hlsli)이 받는 꼴이고, 주축이 있는 식은 `MeshModifierContext::toAxisPoint` 를 쓰고 축이 없는 식은 이 함수에 축 0 을 줍니다. */
-        static shadermath::ModifierAxisPoint toAxisPoint( const float3& value, uint32 axisIndex );
-        /** @brief 주축 틀의 점을 float3 로 되돌립니다. */
-        static float3 fromAxisPoint( const shadermath::ModifierAxisPoint& point, uint32 axisIndex );
-        /** @brief 주축이 없는 식(구 · 노이즈 · 크기 · 이동)용 틀입니다 — 성분 순서가 그대로(축 0)라 가고 오는 길이 같은 틀임을 이름이 보장한다. */
-        static shadermath::ModifierAxisPoint toFreePoint( const float3& value );
-        static float3                        fromFreePoint( const shadermath::ModifierAxisPoint& point );
         /**
          * @brief 삼각형 목록(정점 3 개씩)의 면 법선으로 법선을 다시 만듭니다. 넓이가 0 인 삼각형은 옛 법선을 둡니다.
          * @details `.mesh` 는 인덱스 없는 삼각형 목록이라 정점마다 한 삼각형에만 속한다 — 그래서 각진 법선이 된다.
@@ -586,6 +557,27 @@ namespace sw::editor
         static MeshModifierParamDef makeLimitParam( ModifierRangeType type, const utf8* pTooltip );
         /** @brief `fitToBounds` 가 기즈모를 맞춘 뒤 부릅니다. @p modifierBounds 는 모디파이어 공간 상자입니다. */
         virtual void onFitToBounds( const AABB& modifierBounds );
+        /** @brief 텍스처 표본 @p color 의 채널 @p channel(0 R · 1 G · 2 B · 3 A, 그 밖은 밝기) 값입니다. CPU 변위와 GPU 격자(`packGPUTextureGrid`)가 같은 고르기를 쓴다. */
+        static float32 pickTextureChannel( const float4& color, int32 channel );
+        /** @brief 곡선 값을 구합니다. 키가 없으면 0, 하나면 그 값입니다. 범위 밖은 끝 키 값입니다. */
+        float32 evaluateCurve( uint32 paramIndex, float32 x ) const;
+        /** @brief 정점 수를 `kChunkVertexCount` 로 나눈 덩어리 수입니다. */
+        static uint32 computeChunkCount( size_t vertexCount );
+        /**
+         * @brief [0, count) 덩어리 번호를 작업 관리자 @p pTaskManager(평가의 `_pTaskManager`)로 나눠 돌립니다. nullptr 이면 현재 스레드가 한 번에 돕니다.
+         * @details 본문은 자기 덩어리의 정점만 쓰고, 스크래치는 본문 안에서 가져야 한다(덩어리마다 다른 스레드일 수 있다).
+         */
+        static void runBlocks( TaskSubsystem* pTaskManager, uint32 count, uint32 serialThreshold, const ParallelBlockDelegate& body );
+        /**
+         * @brief 텍스처 에셋 한 장의 한 채널(0 R · 1 G · 2 B · 3 A · 4 밝기)을 `MeshModifier::kGPUTextureResolution` 제곱 격자로 눌러 GPU 프로그램에 싣습니다.
+         * @details 앞에 float4 하나(x = 얻었다 1 · 못 얻었다 0)가 붙고, 얻었을 때만 격자(텍셀 중심 (i + 0.5) / 해상도의 표본 값을 행 우선으로 float4 하나에 넷)가 뒤따른다.
+         *          셰이더가 같은 규약(텍셀 중심 · 반복 감김 · 이중선형)으로 읽으니 원본이 그 해상도 이하면 CPU 표본과 같고, 크면 격자 해상도로 무뎌진다.
+         * @return 경로가 비었거나 입력이 없거나 표본에 실패하면 "못 얻었다" 한 칸만 싣고 false 입니다(호출자는 그래도 프로그램을 만들 수 있다 - 셰이더가 항등으로 둔다).
+         */
+        static bool packGPUTextureGrid( const MeshModifierContext& context, const string& assetPath, int32 channel, vector<float4>& outValues );
+        /** @brief 주축이 없는 식(구 · 노이즈 · 크기 · 이동)용 틀입니다 — 성분 순서가 그대로(축 0)라 가고 오는 길이 같은 틀임을 이름이 보장한다. */
+        static shadermath::ModifierAxisPoint toFreePoint( const float3& value );
+        static float3                        fromFreePoint( const shadermath::ModifierAxisPoint& point );
 
     private:
         vector<MeshModifierParamDef>   _paramDefs;

@@ -83,8 +83,6 @@ namespace sw
          * @return 생성 번호가 아니거나, 그 번호에 다른 살아 있는 오브젝트가 이미 묶였거나, 오브젝트에 다른 번호가 있으면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool registerSpawnedWithID( NetObjectID netID, GameObject& object );
-        /** @brief 생성 번호를 뗍니다(오브젝트를 지우기 전). 없으면 아무것도 하지 않습니다. */
-        void unregisterSpawned( const GameObject& object );
         /** @brief 생성 번호가 더해지거나 빠질 때마다 오르는 값입니다. 표를 쓰는 기능이 새 오브젝트를 등록할 때를 고릅니다. */
         uint32 getSpawnedRevision() const { return _spawnedRevision; }
 

@@ -228,11 +228,6 @@ namespace sw
         return true;
     }
 
-    void SpawnDirector::pollEvents( vector<SpawnEvent>& outEvents )
-    {
-        _eventBuffer.takeAll( outEvents );
-    }
-
     int32 SpawnDirector::getAliveCount( const hashed_string& entryID ) const
     {
         const optional<int32> entryIndex = _pTable != nullptr ? _pTable->findEntryIndex( entryID ) : optional<int32>{};

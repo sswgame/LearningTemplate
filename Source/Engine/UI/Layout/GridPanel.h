@@ -56,10 +56,8 @@ namespace sw
         GridPanel();
         ~GridPanel() override;
 
-        const vector<UIGridTrack>& getColumns() const { return _columns; }
         /** @brief 열 트랙을 바꿉니다. Layout 입니다. */
-        void                       setColumns( const vector<UIGridTrack>& columns );
-        const vector<UIGridTrack>& getRows() const { return _rows; }
+        void setColumns( const vector<UIGridTrack>& columns );
         /** @brief 행 트랙을 바꿉니다. Layout 입니다. */
         void          setRows( const vector<UIGridTrack>& rows );
         const float2& getCellSpacing() const { return _cellSpacing; }

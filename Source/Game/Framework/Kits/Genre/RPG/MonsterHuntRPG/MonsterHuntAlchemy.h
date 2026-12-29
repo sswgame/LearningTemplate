@@ -73,8 +73,6 @@ namespace sw
         MonsterHuntAlchemy( const MonsterHuntCatalog& catalog, const RecipeCatalog& recipeCatalog, const ItemCatalog& itemCatalog );
         /** @brief 레시피로 물건을 만듭니다(기반 `Crafter::craft`). 결과가 연금술 물건이면 사용 횟수를 가득 채웁니다. */
         CraftResult brew( const hashed_string& recipeID, Inventory& inoutInventory, const hashed_string& station, int32 level );
-        /** @brief 마실 수 있는지 반환합니다(물약, 변이 혼합물). */
-        MonsterHuntUseResult evaluateDrink( const hashed_string& itemID, const Inventory& inventory ) const;
         /** @brief 마십니다. 사용 횟수를 하나 쓰고 독성과 효과를 적용합니다. */
         MonsterHuntUseResult drink( const hashed_string& itemID, const Inventory& inventory );
         /** @brief 칼에 오일을 바릅니다(앞의 오일은 지웁니다). */
@@ -88,7 +86,6 @@ namespace sw
         void               update( GameSeconds frameTime );
 
         float32       getToxicity() const;
-        float32       getMaxToxicity() const;
         int32         getCharges( const hashed_string& itemID ) const;
         bool          isEffectActive( const hashed_string& itemID ) const;
         hashed_string getOilElement() const;
@@ -117,6 +114,9 @@ namespace sw
         MonsterHuntUseResult              evaluateUse( const hashed_string& itemID, const Inventory& inventory, MonsterHuntAlchemyType type ) const;
         void                              refill( const hashed_string& itemID );
         void                              spendCharge( const hashed_string& itemID );
+        /** @brief 마실 수 있는지 반환합니다(물약, 변이 혼합물). */
+        MonsterHuntUseResult evaluateDrink( const hashed_string& itemID, const Inventory& inventory ) const;
+        float32              getMaxToxicity() const;
 
     private:
         PROPERTY( RuntimeState )

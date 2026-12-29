@@ -165,6 +165,29 @@ namespace sw
                                  BindingTypes::toName( binding._type ) );
                 return false;
             }
+
+            /** @brief `modifier` 속성 글자(`Ctrl`, `Ctrl+Shift` …)를 수정 키 마스크로 읽습니다. 모르는 이름 · 빈 글 · 같은 이름 두 번이면 false 입니다. */
+            static bool tryParseModifierNames( string_view text, ModifierKey& outModifierMask )
+            {
+                outModifierMask = ModifierKey::None;
+                while ( true )
+                {
+                    const size_t      plusIndex = text.find( '+' );
+                    const string_view token     = text.substr( 0, plusIndex );
+                    ModifierKey       bit       = ModifierKey::None;
+                    for ( const ModifierKeyTable::Info& entry : ModifierKeyTable::kInfos )
+                    {
+                        if ( StringUtil::equals( token, entry._pName, TextCase::IgnoreCase ) )
+                            bit = entry._bit;
+                    }
+                    if ( bit == ModifierKey::None || EnumUtil::hasAnyFlag( outModifierMask, bit ) )
+                        return false;
+                    outModifierMask |= bit;
+                    if ( plusIndex == string_view::npos )
+                        return true;
+                    text = text.substr( plusIndex + 1 );
+                }
+            }
         };
     } // namespace
 
@@ -183,7 +206,7 @@ namespace sw
             ModifierKey modifierMask = ModifierKey::None;
             const Key   key          = findKeyByName( params._code );
             const bool  bKnownKey    = params._source == InputDeviceType::Keyboard && key != Key::Unknown;
-            if ( bKnownKey == false || InputRemapSerializer::tryParseModifierNames( params._modifier, modifierMask ) == false )
+            if ( bKnownKey == false || InputRemapSerializerInternal::tryParseModifierNames( params._modifier, modifierMask ) == false )
             {
                 context.reject( element, "is not a key shortcut (modifier is Ctrl, Shift, Alt, Super joined by '+')" );
                 return;
@@ -466,28 +489,6 @@ namespace sw
         // 낡은 액션(에셋에서 지웠거나 바인딩 수 · 레이어가 바뀐 것)은 그 액션만 기본으로 둔다. 나머지 재배치까지 버리면 에셋을 고칠 때마다 플레이어 설정이 사라진다.
         (void)map.applyUserBindings( read, filePath.str() );
         return true;
-    }
-
-    bool InputRemapSerializer::tryParseModifierNames( string_view text, ModifierKey& outModifierMask )
-    {
-        outModifierMask = ModifierKey::None;
-        while ( true )
-        {
-            const size_t      plusIndex = text.find( '+' );
-            const string_view token     = text.substr( 0, plusIndex );
-            ModifierKey       bit       = ModifierKey::None;
-            for ( const ModifierKeyTable::Info& entry : ModifierKeyTable::kInfos )
-            {
-                if ( StringUtil::equals( token, entry._pName, TextCase::IgnoreCase ) )
-                    bit = entry._bit;
-            }
-            if ( bit == ModifierKey::None || EnumUtil::hasAnyFlag( outModifierMask, bit ) )
-                return false;
-            outModifierMask |= bit;
-            if ( plusIndex == string_view::npos )
-                return true;
-            text = text.substr( plusIndex + 1 );
-        }
     }
 
     string InputRemapSerializer::formatModifierNames( ModifierKey modifierMask )

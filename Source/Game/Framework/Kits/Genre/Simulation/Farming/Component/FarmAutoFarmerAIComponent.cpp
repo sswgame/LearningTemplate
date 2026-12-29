@@ -143,6 +143,33 @@ namespace sw
                         blackboard.clearValue( jobKeys[jobIndex] );
                 }
             }
+
+            /** @brief `farm.walkUpTo` 입니다. 섰고 위를 보면 멈추고 성공, 아니면 걸으며 실패합니다(뒤따르는 도구 쓰기를 돌리지 않는다). 트리 데이터가 이름으로 부른다. */
+            static ActionResult taskWalkUpTo( ActionContext& context, const FarmWalkUpToParams& params )
+            {
+                using Internal                     = FarmAutoFarmerAIComponentInternal;
+                AIControllerComponent* pController = context._world.find<AIControllerSlot>();
+                const Blackboard*      pBlackboard = context._world.find<BlackboardContextKey>();
+                const optional<float3> spot        = pBlackboard != nullptr ? pBlackboard->findPositionByName( params._key ) : nullopt;
+                const optional<float3> position    = pBlackboard != nullptr ? pBlackboard->get( Internal::kPlayerPositionKey ) : nullopt;
+                const optional<bool>   facingUp    = pBlackboard != nullptr ? pBlackboard->get( Internal::kFacingUpKey ) : nullopt;
+                const bool             bCannotWalk = context._bAborted == SW_TRUE || pController == nullptr || spot.has_value() == false || position.has_value() == false || facingUp.has_value() == false;
+                if ( bCannotWalk )
+                    return ActionResult::Failed;
+                const bool bOnSpot = float3::getHorizontalDistance( *position, *spot ) <= params._tolerance;
+                if ( *facingUp && bOnSpot )
+                {
+                    pController->stopMoving();
+                    return ActionResult::Succeeded;
+                }
+                // 칸 아래 통로(같은 X 줄, 선 자리보다 아래)에 있으면 위로 걸어 들어가고, 아니면(자리에 섰는데 다른 쪽을 보는 것도) 통로 아래로 먼저 간다.
+                const bool bInLane = bOnSpot == false && MathUtil::abs( position->_x - spot->_x ) <= params._tolerance && position->_z <= spot->_z;
+                if ( bInLane )
+                    pController->moveTo( *spot );
+                else
+                    pController->moveTo( *spot - float3{ 0.0f, 0.0f, params._approachBack } );
+                return ActionResult::Failed;
+            }
         };
     } // namespace
 
@@ -168,32 +195,6 @@ namespace sw
         blackboard.set( Internal::kActionTimerKey, 0.0f );
         blackboard.set( Internal::kBuyRemainingKey, 0.0f );
         blackboard.set( Internal::kSeedCountAtBuyKey, 0 );
-    }
-
-    ActionResult FarmAutoFarmerAIComponent::taskWalkUpTo( ActionContext& context, const FarmWalkUpToParams& params )
-    {
-        using Internal                     = FarmAutoFarmerAIComponentInternal;
-        AIControllerComponent* pController = context._world.find<AIControllerSlot>();
-        const Blackboard*      pBlackboard = context._world.find<BlackboardContextKey>();
-        const optional<float3> spot        = pBlackboard != nullptr ? pBlackboard->findPositionByName( params._key ) : nullopt;
-        const optional<float3> position    = pBlackboard != nullptr ? pBlackboard->get( Internal::kPlayerPositionKey ) : nullopt;
-        const optional<bool>   facingUp    = pBlackboard != nullptr ? pBlackboard->get( Internal::kFacingUpKey ) : nullopt;
-        const bool             bCannotWalk = context._bAborted == SW_TRUE || pController == nullptr || spot.has_value() == false || position.has_value() == false || facingUp.has_value() == false;
-        if ( bCannotWalk )
-            return ActionResult::Failed;
-        const bool bOnSpot = float3::getHorizontalDistance( *position, *spot ) <= params._tolerance;
-        if ( *facingUp && bOnSpot )
-        {
-            pController->stopMoving();
-            return ActionResult::Succeeded;
-        }
-        // 칸 아래 통로(같은 X 줄, 선 자리보다 아래)에 있으면 위로 걸어 들어가고, 아니면(자리에 섰는데 다른 쪽을 보는 것도) 통로 아래로 먼저 간다.
-        const bool bInLane = bOnSpot == false && MathUtil::abs( position->_x - spot->_x ) <= params._tolerance && position->_z <= spot->_z;
-        if ( bInLane )
-            pController->moveTo( *spot );
-        else
-            pController->moveTo( *spot - float3{ 0.0f, 0.0f, params._approachBack } );
-        return ActionResult::Failed;
     }
 
     void FarmAutoFarmerAIComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
@@ -243,6 +244,6 @@ namespace sw
     }
 
     // 자동 농부 트리 데이터(`ai/harvest_valley/auto_farmer.bt.xml`)가 `task` 속성으로 가리키는 이름이다.
-    SW_GAME_ACTION( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, &FarmAutoFarmerAIComponent::taskWalkUpTo );
+    SW_GAME_ACTION( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, &FarmAutoFarmerAIComponentInternal::taskWalkUpTo );
     SW_GAME_BLACKBOARD_ACTION_KEYS( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, BlackboardKeyParam::make<FarmWalkUpToParams, &FarmWalkUpToParams::_key>( BlackboardKeyRequirement::Vector ) );
 } // namespace sw

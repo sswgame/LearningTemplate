@@ -301,8 +301,6 @@ namespace sw
         /** @brief 이번 갱신에 구간이 필요한 키(새로 들어옴, `placeAdded` 뒤에는 다시 시도도)입니다. */
         const vector<Key>&   getAddedKeys() const { return _addedList; }
         const SpanAllocator& getAllocator( uint32 index ) const { return _allocators[index]; }
-        /** @brief 마지막 `beginUpdate` 가 낸 반납 키입니다. */
-        uint64 getRetireFenceValue() const { return _gpuFence.getLastSignalValue(); }
 
     private:
         /** @brief 항목마다의 구간 크기를 할당기별로 더합니다(자리를 받지 못한 항목도 센다 — 다시 꾸릴 용량의 근거). */
@@ -362,6 +360,9 @@ namespace sw
                 base = kInvalidPoolBase;
             }
         }
+
+        /** @brief 마지막 `beginUpdate` 가 낸 반납 키입니다. */
+        uint64 getRetireFenceValue() const { return _gpuFence.getLastSignalValue(); }
 
     private:
         /// @brief 키 → 기록입니다. 키는 내용 토큰이라 지운 메시의 주소가 새 메시의 키로 다시 쓰이지 않는다(언리얼 `FObjectKey`, Godot `RID` 의 세대와 같은 자리).

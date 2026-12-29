@@ -161,9 +161,6 @@ namespace sw
         /** @brief 개별 행동 순에서 지금 차례인 유닛을 반환합니다(페이즈 방식이면 -1). */
         int32 getActiveUnit() const { return _activeUnit; }
 
-        // --- 이동 ---
-        /** @brief 유닛이 그 셀에 들어가는 비용을 반환합니다(지형, 이동 타입, 적성 반영). 들어갈 수 없으면 -1 이며, 다른 유닛은 고려하지 않습니다. */
-        int32 computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 이동 범위를 구합니다. 적이 선 셀은 막히고, 아군이 선 셀은 지나갈 수 있지만 멈출 수는 없습니다. ZOC 가 켜져 있으면 적과 이웃한 셀에서 더 나아가지 못합니다. */
         void computeMoveRange( int32 unitIndex, GridReachability& outReach ) const;
         /** @brief 유닛을 이동합니다(차례이고, 아직 움직이지 않았고, 범위 안이어야 함). 걸은 셀 수만큼 이동 회피가 쌓입니다. */
@@ -187,7 +184,6 @@ namespace sw
         const SRPGWeaponDef* findWeapon( const SRPGUnit& unit, int32 weaponIndex ) const;
         /** @brief EN, 탄, 기력, 이동 후 사용 조건을 확인합니다(차례와 사거리는 보지 않습니다). */
         SRPGWeaponStatus computeWeaponStatus( const SRPGUnit& unit, int32 weaponIndex, bool bAfterMove ) const;
-        static bool      isInWeaponRange( const SRPGWeaponDef& weapon, const int2& fromCell, const int2& toCell );
         /** @brief EN 과 탄을 소모합니다. */
         void consumeWeapon( int32 unitIndex, int32 weaponIndex );
         /**
@@ -227,8 +223,6 @@ namespace sw
         const SRPGTerrainDef* findTerrainAt( const int2& cell ) const;
         /** @brief 그 셀에 선 살아 있는 유닛을 반환합니다. 없으면 비어 있습니다. */
         optional<int32> findUnitAt( const int2& cell ) const;
-        /** @brief 표면 원소 표에서 "불타는 중" 상태의 번호입니다. 표면 격자가 없거나 표에 그 상태가 없으면 없습니다. */
-        optional<int32> findBurningStatus() const;
         /** @brief 유닛이 그 셀에서 쓰는 적성(%)을 반환합니다. */
         int32 computeAptitude( const SRPGUnit& unit, const int2& cell ) const;
         /** @brief 그 팀의 살아 있는 유닛 수를 반환합니다. */
@@ -289,6 +283,11 @@ namespace sw
         void resetUnitTurn( SRPGUnit& unit );
         void refillUnit( SRPGUnit& unit );
         bool isPhaseFinished() const;
+        // --- 이동 ---
+        /** @brief 유닛이 그 셀에 들어가는 비용을 반환합니다(지형, 이동 타입, 적성 반영). 들어갈 수 없으면 -1 이며, 다른 유닛은 고려하지 않습니다. */
+        int32 computeTerrainCost( const SRPGUnit& unit, const int2& cell ) const;
+        /** @brief 표면 원소 표에서 "불타는 중" 상태의 번호입니다. 표면 격자가 없거나 표에 그 상태가 없으면 없습니다. */
+        optional<int32> findBurningStatus() const;
 
     private:
         PROPERTY( CustomState )

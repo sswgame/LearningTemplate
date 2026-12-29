@@ -62,13 +62,15 @@ namespace sw
 
         /** @brief @p stage 의 속도(수직은 아래가 음수)입니다. 착지했으면 0 입니다. */
         static float3 computeVelocity( const SkydiveDef& settings, const float2& steer, SkydivePhase stage );
-        /** @brief 지금부터 @p steer 로 계속 조종하면 내릴 위치(높이는 땅 높이)를 예측합니다. */
-        static float3 predictLanding( const SkydiveDef& settings, const float3& position, float32 groundHeight, const float2& steer, SkydivePhase stage );
 
         const float3& getPosition() const { return _position; }
         SkydivePhase  getStage() const { return _stage; }
         bool          isLanded() const { return _stage == SkydivePhase::Landed; }
         float3        predictLanding( const float2& steer ) const { return predictLanding( _settings, _position, _groundHeight, steer, _stage ); }
+
+    private:
+        /** @brief 지금부터 @p steer 로 계속 조종하면 내릴 위치(높이는 땅 높이)를 예측합니다. */
+        static float3 predictLanding( const SkydiveDef& settings, const float3& position, float32 groundHeight, const float2& steer, SkydivePhase stage );
 
     private:
         SkydiveDef   _settings;

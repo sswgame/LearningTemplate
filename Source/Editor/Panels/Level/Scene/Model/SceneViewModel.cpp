@@ -30,7 +30,7 @@ namespace sw::editor
         {
             static DevCommandResult runCameraReset( const vector<string>& /*arguments*/ )
             {
-                SceneViewModel::postRequest( SceneViewRequest{ SceneViewRequestType::CameraReset } );
+                SceneViewModelInternal::postRequest( SceneViewRequest{ SceneViewRequestType::CameraReset } );
                 return DevCommandReply::ok( "scene view camera reset" );
             }
 
@@ -43,7 +43,7 @@ namespace sw::editor
                     if ( StringUtil::parseFloat( arguments[index], request._poses[index] ) == false )
                         return DevCommandFailure::invalidArguments();
                 }
-                SceneViewModel::postRequest( request );
+                SceneViewModelInternal::postRequest( request );
                 return DevCommandReply::ok( "scene view camera set" );
             }
 
@@ -62,13 +62,14 @@ namespace sw::editor
                 (void)editor::EditorSubsystem::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( arguments[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
                 return DevCommandReply::okFormat( "overlay %#%#", arguments[0], ( bVisible ? " shown" : " hidden" ) );
             }
+
+            /** @brief 개발 명령(`camera.*`)의 요청을 쌓습니다. 창이 다음에 그릴 때 꺼낸다(`takeRequest`). */
+            static void postRequest( SceneViewRequest request )
+            {
+                editor::EditorSubsystem::getSubsystem<SceneViewSubsystem>().pushRequest( request );
+            }
         };
     } // namespace
-
-    void SceneViewModel::postRequest( SceneViewRequest request )
-    {
-        editor::EditorSubsystem::getSubsystem<SceneViewSubsystem>().pushRequest( request );
-    }
 
     bool SceneViewModel::requestFocus( const float3& target, float32 radius )
     {
@@ -79,7 +80,7 @@ namespace sw::editor
         request._poses[1] = target._y;
         request._poses[2] = target._z;
         request._poses[3] = radius;
-        postRequest( request );
+        SceneViewModelInternal::postRequest( request );
         return true;
     }
 

@@ -63,8 +63,6 @@ namespace sw
         /** @brief 항목이 있으면 true 입니다. */
         bool isInitialized() const { return _batch != nullptr; }
 
-        /** @brief 항목 수입니다. */
-        uint32 getCount() const;
         /**
          * @brief 항목 하나의 월드 행렬 · UV 사각형 (u, v, 폭, 높이) · 색을 적고 보이게 합니다.
          * @details 사각형 메시는 한 변 1 이므로 월드 행렬의 X · Y 스케일이 곧 폭 · 높이입니다(`makeQuadWorld`).
@@ -72,10 +70,6 @@ namespace sw
         void setEntry( uint32 index, const float4x4& world, const float4& uvRect, const float4& tint );
         /** @brief 항목 하나를 숨기거나 다시 보입니다(쓰지 않는 자릿수 · 길이 0 인 구간). */
         void setEntryVisible( uint32 index, bool bVisible );
-        /** @brief 항목 하나가 보이면 true 입니다. */
-        bool isEntryVisible( uint32 index ) const;
-        /** @brief 항목 전체를 숨기거나 다시 보입니다(각 항목의 보임 여부는 그대로입니다). */
-        void setVisible( bool bVisible );
         /**
          * @brief 이 배치를 든 컴포넌트와 그 패스 · 레이어 값입니다(`MeshInstanceBatch::setOwnerComponent`). `initialize` 전에 불러도 됩니다 — 만들 때 넘깁니다.
          * @details 값은 주인이 든다(언리얼 `UPaperTileMapComponent` 도 `UPrimitiveComponent` 라 같은 칸을 갖는다). 값이 바뀌면 항목 모두가 더티가 된다.

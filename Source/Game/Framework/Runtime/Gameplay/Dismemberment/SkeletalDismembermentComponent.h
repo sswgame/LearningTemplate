@@ -84,15 +84,11 @@ namespace sw
 
         /** @brief 몸 영역 테이블 경로를 바꾸고 다시 읽습니다. */
         void setRegionTablePath( string_view path );
-        /** @brief 잘라 낼 수 있는 영역 이름들을 정합니다. */
-        void setSeverableRegions( const vector<hashed_string>& regions ) { _severableRegions = regions; }
         /**
          * @brief 영역 하나를 자릅니다(게임 스레드, 틱 밖). 떨어진 조각에 @p impulse 를 줍니다.
          * @return 자른 삼각형이 없거나(이미 잘렸거나 영역이 비었음) 유닛, 메시, 테이블이 없으면 false 를 반환합니다.
          */
         bool severRegion( const hashed_string& region, const float3& impulse );
-        /** @brief 뼈가 속한 영역 이름을 반환합니다(테이블의 본 목록 기준). 없으면 빈 이름입니다. */
-        hashed_string findRegionOfBone( const hashed_string& bone ) const;
         /** @brief 잘린 영역들입니다. */
         const vector<hashed_string>& getSeveredRegions() const { return _severedRegions; }
         /** @brief 잘린 영역 수입니다. */
@@ -103,12 +99,6 @@ namespace sw
         uint32 getBodyMeshLODCount() const;
         /** @brief 띄운 조각들입니다(자른 순서). 이 컴포넌트가 끝날 때 함께 지운다. */
         const vector<SeveredPiece>& getPieces() const { return _pieces; }
-        /** @brief 피를 올리는 표면 상태 — 같은 오브젝트 외형의 것입니다. 외형이 없거나 표면 상태가 꺼져 있으면 nullptr 입니다. */
-        const CharacterSurfaceState* findSurfaceState() const;
-        /** @brief 잘린 영역에 올리는 표면 채널 이름입니다. */
-        const hashed_string& getSeveredSurfaceChannel() const { return _severedSurfaceChannel; }
-        /** @brief 이름의 영역 번호를 반환합니다(테이블 순서). 표가 없거나 영역이 없으면 없음입니다. */
-        optional<uint32> findRegionIndex( const hashed_string& region ) const;
         /** @brief 영역 @p region 의 표면 상태에 오른 잘린 면 채널(`_severedSurfaceChannel`) 값입니다. 표에 없는 영역이거나 외형 표면 상태가 없으면 값이 없다. */
         FUNCTION( Watch = "SkeletalDismemberment.RegionSurfaceValue", Tooltip = "Severed surface channel value of the target's body region named key" )
         optional<float32> findRegionSurfaceValue( const hashed_string& region ) const;
@@ -141,6 +131,12 @@ namespace sw
         void destroyPieces();
         /** @brief 영역 표의 영역들입니다. 표를 받지 못했으면 빈 목록입니다. */
         const vector<BodyRegionDef>& getRegions() const;
+        /** @brief 뼈가 속한 영역 이름을 반환합니다(테이블의 본 목록 기준). 없으면 빈 이름입니다. */
+        hashed_string findRegionOfBone( const hashed_string& bone ) const;
+        /** @brief 피를 올리는 표면 상태 — 같은 오브젝트 외형의 것입니다. 외형이 없거나 표면 상태가 꺼져 있으면 nullptr 입니다. */
+        const CharacterSurfaceState* findSurfaceState() const;
+        /** @brief 이름의 영역 번호를 반환합니다(테이블 순서). 표가 없거나 영역이 없으면 없음입니다. */
+        optional<uint32> findRegionIndex( const hashed_string& region ) const;
 
     private:
         PROPERTY( Category = "Dismemberment", DisplayName = "Region Table", Tooltip = "Body regions (*.fit.xml <Region> rows, bone weights)" )

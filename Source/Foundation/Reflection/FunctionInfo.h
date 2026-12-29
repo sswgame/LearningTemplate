@@ -92,14 +92,15 @@ namespace sw
         /** @brief 생성 코드의 서술자 한 줄(`EventDesc`)로 만듭니다. 인자 변환 표는 `setOps` 가 채운다. */
         explicit EventInfo( const EventDesc& desc );
 
-        /** @brief 테이블을 등록하고, 인자 변환 테이블을 템플릿 인자에서 채웁니다. 선언에서 이름을 읽지 못한 인자도 슬롯은 채웁니다. */
-        void setOps( const ReflectEventOps* pOps );
-
         /** @brief 인스턴스 안 델리게이트 필드의 주소입니다. */
         void* getEventPointer( void* pInstance ) const noexcept { return reinterpret_cast<utf8*>( pInstance ) + _offset; }
         /** @brief 인스턴스 안 델리게이트 필드의 주소입니다. */
         const void* getEventPointer( const void* pInstance ) const noexcept { return reinterpret_cast<const utf8*>( pInstance ) + _offset; }
         /** @brief 인자 개수입니다. */
         uint32 getParameterCount() const noexcept { return static_cast<uint32>( _parameters.size() ); }
+
+    private:
+        /** @brief 테이블을 등록하고, 인자 변환 테이블을 템플릿 인자에서 채웁니다. 선언에서 이름을 읽지 못한 인자도 슬롯은 채웁니다. */
+        void setOps( const ReflectEventOps* pOps );
     };
 } // namespace sw

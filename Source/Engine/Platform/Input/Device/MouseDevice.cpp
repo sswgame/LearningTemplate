@@ -17,7 +17,6 @@ namespace sw
         , _smoothDelta{}
         , _smoothVelocity{}
         , _smoothingFactor{ 0.0f }
-        , _accelerationPower{ 1.0f }
         , _mouseWheelDelta{ 0.0f }
         , _mouseWheelHorizontalDelta{ 0.0f }
         , _clipSubRectLeft{ 0 }
@@ -54,19 +53,8 @@ namespace sw
             return;
         }
         const float32 frameSeconds = deltaTime;
-        float32       velocityX    = movement._x / frameSeconds;
-        float32       velocityY    = movement._y / frameSeconds;
-
-        if ( _accelerationPower > 1.0f )
-        {
-            const float32 speedPerReference = MathUtil::sqrt( velocityX * velocityX + velocityY * velocityY ) * kSmoothingReferenceSeconds;
-            if ( speedPerReference > 1.0f )
-            {
-                const float32 factor = MathUtil::pow( speedPerReference, _accelerationPower - 1.0f );
-                velocityX *= factor;
-                velocityY *= factor;
-            }
-        }
+        const float32 velocityX    = movement._x / frameSeconds;
+        const float32 velocityY    = movement._y / frameSeconds;
 
         if ( _smoothingFactor > 0.0f )
         {

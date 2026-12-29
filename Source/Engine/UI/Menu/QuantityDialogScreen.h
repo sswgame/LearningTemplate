@@ -56,18 +56,18 @@ namespace sw
          */
         [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult );
 
-        /** @brief 글 · 범위 · 답을 받을 쪽을 겁니다(`open` 이 문서 화면을 만든 뒤 부른다). 이미 답했으면 아무것도 하지 않습니다. */
-        void present( const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult );
-
         /** @brief 슬라이더 값을 보이는 수에 옮깁니다. */
         void onTick( float32 deltaSeconds ) override;
-
-        /** @brief 지금 고른 수입니다(1 ~ 최대). */
-        int32 getCount() const;
 
     protected:
         /** @brief 고른 수를 읽고 닫은 뒤 답을 알립니다(취소면 수는 0). */
         void answer( ConfirmDialogResult result ) override;
+
+    private:
+        /** @brief 글 · 범위 · 답을 받을 쪽을 겁니다(`open` 이 문서 화면을 만든 뒤 부른다). 이미 답했으면 아무것도 하지 않습니다. */
+        void present( const string& title, int32 maxCount, int32 initialCount, const ResultDelegate& onResult );
+        /** @brief 지금 고른 수입니다(1 ~ 최대). */
+        int32 getCount() const;
 
     private:
         QuantityDialogViewModel _viewModel;

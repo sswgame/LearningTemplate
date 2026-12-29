@@ -49,15 +49,6 @@ namespace sw::editor
         };
     } // namespace
 
-    void BehaviorTreeEditModel::clear()
-    {
-        _nodes.clear();
-        _rootID = kNoNode;
-        _nextID = 1;
-        _baseID.clear();
-        ++_generation;
-    }
-
     const BehaviorTreeEditNode* BehaviorTreeEditModel::find( uint32 id ) const
     {
         // 캔버스가 프레임마다 노드 수만큼 부르므로 이분 탐색이다(번호 순서는 `_nodes` 의 불변식)

@@ -38,12 +38,8 @@ namespace sw
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
 
-        /** @brief 월드 @p center 에서 @p radius 안의 제어점에 월드 속도 @p velocity 를 거리에 비례해 줄여 더합니다. */
-        void applyImpulse( const float3& center, float32 radius, const float3& velocity );
         /** @brief @p sourcePosition 쪽에서 맞은 것으로 눌러 찌그리고 곡선을 처음부터 다시 틉니다. */
         void applyHit( const float3& sourcePosition );
-        /** @brief 누름 곡선을 처음부터 다시 틉니다. 키가 없으면 아무것도 하지 않습니다. */
-        void playSquash();
         /** @brief 용수철 · 곡선을 @p deltaSeconds 만큼 보냅니다. @p accelerations 은 제어점마다의 바깥 가속(상자 비율/s²)이며 비면 0 입니다. */
         void step( float32 deltaSeconds, const vector<float3>& accelerations );
         /** @brief 지금 제어점(정규 좌표) — 항등 격자 + 용수철 변위 + 곡선 누름입니다. */
@@ -74,6 +70,10 @@ namespace sw
         [[nodiscard]] bool collectAcceleration( vector<float3>& outAccelerations ) const;
         /** @brief 지금 제어점으로 프로그램을 다시 겁니다(틱 뒤 게임 스레드). */
         void uploadProgram();
+        /** @brief 월드 @p center 에서 @p radius 안의 제어점에 월드 속도 @p velocity 를 거리에 비례해 줄여 더합니다. */
+        void applyImpulse( const float3& center, float32 radius, const float3& velocity );
+        /** @brief 누름 곡선을 처음부터 다시 틉니다. 키가 없으면 아무것도 하지 않습니다. */
+        void playSquash();
 
     private:
         PROPERTY( Category = "Lattice", DisplayName = "Resolution X", Min = 2, Max = 8, Tooltip = "Control points along X" )

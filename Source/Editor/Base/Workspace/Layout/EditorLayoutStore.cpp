@@ -19,6 +19,12 @@ namespace sw::editor
         {
             return CharUtil::isIdentifierChar( ch ) || CharUtil::isAnyOf( ch, " -" );
         }
+
+        /** @brief 레이아웃의 패널 가시성 파일 경로입니다. */
+        AbsolutePath makeVisibilityPath( const AbsolutePath& folder, string_view name )
+        {
+            return folder.join( name ).appendSuffix( EditorLayoutStore::kVisibilitySuffix );
+        }
     } // namespace
 
     bool EditorLayoutStore::sanitizeName( string_view name, string& outName )
@@ -46,11 +52,6 @@ namespace sw::editor
     AbsolutePath EditorLayoutStore::makeImguiINIPath( const AbsolutePath& folder, string_view name )
     {
         return folder.join( name ).appendSuffix( kImguiSuffix );
-    }
-
-    AbsolutePath EditorLayoutStore::makeVisibilityPath( const AbsolutePath& folder, string_view name )
-    {
-        return folder.join( name ).appendSuffix( kVisibilitySuffix );
     }
 
     void EditorLayoutStore::collectNames( const AbsolutePath& folder, vector<string>& outNames )

@@ -149,6 +149,100 @@ namespace sw
                     text.append( '-' );
                 return text.toString();
             }
+
+            /** @brief 타입 한 절(제목 · 부모 · 프로퍼티 표 · 함수 · 이벤트)입니다. */
+            static string makeTypeMarkdown( const TypeInfo& type )
+            {
+                ReflectionDocWriterInternal::MarkdownBuilder out;
+                out.appendFormat( "## %#\n\n", type._fullyQualifiedName.c_str() );
+                if ( type._parentFullyQualifiedName.empty() == false )
+                    out.appendFormat( "- 부모: `%#`\n", type._parentFullyQualifiedName.c_str() );
+                if ( type.hasFlag( TypeDescFlag::Abstract ) )
+                    out.append( "- Abstract\n" );
+                if ( type._addComponent != nullptr )
+                    out.append( "- 컴포넌트(이름으로 만들 수 있다)\n" );
+                const TypeEditorMetadata& typeEditor = type._metadata->getEditor();
+                if ( typeEditor._category.empty() == false )
+                    out.appendFormat( "- 분류: %#\n", typeEditor._category );
+                if ( typeEditor._tooltip.empty() == false )
+                    out.appendFormat( "- 설명: %#\n", ReflectionDocWriterInternal::escapeCell( typeEditor._tooltip ) );
+                for ( const DataValidator* pValidator : DataValidator::getEntries().getItems() )
+                {
+                    if ( pValidator->_pFindType() == &type )
+                        out.appendFormat( "- 데이터 검증: `%#`(에디터 데이터 검증)\n", pValidator->_pName );
+                }
+                if ( type._pReadValidate != nullptr )
+                    out.append( "- 읽기 검사 함수가 있다(배포에서도 읽은 값을 거절한다)\n" );
+
+                if ( type._properties.empty() == false )
+                {
+                    out.append( "\n| 프로퍼티 | 타입 | 기본값 | 범위 | 플래그 | 설명 |\n|---|---|---|---|---|---|\n" );
+                    // 타입마다 절이 따로라 선언한 칸만 적는다(기반 칸은 기반 타입의 절) — 걷기 한 곳(`ReflectPropertyVisitor`)의 선언 칸 걷기다.
+                    ReflectVisitParams params;
+                    params._bWithBase = SW_FALSE;
+                    const ReflectPropertyVisitor propertyVisitor{ params };
+                    (void)propertyVisitor.visitProperties( type, static_cast<const void*>( nullptr ), [&out]( const ReflectVisitConstField& field )
+                    {
+                        const PropertyInfo& prop    = field._property;
+                        const string&       tooltip = prop._metadata->getEditor()._tooltip;
+                        out.appendFormat( "| `%#` | `%#` | %# | %# | %# | %# |\n", prop._name.c_str(), ReflectionDocWriterInternal::escapeCell( prop._typeName.view() ),
+                                          ReflectionDocWriterInternal::escapeCell( prop._metadata->_defaultValue ), ReflectionDocWriterInternal::makeRange( *prop._metadata ),
+                                          ReflectionDocWriterInternal::makePropertyFlags( prop ), ReflectionDocWriterInternal::escapeCell( tooltip ) );
+                        return ReflectVisitFlow::Continue;
+                    } );
+                }
+
+                bool bFunctionHeader = false;
+                for ( const FunctionInfo& function : type._methods )
+                {
+                    if ( function._metadata->hasFlag( FunctionMetadataFlag::Constructor ) )
+                        continue;
+                    if ( bFunctionHeader == false )
+                    {
+                        out.append( "\n**함수**\n\n" );
+                        bFunctionHeader = true;
+                    }
+                    out.appendFormat( "- `%# %#(", function._returnTypeName.empty() ? string_view( "void" ) : string_view( function._returnTypeName ), function._name );
+                    ReflectionDocWriterInternal::appendParameterList( out, function._parameters );
+                    out.append( ")`" );
+                    if ( function._metadata->_netRole != FunctionNetRole::Local )
+                        out.appendFormat( " — %#", toString( function._metadata->_netRole ) );
+                    out.append( '\n' );
+                }
+
+                if ( type._events.empty() == false )
+                {
+                    out.append( "\n**이벤트**\n\n" );
+                    for ( const EventInfo& event : type._events )
+                    {
+                        out.appendFormat( "- `%#(", event._name.c_str() );
+                        ReflectionDocWriterInternal::appendParameterList( out, event._parameters );
+                        out.append( ")`\n" );
+                    }
+                }
+                out.append( '\n' );
+                return out.toString();
+            }
+
+            /** @brief 열거형 한 절(값 표)입니다. */
+            static string makeEnumMarkdown( const EnumInfo& info )
+            {
+                ReflectionDocWriterInternal::MarkdownBuilder out;
+                out.appendFormat( "## %#%#\n\n| 이름 | 값 |\n|---|---|\n", info._fullyQualifiedName.c_str(), info._bIsBitFlag == SW_TRUE ? " (Flags)" : "" );
+                vector<pair<int64, hashed_string>> entries;
+                for ( const auto& [value, name] : info._valueToName )
+                {
+                    entries.emplace_back( value, name );
+                }
+                VectorUtil::sort( entries, []( const pair<int64, hashed_string>& lhs, const pair<int64, hashed_string>& rhs )
+                { return lhs.first < rhs.first || ( lhs.first == rhs.first && lhs.second.lexicalLess( rhs.second ) ); } );
+                for ( const auto& [value, name] : entries )
+                {
+                    out.appendFormat( "| `%#` | %# |\n", name, value );
+                }
+                out.append( '\n' );
+                return out.toString();
+            }
         };
     } // namespace
 
@@ -157,98 +251,6 @@ namespace sw
         StringBuilder<constant::buffer::kMax128> fileName;
         fileName.appendFormat( "%#.md", moduleName.empty() ? "Unknown" : moduleName.c_str() );
         return fileName.toString();
-    }
-
-    string ReflectionDocWriter::makeTypeMarkdown( const TypeInfo& type )
-    {
-        ReflectionDocWriterInternal::MarkdownBuilder out;
-        out.appendFormat( "## %#\n\n", type._fullyQualifiedName.c_str() );
-        if ( type._parentFullyQualifiedName.empty() == false )
-            out.appendFormat( "- 부모: `%#`\n", type._parentFullyQualifiedName.c_str() );
-        if ( type.hasFlag( TypeDescFlag::Abstract ) )
-            out.append( "- Abstract\n" );
-        if ( type._addComponent != nullptr )
-            out.append( "- 컴포넌트(이름으로 만들 수 있다)\n" );
-        const TypeEditorMetadata& typeEditor = type._metadata->getEditor();
-        if ( typeEditor._category.empty() == false )
-            out.appendFormat( "- 분류: %#\n", typeEditor._category );
-        if ( typeEditor._tooltip.empty() == false )
-            out.appendFormat( "- 설명: %#\n", ReflectionDocWriterInternal::escapeCell( typeEditor._tooltip ) );
-        for ( const DataValidator* pValidator : DataValidator::getEntries().getItems() )
-        {
-            if ( pValidator->_pFindType() == &type )
-                out.appendFormat( "- 데이터 검증: `%#`(에디터 데이터 검증)\n", pValidator->_pName );
-        }
-        if ( type._pReadValidate != nullptr )
-            out.append( "- 읽기 검사 함수가 있다(배포에서도 읽은 값을 거절한다)\n" );
-
-        if ( type._properties.empty() == false )
-        {
-            out.append( "\n| 프로퍼티 | 타입 | 기본값 | 범위 | 플래그 | 설명 |\n|---|---|---|---|---|---|\n" );
-            // 타입마다 절이 따로라 선언한 칸만 적는다(기반 칸은 기반 타입의 절) — 걷기 한 곳(`ReflectPropertyVisitor`)의 선언 칸 걷기다.
-            ReflectVisitParams params;
-            params._bWithBase = SW_FALSE;
-            const ReflectPropertyVisitor propertyVisitor{ params };
-            (void)propertyVisitor.visitProperties( type, static_cast<const void*>( nullptr ), [&out]( const ReflectVisitConstField& field )
-            {
-                const PropertyInfo& prop    = field._property;
-                const string&       tooltip = prop._metadata->getEditor()._tooltip;
-                out.appendFormat( "| `%#` | `%#` | %# | %# | %# | %# |\n", prop._name.c_str(), ReflectionDocWriterInternal::escapeCell( prop._typeName.view() ),
-                                  ReflectionDocWriterInternal::escapeCell( prop._metadata->_defaultValue ), ReflectionDocWriterInternal::makeRange( *prop._metadata ),
-                                  ReflectionDocWriterInternal::makePropertyFlags( prop ), ReflectionDocWriterInternal::escapeCell( tooltip ) );
-                return ReflectVisitFlow::Continue;
-            } );
-        }
-
-        bool bFunctionHeader = false;
-        for ( const FunctionInfo& function : type._methods )
-        {
-            if ( function._metadata->hasFlag( FunctionMetadataFlag::Constructor ) )
-                continue;
-            if ( bFunctionHeader == false )
-            {
-                out.append( "\n**함수**\n\n" );
-                bFunctionHeader = true;
-            }
-            out.appendFormat( "- `%# %#(", function._returnTypeName.empty() ? string_view( "void" ) : string_view( function._returnTypeName ), function._name );
-            ReflectionDocWriterInternal::appendParameterList( out, function._parameters );
-            out.append( ")`" );
-            if ( function._metadata->_netRole != FunctionNetRole::Local )
-                out.appendFormat( " — %#", toString( function._metadata->_netRole ) );
-            out.append( '\n' );
-        }
-
-        if ( type._events.empty() == false )
-        {
-            out.append( "\n**이벤트**\n\n" );
-            for ( const EventInfo& event : type._events )
-            {
-                out.appendFormat( "- `%#(", event._name.c_str() );
-                ReflectionDocWriterInternal::appendParameterList( out, event._parameters );
-                out.append( ")`\n" );
-            }
-        }
-        out.append( '\n' );
-        return out.toString();
-    }
-
-    string ReflectionDocWriter::makeEnumMarkdown( const EnumInfo& info )
-    {
-        ReflectionDocWriterInternal::MarkdownBuilder out;
-        out.appendFormat( "## %#%#\n\n| 이름 | 값 |\n|---|---|\n", info._fullyQualifiedName.c_str(), info._bIsBitFlag == SW_TRUE ? " (Flags)" : "" );
-        vector<pair<int64, hashed_string>> entries;
-        for ( const auto& [value, name] : info._valueToName )
-        {
-            entries.emplace_back( value, name );
-        }
-        VectorUtil::sort( entries, []( const pair<int64, hashed_string>& lhs, const pair<int64, hashed_string>& rhs )
-        { return lhs.first < rhs.first || ( lhs.first == rhs.first && lhs.second.lexicalLess( rhs.second ) ); } );
-        for ( const auto& [value, name] : entries )
-        {
-            out.appendFormat( "| `%#` | %# |\n", name, value );
-        }
-        out.append( '\n' );
-        return out.toString();
     }
 
     uint32 ReflectionDocWriter::writeMarkdown( const TypeRegistry& registry, const AbsolutePath& outputDir )
@@ -301,14 +303,14 @@ namespace sw
             {
                 if ( pType->_moduleName != moduleName )
                     continue;
-                page.append( makeTypeMarkdown( *pType ) );
+                page.append( ReflectionDocWriterInternal::makeTypeMarkdown( *pType ) );
                 ++typeCount;
             }
             for ( const EnumInfo* pEnum : enums )
             {
                 if ( pEnum->_moduleName != moduleName )
                     continue;
-                page.append( makeEnumMarkdown( *pEnum ) );
+                page.append( ReflectionDocWriterInternal::makeEnumMarkdown( *pEnum ) );
                 ++enumCount;
             }
             if ( FileUtil::writeFile( outputDir.join( fileName ), page.view() ).has_value() == false )

@@ -408,12 +408,6 @@ namespace sw
         return pSlot != nullptr && _outIntent.isDown( pSlot->_index );
     }
 
-    float32 GameModeInput::getAxis1D( const hashed_string& action ) const
-    {
-        const Slot* const pSlot = getOrAssignSlot( action, Query::Axis1D );
-        return pSlot != nullptr ? readValueSlot( _outIntent, pSlot->_index ) : 0.0f;
-    }
-
     float2 GameModeInput::getVector2D( const hashed_string& action ) const
     {
         const Slot* const pSlot = getOrAssignSlot( action, Query::Vector2D );

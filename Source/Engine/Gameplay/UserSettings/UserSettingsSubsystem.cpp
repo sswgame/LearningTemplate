@@ -33,6 +33,18 @@
 
 namespace sw
 {
+    namespace
+    {
+        /**
+         * @brief 사용자 폴더의 설정 파일 경로입니다. Windows 는 `%LOCALAPPDATA%/SWEngine/<game>/usersettings.json` 이고,
+         *        Linux 는 `$XDG_CONFIG_HOME`(없으면 `~/.config`)`/swengine/<game>/usersettings.json` 입니다. 사용자 폴더를 모르면 `<game>/` 를 씁니다(`UserDataPath::getConfigFolder`).
+         */
+        AbsolutePath makeDefaultUserFilePath( string_view gameName )
+        {
+            return UserDataPath::getConfigFolder( gameName ).join( UserSettingsFileEntry::kFileName );
+        }
+    } // namespace
+
     UserSettingsSubsystem::UserSettingsSubsystem()
         : _schema{}
         , _registry{}
@@ -324,11 +336,6 @@ namespace sw
             return false;
         }
         return true;
-    }
-
-    AbsolutePath UserSettingsSubsystem::makeDefaultUserFilePath( string_view gameName )
-    {
-        return UserDataPath::getConfigFolder( gameName ).join( UserSettingsFileEntry::kFileName );
     }
 
     // ------------------------------------------------------------------------------

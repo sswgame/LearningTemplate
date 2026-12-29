@@ -124,7 +124,6 @@ namespace sw
         void addPotion( const ArcanaPotion& potion ) { _potions.push_back( potion ); }
         void addEnchantment( const ArcanaEnchantment& enchantment ) { _enchantments.push_back( enchantment ); }
         void addSoulGem( const ArcanaSoulGem& gem ) { _soulGems.push_back( gem ); }
-        void addSupply( const ArcanaSupply& supply ) { _supplies.push_back( supply ); }
 
         /** @brief 재료 상자를 @p bag 에 한 번만 넣습니다. 이미 받았거나 다 못 넣으면 false 이고 가방은 그대로입니다. */
         bool takeSupplies( Inventory& bag );

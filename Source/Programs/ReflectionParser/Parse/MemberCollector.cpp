@@ -560,13 +560,45 @@ namespace sw
                 }
                 return {};
             }
+
+            /** @brief @p cursor 가 @p baseTypes(정규 이름 · 짧은 이름 목록) 가운데 하나이거나 그 파생이면 true 입니다(컴포넌트 · 물리 훅 기반 판정이 같은 탐색을 쓴다). */
+            static bool isDerivedFromAny( CXCursor cursor, const vector<string>& baseTypes )
+            {
+                // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 목록마다 답이 다르니 기반 목록(설정의 멤버라 주소가 곧 정체)별로 정규 이름 표를 둔다.
+                // 목록 첫 원소로 키를 만들던 옛 꼴은 첫 원소가 같은 두 목록의 답을 섞었고 호출마다 키 글을 새로 이었다.
+                thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> t_listToDerives;
+
+                const string fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
+                if ( VectorUtil::contains( baseTypes, fullyQualifiedName ) )
+                    return true;
+
+                unordered_map<string, bool>& fullyQualifiedNameToDerive = t_listToDerives[&baseTypes];
+                const auto                   cacheIt                    = fullyQualifiedNameToDerive.find( fullyQualifiedName );
+                if ( cacheIt != fullyQualifiedNameToDerive.end() )
+                    return cacheIt->second;
+
+                // 캐시 미스. 순환 참조를 막으려고 먼저 false 로 넣는다
+                fullyQualifiedNameToDerive[fullyQualifiedName] = false;
+
+                bool bDerives = false;
+                for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( cursor ) )
+                {
+                    if ( isDerivedFromAny( baseDecl, baseTypes ) )
+                    {
+                        bDerives = true;
+                        break;
+                    }
+                }
+                t_listToDerives[&baseTypes][fullyQualifiedName] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
+                return bDerives;
+            }
         };
     } // namespace
 
     void MemberCollector::collect( const CXCursor recordCursor )
     {
         // 서브시스템은 컬렉션이, 컴포넌트는 `GameObject::addComponent` 가 만든다 — 생성자 인자(빌린 참조 · 주인 GameObject&)는 반사 값이 아니고, 반사로 만들 길도 없다.
-        const bool bMadeByOwner = isDerivedFromAny( recordCursor, _pSession->_config._subsystemBaseTypes ) || isDerivedFromComponent( recordCursor, _pSession->_config );
+        const bool bMadeByOwner = MemberCollectorInternal::isDerivedFromAny( recordCursor, _pSession->_config._subsystemBaseTypes ) || isDerivedFromComponent( recordCursor, _pSession->_config );
         if ( bMadeByOwner )
             _bSkipConstructors = SW_TRUE;
         clang_visitChildren( recordCursor, memberCollectVisitor, this );
@@ -1070,38 +1102,7 @@ namespace sw
 
     bool MemberCollector::isDerivedFromComponent( const CXCursor cursor, const ParserConfig& config )
     {
-        return isDerivedFromAny( cursor, config._componentBaseTypes );
-    }
-
-    bool MemberCollector::isDerivedFromAny( const CXCursor cursor, const vector<string>& baseTypes )
-    {
-        // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 목록마다 답이 다르니 기반 목록(설정의 멤버라 주소가 곧 정체)별로 정규 이름 표를 둔다.
-        // 목록 첫 원소로 키를 만들던 옛 꼴은 첫 원소가 같은 두 목록의 답을 섞었고 호출마다 키 글을 새로 이었다.
-        thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> t_listToDerives;
-
-        const string fullyQualifiedName = CursorReader::makeFullyQualifiedName( cursor );
-        if ( VectorUtil::contains( baseTypes, fullyQualifiedName ) )
-            return true;
-
-        unordered_map<string, bool>& fullyQualifiedNameToDerive = t_listToDerives[&baseTypes];
-        const auto                   cacheIt                    = fullyQualifiedNameToDerive.find( fullyQualifiedName );
-        if ( cacheIt != fullyQualifiedNameToDerive.end() )
-            return cacheIt->second;
-
-        // 캐시 미스. 순환 참조를 막으려고 먼저 false 로 넣는다
-        fullyQualifiedNameToDerive[fullyQualifiedName] = false;
-
-        bool bDerives = false;
-        for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( cursor ) )
-        {
-            if ( isDerivedFromAny( baseDecl, baseTypes ) )
-            {
-                bDerives = true;
-                break;
-            }
-        }
-        t_listToDerives[&baseTypes][fullyQualifiedName] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
-        return bDerives;
+        return MemberCollectorInternal::isDerivedFromAny( cursor, config._componentBaseTypes );
     }
 
     void MemberCollector::validate( const CXCursor recordCursor )

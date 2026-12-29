@@ -14,7 +14,6 @@
 
 namespace sw::editor
 {
-
     struct EditorPopupRegistration;
 
     /** @brief 등록된 팝업 항목 메타데이터 */
@@ -60,24 +59,23 @@ namespace sw::editor
             registerDefaultPopups();
         }
 
-        EditorPopup* findPopup( string_view id );
-
         template <typename TPopup>
         TPopup* findPopup( string_view id )
         {
             return static_cast<TPopup*>( findPopup( id ) );
         }
 
-        void openPopup( string_view id );
         void closePopup( string_view id );
-        void togglePopup( string_view id );
         bool isPopupOpen( string_view id ) const;
 
         void drawOpenPopups();
-        /** @brief `SW_EDITOR_POPUP` 으로 등록된 팝업을 순서대로 만들어 둡니다. 두 번째 부름부터는 등록 목록과 맞추기만 합니다. */
-        void registerDefaultPopups();
         /** @brief 등록 목록과 맞춥니다. 새 줄은 만들고(같은 ID 가 이미 있으면 오류를 남기고 먼저 것을 둔다) 사라진 줄의 팝업은 지웁니다. 세대가 같으면 바로 돌아갑니다. */
         void syncWithRegistry();
+
+    private:
+        EditorPopup* findPopup( string_view id );
+        /** @brief `SW_EDITOR_POPUP` 으로 등록된 팝업을 순서대로 만들어 둡니다. 두 번째 부름부터는 등록 목록과 맞추기만 합니다. */
+        void registerDefaultPopups();
         void clear();
 
     private:

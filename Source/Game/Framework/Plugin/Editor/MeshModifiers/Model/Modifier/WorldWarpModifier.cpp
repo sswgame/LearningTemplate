@@ -17,6 +17,19 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 워프 정의 에셋 @p assetID 를 @p outStack 으로 읽습니다(`AssetIO`). 못 읽거나 형식이 틀리면 false 입니다. */
+        bool readWarpFile( string_view assetID, MeshModifierStack& outStack )
+        {
+            outStack.clear();
+            string text;
+            if ( AssetIO::readTextAsset( AssetID{ assetID }, text ) == false )
+                return false;
+            return outStack.readJSONText( text );
+        }
+    } // namespace
+
     WorldWarpModifier::WorldWarpModifier()
         : MeshModifier()
         , _warpStack{
@@ -39,15 +52,6 @@ namespace sw::editor
             return AssetWriteResult::Failed;
         }
         return writer.writeText( path, *text );
-    }
-
-    bool WorldWarpModifier::readWarpFile( string_view assetID, MeshModifierStack& outStack )
-    {
-        outStack.clear();
-        string text;
-        if ( AssetIO::readTextAsset( AssetID{ assetID }, text ) == false )
-            return false;
-        return outStack.readJSONText( text );
     }
 
     void WorldWarpModifier::applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context ) const

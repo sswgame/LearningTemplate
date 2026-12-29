@@ -292,8 +292,6 @@ namespace sw::editor
          * @details 콤보를 연 프레임에 한 번 부른다(에셋을 읽는다). 표에 그 종류의 줄이 없으면 비우고 false 입니다(쿠커도 그 칸을 볼 수 없다).
          */
         bool collectCatalogKeyEntries( uint32 rowID, vector<string>& outIDs ) const;
-        /** @brief 태그 @p tag 의 카탈로그 항목 id 를 참조 표와 데이터 XML 에서 읽어 이름순으로 모읍니다(캐시 없이). 표에 그 종류의 줄이 없으면 비우고 false 입니다. */
-        static bool readCatalogKeyEntries( const string& tag, vector<string>& outIDs );
         /**
          * @brief 대상 타입 @p targetTypeName 의 핸들 @p handle 을 편집 대상의 씬에서 풀어 미리보기 글을 돌려주고 @p outState 를 채웁니다(타입 핸들 선택기).
          * @return 미리보기 글. 대상 타입이 레지스트리에 없거나 편집 대상의 씬이 없으면 오류 글이 든 실패이고 @p outState 는 그대로입니다(활성 씬으로 넓히지 않는다).

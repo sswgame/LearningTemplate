@@ -52,6 +52,8 @@ namespace sw::editor
         void setEntries( vector<ObjectClipboardEntry>&& entries ) { _entries = std::move( entries ); }
         /** @brief 지금 담긴 오브젝트들입니다. 비어 있으면 복사한 것이 없습니다. */
         [[nodiscard]] const vector<ObjectClipboardEntry>& getEntries() const { return _entries; }
+
+    private:
         /** @brief 버퍼를 비웁니다. */
         void clear() { _entries.clear(); }
 

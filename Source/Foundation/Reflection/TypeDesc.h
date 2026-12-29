@@ -367,27 +367,11 @@ namespace sw
             return copy;
         }
         template <size_t N>
-        constexpr TypeDesc withRemovedFieldNames( const utf8* const ( &names )[N] ) const
-        {
-            TypeDesc copy           = *this;
-            copy._ppRemovedField    = names;
-            copy._removedFieldCount = static_cast<uint32>( N );
-            return copy;
-        }
-        template <size_t N>
         constexpr TypeDesc withAliases( const utf8* const ( &names )[N] ) const
         {
             TypeDesc copy    = *this;
             copy._ppAlias    = names;
             copy._aliasCount = static_cast<uint32>( N );
-            return copy;
-        }
-        template <size_t N>
-        constexpr TypeDesc withRetiredTypeNames( const utf8* const ( &names )[N] ) const
-        {
-            TypeDesc copy              = *this;
-            copy._ppRetiredTypeName    = names;
-            copy._retiredTypeNameCount = static_cast<uint32>( N );
             return copy;
         }
 

@@ -109,12 +109,6 @@ namespace sw
         /** @brief 놓은 칸이 누구의 것으로도 읽히지 않게 비웁니다. 틱 대기 표시도 내린다 — 파괴는 틱 밖이라 대기 목록에 남은 번호가 없다. */
         void releaseSlot( uint32 pageIndex );
 
-        /** @brief 비트 하나가 가리키는 로컬 값의 위치입니다. */
-        float3& getLocalValueRef( uint32 pageIndex, LocalValueBit bit )
-        {
-            return ( bit == LocalValueBit::Position ) ? _localPositions[pageIndex] : ( bit == LocalValueBit::Rotation ) ? _localRotations[pageIndex]
-                                                                                                                        : _localScales[pageIndex];
-        }
         /** @brief 비트 하나가 가리키는 틱 대기 값의 위치입니다. */
         float3& getPendingValueRef( uint32 pageIndex, LocalValueBit bit )
         {
@@ -154,6 +148,14 @@ namespace sw
             pendingMask                          = EnumUtil::setFlag( pendingMask, bit );
             getPendingValueRef( pageIndex, bit ) = value;
             return true;
+        }
+
+    private:
+        /** @brief 비트 하나가 가리키는 로컬 값의 위치입니다. */
+        float3& getLocalValueRef( uint32 pageIndex, LocalValueBit bit )
+        {
+            return ( bit == LocalValueBit::Position ) ? _localPositions[pageIndex] : ( bit == LocalValueBit::Rotation ) ? _localRotations[pageIndex]
+                                                                                                                        : _localScales[pageIndex];
         }
     };
 } // namespace sw

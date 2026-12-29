@@ -137,8 +137,6 @@ namespace sw
 
         /** @brief 3D 질의 창입니다(3D 씬이 없으면 nullptr). 워커가 함께 불러도 된다. */
         const IPhysicsScene3D* findQuery3D() const { return _pQuery3D; }
-        /** @brief 2D 질의 창입니다(2D 씬이 없으면 nullptr). */
-        const IPhysicsScene2D* findQuery2D() const { return _pQuery2D; }
 
     private:
         friend class ScenePhysicsSubsystem;
@@ -246,13 +244,6 @@ namespace sw
         /** @brief 땅 · 발밑을 찾는 질의가 볼 층(걸을 수 있는 세계, 데이터 `PhysicsSettings::_groundQueryLayers`)입니다. 물리 서비스가 없으면 맞을 바디도 없어 빈 층입니다. */
         PhysicsLayerMask getGroundQueryLayerMask() const;
 
-        /**
-         * @brief 이 씬의 고정 스텝(초)을 엔진 설정 대신 @p seconds 로 둡니다. 0 이면 엔진 설정으로 돌아갑니다. 다음 스텝 전에 누적기를 다시 맞춥니다.
-         * @details 미리보기 씬 정책(`ScenePreviewPolicy::_fixedStepOverride`)이 부른다. 서브스텝 수 · 프레임당 상한은 그대로 설정 표의 것이다. 음수는 거절하고 오류를 알린다.
-         */
-        void setFixedStepOverride( Duration step );
-        /** @brief 덮어쓴 고정 스텝(초)입니다. 0 이면 엔진 설정을 씁니다. */
-        Duration getFixedStepOverride() const { return _fixedStepOverride; }
         /** @brief 고정 스텝 누적기입니다. 스텝 크기 · 프레임당 상한은 설정 표에서 옵니다. */
         const FixedStepTimer& getStepTimer() const { return _stepTimer; }
         /** @brief 지금까지 세계 시계의 바디가 돈 고정 스텝 수입니다. 빠른 객체 시계만 도는 추가 걸음은 세지 않습니다. */
@@ -348,8 +339,7 @@ namespace sw
          * @brief 이 씬의 파괴 오브젝트들이 든 떨어진 덩어리 바디 장부입니다(물리 설정 `_maxDebrisBodyCount` 예산 — `DebrisBudget`).
          * @details 씬마다 따로 든다 — 한 프로세스에 월드가 여럿이면(가상 서버 하니스) 한 월드의 파편이 다른 월드의 예산을 먹지 않게. 프레임 끝 훅 앞에 한 번 고른다.
          */
-        DebrisBudget&       getDebrisBudget() { return _debrisBudget; }
-        const DebrisBudget& getDebrisBudget() const { return _debrisBudget; }
+        DebrisBudget& getDebrisBudget() { return _debrisBudget; }
 
     private:
         friend class PhysicsComponent; ///< 첫 바디를 알린다(`markObjectSpawned`) — 나타남 표시는 바디를 만드는 쪽만 적는다
@@ -497,6 +487,11 @@ namespace sw
         };
         /** @brief 받은 물리 서비스가 있고 올라와 있으면 그것, 아니면 nullptr 입니다. */
         PhysicsSubsystem* findInitializedPhysicsSystem() const;
+        /**
+         * @brief 이 씬의 고정 스텝(초)을 엔진 설정 대신 @p seconds 로 둡니다. 0 이면 엔진 설정으로 돌아갑니다. 다음 스텝 전에 누적기를 다시 맞춥니다.
+         * @details 미리보기 씬 정책(`ScenePreviewPolicy::_fixedStepOverride`)이 부른다. 서브스텝 수 · 프레임당 상한은 그대로 설정 표의 것이다. 음수는 거절하고 오류를 알린다.
+         */
+        void setFixedStepOverride( Duration step );
 
     private:
         GameObjectManager&                 _manager;          ///< 이 서비스를 가진 매니저(이벤트의 오브젝트 id 를 푼다)

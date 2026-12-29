@@ -189,21 +189,6 @@ namespace sw
         Component::onEndPlay();
     }
 
-    void InteractorComponent::setSpace( InteractionSpace space )
-    {
-        if ( space == _space )
-            return;
-        GameObjectManager* pManager = findMutableManager();
-        // 세어진 공간과 `_space` 가 어긋나면 뗄 때 다른 공간의 수를 줄인다. 사용자를 함께 옮긴다.
-        if ( pManager != nullptr && _bSpatialIndexUser == SW_TRUE )
-        {
-            SceneSpatialGridSubsystem& grid = pManager->getSubsystem<SceneSpatialGridSubsystem>();
-            grid.addLayerReader( InteractableComponent::getSpatialLayer( space ) );
-            grid.removeLayerReader( InteractableComponent::getSpatialLayer( _space ) );
-        }
-        _space = space;
-    }
-
     void InteractorComponent::setInput( bool bHeld )
     {
         _bHeld = bHeld ? SW_TRUE : SW_FALSE;

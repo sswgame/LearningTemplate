@@ -122,8 +122,6 @@ namespace sw::editor
         void captureWritten( const DiskPath& path );
         /** @brief @p path 의 기준 해시입니다. 기준이 없으면 0 입니다(다음 에디터 인스턴스에 맡긴다 — `AssetReadBaseline`). */
         [[nodiscard]] uint64 getBaselineHash( const DiskPath& path ) const;
-        /** @brief @p path 의 지금 디스크 내용을 기준으로 적습니다(읽은 직후). 없는 파일의 기준은 지웁니다. */
-        void capture( const DiskPath& path );
         /**
          * @brief 엔진 객체가 이미 읽은 파일의 기준을 그 객체가 적어 둔 내용 해시 @p contentHash 로 적습니다(`ContentHash::computeBytesHash`, 지형의 높이장 · 가중치). 0 이면 기준을 지웁니다.
          * @details 저장할 때 디스크를 새로 재면 읽은 뒤 밖에서 바뀐 내용이 기준이 되어 말없이 덮인다. 같은 해시를 다시 적으면 거절한 기억이 남아 다음 저장이 덮어쓴다.

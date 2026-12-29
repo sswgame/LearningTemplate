@@ -36,9 +36,7 @@ namespace sw
 
         /** @brief 요 · 피치(도, 피치는 위가 +)로 @p portal(0 · 1)을 쏩니다. 면에 놓았으면 true 입니다. */
         FUNCTION( DevCommand = "portalgun.shoot", Tooltip = "portal(0|1) yawDegrees pitchDegrees" )
-        bool shoot( int32 portal, float32 yawDegree, float32 pitchDegree );
-        /** @brief 방향 @p direction(단위)으로 @p portal 을 쏩니다. */
-        bool  shootDirection( int32 portal, const float3& direction );
+        bool  shoot( int32 portal, float32 yawDegree, float32 pitchDegree );
         uint8 getPlacedMask() const { return _placedMask; }
         /** @brief 두 포털을 끄고 놓임을 비웁니다(소멸 그릴). 게임 스레드, 틱 밖. */
         void close();
@@ -52,6 +50,8 @@ namespace sw
     private:
         /** @brief 폰의 지금 조종 시선으로 @p portal 을 쏩니다(틱 뒤). */
         void shootAimed( int32 portal );
+        /** @brief 방향 @p direction(단위)으로 @p portal 을 쏩니다. */
+        bool shootDirection( int32 portal, const float3& direction );
 
     private:
         PROPERTY( Category = "Portal Gun", DisplayName = "Portal A" )

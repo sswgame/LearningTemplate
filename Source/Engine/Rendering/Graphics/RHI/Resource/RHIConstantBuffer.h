@@ -67,6 +67,7 @@ namespace sw
         /** @brief 인덱스를 등록 해제하고 버퍼를 지웁니다. 여러 번 불러도 안전합니다. */
         void release( IRHIDevice* pDevice );
 
+    private:
         /** @brief 디바이스가 이미 사라졌을 때 값만 잊습니다(destroy 를 부르면 해제 후 사용입니다). */
         void clear() { *this = RHIConstantBuffer{}; }
     };

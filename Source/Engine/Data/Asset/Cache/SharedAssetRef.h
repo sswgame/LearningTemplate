@@ -199,8 +199,6 @@ namespace sw
         void bindLive( const T& live ) { bind( SharedAssetRef<T>::shareLive( &live ) ); }
         /** @brief 묶인 판입니다. 묶지 않았으면 nullptr 입니다. */
         [[nodiscard]] const T* findBound() const { return _pBound.get(); }
-        /** @brief 다시 읽혀 묶인 판이 최신 판이 아니면 true 입니다. */
-        [[nodiscard]] bool isStale() const { return _ref.get() != _pBound.get(); }
         /**
          * @brief 낡았으면 @p component 의 @p kRelink 를 틱 뒤로 미룹니다(틱의 `isStale` → `deferPostTickOnComponent` 두 줄). 비공개 함수도 그 클래스 안에서 `&T::함수` 로 넘길 수 있다.
          * @details @p context 는 `TickContext` 다(이 헤더는 틱을 모르므로 템플릿 인자로 받는다). 다시 묶는 몸통(`relink` 의 reopen)은 형식마다 달라 @p kRelink 가 맡는다.
@@ -231,6 +229,10 @@ namespace sw
             _pBound.reset();
             _ref.reset();
         }
+
+    private:
+        /** @brief 다시 읽혀 묶인 판이 최신 판이 아니면 true 입니다. */
+        [[nodiscard]] bool isStale() const { return _ref.get() != _pBound.get(); }
 
     private:
         SharedAssetRef<T>   _ref;    ///< 연 에셋(다시 읽히면 새 판을 가리킨다)

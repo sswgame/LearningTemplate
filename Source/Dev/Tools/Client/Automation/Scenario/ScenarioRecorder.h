@@ -81,8 +81,7 @@ namespace sw
         /** @brief 녹화를 멈추고 시나리오 글로 바꿉니다. 녹화 중이 아니면 빈 결과입니다. */
         ScenarioRecordOutput stop( const ScenarioRecordParams& settings );
 
-        bool   isRecording() const { return _replay.isRecording(); }
-        uint32 getFrameCount() const { return _replay.getFrameCount(); }
+        bool isRecording() const { return _replay.isRecording(); }
 
         /** @brief 녹화한 프레임을 시나리오 XML 글로 바꿉니다(순수 함수). */
         static ScenarioRecordOutput toScenarioXML( const vector<ReplayRawInputFrame>& frames, const ScenarioRecordParams& settings );

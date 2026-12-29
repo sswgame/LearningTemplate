@@ -37,7 +37,5 @@ namespace sw::editor
          * @return 읽지 못하거나 쓸 수 없는 설정이면 오류를 남기고 바꾸지 않은 채 false 입니다.
          */
         [[nodiscard]] static bool restoreSceneSettingsXML( Scene& scene, string_view sceneSettingsXML );
-        /** @brief 되돌리기 · 다시 하기 단계의 처리기입니다(`SW_UNDO_STEP`). 활성 씬에 @p sceneSettingsXML 을 두고 씬을 dirty 로 표시합니다. */
-        static void restoreActiveSceneSettings( const string& sceneSettingsXML );
     };
 } // namespace sw::editor

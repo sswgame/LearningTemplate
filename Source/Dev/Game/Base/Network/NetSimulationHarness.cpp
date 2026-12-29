@@ -97,12 +97,6 @@ namespace sw
             _pInner->markHandshakeComplete( remote );
     }
 
-    uint64 NetSimulationTrafficCounter::getSentBytesTo( const NetAddress& to ) const
-    {
-        const Destination* pDestination = VectorUtil::findBy<&Destination::_to>( _destinations, to );
-        return pDestination != nullptr ? pDestination->_sentBytes : 0;
-    }
-
     NetSimulationWorld::NetSimulationWorld( const SceneEngineSubsystems& services, NetPeerRole role, int32 worldIndex, INetTransport* pTransport, INetSimulationSceneSource* pSceneSource,
                                             Scene* pBorrowedScene )
         : _counter{ pTransport }

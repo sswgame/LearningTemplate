@@ -23,7 +23,6 @@
 
 namespace sw
 {
-
     struct AnimatedValue;
     struct ComponentPoolEntry;
 
@@ -452,8 +451,6 @@ namespace sw
          * @details 오브젝트에 붙은 뒤에 얻어야 한다(소유 오브젝트 id 가 핸들에 들어간다). 그 컴포넌트가 틱하지 않거나 꺼져 있으면 순서를 만들지 않는다.
          */
         SubTickHandle getTickHandle() const { return makeTickHandle( kMainTickID ); }
-        /** @brief 서브틱의 활성 여부를 설정합니다. 틱 중이면 마스크(1~63)만 바로 바꾸고 목록의 값은 틱 직후로 미룹니다. */
-        void setSubTickActive( uint32 subTickID, bool bActive );
         /** @brief 서브틱이 활성 상태이면 true 입니다(비트마스크로 O(1)). */
         bool isSubTickActive( uint32 subTickID ) const
         {
@@ -466,8 +463,6 @@ namespace sw
 
         /** @brief 컴포넌트를 켜거나 끕니다. */
         void setActive( bool bActive );
-        /** @brief `setActive` 가 `onPropertyChanged` 로 알리는 프로퍼티 이름(`_bActive`)입니다. 파생 컴포넌트가 "켜고 끄기만 바뀌었다" 를 가를 때 이것과 견줍니다. */
-        static const PropertyName& getActivePropertyName();
         /**
          * @brief 주 틱에 참여할지 설정합니다. 생성자에서 끄면(언리얼의 `bCanEverTick = false`) 끈 것이 이깁니다.
          * @details 기본값은 "`onTick` 을 오버라이드했는가" 이다(유니티는 `Update` 가 있으면 부른다). `GameObject::addComponent` 가
@@ -521,8 +516,6 @@ namespace sw
         void recordSpawnedChild( GameObject& derived, SpawnedChildKey key ) const;
         /** @brief 프리팹 @p prefabPath 를 파생으로 스폰하고 이 컴포넌트가 @p key 로 세운 것으로 적습니다(`recordSpawnedChild`). 씬 · 에셋 매니저가 없거나 스폰이 지면 nullptr 입니다. */
         GameObject* spawnChild( string_view prefabPath, SpawnedChildKey key, const utf8* pInstanceName = nullptr ) const;
-        /** @brief 상태 복원이 읽고 아직 입히지 않은 이 컴포넌트의 열쇠 @p key 몸 상태가 있으면 true 입니다. 다시 세우는 쪽이 저장 때 그 몸이 있었는지 묻는다. */
-        [[nodiscard]] bool hasRestoredDerivedState( SpawnedChildKey key ) const;
         /** @brief 소유자 GameObject 의 이름입니다. 로그 · 진단이 "어느 오브젝트" 를 적을 때 씁니다. */
         hashed_string getOwnerName() const;
         /** @brief 소유자 GameObject 의 id 입니다. 물리 바디의 userData 로 "어느 오브젝트의 몸" 인지 적습니다. */
@@ -642,6 +635,11 @@ namespace sw
         /** @brief 서브틱 하나의 등록을 해제합니다. 있었으면 true 입니다. 틱 중이면 마스크만 바로 내리고 목록은 틱 직후로 미루며, 이때도 true(접수됨)를 반환합니다. */
         FUNCTION( DevOnly )
         bool unregisterSubTick( uint32 subTickID );
+
+        /** @brief `setActive` 가 `onPropertyChanged` 로 알리는 프로퍼티 이름(`_bActive`)입니다. 파생 컴포넌트가 "켜고 끄기만 바뀌었다" 를 가를 때 이것과 견줍니다. */
+        static const PropertyName& getActivePropertyName();
+        /** @brief 상태 복원이 읽고 아직 입히지 않은 이 컴포넌트의 열쇠 @p key 몸 상태가 있으면 true 입니다. 다시 세우는 쪽이 저장 때 그 몸이 있었는지 묻는다. */
+        [[nodiscard]] bool hasRestoredDerivedState( SpawnedChildKey key ) const;
 
     private:
         // 아래는 저장소 · 매니저 · 틱 레지스트리 · 직렬화가 고치는 장부다. 밖에서 고치면 짝이 어긋난다(표시만 하고 파괴 목록에 넣지 않으면 컴포넌트가 사라지지 않는다).

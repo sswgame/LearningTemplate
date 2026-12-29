@@ -134,8 +134,6 @@ namespace sw
         [[nodiscard]] bool submitCancelEvolution();
         /** @brief 쉼터에서 파티 맨 앞 개체를 앞 종으로 되돌립니다(`revertible` 분기만). 되돌릴 것이 없으면 false 입니다. */
         [[nodiscard]] bool submitDevolve();
-        /** @brief 확인 · 취소를 기다리는 진화입니다. 그동안은 걷기 · 던지기 · 쉼터 · 교환 · 도전을 받지 않습니다. */
-        const PendingEvolution& getPendingEvolution() const { return _pendingEvolution; }
         FUNCTION( Watch = "MonsterCollector.Evolving", Tooltip = "Branches of the evolution waiting for confirm or cancel (0 when none)" )
         int32 getPendingBranchCount() const { return static_cast<int32>( _pendingEvolution._targets.size() ); }
         /** @brief 지금 교환할 수 있으면 true 입니다(거리 · 앞선 개체의 종 · 아직 안 함). */

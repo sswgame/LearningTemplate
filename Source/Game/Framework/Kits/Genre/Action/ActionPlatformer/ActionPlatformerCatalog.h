@@ -443,8 +443,6 @@ namespace sw
         const ActionCutsceneDef*         findCutscene( const hashed_string& id ) const { return _cutsceneCatalog.find( id ); }
         const ActionSpellDef*            findSpell( const hashed_string& id ) const { return _spellCatalog.find( id ); }
         const ActionRogueDef*            findRogue( const hashed_string& id ) const { return _rogueCatalog.find( id ); }
-        /** @brief 종류 @p type 의 방 중 @p variant 번째(방 수로 돌린다)입니다. 그 종류의 방이 없으면 nullptr 입니다. */
-        const ActionRoomDef* findRoom( const hashed_string& type, int32 variant ) const;
         /**
          * @brief 실제로 여는 방을 만듭니다. `findRoom` 이 고른 방에 @p seed 로 섞은 조각과 오른쪽 벽을 붙이고, 음식은 하나만 남깁니다. 그 종류의 방이 없으면 값이 없습니다.
          * @details 같은 @p seed 는 같은 방이라 저장한 판을 읽을 때 지형을 싣지 않고 다시 만든다. 조각은 한 바퀴 다 쓰기 전에는 겹치지 않는다.
@@ -459,7 +457,10 @@ namespace sw
         /** @brief 몸의 움직임 규칙(`<Motor>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const PlatformerSettings& getMotorSettings() const { return _motorSettings; }
         const DefenseRules&       getDefenseRules() const { return _defense; }
-        DefenseRules&             getDefenseRules() { return _defense; }
+
+    private:
+        /** @brief 종류 @p type 의 방 중 @p variant 번째(방 수로 돌린다)입니다. 그 종류의 방이 없으면 nullptr 입니다. */
+        const ActionRoomDef* findRoom( const hashed_string& type, int32 variant ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "ActionPlatformer"; ///< 루트 원소(`XMLCatalog`)

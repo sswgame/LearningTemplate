@@ -6,6 +6,16 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 배속 @p scale 의 시간을 1 배속 크기를 넘지 않는 걸음으로 나누는 수입니다(올림, 1 이하 · NaN 이면 1). */
+        uint32 computeStepCount( float32 scale )
+        {
+            // 오차는 봐 준다 — 곱 2.0000001 배속이 세 걸음이 되지 않게.
+            return scale > 1.0f ? static_cast<uint32>( MathUtil::ceil( scale - MathUtil::kLooseEpsilon ) ) : 1u;
+        }
+    } // namespace
+
     SceneTimeClocks::SceneTimeClocks()
         : _clocks{}
         , _frameTimes{}
@@ -32,12 +42,6 @@ namespace sw
             return false;
         _clocks[clock]._scale = scale;
         return true;
-    }
-
-    float32 SceneTimeClocks::getScale( uint16 clock ) const
-    {
-        SW_ASSERT( isUsed( clock ) );
-        return _clocks[clock]._scale;
     }
 
     float32 SceneTimeClocks::computeScale( uint16 clock ) const
@@ -134,12 +138,6 @@ namespace sw
         }
         _clocks[clock]._bUsed = SW_FALSE;
         ++_clocks[clock]._generation;
-    }
-
-    uint32 SceneTimeClocks::computeStepCount( float32 scale )
-    {
-        // 오차는 봐 준다 — 곱 2.0000001 배속이 세 걸음이 되지 않게.
-        return scale > 1.0f ? static_cast<uint32>( MathUtil::ceil( scale - MathUtil::kLooseEpsilon ) ) : 1u;
     }
 
     void SceneTimeClocks::beginFrame( GameSeconds hostDeltaTime )

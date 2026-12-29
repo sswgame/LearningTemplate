@@ -148,6 +148,17 @@ namespace sw
                     ship._crews.push_back( fighter );
                 }
             }
+
+            /** @brief @p shooter 의 어느 현측(0 우현, 1 좌현)이 @p target 을 겨눕니다. 사거리 밖이거나 각이 안 맞으면 -1 입니다. */
+            static int32 findBearingSide( const SeaPose& shooter, const SeaPose& target, float32 range )
+            {
+                const float2  deck     = SeaVoyageSimulation::toDeck( shooter, target._position );
+                const float32 distance = deck.getLength();
+                const bool    bInRange = 0.0f < distance && distance <= range;
+                if ( bInRange == false || MathUtil::abs( deck._x ) / distance < SeaVoyageSimulation::kBroadsideCos )
+                    return SeaVoyageSimulation::kNone;
+                return deck._x > 0.0f ? 0 : 1;
+            }
         };
     } // namespace
 
@@ -180,16 +191,6 @@ namespace sw
     {
         const float2 offset{ world._x - pose._position._x, world._y - pose._position._y };
         return float2{ offset.dot( pose._forward.perpendicularRight() ), offset.dot( pose._forward ) };
-    }
-
-    int32 SeaVoyageSimulation::findBearingSide( const SeaPose& shooter, const SeaPose& target, float32 range )
-    {
-        const float2  deck     = toDeck( shooter, target._position );
-        const float32 distance = deck.getLength();
-        const bool    bInRange = 0.0f < distance && distance <= range;
-        if ( bInRange == false || MathUtil::abs( deck._x ) / distance < kBroadsideCos )
-            return kNone;
-        return deck._x > 0.0f ? 0 : 1;
     }
 
     void SeaVoyageSimulation::computeHelm( const SeaPose& self, const SeaPose& target, float32 range, float32& outRudder, float32& outThrottle )
@@ -371,11 +372,11 @@ namespace sw
         const bool bGunsFree = bBothAfloat && isBoarding() == false && isCaptured() == false;
         if ( bGunsFree )
         {
-            const int32 playerSide = findBearingSide( player._pose, enemy._pose, player._pDef->_cannonRange );
+            const int32 playerSide = SeaVoyageSimulationInternal::findBearingSide( player._pose, enemy._pose, player._pDef->_cannonRange );
             const bool  bOrdered   = orders._bFire == SW_TRUE && isDiving() == false;
             if ( bOrdered && playerSide >= 0 )
                 fire( kPlayerShip, playerSide );
-            const int32 enemySide = findBearingSide( enemy._pose, player._pose, enemy._pDef->_cannonRange );
+            const int32 enemySide = SeaVoyageSimulationInternal::findBearingSide( enemy._pose, player._pose, enemy._pDef->_cannonRange );
             if ( enemySide >= 0 )
                 fire( kEnemyShip, enemySide );
         }

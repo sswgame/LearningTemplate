@@ -66,16 +66,6 @@ namespace sw
         SW_API static bool isNameValueType( const hashed_string& typeName );
         /** @brief @p prop 이 비면 안 되는 목록(`PROPERTY( NonEmpty )`)인데 @p instance 의 값이 비었는지 봅니다. 파일에 적힌 칸만 본다 — 적지 않은 칸은 `Required` 가 정한다. */
         SW_API static bool isDeclaredNonEmptyButEmpty( const PropertyInfo& prop, ObjectAddress instance );
-        /** @brief @p prop 이 열거자마다 키가 하나씩 고정된 맵(`EnumArray<E, T>`)이고 `Required` 이면 true 입니다(`collectMissingEnumKeys` 가 볼 칸). */
-        SW_API static bool isRequiredEnumTable( const PropertyInfo& prop );
-        /**
-         * @brief 필수 열거자 표(`PROPERTY( Required ) EnumArray<E, T>`)에서 원문에 키가 없는 열거자마다 `경로[열거자]` 를 @p outPaths 에 더합니다.
-         * @details 판정은 읽은 값이 아니라 원문이 그 키를 적었는지다. 키를 적고 값을 비우면 명시적 "없음"이고, 키가 빠진 것만 오류다
-         *          (hashed_string 이 "None" 을 빈 이름으로 읽어도 둘이 갈린다). XML · JSON 의 `collectMissingRequired` 가 원문의 키 글을 모아 부른다.
-         *          키 글은 쓰기가 내는 열거자 이름과 견준다. 바이너리 · 레이아웃 형식은 칸 수가 고정이라 키가 빠질 수 없다.
-         * @param writtenKeys 원문에 적힌 키 글(순서 무관)
-         */
-        SW_API static void collectMissingEnumKeys( const PropertyInfo& prop, const vector<string_view>& writtenKeys, const string& path, vector<string>& outPaths );
         /** @brief 원문에 적힌 런타임 형식 이름(소유 포인터 원소의 태그 · 멤버 이름)의 형식입니다. 모르는 이름이면 nullptr 입니다. */
         [[nodiscard]] SW_API static const TypeInfo* findWrittenType( string_view typeName );
 
@@ -168,23 +158,22 @@ namespace sw
          * @brief 로그 없이 범위만 봅니다. 남이 보낸 상태 바이트(롤백 · 넷 · 세이브)의 읽기용. 거절은 읽기 실패로만 알린다(손 `io.check` 와 같은 계약, 깨진 바이트로 오류 로그를 쏟게 하지 않는다).
          */
         [[nodiscard]] SW_API static bool isEveryValueWithinDeclaredRange( const TypeInfo& typeInfo, ObjectAddress instance );
-        /**
-         * @brief 위와 같되 소프트 읽기가 읽기 전 값으로 되돌린 칸(@p restoredList — 어느 깊이든)은 보지 않습니다. 세 형식(JSON · XML · 바이너리)의 소프트 읽기 끝이 모두 이것을 지난다.
-         * @details 되돌린 칸은 파일 값이 아니라 읽기 전 값이고(바탕 층 형식의 새 객체면 0 — 범위 밖), 그 칸의 잘못은 orphan 이 이미 알렸다.
-         *          보면 모르는 키 · 읽지 못한 값 하나가 범위 밖 오류 묶음으로 덧나 알려진다. 목록은 `ObjectReadSession::getRestoredValues` 가 준다.
-         */
-        [[nodiscard]] SW_API static bool isWithinDeclaredRanges( const TypeInfo& typeInfo, ObjectAddress instance, const vector<RestoredPropertyValue>& restoredList );
 
-        /**
-         * @brief 읽기 공통 끝입니다 — 선언된 범위(`isWithinDeclaredRanges`)와 읽기 검사(`REFLECT( ReadValidate )`, 값으로 든 구조체까지)를 함께 봅니다.
-         * @details 세 포맷(바이너리 · JSON · XML)의 읽기 끝과 상태 바이트 읽기(`StateIO::reflected`)가 이것만 부른다 — 읽기 검사를 부르는 쪽(세이브 · 레코드 읽기)이
-         *          손으로 따로 부르면 부르지 않는 길이 생긴다(스키마 결합형 읽기는 `LayoutSerializer::readObject` 가 같은 검사를 부른다).
-         *          범위 위반은 칸마다 오류 로그를 남기고, 읽기 검사의 거절은 로그 없이 실패로만 알린다(받은 바이트의 거절 — 손 `io.check` 와 같은 계약).
-         */
-        [[nodiscard]] SW_API static bool isReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance );
         /** @brief 위와 같되 소프트 읽기가 되돌린 칸(@p restoredList)의 범위는 보지 않습니다(`isWithinDeclaredRanges` 의 되돌린 칸 판). */
         [[nodiscard]] SW_API static bool isReadAccepted( const TypeInfo& typeInfo, ObjectAddress instance, const vector<RestoredPropertyValue>& restoredList );
         /** @brief 로그 없이 범위와 읽기 검사를 봅니다. 남이 보낸 상태 바이트(롤백 · 넷 · 세이브)의 읽기용입니다(`isEveryValueWithinDeclaredRange` 의 짝). */
         [[nodiscard]] SW_API static bool isEveryReadValueAccepted( const TypeInfo& typeInfo, ObjectAddress instance );
+
+    private:
+        /** @brief @p prop 이 열거자마다 키가 하나씩 고정된 맵(`EnumArray<E, T>`)이고 `Required` 이면 true 입니다(`collectMissingEnumKeys` 가 볼 칸). */
+        SW_API static bool isRequiredEnumTable( const PropertyInfo& prop );
+        /**
+         * @brief 필수 열거자 표(`PROPERTY( Required ) EnumArray<E, T>`)에서 원문에 키가 없는 열거자마다 `경로[열거자]` 를 @p outPaths 에 더합니다.
+         * @details 판정은 읽은 값이 아니라 원문이 그 키를 적었는지다. 키를 적고 값을 비우면 명시적 "없음"이고, 키가 빠진 것만 오류다
+         *          (hashed_string 이 "None" 을 빈 이름으로 읽어도 둘이 갈린다). XML · JSON 의 `collectMissingRequired` 가 원문의 키 글을 모아 부른다.
+         *          키 글은 쓰기가 내는 열거자 이름과 견준다. 바이너리 · 레이아웃 형식은 칸 수가 고정이라 키가 빠질 수 없다.
+         * @param writtenKeys 원문에 적힌 키 글(순서 무관)
+         */
+        SW_API static void collectMissingEnumKeys( const PropertyInfo& prop, const vector<string_view>& writtenKeys, const string& path, vector<string>& outPaths );
     };
 } // namespace sw

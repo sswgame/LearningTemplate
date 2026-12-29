@@ -46,13 +46,11 @@ namespace sw
         void setRowFactory( RowFactoryDelegate factory ) { _rowFactory = std::move( factory ); }
         void setRowBinder( RowBinderDelegate binder ) { _rowBinder = std::move( binder ); }
         /** @brief 항목 수를 바꿉니다. 모든 줄을 다시 연결하며 Layout 입니다. */
-        void   setItemCount( uint32 itemCount );
-        uint32 getItemCount() const { return _itemCount; }
+        void setItemCount( uint32 itemCount );
         /** @brief 목록으로 내보입니다. 줄 위젯은 보이는 만큼만 있으므로 안의 줄은 일반 규칙대로 읽힌다. */
         void describeAccessible( AccessibleInfo& outInfo ) override;
         /** @brief 줄 높이(UI 단위)를 바꿉니다. Layout 입니다. */
-        void    setRowHeight( float32 rowHeight );
-        float32 getRowHeight() const { return _rowHeight; }
+        void setRowHeight( float32 rowHeight );
 
         float32 getScrollOffset() const { return _scrollOffset; }
         /** @brief 오프셋을 바꿉니다([0, 항목 × 줄 높이 − 보이는 높이]). 바뀌면 Arrange 입니다. */

@@ -67,8 +67,6 @@ namespace sw::editor
         bool saveCapture() const;
         /** @brief 캡처 파일을 읽습니다. 성공하면 새 프레임이 덮어쓰지 않게 수집을 멈추고 true 입니다. */
         bool loadCapture();
-        /** @brief 캡처 파일 경로(`Profiler/ProfilerCapture.txt`)입니다. */
-        static AbsolutePath getCaptureFilePath();
 
         /** @brief 테이블의 "Last" 열이 보여 줄 프레임입니다. 0 이 가장 최근입니다. */
         uint32 getSelectedFrameOffset() const { return _rowQuery._frameOffset; }

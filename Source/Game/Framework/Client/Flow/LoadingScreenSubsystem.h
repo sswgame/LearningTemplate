@@ -101,18 +101,10 @@ namespace sw
         LoadingScreenSubsystem( const LoadingScreenSubsystem& )            = delete;
         LoadingScreenSubsystem& operator=( const LoadingScreenSubsystem& ) = delete;
 
-        /** @brief 쓸 UI 시스템을 정합니다. 이전 UI 시스템의 화면은 닫으며, nullptr 이면 아무것도 띄우지 않습니다. 테스트는 자기 것을 넘깁니다. */
-        void         linkUISystem( UISubsystem* pUISystem );
         UISubsystem* getUISubsystem() const { return _pUISubsystem; }
-
-        /** @brief 설정을 바꿉니다. 팁 시드를 다시 겁니다. */
-        void                         setSettings( const LoadingScreenSettings& settings );
-        const LoadingScreenSettings& getSettings() const { return _settings; }
 
         /** @brief 로딩을 시작합니다. 로딩 화면을 열고(이미 열려 있으면 그대로 둡니다) 표시 시간을 0 부터 셉니다. 연 화면이 없으면(문서 오류) false 입니다. */
         bool beginLoading();
-        /** @brief gamesettings 가 로딩 화면 문서를 적었으면 true 입니다(`ILoadingScreen`). */
-        [[nodiscard]] bool hasLoadingScreenDocument() const { return _settings._documentPath.isSet(); }
         /**
          * @brief 한 프레임을 넘깁니다.
          * @param bLoading 아직 로드 중이면 true 이다. 씬 로드 요청이 남았거나 씬 매니저가 전환 중일 때이다.
@@ -153,6 +145,12 @@ namespace sw
         void syncFadeOverlay( float32 alpha );
         /** @brief 팁을 하나 골라 뷰모델에 넣습니다(문서의 `{bind:_tip}`). 목록이 비면 팁을 접습니다. */
         void applyTip();
+        /** @brief 쓸 UI 시스템을 정합니다. 이전 UI 시스템의 화면은 닫으며, nullptr 이면 아무것도 띄우지 않습니다. 테스트는 자기 것을 넘깁니다. */
+        void linkUISystem( UISubsystem* pUISystem );
+        /** @brief 설정을 바꿉니다. 팁 시드를 다시 겁니다. */
+        void setSettings( const LoadingScreenSettings& settings );
+        /** @brief gamesettings 가 로딩 화면 문서를 적었으면 true 입니다(`ILoadingScreen`). */
+        [[nodiscard]] bool hasLoadingScreenDocument() const { return _settings._documentPath.isSet(); }
 
     private:
         /** @class LoadingScreenProxy @brief `ILoadingScreen` 을 컨트롤러의 같은 이름 함수로 넘깁니다(수명은 컨트롤러와 같다). */

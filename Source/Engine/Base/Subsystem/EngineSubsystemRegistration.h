@@ -183,12 +183,6 @@ namespace sw
             {
                 return _scope.registerBorrowed( pObject );
             }
-            /** @brief `SubsystemCollection::expose` 와 같습니다. */
-            template <class TInterface, class TObject>
-            [[nodiscard]] bool expose( TObject& object )
-            {
-                return _scope.expose<TInterface>( object );
-            }
             /** @brief `SubsystemCollection::exposeMember` 와 같습니다. */
             template <class TInterface, class TOwner>
             [[nodiscard]] bool exposeMember( TOwner& owner, TInterface& member )
@@ -298,14 +292,16 @@ namespace sw
         {
             /** @brief @p pObject 를 @p scope 에 타입 @p T 로 겁니다. */
             static bool registerBorrowed( SubsystemCollection& scope, void* pObject ) { return scope.registerBorrowed( static_cast<T*>( pObject ) ); }
+            /** @brief 등록 줄의 공장 자리를 공장으로 바꿉니다 — 기본 공장 표지면 인자 없이 만드는 공장, 그 밖에는 받은 함수(갈무리 없는 람다)다. */
+            static constexpr EngineSubsystemFactory makeFactory( EngineDefaultSubsystemFactory ) noexcept { return &EngineRegistrationOps::emplace; }
+            static constexpr EngineSubsystemFactory makeFactory( EngineSubsystemFactory pfnFactory ) noexcept { return pfnFactory; }
+
+        private:
             /** @brief 인자 없이 만들어 범위에 넣습니다(가장 흔한 공장). */
             static void emplace( ScopedEngineSubsystemFactory& scope, EngineSubsystemFactoryContext& /*build*/ )
             {
                 (void)scope.emplaceSubsystem<T>();
             }
-            /** @brief 등록 줄의 공장 자리를 공장으로 바꿉니다 — 기본 공장 표지면 인자 없이 만드는 공장, 그 밖에는 받은 함수(갈무리 없는 람다)다. */
-            static constexpr EngineSubsystemFactory makeFactory( EngineDefaultSubsystemFactory ) noexcept { return &EngineRegistrationOps::emplace; }
-            static constexpr EngineSubsystemFactory makeFactory( EngineSubsystemFactory pfnFactory ) noexcept { return pfnFactory; }
         };
 
         /**

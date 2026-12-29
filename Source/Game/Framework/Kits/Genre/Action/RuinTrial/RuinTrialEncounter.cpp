@@ -798,16 +798,6 @@ namespace sw
         return count;
     }
 
-    int32 RuinTrialEncounter::countFleeing() const
-    {
-        int32 count = 0;
-        for ( const RuinTrialFoeState& foe : _foes )
-        {
-            count += foe._health.isAlive() && foe._flee.isActive() ? 1 : 0;
-        }
-        return count;
-    }
-
     float2 RuinTrialEncounter::computeWind() const
     {
         using Internal = RuinTrialEncounterInternal;

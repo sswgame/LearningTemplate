@@ -145,8 +145,6 @@ namespace sw
         [[nodiscard]] bool sendNotifiedMessage( const uint8* pData, int32 size, uint32 tag, NetReliableOrder order = NetReliableOrder::Independent );
         /** @brief 판정이 난 전달 통지를 @p inoutNotifications 뒤에 옮깁니다. 연결 ID 는 -1 로 둡니다(엔드포인트가 채운다). */
         void pollDeliveryNotifications( vector<NetDeliveryNotification>& inoutNotifications );
-        /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
-        static int32 getMaxMessageSize( NetChannelType channel );
         /**
          * @brief @p size 가 채널 상한을 넘으면 오류를 남기고 true 입니다. 부른 쪽의 실수(키트 예산 · 상한 상수)라 조용히 버리면 받는 쪽은 영영 모른다.
          * @details 엔드포인트는 잠금을 잡기 전에 이것을 부른다(잠금 안에서 남기면 잎 잠금 규칙에 어긋난다). @p channel 은 `Count` 가 아니어야 한다.

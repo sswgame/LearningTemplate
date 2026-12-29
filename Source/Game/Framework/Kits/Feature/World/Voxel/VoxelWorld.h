@@ -110,11 +110,6 @@ namespace sw
         uint32 getResidentChunkCount() const { return static_cast<uint32>( _chunkMap.size() ); }
         /** @brief 저장본(내린 뒤에도 남는 바뀐 청크)의 수입니다. */
         uint32 getStoredChunkCount() const { return static_cast<uint32>( _storedChunkMap.size() ); }
-        /** @brief 청크 좌표 → 사전 키입니다(x 가 높은 32비트). 게임이 청크마다 뷰를 둘 때도 같은 키를 쓴다. */
-        static constexpr uint64 makeChunkKey( int32 chunkX, int32 chunkZ ) { return MathUtil::packInt32Pair( chunkX, chunkZ ); }
-        /** @brief `makeChunkKey` 의 거꿀입니다. */
-        static constexpr int32 toChunkX( uint64 key ) { return MathUtil::unpackHighInt32( key ); }
-        static constexpr int32 toChunkZ( uint64 key ) { return MathUtil::unpackLowInt32( key ); }
         /**
          * @brief 가운데 (@p centerX, @p centerZ) 에서 청크 거리(체비쇼프)가 @p ring 인 칸만 z 오름차순 → x 오름차순으로 훑습니다(위 · 아래 줄은 전부, 가운데 줄은 양 끝). 월드 경계는 보지 않는다.
          * @details 올리기(`updateResidency`)와 청크 뷰(가까운 청크부터 다시 메싱)가 같은 순서로 도는 정본이다. @p visit 은 ( chunkX, chunkZ ) 를 받아 계속하면 true, 멈추려면 false 를 돌려준다.
@@ -225,6 +220,9 @@ namespace sw
         void clearChunks();
         /** @brief 생성 훅으로 @p outBlocks 를 채웁니다. 훅이 없으면 오류를 남기고 공기로 둔 채 false 입니다. */
         [[nodiscard]] bool fillGeneratedBlocks( int32 chunkX, int32 chunkZ, vector<VoxelBlockIndex>& outBlocks ) const;
+        /** @brief `makeChunkKey` 의 거꿀입니다. */
+        static constexpr int32 toChunkX( uint64 key ) { return MathUtil::unpackHighInt32( key ); }
+        static constexpr int32 toChunkZ( uint64 key ) { return MathUtil::unpackLowInt32( key ); }
 
     private:
         unordered_map<uint64, VoxelChunk>            _chunkMap;       ///< 올라온 청크 — 키는 `makeChunkKey`

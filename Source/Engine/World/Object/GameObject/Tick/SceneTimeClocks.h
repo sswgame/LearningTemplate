@@ -49,8 +49,6 @@ namespace sw
 
         /** @brief 시계의 배속을 정합니다. 범위 밖(NaN 포함) · 없는 시계면 그대로 두고 false 입니다. */
         [[nodiscard]] bool setScale( uint16 clock, float32 scale );
-        /** @brief 시계 자신에게 정한 배속입니다(조상 · 정지 요청과 무관). */
-        float32 getScale( uint16 clock ) const;
         /** @brief 실효 배속(자기와 조상의 곱)입니다. 자기나 조상에 정지 요청이 있으면 0 입니다. */
         float32 computeScale( uint16 clock ) const;
         /** @brief 시계를 멈추는 요청을 하나 겁니다. 요청은 쌓이고, 돌려준 구독이 풀리면 그 요청이 풀립니다. */
@@ -66,8 +64,6 @@ namespace sw
         /** @brief `addClock` 으로 더한 시계를 지웁니다. 자식 시계는 지운 시계의 부모로 옮깁니다. */
         void removeClock( uint16 clock );
 
-        /** @brief 배속 @p scale 의 시간을 1 배속 크기를 넘지 않는 걸음으로 나누는 수입니다(올림, 1 이하 · NaN 이면 1). */
-        static uint32 computeStepCount( float32 scale );
         /** @brief 게임 시간 @p hostDeltaTime 을 나누지 않고 모든 시계를 한 걸음 진행합니다(테스트). 씬은 `beginUpdate` · `beginStep` 입니다. */
         void beginFrame( GameSeconds hostDeltaTime );
         /**

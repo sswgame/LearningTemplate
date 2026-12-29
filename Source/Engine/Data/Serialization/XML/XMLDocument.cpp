@@ -739,11 +739,6 @@ namespace sw
         return false;
     }
 
-    void XMLNode::reportOutOfRange( const utf8* pName, float64 value, float64 minValue, float64 maxValue, ValidationContext& context ) const
-    {
-        context.addError( "Xml.AttributeOutOfRange", "<%# %#=\"%#\"> is outside [%#, %#]", getName(), pName, value, minValue, maxValue );
-    }
-
     XMLNode XMLNode::findChild( const utf8* pName ) const
     {
         if ( const XMLBinaryNode* pCooked = XMLDocumentInternal::findCooked<XMLBinaryNode>( _pNode ) )
@@ -818,14 +813,6 @@ namespace sw
     void XMLNode::setAttribute( const utf8* pName, bool bValue ) const
     {
         setAttribute( pName, bValue ? "1" : "0" );
-    }
-
-    void XMLNode::setName( const utf8* pName ) const
-    {
-        pugi::xml_node pNode = XMLDocumentInternal::asNode( _pNode );
-        if ( pNode.empty() || pName == nullptr )
-            return;
-        pNode.set_name( pName );
     }
 
     void XMLNode::setValue( const utf8* pValue ) const

@@ -111,7 +111,6 @@ namespace sw
         /** @brief 곧 볼 시점(대기 뷰)을 넣습니다. 풀 때까지 그 시점의 화면 크기도 본다. */
         void setPendingView( const LODView& view );
         void clearPendingView();
-        bool hasPendingView() const { return _views._pendingView.has_value(); }
         /**
          * @brief 이번 프레임의 단계를 GPU 컬링이 아니라 CPU(`update`)가 골라야 하면 true 입니다 — 단계를 고정했거나(`setForcedLOD`), 대기 뷰(컷 준비)가 있거나, 뷰가 없다.
          * @details GPU 인스턴스 LOD(`GPUSceneBuilder` 의 LOD 그룹)는 렌더가 그린 뷰의 화면 오차로만 고른다. 고정 단계 · 대기 뷰 · 뷰 없음은 그 뷰들이 모르는 입력이라 CPU 선택이 맡는다.
@@ -141,8 +140,6 @@ namespace sw
         void selectForViewCut();
         /** @brief `selectForViewCut` 을 부른 횟수입니다. 이 값이 바뀌면 화면 크기를 나눠 재는 쪽(텍스처 스트리밍)이 바퀴를 처음부터 다시 돕니다. */
         uint32 getViewCutSerial() const { return _viewCutSerial; }
-        /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다. */
-        float32 computeScreenSize( const MeshComponent& component ) const;
         /** @brief 지금 쥔 뷰 묶음입니다(게임 스레드). */
         const LODViewSet& getViews() const { return _views; }
         /**
@@ -191,6 +188,11 @@ namespace sw
          *          보기 모드 LODLevel 이 색으로 보이는 것을 숫자로 확인한다.
          */
         string explainLOD( const MeshComponent& component ) const;
+
+    private:
+        bool hasPendingView() const { return _views._pendingView.has_value(); }
+        /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다. */
+        float32 computeScreenSize( const MeshComponent& component ) const;
 
     private:
         /** @brief 임포스터 카드 · 머티리얼 한 벌입니다. (메시, 색)마다 하나를 나눠 써 같은 유닛이 한 배치로 묶인다. */

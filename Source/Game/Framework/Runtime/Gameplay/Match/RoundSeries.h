@@ -112,14 +112,12 @@ namespace sw
         /** @brief 순위 @p rank 가 받는 점수입니다. */
         int32 getPlacementPoint( int32 rank ) const;
 
-        const RoundSeriesRules& getSettings() const { return _settings; }
-        RoundSeriesPhase        getPhase() const { return _phase; }
+        RoundSeriesPhase getPhase() const { return _phase; }
         /** @brief 라운드 중이거나 대기 중이면 true 입니다. `start` 뒤이고 끝나기 전입니다. */
         bool  isRunning() const { return _phase == RoundSeriesPhase::RoundActive || _phase == RoundSeriesPhase::Intermission; }
         bool  isFinished() const { return _phase == RoundSeriesPhase::Finished; }
         int32 getRoundIndex() const { return _roundIndex; }
         int32 getRoundTicksRemaining() const { return _roundTicksRemaining; }
-        int32 getIntermissionTicksRemaining() const { return _intermissionTicksRemaining; }
         /** @brief 우승자입니다. 끝나지 않았거나 무승부이면 `kNoWinner` 입니다. */
         int32 getWinner() const { return _winner; }
         int32 getParticipantCount() const { return static_cast<int32>( _totals.size() ); }

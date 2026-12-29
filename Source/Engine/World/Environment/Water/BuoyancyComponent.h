@@ -87,15 +87,12 @@ namespace sw
 
         const vector<BuoyancyPontoon>& getPontoons() const { return _pontoons; }
         void                           setPontoons( const vector<BuoyancyPontoon>& pontoons ) { _pontoons = pontoons; }
-        float32                        getWaterDensity() const { return _waterDensity; }
-        void                           setWaterDensity( float32 density ) { _waterDensity = density; }
         /**
          * @brief 폰툰 @p index 가 물이 차 잃은 부력 비율(0 = 온전, 1 = 부력 없음)을 정합니다. 침수 · 침몰의 물리는 이 값 하나다(기울기와 가라앉음이 폰툰 자리에서 나온다).
          * @details 저장하지 않는 값이라 쥔 쪽(선체 손상 규칙)이 바뀔 때마다 넣는다. 범위 밖 번호는 무시한다.
          */
         void    setPontoonFlood( uint32 index, float32 ratio );
         float32 getPontoonFlood( uint32 index ) const { return index < _floods.size() ? _floods[index] : 0.0f; }
-        float32 getLinearDrag() const { return _linearDrag; }
         void    setLinearDrag( float32 drag ) { _linearDrag = drag; }
         /** @brief 마지막 스텝에서 물에 조금이라도 잠긴 폰툰 수입니다. */
         FUNCTION( Watch = "Buoyancy.SubmergedPontoons", Tooltip = "Pontoons of the first buoyancy component that touched water in the last step" )

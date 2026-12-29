@@ -30,15 +30,6 @@ namespace sw::generated
     /** @brief 반사 생성 코드가 타입마다 부르는 검사와 서술자 바탕입니다. */
     struct GeneratedTypeUtil
     {
-        /** @brief `PROPERTY()` 칸의 선언 형식 @p TDecl 을 값으로 담아도 되는지 컴파일에서 봅니다(안 되면 여기서 멈춘다). 늘 true 를 돌려준다 — 한 줄의 `static_assert` 로 여러 칸을 부르게. */
-        template <typename TDecl>
-        static constexpr bool isPropertyValueAllowed()
-        {
-            using TValue = std::remove_cv_t<std::remove_reference_t<TDecl>>;
-            static_assert( std::is_base_of_v<::sw::Component, TValue> == false && std::is_base_of_v<::sw::GameObject, TValue> == false,
-                           "GameObject or Component cannot be stored by value inside a PROPERTY(). Use a pointer, or a GameObjectHandle / ComponentHandle for a reference kept across frames." );
-            return true;
-        }
 
         /** @brief 타입 하나의 칸 전부입니다 — 생성 코드는 칸마다 줄을 내지 않고 타입마다 한 줄로 부른다. */
         template <typename... TDecl>
@@ -63,6 +54,17 @@ namespace sw::generated
                 flags = EnumUtil::setFlag( flags, T::kStateBytesRoot ? TypeDescFlag::StateBytesRoot : TypeDescFlag::None );
             }
             return TypeDesc::of<T>( pName, pFullyQualifiedName, pParentFullyQualifiedName, pModuleName ).withFlags( flags );
+        }
+
+    private:
+        /** @brief `PROPERTY()` 칸의 선언 형식 @p TDecl 을 값으로 담아도 되는지 컴파일에서 봅니다(안 되면 여기서 멈춘다). 늘 true 를 돌려준다 — 한 줄의 `static_assert` 로 여러 칸을 부르게. */
+        template <typename TDecl>
+        static constexpr bool isPropertyValueAllowed()
+        {
+            using TValue = std::remove_cv_t<std::remove_reference_t<TDecl>>;
+            static_assert( std::is_base_of_v<::sw::Component, TValue> == false && std::is_base_of_v<::sw::GameObject, TValue> == false,
+                           "GameObject or Component cannot be stored by value inside a PROPERTY(). Use a pointer, or a GameObjectHandle / ComponentHandle for a reference kept across frames." );
+            return true;
         }
     };
 

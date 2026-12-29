@@ -108,16 +108,13 @@ namespace sw
         void synchronizeProperties() override;
 
         /** @brief 비율을 바꿉니다(0..1 로 제한). Paint 로 무효화합니다. */
-        void    setPercent( float32 percent );
-        float32 getPercent() const { return _percent; }
+        void setPercent( float32 percent );
         /** @brief 진행 막대로 내보입니다(0..1 읽기 전용 범위). */
         void describeAccessible( AccessibleInfo& outInfo ) override;
         /** @brief 채움 색을 바꿉니다. Paint 로 무효화합니다. */
-        void          setFillColor( const float4& color );
-        const float4& getFillColor() const { return _fillColor; }
+        void setFillColor( const float4& color );
         /** @brief 바탕 색(채우지 않은 쪽)을 바꿉니다. 알파가 0 이면 바탕을 칠하지 않습니다(막대를 겹칠 때). Paint 로 무효화합니다. */
-        void          setBackgroundColor( const float4& color );
-        const float4& getBackgroundColor() const { return _backgroundColor; }
+        void setBackgroundColor( const float4& color );
 
     protected:
         /** @brief 바인딩이 쓴 필드에 맞춰 무효화합니다(비율과 색은 그리기만 합니다). */

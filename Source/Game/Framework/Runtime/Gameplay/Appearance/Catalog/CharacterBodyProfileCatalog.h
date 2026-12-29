@@ -172,10 +172,11 @@ namespace sw
     {
     public:
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
-        void               clear() { _profileCatalog.clear(); }
 
-        const CharacterBodyProfileDef*         findProfile( const hashed_string& id ) const { return _profileCatalog.find( id ); }
-        const vector<CharacterBodyProfileDef>& getProfiles() const { return _profileCatalog.getAll(); }
+        const CharacterBodyProfileDef* findProfile( const hashed_string& id ) const { return _profileCatalog.find( id ); }
+
+    private:
+        void clear() { _profileCatalog.clear(); }
 
     private:
         GameCatalog<CharacterBodyProfileDef> _profileCatalog{};

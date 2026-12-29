@@ -61,8 +61,6 @@ namespace sw
         uint8               _componentCount{ 0 };                        ///< Float 의 성분 수입니다(1 ~ 4).
         ReflectBuiltinIndex _builtinIndex{ ReflectBuiltinIndex::kNone }; ///< 잎 타입의 내장 타입 자리입니다(Float 만 해당하며 float32, float64, float2, float3, float4).
 
-        bool isValid() const { return _type != UIAnimatedValueType::None; }
-
         /**
          * @brief @p type(기반 타입 포함) 기준으로 경로 @p path 를 해석합니다(`UIBindingValue::resolvePath`). 컨테이너는 잎이어도 받지 않습니다.
          * @return 모르는 이름이거나 컨테이너면 그 이유(영어)입니다.
@@ -75,6 +73,9 @@ namespace sw
         UIAnimatedValue readValue( const Widget& widget ) const;
         /** @brief 위젯에 값을 씁니다. 바뀌었으면 무효화를 걸고 true 를 반환합니다. */
         [[nodiscard]] bool writeValue( Widget& widget, const UIAnimatedValue& value ) const;
+
+    private:
+        bool isValid() const { return _type != UIAnimatedValueType::None; }
     };
 
 } // namespace sw

@@ -217,8 +217,6 @@ namespace sw
         /** @brief 부직업이 있는 멤버의 수입니다. */
         FUNCTION( Watch = "JRPG.SubJobs", Tooltip = "Party members with a sub job" )
         int32 getSubJobCount() const;
-        /** @brief 맨 앞 멤버의 직업 자원입니다. 열린 판에서만 부른다. */
-        int32 getLeaderResource() const { return getBattle().getResource( 0 ); }
         FUNCTION( Watch = "JRPG.LeaderResource", Tooltip = "Class resource of the first party member in the current or last battle" )
         optional<int32> findLeaderResource() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderResource ); }
 
@@ -308,8 +306,6 @@ namespace sw
         optional<int32> findLeaderAttack() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderAttack ); }
         /** @brief 이 판에서 전직한 수입니다. */
         int32 getClassChangeCount() const { return _classChangeCount; }
-        /** @brief 맨 앞 멤버의 부스트 점수입니다. 열린 판에서만 부른다. */
-        int32 getLeaderBoostPoint() const { return getBattle().getBoostPoint( 0 ); }
         FUNCTION( Watch = "JRPG.LeaderBoostPoint", Tooltip = "Boost points of the first party member in the current or last battle" )
         optional<int32> findLeaderBoostPoint() const { return _run.transformWith( *this, &JRPGGameModeComponent::getLeaderBoostPoint ); }
         FUNCTION( Watch = "JRPG.ComboPoints", Tooltip = "Combo points gathered in the current or last battle" )
@@ -342,6 +338,12 @@ namespace sw
         GroundWalkSettings makeWalkSettings() const override;
         /** @brief 세계 지도가 열린 동안은 지도 판에서 지금 장소의 표식을 봅니다. */
         AbsolutePosition findCameraFocus() const override;
+
+    private:
+        /** @brief 맨 앞 멤버의 직업 자원입니다. 열린 판에서만 부른다. */
+        int32 getLeaderResource() const { return getBattle().getResource( 0 ); }
+        /** @brief 맨 앞 멤버의 부스트 점수입니다. 열린 판에서만 부른다. */
+        int32 getLeaderBoostPoint() const { return getBattle().getBoostPoint( 0 ); }
 
     private:
         /** @brief 타이밍 단계에서 받은 누름을 전투에 답합니다(라운드를 돌리는 동안만 산다). */

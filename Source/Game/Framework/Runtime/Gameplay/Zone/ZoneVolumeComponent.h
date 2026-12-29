@@ -69,8 +69,6 @@ namespace sw
         const hashed_string&       getSourceName() const { return _sourceName; }
         const ZoneTracker&         getTracker() const { return _tracker; }
         const ZoneCompiledProfile& getCompiledProfile() const { return _compiled; }
-        /** @brief 지금 퍼진 크기(m, 반 크기 · 반지름에 더한다)입니다. */
-        float32 getGrowthDistance() const { return _growth; }
         /** @brief 덮어쓰기 목록입니다(인스펙터가 물려받은 값과 바꾼 값을 가른다). */
         const vector<ZoneBehaviorDef>& getModuleOverrides() const { return _moduleOverrides; }
         vector<ZoneBehaviorDef>&       getModuleOverrides() { return _moduleOverrides; }
@@ -83,8 +81,6 @@ namespace sw
         [[nodiscard]] bool composeProfile( ZoneProfile& outProfile ) const;
         /** @brief 코드로 만든 볼륨 · 테스트가 칸을 정합니다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
         void configure( string_view profilePath, ZoneVolumeShape shape, const float3& halfExtents );
-        /** @brief 이미 안에 있는 채로 나타난 대상을 세지 않을지(참) 정합니다. 코드로 만든 볼륨 · 테스트가 쓴다. 씬에 놓은 볼륨은 PROPERTY 가 채운다. */
-        void setIgnoreSpawnInside( bool bIgnore );
         /**
          * @brief 이번 프레임을 처리합니다 — 안에 든 대상을 고르고 위치 값을 내 `ZoneTracker` 에 넘깁니다(`ZoneSystem` 이 틱 뒤 게임 스레드에서 부른다). 준비되지 않았으면 할 일이 없다.
          * @details 후보는 씬을 돌지 않고 씬 공간 색인(`ZoneOccupantIndex` → `SceneSpatialGridSubsystem`)에서 자기 수평 사각형에 든 것만 받는다 — 움직인 개체만 색인에서 옮긴다.

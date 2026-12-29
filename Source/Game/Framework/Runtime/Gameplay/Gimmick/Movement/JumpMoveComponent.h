@@ -36,7 +36,6 @@ namespace sw
 
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
-        void stepOnce();
         /** @brief 되돌린 단계의 점프 초속을 이동에 다시 겁니다. */
         void onStateApplied( bool bRestored ) override;
 
@@ -53,6 +52,7 @@ namespace sw
         void applyStage( int32 stage );
         /** @brief 발밑의 상자(`ItemBoxComponent`)를 엽니다. */
         void openBoxBelow( GameObjectManager& manager );
+        void stepOnce();
 
     private:
         PROPERTY( Category = "Jump", DisplayName = "Jump Button" )

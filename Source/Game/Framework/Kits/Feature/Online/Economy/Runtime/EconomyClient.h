@@ -62,10 +62,8 @@ namespace sw
 
         int64  getBalance( string_view assetID ) const;
         uint32 getRevision() const { return _revision; }
-        /** @brief 계정 공유 창고의 마지막 응답입니다(`call<EconomyMethod::GetStash>` 뒤). */
-        const vector<LedgerBalance>& getStash() const { return _stashes; }
-        int64                        getStashAmount( string_view assetID ) const;
-        int32                        getStashSlotCount() const { return _stashSlotCount; }
+        int64  getStashAmount( string_view assetID ) const;
+        int32  getStashSlotCount() const { return _stashSlotCount; }
         /** @brief 이번 달(UTC) 결제 금액입니다. 지갑을 아직 받지 못했으면 비어 있습니다(월 한도는 모르면 막는다). */
         const optional<int64>& getMonthPaid() const { return _monthPaid; }
         /** @brief 마지막 지갑 응답의, 한도 있는 상품마다 이번 주기에 산 수입니다. 목록에 없는 상품은 0 입니다. */

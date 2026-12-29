@@ -57,6 +57,7 @@ namespace sw
          */
         [[nodiscard]] static bool readEntry( string_view idText, string_view versionText, string_view contentHashText, ModDigestEntry& outEntry );
 
+    private:
         /** @brief @p id 의 항목입니다. 없으면 nullptr 입니다. */
         const ModDigestEntry* findEntry( string_view id ) const;
     };

@@ -33,15 +33,6 @@ namespace sw
     }
 
     template <typename Func>
-    void GameObjectManager::forEachComponent( const SceneIterationKey& key, Func&& func )
-    {
-        forEachGameObject( key, [&func]( GameObject* pVisited )
-        {
-            pVisited->forEachComponent( func );
-        } );
-    }
-
-    template <typename Func>
     void GameObjectManager::forEachComponent( const SceneIterationKey& key, Func&& func ) const
     {
         forEachGameObject( key, [&func]( const GameObject* pVisited )

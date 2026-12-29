@@ -361,12 +361,6 @@ namespace sw
         rebuildSimulations();
     }
 
-    void VFXComponent::setSeed( uint32 seed )
-    {
-        _seed = seed;
-        rebuildSimulations();
-    }
-
     bool VFXComponent::setUserParameter( string_view name, const float4& value )
     {
         const string nameText{ name };

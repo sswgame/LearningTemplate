@@ -1222,6 +1222,30 @@ namespace sw::editor
                 VectorUtil::sort( summary._sourcePaths );
                 return summary;
             }
+
+            /**
+             * @brief 임포트 기록 파일(산출물 곁의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outRecords 에 더합니다. 원본은 장부의 원본 폴더 줄(`< <원본 폴더 id>`) 아래 경로이고,
+             *        입력은 적힌 그대로(원본과 같은 뿌리 기준)입니다.
+             * @details 머리 줄은 보지 않는다 — 입력 줄(`@ <경로>`)은 머리가 바뀌어도 뜻이 같다. 파일이 없거나 원본 폴더 줄이 없으면 더할 것이 없다.
+             */
+            static void readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outRecords )
+            {
+                map<string, AssetImportPipelineInternal::DigestEntry> entryMap;
+                string                                                rawFolderID;
+                AssetImportPipelineInternal::readDigest( digestPath, {}, entryMap, &rawFolderID );
+                if ( rawFolderID.empty() )
+                    return; // 원본 폴더 줄이 없는 장부는 원본 id 를 지을 수 없다 — 다음 임포트가 그 줄과 함께 다시 쓴다
+                for ( const auto& [relativePath, entry] : entryMap )
+                {
+                    if ( entry._inputs.empty() )
+                        continue;
+                    const string sourceID = AssetPaths::makeAssetID( rawFolderID, relativePath );
+                    for ( const string& input : entry._inputs )
+                    {
+                        outRecords.emplace_back( sourceID, input );
+                    }
+                }
+            }
         };
     } // namespace
 
@@ -1523,25 +1547,6 @@ namespace sw::editor
         return ContentHash::computeFile( path );
     }
 
-    void AssetImportPipeline::readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outRecords )
-    {
-        map<string, AssetImportPipelineInternal::DigestEntry> entryMap;
-        string                                                rawFolderID;
-        AssetImportPipelineInternal::readDigest( digestPath, {}, entryMap, &rawFolderID );
-        if ( rawFolderID.empty() )
-            return; // 원본 폴더 줄이 없는 장부는 원본 id 를 지을 수 없다 — 다음 임포트가 그 줄과 함께 다시 쓴다
-        for ( const auto& [relativePath, entry] : entryMap )
-        {
-            if ( entry._inputs.empty() )
-                continue;
-            const string sourceID = AssetPaths::makeAssetID( rawFolderID, relativePath );
-            for ( const string& input : entry._inputs )
-            {
-                outRecords.emplace_back( sourceID, input );
-            }
-        }
-    }
-
     void AssetImportInputList::addAsset( string_view reference )
     {
         if ( reference.empty() )
@@ -1596,7 +1601,7 @@ namespace sw::editor
         const string recordKey = PathUtil::normalizePath( digestPath.str() ).str();
         removeRecord( recordKey );
         vector<pair<string, string>> records;
-        AssetImportPipeline::readRecordedInputs( digestPath, records );
+        AssetImportPipelineInternal::readRecordedInputs( digestPath, records );
         if ( records.empty() )
             return;
         for ( const pair<string, string>& record : records )

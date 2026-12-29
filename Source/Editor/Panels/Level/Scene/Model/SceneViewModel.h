@@ -60,8 +60,6 @@ namespace sw::editor
         [[nodiscard]] static bool tryGetViewMode( EditorViewType type, RenderViewMode& outMode );
         /** @brief 작업 공간의 기즈모 조작을 @p outOperation 에 담습니다. 작업 공간이 없으면(에디터를 켜지 않은 실행) false 입니다. */
         [[nodiscard]] static bool tryGetGizmoOperation( GizmoOperation& outOperation );
-        /** @brief 개발 명령(`camera.*`)의 요청을 쌓습니다. 창이 다음에 그릴 때 꺼낸다(`takeRequest`). */
-        static void postRequest( SceneViewRequest request );
         /**
          * @brief 에디터 카메라가 @p target 을 반지름 @p radius 의 물체처럼 담게 옮기는 요청을 쌓습니다. 씬 뷰 패널이 없으면 쌓지 않고 false 입니다.
          * @details 다른 패널의 ViewModel · 확장 모듈이 View 헤더(`SceneViewPanel.h`)를 보지 않고 씬 뷰 카메라를 움직이는 진입점이다. 창이 다음에 그릴 때 적용한다.

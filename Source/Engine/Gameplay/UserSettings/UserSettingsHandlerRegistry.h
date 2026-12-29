@@ -121,8 +121,6 @@ namespace sw
         const UserSettingsHandlerSetAutoRegister* _pNext;
 
         UserSettingsHandlerSetAutoRegister( const utf8* pName, RegisterFunction pRegister );
-        /** @brief 이어 붙은 등록자 목록의 머리입니다. */
-        static const UserSettingsHandlerSetAutoRegister* getHead();
         /** @brief 목록의 묶음을 모두 @p registry 에 올립니다. */
         static void registerAll( UserSettingsHandlerRegistry& registry, vector<Subscription>& outRegistrations );
     };

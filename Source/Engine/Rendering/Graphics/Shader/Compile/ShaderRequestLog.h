@@ -97,14 +97,6 @@ namespace sw
          */
         void appendOtherBackends( vector<ShaderCompileDesc>& inoutList ) const;
         /**
-         * @brief 기록의 요청을 모든 검증 백엔드로 엔진 설정 사본 @p enginePolicy 로 병렬 컴파일합니다 — 결과는 버리고 셰이더 DDC(`ShaderCompiler::compileBatch`)가 채워지는 것이 목적이다.
-         *        컴파일이 이긴 기록의 요청은 새 의존 키로 @p outKept 에 더한다(소스가 없거나 낡아 진 요청은 빠진다).
-         * @details 소스가 없는 요청은 경고하고 건너뛴다(`removeMissingSources`). 요청은 줄 글이 달라 서로 다르다 — 컴파일러의 "같은 변형을 동시에 넣지 않는다" 계약을 지킨다.
-         *          진 요청은 기록 뒤에 의존 입력이 바뀌었으면 낡은 요청(경고, `_staleCount`), 그대로면 실패(오류, `_failedCount`)이고, 둘 다 요청(소스 · 진입점 · 형식)을 로그에 적는다.
-         *          바뀐 소스도 컴파일한다. 데우기의 쓸모가 고친 셰이더의 캐시 미스를 시간 재는 실행 앞에서 치우는 데 있어서다(언리얼 PSO 캐시도 지금 셰이더와 맞지 않는 항목만 건너뛴다).
-         */
-        [[nodiscard]] ShaderWarmSummary compileAll( const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const;
-        /**
          * @brief 폴더 @p folder 의 기록을 합쳐(`readFolder`) 엔진 설정에서 뜬 사본으로 컴파일하고(`compileAll`) 수를 한 줄로 남깁니다 — `App --cook-shaders -shader-request-dir=<폴더>`.
          * @details 게임 · 기동 스레드에서 부른다(엔진 설정 사본을 뜬다). 기록이 없으면 할 일이 없다고 남기고 true 다. 기록을 읽지 못했거나 `_failedCount` 가 0 이 아니면 false 입니다.
          *          의존 입력이 그대로인데 지는 컴파일은 지금 환경의 오류다(시나리오보다 먼저 드러난다). 낡은 요청으로는 지지 않는다.
@@ -117,6 +109,14 @@ namespace sw
         [[nodiscard]] static string makeLine( const ShaderCompileDesc& desc );
         /** @brief 줄 하나를 요청으로 읽습니다. */
         [[nodiscard]] static expected<ShaderCompileDesc> parseLine( string_view line );
+        /**
+         * @brief 기록의 요청을 모든 검증 백엔드로 엔진 설정 사본 @p enginePolicy 로 병렬 컴파일합니다 — 결과는 버리고 셰이더 DDC(`ShaderCompiler::compileBatch`)가 채워지는 것이 목적이다.
+         *        컴파일이 이긴 기록의 요청은 새 의존 키로 @p outKept 에 더한다(소스가 없거나 낡아 진 요청은 빠진다).
+         * @details 소스가 없는 요청은 경고하고 건너뛴다(`removeMissingSources`). 요청은 줄 글이 달라 서로 다르다 — 컴파일러의 "같은 변형을 동시에 넣지 않는다" 계약을 지킨다.
+         *          진 요청은 기록 뒤에 의존 입력이 바뀌었으면 낡은 요청(경고, `_staleCount`), 그대로면 실패(오류, `_failedCount`)이고, 둘 다 요청(소스 · 진입점 · 형식)을 로그에 적는다.
+         *          바뀐 소스도 컴파일한다. 데우기의 쓸모가 고친 셰이더의 캐시 미스를 시간 재는 실행 앞에서 치우는 데 있어서다(언리얼 PSO 캐시도 지금 셰이더와 맞지 않는 항목만 건너뛴다).
+         */
+        [[nodiscard]] ShaderWarmSummary compileAll( const ShaderEnginePolicy& enginePolicy, ShaderRequestLog& outKept ) const;
 
     private:
         map<string, vector<uint64>> _lineMap; ///< 요청 줄(정렬 — 파일 글이 결정적이다) → 그 요청이 성공했을 때의 의존 키들(모르면 0)

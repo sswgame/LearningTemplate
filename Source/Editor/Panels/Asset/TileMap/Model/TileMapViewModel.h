@@ -181,10 +181,9 @@ namespace sw::editor
         /** @brief 레이어 콤보에 보일 이름 목록입니다(순번은 `getPaintLayerIndex` 와 같다). */
         void collectPaintLayerNames( vector<const utf8*>& outNames ) const;
 
-        PaintLayer    getPaintLayer() const { return _layer; }
-        TileFlagLayer getFlagLayer() const { return _flagLayer; }
-        int32         getDataLayerIndex() const { return _dataLayerIndex; }
-        PaintTool     getTool() const { return _tool; }
+        PaintLayer getPaintLayer() const { return _layer; }
+        int32      getDataLayerIndex() const { return _dataLayerIndex; }
+        PaintTool  getTool() const { return _tool; }
         /** @brief 도구를 바꿉니다. 끌던 획은 버립니다 — 남겨 두면 돌아왔을 때 옛 칸에서 이어 칠하거나 미리보기가 남습니다. */
         void setTool( PaintTool tool );
         /** @brief Rect · Line 도구로 누른 채 끌고 있으면 그 시작 셀을 채우고 true 입니다. */
@@ -225,8 +224,6 @@ namespace sw::editor
         /** @brief 마지막 `refreshBrushIndices` 의 셀별 브러시 번호 + 1 입니다. */
         const vector<uint16>& getBrushIndices() const { return _brushIndices; }
 
-        /** @brief 칸 (@p x, @p y) 의 워프입니다(같은 칸이 둘이면 앞 것). 없으면 nullptr 이고, 반환값은 다음 편집까지만 유효합니다. */
-        const TileMapData::Warp* findWarpAt( int32 x, int32 y ) const;
         /** @brief 칸의 지금 레이어 값을 한 줄로 만듭니다(캔버스 머리의 커서 정보). 맵 밖이면 빈 글입니다. */
         string describeCell( int32 x, int32 y ) const;
         /** @brief 맵 안 칸 (@p x, @p y) 를 현재 레이어로 볼 때 채울 색입니다(Tile 레이어의 그림은 창이 덧그린다). */
@@ -263,6 +260,10 @@ namespace sw::editor
          * @details 맵은 2048 x 2048 까지 된다. 칸마다 사각형 둘을 프레임마다 그리면 드로 리스트가 넘치므로 보이는 칸만 그린다(유니티 씬 뷰 · Godot 타일맵 편집기와 같다).
          */
         static TileCellRange computeVisibleCells( const float2& pan, const float2& canvasSize, float32 cellSize, int32 width, int32 height );
+
+    private:
+        /** @brief 칸 (@p x, @p y) 의 워프입니다(같은 칸이 둘이면 앞 것). 없으면 nullptr 이고, 반환값은 다음 편집까지만 유효합니다. */
+        const TileMapData::Warp* findWarpAt( int32 x, int32 y ) const;
 
     private:
         /** @brief 레이어마다의 칠하기 · 읽기 줄 표입니다(`.cpp`). */

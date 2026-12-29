@@ -47,22 +47,8 @@ namespace sw::editor
         /** @brief 창 제목을 반환합니다. */
         const utf8*    getPanelTitle() const override { return "Output Log"; }
         EditorDockSlot getDefaultDockSlot() const override { return EditorDockSlot::BottomFront; }
-        /** @brief 지우기, 필터, 레벨 토글 툴바를 그립니다. */
-        void drawConsoleToolbar( bool& bNewLogs );
-        /** @brief 필터를 통과한 로그 목록을 그립니다. */
-        void drawLogList( bool bNewLogs );
         /** @brief 툴바에 보이는 레벨별 줄 수입니다. */
         using LevelCounts = EnumArray<LogLevel, size_t>;
-        /** @brief 툴바의 지우기 · 접기 단추입니다. 지우면 @p bNewLogs 를 끕니다. */
-        void drawToolbarToggles( bool& bNewLogs );
-        /** @brief 레벨 보기 토글 칩(오류 · 경고 · 정보 · 추적)입니다. */
-        void drawLevelChips( const LevelCounts& counts );
-        /** @brief 툴바의 검색창 · 태그 거르기 · 옵션 메뉴 단추입니다. */
-        void drawToolbarCommands();
-        /** @brief 로그 한 줄(선택 칠하기 · 글 · 툴팁 · 클릭 선택 · 우클릭 메뉴)을 그립니다. */
-        void drawLogRow( int32 rowIndex, float32 rowWidth, float32 lineHeight, bool bListHovered );
-        /** @brief 로그 줄의 우클릭 메뉴(IDE 열기 · 복사)입니다. */
-        void drawLogRowContextMenu( const LogEntry& entry );
         /** @brief Logger 구독을 해제합니다. */
         void shutdown() override;
 
@@ -78,40 +64,50 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) Logger 구독. 콜백은 그리기 스레드가 아닌 곳에서 호출될 수 있다
         // ------------------------------------------------------------------------------
-        /** @brief Logger 콜백입니다. 어느 스레드에서 호출해도 뮤텍스로 보호해 항목을 추가합니다. */
-        void onLogWritten( const LogEntry& entry );
-        /** @brief 필터를 통과한 로그 포인터 목록과 행을 다시 만들고 `_visibleGeneration` 을 지금 복사본 세대로 맞춥니다. */
-        void updateFilteredEntries( const string& filterString );
-        /** @brief 태그 팝업의 태그 목록(그리기용 복사본에 나온 카테고리, 이름 순)을 복사본이 바뀌었을 때만 다시 짓습니다. */
-        const vector<string>& updateSnapshotTags() SW_REQUIRES_LOCK( _uiThread );
-        /** @brief 로그 행의 범주입니다 — id 의 영역(`LogEntry::getCategory`)이고, id 없는 줄은 모듈 태그입니다. 태그 팝업이 이것으로 거른다. */
-        static string_view getEntryCategory( const LogEntry& entry );
-        /** @brief 태그(로거 카테고리)를 켜고 끄는 팝업을 그립니다. */
-        void drawTagFilterPopup();
-        /** @brief 툴바 옵션 메뉴(가끔 켜는 설정 · 내보내기)를 그립니다. */
-        void drawOptionsPopup();
-        /** @brief 로그 행이 가리키는 소스 위치를 IDE 로 엽니다. 메시지 안의 위치를 먼저 씁니다. */
-        static void openEntryInIDE( const LogEntry& entry );
-        /** @brief 아래쪽 명령 입력란(개발 콘솔)을 그립니다. 명령과 전역 변수의 get, set, Tab 자동 완성, ↑↓ 기록을 지원합니다. */
-        void drawCommandLine();
         /** @brief 지난 그리기의 행 수입니다. 접기와 필터링을 적용한 뒤의 수이며, 감시 값 `Editor.OutputLogVisibleRows` 가 읽습니다. */
         uint32 getRowCount() const
         {
             _uiThread.assertHeld();
             return static_cast<uint32>( _rows.size() );
         }
-        /** @brief 보관 중인 로그를 모두 지웁니다. Clear 버튼과 Clear on Play 가 부릅니다. */
-        void clearEntries();
-        /** @brief 선택한 행을 클립보드에 복사합니다. 접힌 행은 한 번만 복사합니다. */
-        void copySelectedRows() const;
-        /** @brief 이번 실행의 로그 파일(없으면 로그 폴더)을 파일 탐색기로 보입니다. */
-        static void showLogFileInExplorer();
-        /** @brief Play 시작(Clear on Play)과 새 오류(Error Pause)를 보고 반응합니다. */
-        void updatePlayReactions();
 
     protected:
         /** @brief 필터, 레벨 토글, 로그 목록을 그립니다. */
         void drawContent() override;
+
+    private:
+        /** @brief 지우기, 필터, 레벨 토글 툴바를 그립니다. */
+        void drawConsoleToolbar( bool& bNewLogs );
+        /** @brief 필터를 통과한 로그 목록을 그립니다. */
+        void drawLogList( bool bNewLogs );
+        /** @brief 툴바의 지우기 · 접기 단추입니다. 지우면 @p bNewLogs 를 끕니다. */
+        void drawToolbarToggles( bool& bNewLogs );
+        /** @brief 레벨 보기 토글 칩(오류 · 경고 · 정보 · 추적)입니다. */
+        void drawLevelChips( const LevelCounts& counts );
+        /** @brief 툴바의 검색창 · 태그 거르기 · 옵션 메뉴 단추입니다. */
+        void drawToolbarCommands();
+        /** @brief 로그 한 줄(선택 칠하기 · 글 · 툴팁 · 클릭 선택 · 우클릭 메뉴)을 그립니다. */
+        void drawLogRow( int32 rowIndex, float32 rowWidth, float32 lineHeight, bool bListHovered );
+        /** @brief 로그 줄의 우클릭 메뉴(IDE 열기 · 복사)입니다. */
+        void drawLogRowContextMenu( const LogEntry& entry );
+        /** @brief Logger 콜백입니다. 어느 스레드에서 호출해도 뮤텍스로 보호해 항목을 추가합니다. */
+        void onLogWritten( const LogEntry& entry );
+        /** @brief 필터를 통과한 로그 포인터 목록과 행을 다시 만들고 `_visibleGeneration` 을 지금 복사본 세대로 맞춥니다. */
+        void updateFilteredEntries( const string& filterString );
+        /** @brief 태그 팝업의 태그 목록(그리기용 복사본에 나온 카테고리, 이름 순)을 복사본이 바뀌었을 때만 다시 짓습니다. */
+        const vector<string>& updateSnapshotTags() SW_REQUIRES_LOCK( _uiThread );
+        /** @brief 태그(로거 카테고리)를 켜고 끄는 팝업을 그립니다. */
+        void drawTagFilterPopup();
+        /** @brief 툴바 옵션 메뉴(가끔 켜는 설정 · 내보내기)를 그립니다. */
+        void drawOptionsPopup();
+        /** @brief 아래쪽 명령 입력란(개발 콘솔)을 그립니다. 명령과 전역 변수의 get, set, Tab 자동 완성, ↑↓ 기록을 지원합니다. */
+        void drawCommandLine();
+        /** @brief 보관 중인 로그를 모두 지웁니다. Clear 버튼과 Clear on Play 가 부릅니다. */
+        void clearEntries();
+        /** @brief 선택한 행을 클립보드에 복사합니다. 접힌 행은 한 번만 복사합니다. */
+        void copySelectedRows() const;
+        /** @brief Play 시작(Clear on Play)과 새 오류(Error Pause)를 보고 반응합니다. */
+        void updatePlayReactions();
 
     private:
         deque<OutputLogEntry> _entries             SW_GUARDED_BY( _entriesMutex );

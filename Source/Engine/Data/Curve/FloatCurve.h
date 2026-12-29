@@ -47,8 +47,6 @@ namespace sw
         PROPERTY( Tooltip = "Eased interpolation: the blend curve from this key to the next" )
         BlendCurve _easing{ BlendCurve::Linear };
 
-        /** @brief 키 시간 순서입니다. */
-        static bool isBefore( const FloatCurveKey& left, const FloatCurveKey& right ) { return left._time < right._time; }
         /** @brief 이 키부터 @p next 까지의 구간 안에서 @p time 의 값입니다. */
         float32 interpolateTo( const FloatCurveKey& next, float32 time ) const;
     };

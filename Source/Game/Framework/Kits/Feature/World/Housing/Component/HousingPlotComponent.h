@@ -68,11 +68,9 @@ namespace sw
 
         /** @brief 날 후보를 검증하고 고스트를 그 결과(스냅한 자리 · 초록 / 빨강)로 세웁니다. */
         HousingPlacementValidation previewPlacement( const HousingCandidate& candidate );
-        /** @brief 고스트를 걷습니다. */
-        void               clearPreview();
-        HousingPlaceResult place( const HousingCandidate& candidate, uint32& outPlacementID );
-        HousingPlaceResult remove( uint32 placementID );
-        HousingPlaceResult move( uint32 placementID, const HousingTransform& rawTransform, HousingPlacementMode mode );
+        HousingPlaceResult         place( const HousingCandidate& candidate, uint32& outPlacementID );
+        HousingPlaceResult         remove( uint32 placementID );
+        HousingPlaceResult         move( uint32 placementID, const HousingTransform& rawTransform, HousingPlacementMode mode );
         FUNCTION( Category = "Edit", Exec )
         HousingPlaceResult undo();
         FUNCTION( Category = "Edit", Exec )
@@ -107,8 +105,6 @@ namespace sw
         /** @brief 답을 기다리는 요청 수입니다(클라이언트). */
         uint32         getPendingRequestCount() const { return _pendingRequestCount; }
         HousingNetRole getNetRole() const { return _netRole; }
-        /** @brief 월드 자리를 부지 기준 XZ 로 바꿉니다. */
-        float2 computeLocalPosition( const float3& worldPosition ) const;
         /** @brief 부지 원점(이 오브젝트 루트의 월드 자리)입니다. 루트가 없으면 0 입니다. */
         float3 getPlotOrigin() const;
 

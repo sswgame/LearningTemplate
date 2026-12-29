@@ -52,6 +52,33 @@ namespace sw::editor
                         func( *pInfo, def._value.c_str() );
                 }
             }
+
+            /** @brief 현재 전역 변수 값을 이름 @p presetName 의 프리셋 XML 글로 만듭니다(저장과 자동 저장 사본이 같은 글이다). */
+            static string makePresetText( string_view presetName )
+            {
+                GlobalVariableManager& gvm = editor::EditorSubsystem::getSubsystem<GlobalVariableManager>();
+
+                XMLDocument             doc;
+                XMLNode                 root = doc.appendRoot( EditorGlobalVariableCommandsInternal::kRootName );
+                GlobalVariablePresetDef head;
+                head._name = presetName;
+                XMLFields::writeProperties( root, head );
+
+                vector<GlobalVariableInfo*> variables;
+                gvm.collectVariables( variables );
+                for ( const GlobalVariableInfo* pInfo : variables )
+                {
+                    // 테스트용은 저장하지 않는다. 프리셋에 `gv_profileFrames` 가 들어가면 불러온 에디터가 N 프레임 뒤 스스로 꺼지고,
+                    // `gv_crashTest` 가 들어가면 일부러 죽는다. 실행 한 번에만 줄 스위치다.
+                    const bool bSkipVariable = pInfo->_pData == nullptr || pInfo->_bTestOnly;
+                    if ( bSkipVariable )
+                        continue;
+
+                    EditorGlobalVariableCommandsInternal::appendVariable( root, *pInfo );
+                }
+
+                return doc.saveToString();
+            }
         };
     } // namespace
 
@@ -75,35 +102,9 @@ namespace sw::editor
         return EditorPaths::collectGamePackFolders( PathUtil::joinPath( constant::path::kDefinitionsFolder, constant::path::kPresetsFolder ) );
     }
 
-    string EditorGlobalVariableCommands::makePresetText( string_view presetName )
-    {
-        GlobalVariableManager& gvm = editor::EditorSubsystem::getSubsystem<GlobalVariableManager>();
-
-        XMLDocument             doc;
-        XMLNode                 root = doc.appendRoot( EditorGlobalVariableCommandsInternal::kRootName );
-        GlobalVariablePresetDef head;
-        head._name = presetName;
-        XMLFields::writeProperties( root, head );
-
-        vector<GlobalVariableInfo*> variables;
-        gvm.collectVariables( variables );
-        for ( const GlobalVariableInfo* pInfo : variables )
-        {
-            // 테스트용은 저장하지 않는다. 프리셋에 `gv_profileFrames` 가 들어가면 불러온 에디터가 N 프레임 뒤 스스로 꺼지고,
-            // `gv_crashTest` 가 들어가면 일부러 죽는다. 실행 한 번에만 줄 스위치다.
-            const bool bSkipVariable = pInfo->_pData == nullptr || pInfo->_bTestOnly;
-            if ( bSkipVariable )
-                continue;
-
-            EditorGlobalVariableCommandsInternal::appendVariable( root, *pInfo );
-        }
-
-        return doc.saveToString();
-    }
-
     AssetWriteResult EditorGlobalVariableCommands::savePreset( AssetWriter& writer, const DiskPath& filePath, const string& presetName )
     {
-        const string text = makePresetText( presetName );
+        const string text = EditorGlobalVariableCommandsInternal::makePresetText( presetName );
         return writer.save( filePath, [&text]( const AbsolutePath& writable )
         { return AssetComposer::saveText( writable, AssetSaveText::makeComplete( text ) ); } );
     }
@@ -167,7 +168,7 @@ namespace sw::editor
 
     string EditorGlobalVariableCommands::makeSessionPresetText()
     {
-        return makePresetText( EditorGlobalVariableCommandsInternal::kSessionPresetName );
+        return EditorGlobalVariableCommandsInternal::makePresetText( EditorGlobalVariableCommandsInternal::kSessionPresetName );
     }
 
     AssetWriteResult EditorGlobalVariableCommands::saveSessionPreset( AssetWriter& writer )

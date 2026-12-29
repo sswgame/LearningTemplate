@@ -39,6 +39,54 @@ namespace sw
                 }
                 return string{};
             }
+
+            /** @brief 메시지 본문(JSON)입니다. @p token 과 @p topic 중 하나만 채웁니다. 테스트가 봅니다. */
+            static string makeMessageJSON( string_view token, string_view topic, const PushNotificationMessage& message )
+            {
+                const int32 argumentCount = message.countArguments();
+                const bool  bHasAlert     = message.hasAlert();
+                const bool  bHasData      = bHasAlert || message._deepLink.empty() == false || argumentCount > 0;
+                string      json;
+                JSONWriter  writer{ json };
+                writer.beginObject();
+                writer.key( "message" );
+                writer.beginObject();
+                PushPayloadUtil::writeOptionalText( writer, "token", token );
+                PushPayloadUtil::writeOptionalText( writer, "topic", topic );
+                if ( bHasData )
+                {
+                    writer.key( "data" );
+                    writer.beginObject();
+                    PushPayloadUtil::writeAppData( writer, message, argumentCount );
+                    writer.endObject();
+                }
+                if ( bHasAlert )
+                {
+                    writer.key( "android" );
+                    writer.beginObject();
+                    writer.key( "notification" );
+                    writer.beginObject();
+                    PushPayloadUtil::writeOptionalText( writer, "title_loc_key", message._titleKey );
+                    PushPayloadUtil::writeOptionalText( writer, "body_loc_key", message._bodyKey );
+                    PushPayloadUtil::writeArguments( writer, "body_loc_args", message, argumentCount );
+                    writer.endObject();
+                    writer.endObject();
+
+                    writer.key( "apns" );
+                    writer.beginObject();
+                    writer.key( "payload" );
+                    writer.beginObject();
+                    writer.key( "aps" );
+                    writer.beginObject();
+                    PushPayloadUtil::writeAlert( writer, message, argumentCount );
+                    writer.endObject();
+                    writer.endObject();
+                    writer.endObject();
+                }
+                writer.endObject();
+                writer.endObject();
+                return json;
+            }
         };
     } // namespace
 
@@ -66,53 +114,6 @@ namespace sw
         return URLTextUtil::isSafeText( topic, "-_.~%" );
     }
 
-    string FCMPushProvider::makeMessageJSON( string_view token, string_view topic, const PushNotificationMessage& message )
-    {
-        const int32 argumentCount = message.countArguments();
-        const bool  bHasAlert     = message.hasAlert();
-        const bool  bHasData      = bHasAlert || message._deepLink.empty() == false || argumentCount > 0;
-        string      json;
-        JSONWriter  writer{ json };
-        writer.beginObject();
-        writer.key( "message" );
-        writer.beginObject();
-        PushPayloadUtil::writeOptionalText( writer, "token", token );
-        PushPayloadUtil::writeOptionalText( writer, "topic", topic );
-        if ( bHasData )
-        {
-            writer.key( "data" );
-            writer.beginObject();
-            PushPayloadUtil::writeAppData( writer, message, argumentCount );
-            writer.endObject();
-        }
-        if ( bHasAlert )
-        {
-            writer.key( "android" );
-            writer.beginObject();
-            writer.key( "notification" );
-            writer.beginObject();
-            PushPayloadUtil::writeOptionalText( writer, "title_loc_key", message._titleKey );
-            PushPayloadUtil::writeOptionalText( writer, "body_loc_key", message._bodyKey );
-            PushPayloadUtil::writeArguments( writer, "body_loc_args", message, argumentCount );
-            writer.endObject();
-            writer.endObject();
-
-            writer.key( "apns" );
-            writer.beginObject();
-            writer.key( "payload" );
-            writer.beginObject();
-            writer.key( "aps" );
-            writer.beginObject();
-            PushPayloadUtil::writeAlert( writer, message, argumentCount );
-            writer.endObject();
-            writer.endObject();
-            writer.endObject();
-        }
-        writer.endObject();
-        writer.endObject();
-        return json;
-    }
-
     PushDeliveryStatus FCMPushProvider::mapStatus( const HTTPClientResponse& response )
     {
         // 기기를 지우는 것은 FCM 이 토큰이 죽었다고 밝힌 때(`errorCode == "UNREGISTERED"`)뿐이다 — 404 만으로 지우면 끝점 · 프로젝트 설정이 틀린 한 번에 등록이 모두 지워진다(감사 O-15).
@@ -131,7 +132,7 @@ namespace sw
     void FCMPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& /*locale*/, const PushNotificationMessage& message, UnixMilliseconds now )
     {
         // 문구는 현지화 키라 기기가 푼다
-        queueSend( deliveryID, makeMessageJSON( deviceToken, {}, message ), now );
+        queueSend( deliveryID, FCMPushProviderInternal::makeMessageJSON( deviceToken, {}, message ), now );
     }
 
     void FCMPushProvider::sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
@@ -142,7 +143,7 @@ namespace sw
             _deliveryQueue.complete( deliveryID, PushDeliveryStatus::Rejected );
             return;
         }
-        queueSend( deliveryID, makeMessageJSON( {}, topic, message ), now );
+        queueSend( deliveryID, FCMPushProviderInternal::makeMessageJSON( {}, topic, message ), now );
     }
 
     // NOLINTNEXTLINE(cppcoreguidelines-rvalue-reference-param-not-moved): 기기 토큰이 든 글을 받아 그 버퍼를 지운다. 값으로 받으면 왼값을 넘긴 호출자의 사본이 지워지지 않고 남는다

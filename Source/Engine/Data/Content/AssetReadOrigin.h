@@ -40,8 +40,6 @@ namespace sw
         [[nodiscard]] bool isPackEntry() const { return _entryPath.empty() == false; }
         /** @brief 낱개 파일이면 그 파일, 팩 항목이면 그 항목을 담은 팩 파일입니다. */
         [[nodiscard]] const DiskPath& getFilePath() const { return _filePath; }
-        /** @brief 팩 항목의 전체 가상 경로입니다. 낱개 파일이면 빈 글이다. */
-        [[nodiscard]] const string& getEntryPath() const { return _entryPath; }
         /** @brief 읽은 것 자신의 경로입니다(팩 항목이면 항목 경로, 낱개 파일이면 파일 경로). 파일 이름 · 확장자는 이 글에서 뗀다. */
         [[nodiscard]] string_view getItemPath() const { return isPackEntry() ? string_view( _entryPath ) : string_view( _filePath.str() ); }
 

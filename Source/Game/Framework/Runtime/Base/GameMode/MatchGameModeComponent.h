@@ -43,8 +43,6 @@ namespace sw
 
         /** @brief 판이 끝났으면(`finishMatch`) true 입니다. 다시 연 판(`resetAndStartGame`)은 false 입니다. */
         bool isMatchEnded() const { return _matchResult != MatchResult::Ongoing; }
-        /** @brief 판이 열렸고 아직 끝나지 않았으면 true 입니다. 키트 Phase 에는 끝 단계가 없어 명령 입구는 이것으로 끝난 판을 거절한다. */
-        bool isMatchInProgress() const { return isStarted() && isMatchEnded() == false; }
         /** @brief 도는 판만 입력을 받습니다(끝난 판은 걸음이 돌지 않아 명령을 쓸 곳이 없다). 남의 차례 · 연출 중을 더 가르는 디렉터만 덮는다. */
         bool isAcceptingInput() const override { return isMatchInProgress(); }
         /**
@@ -58,10 +56,6 @@ namespace sw
          */
         FUNCTION( Watch = "Match.Result", Tooltip = "MatchResult name of the active match director (Ongoing until finishMatch)" )
         MatchResult getMatchResult() const { return _matchResult; }
-        /** @brief 이 판의 난수 씨앗(씬 칸 `_seed`)입니다. 규칙 객체는 씨앗을 인자로 받고, 키트는 씨앗 칸을 따로 두지 않는다. 같은 씨앗은 같은 판을 다시 연다. */
-        uint32 getSeed() const { return _seed; }
-        /** @brief @p result 의 미니게임 결과 이름(`kWinResult` 등)입니다. 보상 표가 이 이름으로 찾는다. `Ongoing` 은 빈 이름입니다. */
-        static const utf8* findResultName( MatchResult result );
         /** @brief 끝난 판의 이긴 팀 @p winningTeam 을 @p localTeam 쪽 결과로 옮깁니다. 이긴 팀이 없으면 `Draw` 입니다. */
         static MatchResult computeTeamResult( const optional<int32>& winningTeam, int32 localTeam );
         /**
@@ -96,6 +90,12 @@ namespace sw
 
         /** @brief 도는 판이면 `updateMatch` 를, 끝난 판이면 결과를 보이는 시간을 흘립니다. */
         void updateGame( GameSeconds frameTime ) override;
+        /** @brief 판이 열렸고 아직 끝나지 않았으면 true 입니다. 키트 Phase 에는 끝 단계가 없어 명령 입구는 이것으로 끝난 판을 거절한다. */
+        bool isMatchInProgress() const { return isStarted() && isMatchEnded() == false; }
+        /** @brief 이 판의 난수 씨앗(씬 칸 `_seed`)입니다. 규칙 객체는 씨앗을 인자로 받고, 키트는 씨앗 칸을 따로 두지 않는다. 같은 씨앗은 같은 판을 다시 연다. */
+        uint32 getSeed() const { return _seed; }
+        /** @brief @p result 의 미니게임 결과 이름(`kWinResult` 등)입니다. 보상 표가 이 이름으로 찾는다. `Ongoing` 은 빈 이름입니다. */
+        static const utf8* findResultName( MatchResult result );
 
     private:
         /**

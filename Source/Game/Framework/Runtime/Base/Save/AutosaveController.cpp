@@ -283,17 +283,6 @@ namespace sw
         _restoringSlot.clear();
     }
 
-    void AutosaveController::collectSlots( vector<AutosaveSlotRecord>& outSlots ) const
-    {
-        outSlots.clear();
-        for ( const AutosaveSlotRecord& slot : _slots )
-        {
-            if ( slot._sequence != 0 )
-                outSlots.push_back( slot );
-        }
-        VectorUtil::sort( outSlots, Descending<&AutosaveSlotRecord::_sequence>{} );
-    }
-
     const AutosaveSlotRecord* AutosaveController::findLatestSlot( optional<AutosaveTrigger> trigger ) const
     {
         const AutosaveSlotRecord* pLatest = nullptr;

@@ -75,11 +75,6 @@ namespace sw
         FUNCTION( Category = "Playback", DisplayName = "Play", CallInEditor )
         void play( PlayDirection direction = PlayDirection::Forward );
         /**
-         * @brief @p frame(재생 범위 안으로 자른다)으로 점프해 @p direction 으로 틉니다 — 컷씬 옵션 · 되돌릴 상태는 `play` 와 같다. 그 앞 이벤트는 쏘지 않는다(점프).
-         * @details 늦게 들어온 클라이언트가 서버의 지금 프레임부터 잇는다(언리얼 `ULevelSequencePlayer` 복제의 `PlayFrom`/`SetPlaybackPosition` 자리).
-         */
-        void playFromFrame( int32 frame, PlayDirection direction = PlayDirection::Forward );
-        /**
          * @brief 재생을 @p seconds 만큼 바로 진행합니다 — 지나는 이벤트를 쏘고 묶인 오브젝트에 적용한다(게임 스레드, 틱 밖). 재생 중이 아니거나 0 이하면 할 일이 없다.
          * @details 늦게 닿은 시작(망 지연 · 재전송)이 흐른 시간을 따라잡는 자리다 — 점프(`playFromFrame`)와 달리 그 사이의 이벤트를 잃지 않는다.
          */
@@ -111,16 +106,13 @@ namespace sw
         [[nodiscard]] bool consumeSkipRequest();
         /** @brief 재생 속도의 크기를 바꿉니다(재생 중에도). 방향은 `play` 가 정한다. 0 이하 · 유한하지 않은 값은 오류를 남기고 거절한다(false). */
         [[nodiscard]] bool setPlayRate( float32 playRate );
-        float32            getPlayRate() const { return _playRate; }
         /** @brief 지금 거꾸로 진행하는지입니다(튼 방향과 왕복이 뒤집은 방향). */
         FUNCTION( Watch = "Sequence.Reversed", Tooltip = "1 while the target's sequence plays backwards (negative rate or a ping-pong turn)" )
         bool isReversed() const { return _player.isReversed(); }
         /** @brief 반복 방식을 바꿉니다(재생 중에도). */
-        void     setLoopMode( LoopMode loopMode );
-        LoopMode getLoopMode() const { return _loopMode; }
+        void setLoopMode( LoopMode loopMode );
         /** @brief 컷씬 움직임 정책을 바꿉니다. 다음 재생부터 따른다(재생 중의 막기 요청은 끝내기가 같은 값으로 푼다). */
-        void                   setPlayerMovement( SequencePlayerMovement movement ) { _playerMovement = movement; }
-        SequencePlayerMovement getPlayerMovement() const { return _playerMovement; }
+        void setPlayerMovement( SequencePlayerMovement movement ) { _playerMovement = movement; }
         /** @brief 시작할 때 스스로 틀지 정합니다(기본 참, 트리거가 트는 디렉터는 끈다). 코드 · 테스트가 쓰고 씬 파일은 PROPERTY 로 든다. */
         void setAutoPlay( bool bAutoPlay ) { _bAutoPlay = bAutoPlay ? SW_TRUE : SW_FALSE; }
         bool isAutoPlay() const { return _bAutoPlay == SW_TRUE; }

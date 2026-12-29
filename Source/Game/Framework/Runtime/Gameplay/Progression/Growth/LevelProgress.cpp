@@ -153,16 +153,9 @@ namespace sw
         _totalXP = curve.computeTotalXP( _level );
     }
 
-    float32 LevelProgress::computeRatio( const ExperienceCurve& curve ) const
-    {
-        const int64 toNext = curve.getXPToNext( _level );
-        return toNext <= 0 ? 1.0f : static_cast<float32>( _xp ) / static_cast<float32>( toNext );
-    }
-
     void LevelProgress::serializeState( StateIO& io )
     {
         io.reflected( *this );
         io.validate( _xp <= _totalXP ); // 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
     }
-
 } // namespace sw

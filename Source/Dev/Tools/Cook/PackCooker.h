@@ -153,11 +153,6 @@ namespace sw
          * @return 청크 이름이 비었거나 파일 이름에 쓸 수 없는 글자(글자 · 숫자 · `_` · `-` 밖)이거나 겹치면(씬 청크와 패턴 청크 포함) 오류입니다.
          */
         [[nodiscard]] static expected<vector<PackPart>> splitIntoParts( const vector<PackSplitEntry>& entries, const PackSplitSettings& split, const unordered_map<string, string>& assignedChunkMap );
-        /**
-         * @brief 원본 @p sizeBytes 바이트 항목(@p relativePath)이 팩에서 차지할 크기의 어림입니다 — 페이로드를 섹터(`kPackSectorAlignment`)로 올리고 FAT 줄 · 블록 표 줄(가장 작은 블록 기준) ·
-         *        경로를 더한다. 압축은 세지 않는다(줄기만 하므로 위로 어림이다). 데이터 상속을 펼친 글은 커질 수 있어 쓰기 끝의 크기 확인(`cookDomainPack`)이 마지막 문이다.
-         */
-        static uint64 estimateEntryPackBytes( string_view relativePath, uint64 sizeBytes );
         /** @brief 항목과 상관없는 팩 하나의 고정 크기 어림입니다 — 헤더와 FAT 앞의 섹터 정렬 빈자리. 한도에서 먼저 뺀다. */
         static uint64 estimateFixedPackBytes();
         /** @brief 합친 목록 @p manifest 에서 도메인 @p domain 의 몫(이름이 `<도메인 줄기>.` 로 시작하는 청크와 그 도메인의 씬)만 고른 목록입니다. */

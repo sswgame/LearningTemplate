@@ -66,23 +66,4 @@ namespace sw
             }
         }
     }
-
-    void GridReachability::collectAttackCells( int32 minRange, int32 maxRange, vector<int2>& outCells ) const
-    {
-        outCells.clear();
-        // 한 칸을 한 번만 — 표시는 재사용 스크래치에(호출마다 W × H 를 잡지 않는다).
-        _cellMarks.begin( _topology.getCellCount() );
-        vector<int2> stands;
-        vector<int2> ranges;
-        collectReachable( stands );
-        for ( const int2& stand : stands )
-        {
-            collectRangeCells( stand, minRange, maxRange, _topology, ranges );
-            for ( const int2& cell : ranges )
-            {
-                if ( _cellMarks.visit( _topology.toIndex( cell ), constant::invalid_index::kInt32 ) )
-                    outCells.push_back( cell );
-            }
-        }
-    }
 } // namespace sw

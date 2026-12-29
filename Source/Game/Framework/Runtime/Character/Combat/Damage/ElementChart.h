@@ -129,7 +129,6 @@ namespace sw
          */
         hashed_string rollStatus( const hashed_string& element, DeterministicRandom32& random ) const;
 
-        const vector<hashed_string>&       getElements() const { return _elements; }
         const vector<ElementStatusChance>& getStatusChances() const { return _statusChances; }
 
     private:

@@ -25,6 +25,21 @@ namespace sw
                 return target;
             return MathUtil::lerp( current, target, MathUtil::saturate( speed * deltaTime ) );
         }
+
+        /** @brief 막대 위젯(겹침 패널과 진행 막대 둘)을 만듭니다. */
+        unique_ptr<Widget> createBarWidget()
+        {
+            // 겹침 패널 — 자식이 패널 전체를 채운다. 아래가 흔적(바탕 포함), 위가 채움(바탕 없음). 마커는 클릭을 막지 않는다.
+            unique_ptr<OverlayPanel> panel = sw::make_unique<OverlayPanel>();
+            panel->setVisibility( WidgetVisibility::HitTestInvisible );
+            for ( uint32 index = 0; index < 2; ++index )
+            {
+                unique_ptr<ProgressBarWidget> bar = sw::make_unique<ProgressBarWidget>();
+                bar->setVisibility( WidgetVisibility::HitTestInvisible );
+                (void)panel->addChild( std::move( bar ) );
+            }
+            return panel;
+        }
     } // namespace
 
     HealthBarComponent::HealthBarComponent( GameObject& owner )
@@ -173,20 +188,6 @@ namespace sw
         _bVisible = bVisible;
         if ( hasBegunPlay() )
             scheduleRefresh();
-    }
-
-    unique_ptr<Widget> HealthBarComponent::createBarWidget()
-    {
-        // 겹침 패널 — 자식이 패널 전체를 채운다. 아래가 흔적(바탕 포함), 위가 채움(바탕 없음). 마커는 클릭을 막지 않는다.
-        unique_ptr<OverlayPanel> panel = sw::make_unique<OverlayPanel>();
-        panel->setVisibility( WidgetVisibility::HitTestInvisible );
-        for ( uint32 index = 0; index < 2; ++index )
-        {
-            unique_ptr<ProgressBarWidget> bar = sw::make_unique<ProgressBarWidget>();
-            bar->setVisibility( WidgetVisibility::HitTestInvisible );
-            (void)panel->addChild( std::move( bar ) );
-        }
-        return panel;
     }
 
     ProgressBarWidget* HealthBarComponent::findBar( uint32 index ) const

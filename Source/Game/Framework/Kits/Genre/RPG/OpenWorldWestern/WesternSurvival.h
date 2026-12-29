@@ -95,7 +95,6 @@ namespace sw
         float32               getCore( WesternCore core ) const;
         void                  setCore( WesternCore core, float32 value );
         RegenGauge&           getGauge( WesternCore core ) { return _gauges[static_cast<size_t>( core )]; }
-        const RegenGauge&     getGauge( WesternCore core ) const { return _gauges[static_cast<size_t>( core )]; }
         const vector<uint64>& getMarks() const { return _marks; }
         /** @brief 표시한 오브젝트 id 를 아카이브의 표로 옮깁니다. 리플렉션 코덱은 id 를 모르므로 상태를 싣는 쪽이 뒤에 부릅니다. */
         void remapObjectIDs( const StateIO& io );

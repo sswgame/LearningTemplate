@@ -151,7 +151,6 @@ namespace sw
         explicit Crafter( const RecipeCatalog& catalog );
 
         void learnRecipe( const hashed_string& recipeID ) { _learnedRecipeSet.insert( recipeID ); }
-        bool isLearned( const hashed_string& recipeID ) const;
 
         /** @brief 지금 @p count 번 만들 수 있는지 판정합니다. */
         CraftResult evaluate( const hashed_string& recipeID, const Inventory& inventory, const hashed_string& station, int32 level, int32 count = 1 ) const;
@@ -176,6 +175,9 @@ namespace sw
          *        `writeState` 가 쓴 바이트로 상태를 복원합니다. 데이터가 깨졌으면 false 를 반환하고 상태는 바뀌지 않습니다.
          */
         SW_DECLARE_STATE_IO();
+
+    private:
+        bool isLearned( const hashed_string& recipeID ) const;
 
     private:
         const RecipeCatalog*         _pCatalog;

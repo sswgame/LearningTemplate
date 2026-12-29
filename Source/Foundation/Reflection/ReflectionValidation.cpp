@@ -198,31 +198,6 @@ namespace sw
                     const TypeInfo* pNested = field._pValue != nullptr ? findNestedValueType( _registry, prop ) : nullptr; // 비트필드는 값 주소가 없다
                     return pNested != nullptr && hasAnyCheck( *pNested ) ? ReflectVisitFlow::Continue : ReflectVisitFlow::SkipChildren;
                 }
-
-                /** @brief 한 객체의 칸을 다 본 뒤 타입 검증을 기반부터 돌립니다 — 파생의 검증이 기반이 이미 본 것을 다시 적지 않게 순서를 정해 둔다. */
-                void onObjectEnd( const TypeInfo& type, const void* pInstance, const uint32 ) const
-                {
-                    const TypeChain chain = type.getTypeChain();
-                    for ( uint32 level = chain.size(); level > 0; --level )
-                    {
-                        const TypeInfo& levelType = *chain[level - 1];
-                        _context.setScope( levelType._fullyQualifiedName, hashed_string{} );
-                        if ( levelType._pReadValidate != nullptr )
-                            levelType._pReadValidate( pInstance, _context );
-                        if ( _bReadOnly == false )
-                            runRegisteredValidators( levelType, pInstance, _context );
-                    }
-                    _context.setScope( hashed_string{}, hashed_string{} );
-                }
-
-                /** @brief 깊이 한도의 값은 오류로 적고 그 갈래만 끊는다 — 형제 값은 계속 검증한다. */
-                ReflectVisitFlow onDepthLimit( const TypeInfo& type, const uint32 ) const
-                {
-                    _context.setScope( type._fullyQualifiedName, hashed_string{} );
-                    _context.addError( "Reflection.ValueNestingTooDeep", "Validation of '%#' went deeper than %# nested values - the rest of this value is not validated",
-                                       type._fullyQualifiedName.c_str(), constant::reflection::kValueLimits._maxDepth );
-                    return ReflectVisitFlow::Continue;
-                }
             };
 
             /** @brief @p type 객체를 검증하고 더한 문제 수를 돌려줍니다. 검사가 없는 타입이면 걷지 않는다. */

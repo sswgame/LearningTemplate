@@ -264,9 +264,7 @@ namespace sw
         [[nodiscard]] bool applyBagRules( const InventoryRules& rules, int32 slotCount );
         /** @brief 데이터에 적은 가방 칸 수입니다. */
         int32 getBaseBagSlotCount() const { return _bagSlotCount; }
-        /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
-        const string& getPickupPrefab() const { return _pickupPrefab.path(); }
-        bool          isStarted() const { return _bStarted == SW_TRUE; }
+        bool  isStarted() const { return _bStarted == SW_TRUE; }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 아이템을 모두 넣거나 하나도 넣지 않습니다. 가방이 열리기 전이면 자리가 없습니다(`NoRoom`). */
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemCollector::addItemToBag( findStartedBag(), item, count ); }
         /** @brief `IItemCollector` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
@@ -341,6 +339,8 @@ namespace sw
         [[nodiscard]] bool addToBag( const InventorySlot& item );
         /** @brief `dyeItem` 의 적용입니다. 칸이 비었거나 스키마가 값을 받지 않으면 false 이고 인스턴스는 그대로입니다. */
         [[nodiscard]] bool setEquippedValue( const hashed_string& slot, const CustomizationValue& value );
+        /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
+        const string& getPickupPrefab() const { return _pickupPrefab.path(); }
 
     private:
         PROPERTY( Transient )

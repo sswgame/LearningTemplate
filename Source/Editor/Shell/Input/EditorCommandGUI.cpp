@@ -27,9 +27,6 @@ namespace sw::editor
     {
         struct EditorCommandGUIInternal
         {
-            /** @brief 명령 단추 하나(도구줄 아이콘 또는 아이콘 + 이름표). 정의는 `EditorCommandGUI::drawToolbarButton` 아래. */
-            static bool drawCommandButton( string_view commandID, bool bIconOnly );
-
             /** @brief 명령(@p pContext 는 `EditorCommandDesc`)의 단축키 글을 만듭니다. 단추가 툴팁을 띄울 때만 부른다. */
             static void formatShortcut( const void* pContext, string& outLabel )
             {
@@ -111,17 +108,7 @@ namespace sw::editor
         return bPressed;
     }
 
-    bool EditorCommandGUI::drawToolbarButton( string_view commandID )
-    {
-        return EditorCommandGUIInternal::drawCommandButton( commandID, true );
-    }
-
     bool EditorCommandGUI::drawCommandButton( string_view commandID )
-    {
-        return EditorCommandGUIInternal::drawCommandButton( commandID, false );
-    }
-
-    bool EditorCommandGUIInternal::drawCommandButton( string_view commandID, bool bIconOnly )
     {
         const EditorCommandSubsystem& registry = EditorSubsystem::getInEditorScope<EditorCommandSubsystem>();
         const EditorCommandDesc*      pDesc    = registry.find( commandID );
@@ -129,28 +116,16 @@ namespace sw::editor
             reportFatalError( "Toolbar button names command '%#' which is not registered", string( commandID ).c_str() );
         EditorInputActionSubsystem& inputActions = EditorSubsystem::getInEditorScope<EditorInputActionSubsystem>();
 
-        const bool bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );
+        const bool                               bEnabled = registry.isEnabledInSnapshot( static_cast<uint32>( pDesc - registry.getCommands().data() ) );
+        StringBuilder<constant::buffer::kMax128> label;
+        EditorCommandSubsystem::formatMenuLabel( *pDesc, label ); // 아이콘 + 이름표(메뉴와 같은 글)
         // 툴팁은 이름 줄, 설명 줄, 흐린 단축키 순이다. 단추가 툴팁을 띄우는 프레임에만 그린다.
-        EditorButtonDesc button{ EditorButtonType::Icon, pDesc->_id.c_str(), false, nullptr, pDesc->_label.c_str() };
+        EditorButtonDesc button{ EditorButtonType::Text, label.c_str(), false, nullptr, pDesc->_label.c_str() };
         button._pDisabledReason = bEnabled ? nullptr : ""; // 꺼진 명령은 까닭 글이 없어 툴팁을 그대로 보인다
         button._shortcut        = { &EditorCommandGUIInternal::formatShortcut, pDesc };
         button._pTooltipDetail  = pDesc->_tooltip.c_str();
-        bool bPressed           = false;
-        if ( bIconOnly && pDesc->_icon.empty() == false )
-        {
-            // 아이콘 모양은 명령 id 를 PushID 한 뒤 아이콘 글자로 단추를 만든다. 옛 ImGui id 와 같다.
-            button._pIcon = EditorIconGlyphTable::findGlyphByName( pDesc->_icon.c_str() );
-            bPressed      = EditorWidgets::drawButton( button );
-        }
-        else
-        {
-            StringBuilder<constant::buffer::kMax128> label;
-            EditorCommandSubsystem::formatMenuLabel( *pDesc, label ); // 아이콘 + 이름표(메뉴와 같은 글)
-            button._shape = EditorButtonType::Text;
-            button._pID   = label.c_str();
-            const ScopedEditorID idScope( pDesc->_id.c_str() ); // 글 단추의 id 는 이름표라 명령 id 아래에 둔다(옛 id 그대로)
-            bPressed = EditorWidgets::drawButton( button );
-        }
+        const ScopedEditorID idScope( pDesc->_id.c_str() ); // 글 단추의 id 는 이름표라 명령 id 아래에 둔다(옛 id 그대로)
+        const bool           bPressed = EditorWidgets::drawButton( button );
 
         EditorAutomationTags::recordFormat( "toolbar.%#", pDesc->_id.c_str() );
 

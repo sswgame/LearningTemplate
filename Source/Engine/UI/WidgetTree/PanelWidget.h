@@ -36,7 +36,6 @@ namespace sw
         DetachedWidget& operator=( const DetachedWidget& ) = delete;
 
         Widget* get() const { return _widget.get(); }
-        bool    isEmpty() const { return _widget == nullptr; }
         /** @brief 소유권을 꺼냅니다(다시 붙이거나 되돌리기 기록에 맡길 때). 꺼낸 뒤 바로 버리면 즉시 지워지므로 이벤트 핸들러 안에서는 붙일 때만 꺼냅니다. */
         [[nodiscard]] unique_ptr<Widget> release();
 

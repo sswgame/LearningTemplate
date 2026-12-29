@@ -40,12 +40,7 @@ namespace sw
         ClickedDelegate& getOnClicked() { return _onClicked; }
         /** @brief 이 버튼 위에서 눌렀고 아직 떼지 않았으면 true 입니다(포인터를 잡았다 — `hasPointerCapture`). */
         bool isPressed() const { return hasPointerCapture(); }
-        /** @brief 클릭하면 화면에 보낼 명령입니다. 비면 명령을 내지 않습니다. */
-        const hashed_string& getCommand() const { return _command; }
-        void                 setCommand( const hashed_string& command ) { _command = command; }
-
-        /** @brief 상태별 브러시를 바꿉니다(보통은 `setBackground`). Paint. */
-        void setStateBrushes( const UIBrush& hovered, const UIBrush& pressed, const UIBrush& disabled );
+        void setCommand( const hashed_string& command ) { _command = command; }
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;
@@ -59,6 +54,8 @@ namespace sw
         const UIBrush& selectBackgroundBrush( UIStyleState styleStates ) const override;
         /** @brief 클릭됐을 때 부릅니다. 기본 구현은 알림을 부르고, 체크 상자는 값을 뒤집은 뒤 부릅니다. */
         virtual void handleClick();
+        /** @brief 상태별 브러시를 바꿉니다(보통은 `setBackground`). Paint. */
+        void setStateBrushes( const UIBrush& hovered, const UIBrush& pressed, const UIBrush& disabled );
 
     private:
         ClickedDelegate _onClicked;

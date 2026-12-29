@@ -308,8 +308,6 @@ namespace sw
         [[nodiscard]] string getFieldText( SequenceItemField field ) const;
         /** @brief 칸 @p field 에 글을 넣습니다. 글 칸이 아니거나(바인딩) 에셋 칸이 받지 않는 글(다른 종류 — `AssetRefBase::assign` 이 알린다)이면 false 이고 값은 그대로입니다. */
         [[nodiscard]] bool setFieldText( SequenceItemField field, string_view text );
-        /** @brief 칸의 PROPERTY 이름(`_spawnPrefab`)입니다. 오류 · 에디터 표식에 씁니다. */
-        static const utf8* getFieldPropertyName( SequenceItemField field );
     };
 
     /**

@@ -75,10 +75,6 @@ namespace sw
 
         /** @brief 이번 프레임의 발 높이(m)를 넣습니다. 이번에 닿았으면 true 입니다. @p deltaSeconds 가 0 이하면 아무것도 하지 않습니다. */
         bool update( const AnimationFootContactDef& def, float32 footHeight, float32 deltaSeconds );
-        /** @brief 기록을 버립니다(다음 프레임이 첫 프레임이 됩니다). */
-        void reset();
-        /** @brief 발이 디딘 상태인지 반환합니다. */
-        bool isPlanted() const { return _bPlanted == SW_TRUE; }
         /** @brief 발 본을 못 찾았다는 오류를 이미 냈는지 반환합니다(프레임마다 같은 오류를 내지 않게 합니다). */
         bool isMissingBoneReported() const { return _bMissingBoneReported == SW_TRUE; }
         void setMissingBoneReported() { _bMissingBoneReported = SW_TRUE; }
@@ -142,8 +138,6 @@ namespace sw
         vector<AnimationNotifyParam>   _params{};
         const IAnimationNotifyHandler* _pHandler{ nullptr };
 
-        /** @brief 이름의 인자입니다. 처리기가 선언하지 않은 이름이면 nullptr 입니다. */
-        const AnimationNotifyParam* findParam( const hashed_string& name ) const;
         /**
          * @brief 인자 값들입니다. 선언한 인자는 읽을 때 모두 채워지므로(적지 않은 선택 인자는 선언의 값) 늘 있습니다.
          *        처리기가 선언하지 않은 이름을 물으면 단언하고 형식의 0 값입니다(처리기 코드의 결함).
@@ -157,6 +151,8 @@ namespace sw
     private:
         /** @brief 선언한 인자를 찾습니다. 없으면 단언합니다. */
         const AnimationNotifyParam* findDeclaredParam( const hashed_string& name ) const;
+        /** @brief 이름의 인자입니다. 처리기가 선언하지 않은 이름이면 nullptr 입니다. */
+        const AnimationNotifyParam* findParam( const hashed_string& name ) const;
     };
 
     /** @brief 알림 테이블 하나입니다. 파일 머리말을 참고하세요. */
@@ -272,13 +268,14 @@ namespace sw
         AnimationNotifyHandlerRegistrySubsystem( const AnimationNotifyHandlerRegistrySubsystem& )            = delete;
         AnimationNotifyHandlerRegistrySubsystem& operator=( const AnimationNotifyHandlerRegistrySubsystem& ) = delete;
 
-        /** @brief 내장 처리기를 @p registry 에 추가합니다. 레지스트리의 기본 테이블이 처음 만들어질 때 호출합니다. 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
-        [[nodiscard]] static bool registerBuiltInHandlers( AnimationNotifyHandlerRegistrySubsystem& registry );
-
-        /** @brief 처리기를 이름으로 추가합니다. 이름이 비었거나 같은 이름이 이미 있으면 알리고(`Registration.*`) false 입니다(먼저 것을 둔다 — 읽은 테이블이 가리키는 처리기가 사라지지 않는다). */
-        [[nodiscard]] bool registerHandler( const hashed_string& name, unique_ptr<IAnimationNotifyHandler> handler );
         /** @brief 이름의 처리기입니다. 없으면 nullptr 입니다. */
         const IAnimationNotifyHandler* findHandler( const hashed_string& name ) const;
+
+    private:
+        /** @brief 내장 처리기를 @p registry 에 추가합니다. 레지스트리의 기본 테이블이 처음 만들어질 때 호출합니다. 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
+        [[nodiscard]] static bool registerBuiltInHandlers( AnimationNotifyHandlerRegistrySubsystem& registry );
+        /** @brief 처리기를 이름으로 추가합니다. 이름이 비었거나 같은 이름이 이미 있으면 알리고(`Registration.*`) false 입니다(먼저 것을 둔다 — 읽은 테이블이 가리키는 처리기가 사라지지 않는다). */
+        [[nodiscard]] bool registerHandler( const hashed_string& name, unique_ptr<IAnimationNotifyHandler> handler );
 
     private:
         RegistrationList<IAnimationNotifyHandler> _registry; ///< 이름 → 처리기(등록 순서, 목록이 소유)

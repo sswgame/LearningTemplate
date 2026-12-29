@@ -77,12 +77,6 @@ namespace sw::editor
         AssetHotReloadSubsystem( const AssetHotReloadSubsystem& )            = delete;
         AssetHotReloadSubsystem& operator=( const AssetHotReloadSubsystem& ) = delete;
 
-        /**
-         * @brief 파일 감시를 시작하고 `Content/`(임포트 원본도 그 아래다) · 작업 도메인 워치를 등록합니다.
-         * @return 감시자를 만들었으면 true 입니다. 콘텐츠 루트가 없으면(팩만 있는 실행) false 입니다.
-         */
-        [[nodiscard]] bool initialize();
-
         /** @brief 워치를 해제하고 감시 스레드를 멈춥니다. 끝나지 않은 임포트 · 미룬 파일 · 미룬 연쇄 · 답을 기다리는 덮어쓰기 질문의 원본은 다음 인스턴스에 맡긴다(`storePendingPaths`). */
         void shutdown();
         /**
@@ -151,15 +145,6 @@ namespace sw::editor
         [[nodiscard]] bool pollContentWatchFence();
 
         /**
-         * @brief 바뀐 에셋 하나를 다시 읽습니다. 에디터 스레드 임포터(있으면), 엔진 캐시의 `reload`, 활성 씬의 `notifyAssetUsers` 순서로 처리합니다. 게임 스레드에서 틱 밖에서 호출합니다.
-         * @details 워커 임포터를 가진 원본(`AssetReloadRoute::_pfnImportBatch`: 모델 · 텍스처 · 높이장 원본)은 여기서 임포트하지 않습니다 — 긴 일은 에디터 스레드에서 동기로 돌지 않는다.
-         *          그런 원본은 감시 이벤트가 임포트 잡(`EditorAssetImportJob`)으로 보내고, 임포트가 쓴 결과 파일의 사건이 이 함수로 와서 캐시 리로드 · 씬 알림을 한다.
-         * @return 처리했으면 `Reloaded`, 핫 리로드 대상이 아니거나 아무 캐시도 들지 않은 파일이면(워커 임포터의 원본 포함) `NotTracked`,
-         *         경로표가 가리키는 캐시가 등록되지 않았으면(오류를 남겼다) `Failed` 입니다.
-         */
-        [[nodiscard]] static ReloadResult reloadChangedAsset( const AssetID& assetID );
-
-        /**
          * @brief 임포트 잡이 도는 중이거나 기다리는 원본이 있으면 true 입니다. 이 동안 임포트 결과를 읽는 쪽(캐시 리로드 · 검증)은 미뤄진다.
          * @details 자동화 시나리오가 "임포트 끝" 을 알 수 있도록 감시 값 `Editor.AssetImportBusy` 로도 나간다. 감시 울타리(`pollContentWatchFence`)도 이 값이 거짓이 될 때까지 기다린다.
          */
@@ -200,43 +185,6 @@ namespace sw::editor
          */
         static void appendQuestionPaths( const vector<OverwriteQuestion>& questions, vector<string>& inoutPaths );
 
-        /**
-         * @brief @p assetManager 의 레지스트리에서 그 경로를 가진 캐시(`AssetCacheBase::isCached`)마다 `reload` 를 호출합니다. 이름을 모르는 모듈 캐시를 처리하는 경로입니다.
-         * @return 하나라도 실패하면 Failed, 하나라도 다시 읽었으면 Reloaded, 그 경로를 든 캐시가 없으면 NotTracked 입니다.
-         */
-        [[nodiscard]] static ReloadResult reloadInCachesHolding( AssetManager& assetManager, const AssetID& assetID );
-        /**
-         * @brief `reloadCaches` 의 본문 — 캐시를 다시 읽기만 하고 적지 않습니다. 결과를 집계(`HotReloadTrackerSubsystem`)에 적는 곳은 `reloadCaches` 한 곳이다.
-         * @param outReason 실패면 까닭 한 줄(정적 글)을 받습니다.
-         */
-        [[nodiscard]] static ReloadResult reloadCacheEntries( const AssetReloadRoute& route, const AssetID& assetID, const utf8*& outReason );
-
-        /**
-         * @brief @p objects 에서 그 에셋을 쓰는 컴포넌트를 찾아, 인스펙터에서 그 프로퍼티를 고쳤을 때처럼 `onPropertyChanged` 를 호출합니다. 언리얼의 PostEditChange 에 해당합니다.
-         * @details 찾는 기준은 리플렉션이다. 값이 그 경로인 에셋 경로 프로퍼티(`AssetRef<T>` · `DataPath`)를 찾는다.
-         *          컴포넌트에는 리로드 전용 코드가 필요 없다. 에셋에서 계산한 상태는 `onPropertyChanged` 가 값이 같아도 다시 맞춰야 한다.
-         * @return `onPropertyChanged` 를 호출한 프로퍼티 수입니다.
-         */
-        static uint32 notifyAssetUsers( GameObjectManager& objects, string_view relativePath );
-
-        /**
-         * @brief `Content/` 아래의 변경 묶음마다 변경 번호를 올리고 바뀐 파일을 기억하며, 정체성 읽기를 워커에 줄 세웁니다(`getContentChangeSerial` · `takeChangedPaths`). 감시 대리자가 부른다.
-         * @details 울타리 표지 파일(`pollContentWatchFence`)은 번호만 올리고 바뀐 파일로 세지 않는다. 이 함수는 파일을 열지 않는다 — 정체성 · 참조는 워커가 읽고 `update` 가 결과를 넣는다.
-         *          정체성: 소스 실행의 런타임 GUID 색인(`AssetIndex`)은 기동 때 한 번 훑은 것이다. 바깥 편집기 · git 이 만들거나 옮긴 에셋을 다음 기동 전에도 GUID 참조가 풀게 한다.
-         *          지운 파일의 줄은 남는다 — 그 GUID 의 참조는 없는 파일을 읽어 로드 오류다.
-         */
-        void onAssetTreeChanged( const vector<FileChangeEvent>& events );
-
-        /**
-         * @brief 바뀐 파일 묶음을 처리합니다. 수정 이벤트만 다룹니다. 감시 대리자가 부른다. 에디터 스레드에서만 부릅니다.
-         * @details 워커 임포터의 원본이면 임포트 잡에 올리고, 그 밖의 파일은 `handleChangedFile` 로 보냅니다(로드된 에셋만 다시 읽는다).
-         *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_deferredFile`, 임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
-         *          쓰는 도중의 파일을 읽으면 안 된다. DDS 는 원자적이지 않게 쓰이고, 모델은 옆 폴더를 지우고 다시 쓴다. 동기 임포트에서는 임포트가 끝난 뒤에야 사건이 와서 생기지 않던 일이다.
-         */
-        void onAssetFileChanged( const vector<FileChangeEvent>& events );
-        /** @brief 트리 표기 @p relativePath 의 바뀐 파일을 처리합니다(`onAssetFileChanged` · 앞선 인스턴스가 맡긴 파일의 공통 입구). */
-        void routeChangedFile( string relativePath );
-
     private:
         /** @brief 바뀐 파일을 반영합니다(`applyChangedFile`). 에디터가 저장하며 이미 반영한 그 내용이면(`applySavedAsset` 의 내용 해시) 건너뛴다. */
         void handleChangedFile( const string& relativePath );
@@ -275,6 +223,35 @@ namespace sw::editor
          * @param bFlush 종료 길이면 true — 도는 잡을 기다리고 줄 선 읽기는 이 스레드에서 읽는다(다음 인스턴스가 이어받지 않는다).
          */
         void pollIdentityJob( bool bFlush );
+        /**
+         * @brief 파일 감시를 시작하고 `Content/`(임포트 원본도 그 아래다) · 작업 도메인 워치를 등록합니다.
+         * @return 감시자를 만들었으면 true 입니다. 콘텐츠 루트가 없으면(팩만 있는 실행) false 입니다.
+         */
+        [[nodiscard]] bool initialize();
+        /**
+         * @brief 바뀐 에셋 하나를 다시 읽습니다. 에디터 스레드 임포터(있으면), 엔진 캐시의 `reload`, 활성 씬의 `notifyAssetUsers` 순서로 처리합니다. 게임 스레드에서 틱 밖에서 호출합니다.
+         * @details 워커 임포터를 가진 원본(`AssetReloadRoute::_pfnImportBatch`: 모델 · 텍스처 · 높이장 원본)은 여기서 임포트하지 않습니다 — 긴 일은 에디터 스레드에서 동기로 돌지 않는다.
+         *          그런 원본은 감시 이벤트가 임포트 잡(`EditorAssetImportJob`)으로 보내고, 임포트가 쓴 결과 파일의 사건이 이 함수로 와서 캐시 리로드 · 씬 알림을 한다.
+         * @return 처리했으면 `Reloaded`, 핫 리로드 대상이 아니거나 아무 캐시도 들지 않은 파일이면(워커 임포터의 원본 포함) `NotTracked`,
+         *         경로표가 가리키는 캐시가 등록되지 않았으면(오류를 남겼다) `Failed` 입니다.
+         */
+        [[nodiscard]] static ReloadResult reloadChangedAsset( const AssetID& assetID );
+        /**
+         * @brief `Content/` 아래의 변경 묶음마다 변경 번호를 올리고 바뀐 파일을 기억하며, 정체성 읽기를 워커에 줄 세웁니다(`getContentChangeSerial` · `takeChangedPaths`). 감시 대리자가 부른다.
+         * @details 울타리 표지 파일(`pollContentWatchFence`)은 번호만 올리고 바뀐 파일로 세지 않는다. 이 함수는 파일을 열지 않는다 — 정체성 · 참조는 워커가 읽고 `update` 가 결과를 넣는다.
+         *          정체성: 소스 실행의 런타임 GUID 색인(`AssetIndex`)은 기동 때 한 번 훑은 것이다. 바깥 편집기 · git 이 만들거나 옮긴 에셋을 다음 기동 전에도 GUID 참조가 풀게 한다.
+         *          지운 파일의 줄은 남는다 — 그 GUID 의 참조는 없는 파일을 읽어 로드 오류다.
+         */
+        void onAssetTreeChanged( const vector<FileChangeEvent>& events );
+        /**
+         * @brief 바뀐 파일 묶음을 처리합니다. 수정 이벤트만 다룹니다. 감시 대리자가 부른다. 에디터 스레드에서만 부릅니다.
+         * @details 워커 임포터의 원본이면 임포트 잡에 올리고, 그 밖의 파일은 `handleChangedFile` 로 보냅니다(로드된 에셋만 다시 읽는다).
+         *          임포트가 도는 동안은 그 밖의 파일의 처리를 미룬다(`_deferredFile`, 임포트가 모두 끝난 `update` 에서 처리) — 임포트 결과는 여러 파일이고(`.mesh` · 옆 폴더 · DDS)
+         *          쓰는 도중의 파일을 읽으면 안 된다. DDS 는 원자적이지 않게 쓰이고, 모델은 옆 폴더를 지우고 다시 쓴다. 동기 임포트에서는 임포트가 끝난 뒤에야 사건이 와서 생기지 않던 일이다.
+         */
+        void onAssetFileChanged( const vector<FileChangeEvent>& events );
+        /** @brief 트리 표기 @p relativePath 의 바뀐 파일을 처리합니다(`onAssetFileChanged` · 앞선 인스턴스가 맡긴 파일의 공통 입구). */
+        void routeChangedFile( string relativePath );
 
     private:
         unique_ptr<AssetReferenceTracker>                                                _pReferenceTracker;     ///< 에디터 전역의 참조 역색인(연쇄 리로드 · 콘텐츠 브라우저)

@@ -79,8 +79,6 @@ namespace sw
         void         setName( const hashed_string& name );
         PanelWidget* getParent() const { return _pParent; }
         WidgetTree*  getTree() const { return _pTree; }
-        /** @brief 이 위젯이 속한 화면의 UI 시스템입니다. 트리 · 화면에 붙지 않았거나 화면 스택 밖 화면이면 nullptr 입니다. */
-        UISubsystem* findUISubsystem() const;
         /** @brief 부모를 따라 올라가 센 깊이입니다(부모가 없으면 1). 트리에 붙지 않은 위젯은 자기가 속한 덩어리의 뿌리에서 센다. */
         uint32 computeTreeDepth() const;
         /** @brief 스타일 클래스(공백으로 구분한 이름들)입니다. 바뀌면 Style 로 무효화합니다. */
@@ -265,11 +263,6 @@ namespace sw
          */
         [[nodiscard]] bool tryGetOwnStyleField( UIStyleField field, UIStyleState styleStates, float32 ( &outArr )[4] ) const; // 4 = WidgetStyle::kComponentCount(이 헤더는 WidgetStyle.h 를 끌지 않는다. 길이가 다르면 넘기는 자리에서 컴파일이 멈춘다)
         /**
-         * @brief 지금 상태(`computeStyleStates`)의 자기 필드(`fillOwnStyle`)에 계산된 스타일이 정한 필드를 덮은 겉모습입니다. 칠하기 · 배치는 이 하나를 읽는다.
-         * @details "스타일이 정했으면 그 값, 아니면 내 칸" 을 필드마다 다시 적지 않게 한다 — 자기 값 목록은 `fillOwnStyle` 한 곳이다. 계산된 스타일이 없으면 자기 필드 그대로다.
-         */
-        WidgetStyle computeEffectiveStyle() const;
-        /**
          * @brief 이 위젯이 상태 @p styleStates(`UIStyleState` 비트)에서 자기 필드로 그리는 겉모습을 @p outStyle 에 씁니다(`outStyle.set<UIStyleField::X>( 값 )` 으로만).
          * @details 기본은 불투명도(스타일 값이 곱해지는 값이라 1)만 쓴다. 위젯 타입마다 자기가 그리는 필드(`BorderPanel` 의 배경 브러시, `TextWidget` 의 색 등)를
          *          재정의하고 부모의 것을 먼저 부른다. 상태별로 달라지는 값(버튼의 호버 · 누름 · 꺼짐 브러시)은 @p styleStates 의 것을 쓴다 —
@@ -316,6 +309,13 @@ namespace sw
          * @details 슬라이더, 체크, 콤보, 텍스트 입력 필드가 사용자 입력 경로에서 부른다(코드가 세터로 바꾼 값은 알리지 않는다). 화면 밖 트리면 아무것도 하지 않는다.
          */
         void notifyValueEdited( const PropertyName& propertyName );
+        /** @brief 이 위젯이 속한 화면의 UI 시스템입니다. 트리 · 화면에 붙지 않았거나 화면 스택 밖 화면이면 nullptr 입니다. */
+        UISubsystem* findUISubsystem() const;
+        /**
+         * @brief 지금 상태(`computeStyleStates`)의 자기 필드(`fillOwnStyle`)에 계산된 스타일이 정한 필드를 덮은 겉모습입니다. 칠하기 · 배치는 이 하나를 읽는다.
+         * @details "스타일이 정했으면 그 값, 아니면 내 칸" 을 필드마다 다시 적지 않게 한다 — 자기 값 목록은 `fillOwnStyle` 한 곳이다. 계산된 스타일이 없으면 자기 필드 그대로다.
+         */
+        WidgetStyle computeEffectiveStyle() const;
 
     private:
         friend class PanelWidget;

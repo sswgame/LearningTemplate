@@ -133,8 +133,6 @@ namespace sw
         const TagContainer& getShotTags() const { return _shotTags; }
         GameObjectHandle    getTarget() const { return _target; }
         int32               getShotCount() const { return _shotCount; }
-        /** @brief 대상에 닿은 수입니다. 히트스캔은 쏜 수와 같고, 날아가는 탄은 닿은 것만 셉니다. */
-        int32 getHitCount() const { return _hitCount; }
 
     private:
         /** @brief 날아가는 탄을 한 걸음 옮기고 닿은 대상에 피해를 줍니다. `_taggedList` 를 이번 스텝의 대상 목록으로 씁니다. */

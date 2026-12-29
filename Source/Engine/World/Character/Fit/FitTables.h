@@ -156,11 +156,6 @@ namespace sw
         /** @brief 에셋 파일에서 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID, const FitOperatorRegistry& operators );
 
-        /** @brief 겹을 더합니다(같은 이름은 바꿈). */
-        void addLayer( const FitLayerDef& layer );
-        /** @brief 몸 영역을 더합니다(같은 이름은 바꿈). */
-        void addRegion( const BodyRegionDef& region );
-
         /** @brief 이름의 겹입니다. 없으면 nullptr 입니다. */
         const FitLayerDef* findLayer( const hashed_string& name ) const;
         /** @brief 이름의 영역 번호입니다. 없으면 없음입니다. */
@@ -170,12 +165,8 @@ namespace sw
         /** @brief (안쪽, 바깥) 조합의 항목들을 테이블 순서로 채웁니다(비우고 채웁니다). */
         void collectInteractions( const hashed_string& innerProfile, const hashed_string& outerProfile, vector<const FitInteractionDef*>& outInteractions ) const;
 
-        /** @brief 겹들입니다. */
-        const vector<FitLayerDef>& getLayers() const { return _layers; }
         /** @brief 영역들입니다. */
         const vector<BodyRegionDef>& getRegions() const { return _regions; }
-        /** @brief 프로필들입니다. */
-        const vector<FitProfileDef>& getProfiles() const { return _profiles; }
         /** @brief 상호작용 줄들입니다. */
         const vector<FitInteractionDef>& getInteractions() const { return _interactions; }
 

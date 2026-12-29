@@ -76,8 +76,6 @@ namespace sw
         void addForce( const float3& force ) { _motion.addForce( force ); }
         /** @brief 충격량을 줍니다(무게 중심, 뉴턴초). 다음 스텝에 한 번 듭니다. */
         void addImpulse( const float3& impulse ) { _motion.addImpulse( impulse ); }
-        /** @brief 이번 프레임 동안 토크를 줍니다. */
-        void addTorque( const float3& torque ) { _motion.addTorque( torque ); }
         /** @brief 선속도를 정합니다(다음 물리 프레임에). */
         void setLinearVelocity( const float3& velocity ) { _motion.setLinearVelocity( velocity ); }
         /** @brief 각속도를 정합니다. */
@@ -100,8 +98,6 @@ namespace sw
         void applyPhysicsField( const PhysicsFieldSample& sample );
         /** @brief 지난 물리 프레임에 쓴 필드입니다(진단 · 감시 값). */
         const PhysicsFieldSample& getPhysicsField() const { return _frameField; }
-        /** @brief 이 바디 재질의 상대 밀도(물 = 1)입니다. 설정에 재질이 없으면 1 입니다(이름 검증이 따로 알린다). */
-        float32 computeRelativeDensity( const ScenePhysicsSubsystem& physics ) const;
         /** @brief 바디가 잠들었는지입니다. */
         bool isSleeping() const { return _motion.isSleeping(); }
         /** @brief 소켓 부착이 물리로 뗄 때 쓰는 얼굴입니다(`SocketAttachmentComponent` 가 같은 오브젝트의 강체를 찾아 건다). */
@@ -140,6 +136,8 @@ namespace sw
     private:
         /** @brief 이번 물리 프레임의 필드가 이 스텝에 바디에 줄 힘입니다(중력 배율의 차이 · 가속 · 부력 · 흐름 쪽 저항). */
         float3 computeFieldForce( const ScenePhysicsSubsystem& physics, IPhysicsScene3D& scene, float32 fixedDeltaTime ) const;
+        /** @brief 이 바디 재질의 상대 밀도(물 = 1)입니다. 설정에 재질이 없으면 1 입니다(이름 검증이 따로 알린다). */
+        float32 computeRelativeDensity( const ScenePhysicsSubsystem& physics ) const;
 
     private:
         PROPERTY( Category = "Body", Tooltip = "Collision shapes; more than one makes a compound body" )

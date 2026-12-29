@@ -29,6 +29,13 @@ namespace sw
                 }
                 return nullopt;
             }
+
+            /** @brief 배치의 로컬 변환입니다. 오프셋과, 도 단위 "피치 요 롤" 회전으로 이루어집니다. */
+            static float4x4 makePlacementTransform( const AppearancePlacement& placement )
+            {
+                const quaternion rotation = quaternion::makeFromYawPitchRoll( placement._rotation.radians() );
+                return float4x4::makeTrs( placement._offset, rotation, float3( 1.0f ) );
+            }
         };
     } // namespace
 
@@ -137,7 +144,7 @@ namespace sw
     {
         ResolvedAppearancePlacement resolved;
         resolved._socket = _table.findFirstActiveSocket( vector_reference<const hashed_string>( placement._sockets ) );
-        resolved._offset = makePlacementTransform( placement );
+        resolved._offset = AppearanceSocketRigInternal::makePlacementTransform( placement );
         return resolved;
     }
 
@@ -169,12 +176,6 @@ namespace sw
         outInUnit    = socketInUnit;
         outUnitIndex = unitIndex;
         return true;
-    }
-
-    float4x4 AppearanceSocketRig::makePlacementTransform( const AppearancePlacement& placement )
-    {
-        const quaternion rotation = quaternion::makeFromYawPitchRoll( placement._rotation.radians() );
-        return float4x4::makeTrs( placement._offset, rotation, float3( 1.0f ) );
     }
 
     bool AppearanceSocketRig::applySocketOverrides( const ResolvedAppearance& resolved, const CharacterBoneArray& bodyBindBones, SocketSet& inoutBodySockets, ValidationContext& outIssues )

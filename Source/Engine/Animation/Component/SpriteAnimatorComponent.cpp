@@ -274,30 +274,6 @@ namespace sw
         _bPaused = SW_FALSE;
     }
 
-    void SpriteAnimatorComponent::setFrame( int32 frame )
-    {
-        _currentFrame = MathUtil::clamp( frame, 0, MathUtil::max( _totalFrames - 1, 0 ) );
-        _graphPlayer.getPlayer().setCurrentTime( _playable.computeFrameStart( _currentFrame ) );
-        SpriteComponent* pSprite = findSprite();
-        updateSpriteFrame( pSprite );
-        applyTransformKeys( pSprite );
-    }
-
-    string SpriteAnimatorComponent::getCurrentAnimation() const
-    {
-        return _currentAnimation;
-    }
-
-    void SpriteAnimatorComponent::setCurrentAnimation( const string& animation )
-    {
-        _currentAnimation = animation;
-    }
-
-    LoopMode SpriteAnimatorComponent::getLoopMode() const
-    {
-        return _loopMode;
-    }
-
     bool SpriteAnimatorComponent::setLoopMode( LoopMode loopMode )
     {
         if ( _graphPlayer.getPlayer().setCurrentLoopMode( loopMode ) == false )
@@ -306,37 +282,9 @@ namespace sw
         return true;
     }
 
-    float32 SpriteAnimatorComponent::getFrameRate() const
-    {
-        return _frameRate;
-    }
-
-    void SpriteAnimatorComponent::setFrameRate( float32 rate )
-    {
-        _frameRate = rate;
-        // 시간이 없는 프레임의 길이가 바뀐다 — 구간 길이를 다시 센다.
-        if ( _playable.configure( _playable.getClip(), _playable.getFirstFrame(), _playable.getFrameCount(), _playable.getDefaultLoopMode(), getFallbackFrameSeconds() ) == false )
-            SW_LOG_ERROR_ID( "SpriteAnimator.SpriteAnimatorFrameRateGives", "SpriteAnimator: the frame rate %# gives no valid frame length - the playable keeps its previous range", rate );
-    }
-
-    int32 SpriteAnimatorComponent::getTotalFrames() const
-    {
-        return _totalFrames;
-    }
-
-    int32 SpriteAnimatorComponent::getCurrentFrame() const
-    {
-        return _currentFrame;
-    }
-
     bool SpriteAnimatorComponent::isPlaying() const
     {
         return _bPlaying == SW_TRUE;
-    }
-
-    bool SpriteAnimatorComponent::isPaused() const
-    {
-        return _bPaused == SW_TRUE;
     }
 
     void SpriteAnimatorComponent::tryLoadAnimationGraph()

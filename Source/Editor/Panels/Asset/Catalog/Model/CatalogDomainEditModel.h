@@ -129,36 +129,6 @@ namespace sw::editor
             return MathUtil::clamp( current + delta, MathUtil::min( current, low ), MathUtil::max( current, high ) );
         }
 
-        /**
-         * @brief 구간 [@p inoutBegin, @p inoutEnd] 를 시간축이 알려 준 끌기 대상 @p target 대로 @p delta 만큼 끕니다(`IEditorTimelineTrackSource::onSectionMoved` 의 값 그대로).
-         * @details 가장자리는 반대쪽 끝에서 @p minLength 안으로 들어가지 않고, 통째(구간 안쪽 · 고른 키)로 끌면 길이가 그대로입니다. 두 끝은 [@p low, @p high] 안에 머뭅니다.
-         */
-        template <typename T>
-        static constexpr void dragSpan( T& inoutBegin, T& inoutEnd, const EditorTimelineDragTarget target, const T delta, const T low, const T high, const T minLength )
-        {
-            switch ( target )
-            {
-                case EditorTimelineDragTarget::SectionBegin:
-                {
-                    inoutBegin = clampDrag( inoutBegin, delta, low, inoutEnd - minLength );
-                    break;
-                }
-                case EditorTimelineDragTarget::SectionEnd:
-                {
-                    inoutEnd = clampDrag( inoutEnd, delta, inoutBegin + minLength, high );
-                    break;
-                }
-                case EditorTimelineDragTarget::Keys:
-                case EditorTimelineDragTarget::Section:
-                {
-                    const T shift = MathUtil::clamp( delta, low - inoutBegin, high - inoutEnd );
-                    inoutBegin += shift;
-                    inoutEnd += shift;
-                    break;
-                }
-            }
-        }
-
     protected:
         /**
          * @brief 문서의 되돌리기를 @p stack(창의 문서 스택, 테스트는 자기 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
@@ -213,6 +183,36 @@ namespace sw::editor
         [[nodiscard]] string makeUniqueText( const vector<int32>& elements, string_view name, string_view base ) const;
         /** @brief 쓴 이름 @p usedList 와 겹치지 않는 이름입니다(규칙은 `makeUniqueText` 와 같다). 문서에 없는 이름(부모 파일에서 물려받은 항목)까지 피할 때 쓴다. */
         [[nodiscard]] static string makeUniqueName( const vector<string_view>& usedList, string_view base );
+
+        /**
+         * @brief 구간 [@p inoutBegin, @p inoutEnd] 를 시간축이 알려 준 끌기 대상 @p target 대로 @p delta 만큼 끕니다(`IEditorTimelineTrackSource::onSectionMoved` 의 값 그대로).
+         * @details 가장자리는 반대쪽 끝에서 @p minLength 안으로 들어가지 않고, 통째(구간 안쪽 · 고른 키)로 끌면 길이가 그대로입니다. 두 끝은 [@p low, @p high] 안에 머뭅니다.
+         */
+        template <typename T>
+        static constexpr void dragSpan( T& inoutBegin, T& inoutEnd, const EditorTimelineDragTarget target, const T delta, const T low, const T high, const T minLength )
+        {
+            switch ( target )
+            {
+                case EditorTimelineDragTarget::SectionBegin:
+                {
+                    inoutBegin = clampDrag( inoutBegin, delta, low, inoutEnd - minLength );
+                    break;
+                }
+                case EditorTimelineDragTarget::SectionEnd:
+                {
+                    inoutEnd = clampDrag( inoutEnd, delta, inoutBegin + minLength, high );
+                    break;
+                }
+                case EditorTimelineDragTarget::Keys:
+                case EditorTimelineDragTarget::Section:
+                {
+                    const T shift = MathUtil::clamp( delta, low - inoutBegin, high - inoutEnd );
+                    inoutBegin += shift;
+                    inoutEnd += shift;
+                    break;
+                }
+            }
+        }
 
     private:
         /** @brief 원문 @p text 에서 원소들의 속성을 차례로 고친 원문입니다. 없는 원소 · 고칠 수 없는 속성이면 그 이유입니다. */

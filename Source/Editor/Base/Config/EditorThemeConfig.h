@@ -91,8 +91,7 @@ namespace sw::editor
             _bTokensChanged = SW_TRUE; // 다음 프레임이 설정에 적힌 테마로 다시 적용한다(`editor.theme` 이 바꾼 벌을 되돌린다)
         }
 
-        EditorThemeConfig&       getConfig() { return _config; }
-        const EditorThemeConfig& getConfig() const { return _config; }
+        EditorThemeConfig& getConfig() { return _config; }
         /** @brief 폴더에서 읽어 둔 토큰 벌입니다(`EditorThemeUtil` 이 처음 쓸 때 채운다). */
         vector<EditorThemeConfig>& getAvailable() { return _availableList; }
 
@@ -100,8 +99,6 @@ namespace sw::editor
         float32 getDPIScale() const { return _dpiScale; }
         void    setDPIScale( float32 dpiScale ) { _dpiScale = dpiScale; }
 
-        /** @brief 토큰 파일이 바뀌었다고 알립니다(핫 리로드 — 에셋 테이블의 처리기가 부른다). 다음 UI 프레임이 다시 읽는다. */
-        void markTokensChanged() { _bTokensChanged = SW_TRUE; }
         /**
          * @brief 핫 리로드가 바뀐 토큰 파일을 알릴 때 부릅니다(에셋 종류 등록의 처리기). 활성 에디터의 테마에 표시를 남기고, 다음 UI 프레임이 모두 다시 읽고 적용합니다.
          * @return 늘 true 입니다(처리했으니 엔진 캐시 리로드는 하지 않는다).
@@ -126,6 +123,8 @@ namespace sw::editor
     private:
         /** @brief 표에 없는 키를 처음 물었으면 true 입니다(오류는 키마다 한 번 남긴다 — 매 프레임 같은 줄로 로그를 덮지 않게). */
         [[nodiscard]] bool markMissingKey( const hashed_string& key ) const { return VectorUtil::addUnique( _missingKeys, key ); }
+        /** @brief 토큰 파일이 바뀌었다고 알립니다(핫 리로드 — 에셋 테이블의 처리기가 부른다). 다음 UI 프레임이 다시 읽는다. */
+        void markTokensChanged() { _bTokensChanged = SW_TRUE; }
 
     private:
         mutable vector<hashed_string> _missingKeys{};

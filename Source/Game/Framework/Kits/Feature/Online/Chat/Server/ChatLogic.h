@@ -183,7 +183,6 @@ namespace sw
 
         // 서버 시스템(길드, 파티, GM)이 부르는 함수이며 완료는 없다
         [[nodiscard]] ChatServiceResult addMember( AccountID accountID, string_view channelID, UnixMilliseconds now );
-        void                            removeMember( AccountID accountID, string_view channelID );
         /**
          * @brief 그룹 채널(길드 · 파티)에서 계정을 뺍니다. 이 서버의 멤버에서 빼고, 버스로 다른 채팅 서버에도 알립니다.
          * @details 길드 추방을 처리한 서버가 그 계정이 접속한 서버가 아니면 예전에는 그 서버에 멤버가 남아 길드 채팅을 계속 받았다(감사 O-18).
@@ -265,6 +264,7 @@ namespace sw
         bool isWhisperParticipant( AccountID accountID, string_view channelID ) const;
         /** @brief 기록을 읽고 신고할 수 있는 채널이면 true 입니다. 귓속말은 당사자, 나머지는 이 서버의 멤버입니다. */
         bool canReadChannel( AccountID accountID, string_view channelID, ChatChannelType type ) const;
+        void removeMember( AccountID accountID, string_view channelID );
 
     private:
         unordered_map<AccountID, Member>                _accountToMember;

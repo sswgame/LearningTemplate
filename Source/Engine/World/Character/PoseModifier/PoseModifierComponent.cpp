@@ -13,7 +13,6 @@
 #include "Engine/Animation/Rig/RigAsset.h"
 #include "Engine/Animation/Rig/RigNodeParams.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/World/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/World/Character/Socket/SocketSet.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
@@ -29,21 +28,6 @@ namespace sw
     {
         struct PoseModifierComponentInternal
         {
-            /**
-             * @brief 외형 소켓 표에서 이름 @p socketName 의 켜진 소켓을 찾습니다(대체 소켓으로 풀어서). 찾으면 그 정의를 돌려주고 @p outSocketID 와 체형 보정을 더한 로컬 @p outLocal 을 채운다.
-             * @details 리그의 소켓 해석기와 바깥 대상 해석이 같은 길을 쓴다. 없으면 nullptr 이고 @p outSocketID 는 무효다.
-             */
-            static const SocketDef* findTableSocket( const ResolvedSocketTable& table, const hashed_string& socketName, SocketID& outSocketID, float4x4& outLocal )
-            {
-                outSocketID           = table.resolveTarget( table.findSocket( socketName ) );
-                const SocketDef* pDef = ( outSocketID != kInvalidSocketID ) ? table.findSocketDef( outSocketID ) : nullptr;
-                if ( pDef == nullptr )
-                    return nullptr;
-                outLocal = pDef->makeLocalTransform();
-                (void)table.tryComputeLocalTransform( outSocketID, outLocal ); // 켜진 소켓이라 실패하지 않는다. 실패해도 보정 없는 로컬이 남는다
-                return pDef;
-            }
-
             /**
              * @brief 씬 물리의 광선 질의를 리그의 땅 질의로 보입니다. 3D 씬, 평면 리그면 2D 씬을 씁니다(만들지 않고 있을 때만).
              * @details 리그를 가진 오브젝트 자신의 바디(히트 박스 · 래그돌 뼈 · 든 무기 — 사용자 값이 오브젝트 id)는 보지 않는다. 발 · 손 광선이 제 몸에 걸리면
@@ -133,25 +117,6 @@ namespace sw
 
     RigSocketLookup PoseModifierSocketResolver::findSocket( const hashed_string& socketName, hashed_string& outParentBone, BoneTransform& outLocal ) const
     {
-        const ResolvedSocketTable* pTable = _owner._pSocketTable;
-        if ( pTable != nullptr )
-        {
-            SocketID         socketID = kInvalidSocketID;
-            float4x4         local{};
-            const SocketDef* pDef = PoseModifierComponentInternal::findTableSocket( *pTable, socketName, socketID, local );
-            if ( pDef != nullptr )
-            {
-                const uint32 skeletalMeshIndex = pTable->getSocketUnit( socketID );
-                const bool   bOwnUnit          = skeletalMeshIndex < _owner._tableUnits.size() && _owner._phaseTaskLink.findSkeletalMesh() != nullptr &&
-                                                 _owner._tableUnits[skeletalMeshIndex] == _owner._phaseTaskLink.findSkeletalMesh()->getHandle();
-                if ( bOwnUnit == false )
-                    return RigSocketLookup::OtherUnit;
-                // 표면 기준 소켓은 체형 보정을 더한 로컬이다(테이블이 계산해 둔다).
-                outParentBone = pDef->_parent;
-                outLocal      = BoneTransform::makeFromMatrix( local );
-                return RigSocketLookup::OwnUnit;
-            }
-        }
         const SocketDef* pDef = ( _owner._ownSockets != nullptr ) ? _owner._ownSockets->findSocket( socketName ) : nullptr;
         if ( pDef == nullptr )
             return RigSocketLookup::Missing;
@@ -171,11 +136,8 @@ namespace sw
         , _unitBindings{}
         , _objectBindings{}
         , _dependencies{}
-        , _tableUnits{}
         , _groundQuery{}
         , _worldFromModel{ float4x4::Identity }
-        , _pSocketTable{ nullptr }
-        , _pGroundQueryOverride{ nullptr }
         , _pFrameAnimator{ nullptr }
         , _phaseTaskLink{}
         , _boundSkeletonID{}
@@ -234,12 +196,6 @@ namespace sw
         linkRig();
     }
 
-    void PoseModifierComponent::setRigAsset( shared_ptr<const RigAsset> asset )
-    {
-        _asset = SharedAssetRef<RigAsset>{ std::move( asset ) };
-        linkRig();
-    }
-
     void PoseModifierComponent::setSocketSetPath( string_view path )
     {
         _socketSetPath = path;
@@ -247,12 +203,6 @@ namespace sw
         _ownSockets = _socketSetPath.load();
         if ( _socketSetPath.empty() == false && _ownSockets == nullptr )
             SW_LOG_ERROR_ID( "PoseModifier.SocketsCouldNotLoaded", "Sockets '%#' could not be loaded for the rig", _socketSetPath.c_str() );
-        linkRig();
-    }
-
-    void PoseModifierComponent::setOwnSockets( shared_ptr<const SocketSet> sockets )
-    {
-        _ownSockets = SharedAssetRef<SocketSet>{ std::move( sockets ) };
         linkRig();
     }
 
@@ -327,17 +277,6 @@ namespace sw
         return targetIndex.has_value() && *targetIndex < _externalList.size() ? _externalList[*targetIndex]._pointWeight : 0.0f;
     }
 
-    void PoseModifierComponent::setSocketTable( const ResolvedSocketTable* pTable, const vector<SkeletalMeshComponent*>& unitsByIndex )
-    {
-        _pSocketTable = pTable;
-        _tableUnits.clear();
-        for ( SkeletalMeshComponent* pSkeletalMesh : unitsByIndex )
-        {
-            _tableUnits.push_back( TComponentHandle<SkeletalMeshComponent>{ pSkeletalMesh } );
-        }
-        linkRig();
-    }
-
     void PoseModifierComponent::setRigEnabled( bool bEnabled )
     {
         _bRigEnabled = bEnabled ? SW_TRUE : SW_FALSE;
@@ -384,10 +323,9 @@ namespace sw
         // 이름으로 찾으므로 암묵 스켈레톤에는 늘 실패한다. 스켈레톤이 바뀌면 프레임 준비(prepareFrame)가 다시 묶는다.
         if ( _phaseTaskLink.findSkeletalMesh()->hasDataSkeleton() == false )
             return;
-        // 소켓을 이름으로 찾는 대상이 있는데 소켓 출처(외형이 풀어 준 소켓 표 · 자기 소켓 세트)가 아직 없으면 묶지 않는다 — 스켈레톤과 같은 까닭이다.
-        // 외형이 시작 뒤에 입혀지면 그 사이에 묶어 "unknown socket" 을 냈다(출처가 오면 `setSocketTable` · `setOwnSockets` 가 다시 묶는다). 출처가 있는데 이름이 없으면 그때가 진짜 오류다.
-        const bool bNoSocketSource = _pSocketTable == nullptr && _ownSockets == nullptr;
-        if ( needsSockets() && bNoSocketSource )
+        // 소켓을 이름으로 찾는 대상이 있는데 소켓 출처(자기 소켓 세트)가 아직 없으면 묶지 않는다 — 스켈레톤과 같은 까닭이다.
+        // 외형이 시작 뒤에 입혀지면 그 사이에 묶어 "unknown socket" 을 냈다(출처가 오면 다시 묶는다). 출처가 있는데 이름이 없으면 그때가 진짜 오류다.
+        if ( needsSockets() && _ownSockets == nullptr )
             return;
 
         const string label = _rigPath.empty() ? string{ owner.getName().c_str() } : _rigPath.path();
@@ -531,21 +469,6 @@ namespace sw
                 }
                 boneName    = pDef->_parent;
                 socketLocal = BoneTransform::makeFromMatrix( pDef->makeLocalTransform() );
-                bSocketRoot = boneName.empty();
-            }
-        }
-        else if ( _pSocketTable != nullptr )
-        {
-            SocketID         socketID = kInvalidSocketID;
-            float4x4         local{};
-            const SocketDef* pDef              = PoseModifierComponentInternal::findTableSocket( *_pSocketTable, def._socket, socketID, local );
-            const uint32     skeletalMeshIndex = ( pDef != nullptr ) ? _pSocketTable->getSocketUnit( socketID ) : MathUtil::kMaxUInt32;
-            if ( skeletalMeshIndex < _tableUnits.size() && pManager != nullptr )
-                pTargetUnit = pManager->resolveComponent( _tableUnits[skeletalMeshIndex] );
-            if ( pDef != nullptr )
-            {
-                boneName    = pDef->_parent;
-                socketLocal = BoneTransform::makeFromMatrix( local );
                 bSocketRoot = boneName.empty();
             }
         }
@@ -796,7 +719,7 @@ namespace sw
         prepare._worldFromModel = _worldFromModel;
         prepare._deltaSeconds   = context._deltaSeconds;
         prepare._worldGravity   = PhysicsSubsystem::getConfiguredGravity();
-        prepare._pGroundQuery   = ( _pGroundQueryOverride != nullptr ) ? _pGroundQueryOverride : _groundQuery.get();
+        prepare._pGroundQuery   = _groundQuery.get();
         // 등급은 지난 LOD 판정의 결과다. 뷰를 받지 않은 시스템(테스트, 서버)에서는 기본값(등급 0)이라 모든 노드가 켜진다.
         prepare._lodState = skeletalMesh.getAnimationLODState();
         _instance.prepare( prepare );

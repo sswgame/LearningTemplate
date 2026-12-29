@@ -215,17 +215,6 @@ namespace sw
         return true;
     }
 
-    void NetObjectTableSubsystem::unregisterSpawned( const GameObject& object )
-    {
-        const GameObjectHandle handle = object.getHandle();
-        const NetObjectID      netID  = findSpawnedID( handle );
-        if ( netID == 0 )
-            return;
-        (void)_spawnedObjectMap.erase( netID );
-        (void)_spawnedNetIDMap.erase( handle );
-        ++_spawnedRevision;
-    }
-
     void NetObjectTableSubsystem::collectObjects( vector<GameObject*>& outObjects ) const
     {
         outObjects.clear();

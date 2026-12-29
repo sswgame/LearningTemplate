@@ -168,15 +168,6 @@ namespace sw
         TaskHandle emplaceTask( string_view name, const TaskArgsDelegate& delegate, TaskArgs args, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
         /**
-         * @brief count 번으로 나눠 여러 워커 스레드에서 병렬로 처리하는 태스크 그룹을 만듭니다.
-         * @param count 반복 횟수(각 실행에 0 ~ count-1 인덱스를 넘깁니다)
-         * @param delegate 인덱스마다 실행할 델리게이트
-         * @param affinity 실행할 스레드
-         * @return 만든 부모 병렬 태스크의 핸들
-         */
-        TaskHandle emplaceParallel( uint32 count, const ParallelTaskDelegate& delegate, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
-
-        /**
          * @brief 디버깅용 이름을 가진 병렬 태스크 그룹을 만듭니다.
          * @param name 태스크 이름
          * @param count 반복 횟수
@@ -303,15 +294,16 @@ namespace sw
                 { ( *_pBody )( start, end, sliceOutput( outputs, start, end )... ); }, _outputs );
             }
 
+            /** @brief 출력이 모두 @p count 길이이거나 비었는지입니다. 길이가 다른 출력을 자르면 남의 칸을 쓴다 — 부르는 쪽 잘못이라 단언으로 멈춘다. */
+            static bool hasItemCount( uint32 count, const span<Ts>&... outputs ) { return ( ( outputs.empty() || outputs.size() == count ) && ... ); }
+
+        private:
             /** @brief @p output 의 [start, end) 입니다. 빈 출력은 빈 채로 둡니다. */
             template <typename T>
             static span<T> sliceOutput( const span<T>& output, uint32 start, uint32 end )
             {
                 return output.empty() ? output : output.subspan( start, end - start );
             }
-
-            /** @brief 출력이 모두 @p count 길이이거나 비었는지입니다. 길이가 다른 출력을 자르면 남의 칸을 쓴다 — 부르는 쪽 잘못이라 단언으로 멈춘다. */
-            static bool hasItemCount( uint32 count, const span<Ts>&... outputs ) { return ( ( outputs.empty() || outputs.size() == count ) && ... ); }
         };
 
         /**

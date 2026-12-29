@@ -76,7 +76,7 @@ namespace sw
                 const optional<uint16> control = GamepadDevice::findTriggerControl( *axis );
                 if ( control.has_value() == false )
                     return nullopt;
-                return InputKey::fromCustom( InputDeviceType::Gamepad, *control, padIndex );
+                return IInputDeviceInternal::fromCustom( InputDeviceType::Gamepad, *control, padIndex );
             }
 
             static optional<InputKey> findTouchControl( string_view name, uint8 /*padIndex*/ )
@@ -155,6 +155,11 @@ namespace sw
                     return false;
                 outEvent = RawInputEvent::makeTouch( bDown ? RawInputEventType::TouchDown : RawInputEventType::TouchUp, slot._controlIndex, pointerX, pointerY );
                 return true;
+            }
+
+            static InputKey fromCustom( InputDeviceType type, uint16 index, uint8 deviceIndex = 0 )
+            {
+                return InputKey{ type, deviceIndex, index };
             }
         };
 

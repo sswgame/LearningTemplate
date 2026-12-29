@@ -58,13 +58,6 @@ namespace sw
         /// @brief GL 4.3 코어의 GL_MAX_COMPUTE_SHARED_MEMORY_SIZE 최솟값입니다. 백엔드는 4.5 이상 컨텍스트만 연다. 나머지 한도는 `OpenGLRHIDevice` 가 기동 때 glGet 으로 덮는다.
         static constexpr uint32 kGLComputeSharedMemoryBytes = 32768;
 
-        static constexpr RHIDeviceLimits makeOpenGLLimits()
-        {
-            RHIDeviceLimits limits{};
-            limits._maxComputeSharedMemoryBytes = kGLComputeSharedMemoryBytes;
-            return limits;
-        }
-
         static constexpr RHICapabilities makeDirectX11Capabilities()
         {
             RHICapabilities caps{};
@@ -234,6 +227,14 @@ namespace sw
                     break;
             }
             return ProfilerGraphicsAPI::Vulkan;
+        }
+
+    private:
+        static constexpr RHIDeviceLimits makeOpenGLLimits()
+        {
+            RHIDeviceLimits limits{};
+            limits._maxComputeSharedMemoryBytes = kGLComputeSharedMemoryBytes;
+            return limits;
         }
     };
 

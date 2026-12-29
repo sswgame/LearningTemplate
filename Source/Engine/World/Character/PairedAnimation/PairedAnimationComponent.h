@@ -49,14 +49,11 @@ namespace sw
         void onTick( TickContext& context ) override;
         void onPropertyChanged( PropertyName propertyName ) override;
 
-        /** @brief 에셋 경로를 바꾸고 다시 읽습니다. */
-        void          setPairedAnimationPath( string_view path );
         const string& getPairedAnimationPath() const { return _pairedAnimationPath.path(); }
         /** @brief 에셋을 직접 정합니다(테스트와 절차 생성용이며 저장되지 않습니다). */
         void setPairedAnimationDef( shared_ptr<const PairedAnimationDef> def ) { _def = std::move( def ); }
         /** @brief 이 오브젝트의 애니메이터가 맡을 역할을 정합니다. */
-        void          setRole( string_view roleName ) { _role = string{ roleName }; }
-        const string& getRole() const { return _role; }
+        void setRole( string_view roleName ) { _role = string{ roleName }; }
 
         /**
          * @brief 세션을 시작합니다(게임 스레드, 틱 밖). 이 오브젝트의 애니메이터는 `_role` 로 묶고, @p otherBindings 은 다른 역할입니다.
@@ -64,8 +61,6 @@ namespace sw
          *          묶습니다(파일 머리말).
          */
         [[nodiscard]] PairedAnimationStartResult startSession( const vector<PairedAnimationBinding>& otherBindings );
-        /** @brief 이 컴포넌트가 시작한 세션을 중단합니다. */
-        void abortSession();
         /** @brief 마지막으로 시작한 세션의 상태입니다. 시작하지 않았거나, 끝나 목록에서 빠졌으면 `Idle` 입니다. */
         FUNCTION( Watch = "PairedAnimation.SessionState", Tooltip = "PairedAnimationSessionState name of the last session the target's PairedAnimationComponent started" )
         PairedAnimationSessionState getSessionState() const;
@@ -97,6 +92,8 @@ namespace sw
          * @return 한 역할을 적은 컴포넌트가 둘 이상이면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] bool appendRoleComponentBindings( GameObjectManager& manager, vector<PairedAnimationBinding>& inoutBindings ) const;
+        /** @brief 이 컴포넌트가 시작한 세션을 중단합니다. */
+        void abortSession();
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Paired Animation", Tooltip = "Roles, clips, alignment and shared notifies (*.pairedanim.xml)" )

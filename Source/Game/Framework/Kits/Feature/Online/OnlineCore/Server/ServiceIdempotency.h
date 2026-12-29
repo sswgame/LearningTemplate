@@ -62,8 +62,6 @@ namespace sw
         /** @brief 탈퇴한 계정 @p accountID 의 기록과 그 TTL 색인 줄을 모두 지웁니다. 기록을 쓰는 키트마다 탈퇴 훅에서 부른다(먼저 부른 쪽이 지웠으면 할 일이 없다). */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID );
 
-        /** @brief 기록의 쓴 시각을 읽습니다(TTL 쓸기 · 탈퇴 정리). 값이 짧아 시각이 없으면 false 이고 그 기록은 쓸기가 지우지 않습니다. */
-        [[nodiscard]] static bool readWrittenTime( const ServiceRecord& record, UnixMilliseconds& outTime );
         /** @brief 기록의 TTL 규칙입니다(색인 `service_idempotency_expiry`). */
         static ServiceTTLRule makeTTLRule( Duration expireAfter );
         /**

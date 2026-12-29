@@ -198,11 +198,8 @@ namespace sw
 
         /** @brief 넘기기 방식을 `Manual` · `Auto` · `Skip` 이름으로 정합니다. 모르는 이름은 false 입니다. */
         FUNCTION( DevCommand = "dialogue.mode", Tooltip = "Playback mode: Manual, Auto or Skip" )
-        bool                 setPlaybackMode( string_view modeName );
-        DialoguePlaybackMode getPlaybackMode() const { return _mode; }
-        void                 stopDialogue();
-        /** @brief 새 장: 지난 대화 · 선택 · 판정 · 법정 기록을 지웁니다. */
-        void clearRecord() { _record.clear(); }
+        bool setPlaybackMode( string_view modeName );
+        void stopDialogue();
 
         const DialogueRecord& getRecord() const { return _record; }
         /**
@@ -212,8 +209,6 @@ namespace sw
         const string& getRevealedText() const;
         FUNCTION( Watch = "Dialogue.Revealing", Tooltip = "1 while the line is still being typed" )
         bool isRevealing() const { return _revealProgress < static_cast<float32>( _revealTotal ); }
-        /** @brief 지금 줄의 화자 자세(초상화) 이름입니다. */
-        const hashed_string& getCurrentPose() const { return _currentPose; }
         FUNCTION( Watch = "Dialogue.Trust", Tooltip = "Trust left in the cross-examination" )
         int32 getTrust() const;
         FUNCTION( Watch = "Dialogue.Marked", Tooltip = "Node id of the held testimony statement (0: none)" )
@@ -246,8 +241,6 @@ namespace sw
 
         /** @brief Branch 조건 · 판정 · `flag.*` 동작이 읽고 쓰는 플래그를 따로 줄 때 씁니다(빌려 쓰므로 러너보다 오래 살아야 한다). nullptr 이면 씬의 열린 월드 플래그(`IGameFlagsOwner`)입니다. */
         void setFlags( GameFlags* pFlags );
-        /** @brief 조건 · 동작이 쓸 문맥의 바탕입니다(태그 · 달력 칸 등). 값을 복사합니다. 플래그는 `setFlags` 가 얹습니다. */
-        void setGameplayContext( const GameplayContext& context );
         /** @brief 말을 거는 플레이어입니다. 조건 · 동작(`reputationTier` · `reputation.act` · `questDone`)이 그 오브젝트의 평판 · 일지를 읽고 씁니다. 저장하지 않으니 대화를 잇는 쪽이 다시 정합니다. */
         void setListener( GameObjectHandle listener ) { _listener = listener; }
         /** @brief `_bPostSubtitles` 가 줄을 보낼 곳입니다. 테스트가 정하며 nullptr 이면 엔진 서비스(`ISubtitleSink`, 전용 서버는 없다)를 씁니다. 빌려 씁니다. */

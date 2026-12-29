@@ -45,8 +45,6 @@ namespace sw
         /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
         [[nodiscard]] FUNCTION( Category = "UI", Exec )
         bool pickSkillRow( int32 row );
-        /** @brief 지금 줄 목록을 만듭니다. 첫 줄은 남은 점수입니다. */
-        void populateRows( vector<PanelRow>& outRows );
 
         FUNCTION( Watch = "SkillTree.Open", Tooltip = "Whether the skill tree screen of the target is open" )
         bool isScreenOpen() const { return _screen.find() != nullptr; }
@@ -67,6 +65,10 @@ namespace sw
         bool evolve( const hashed_string& id, int32 argument );
         FUNCTION( Category = "Skill Tree Row", Tooltip = "Revert the evolved skill id" )
         bool devolve( const hashed_string& id, int32 argument );
+
+    private:
+        /** @brief 지금 줄 목록을 만듭니다. 첫 줄은 남은 점수입니다. */
+        void populateRows( vector<PanelRow>& outRows );
 
     private:
         PROPERTY( Category = "UI", DisplayName = "Panel Document" )

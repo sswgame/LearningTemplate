@@ -75,12 +75,6 @@ namespace sw
 
         const utf8* getStoreName() const override { return PlatformStoreName::kApple; }
 
-        /** @brief JWS 를 확인합니다 — `x5c` 사슬이 애플 루트까지 이어지고 리프 키로 서명이 맞아야 본문이 담긴 값이고, 아니면 비어 있다. */
-        [[nodiscard]] optional<JWTVerified> verifyJWS( string_view compact, int64 unixSeconds ) const;
-
-        string makeTransactionURL( string_view transactionID ) const;
-        string makeHistoryURL( string_view paginationToken ) const;
-
     protected:
         [[nodiscard]] expected<void>              readPayload( string_view payload, ReceiptQuery& outQuery ) const override;
         [[nodiscard]] expected<HTTPClientRequest> makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) override;
@@ -91,6 +85,10 @@ namespace sw
     private:
         /** @brief 지금 쓸 `Authorization` 머리입니다. 서명하지 못하면 nullptr 이고 그 요청은 보내지 않는다(빈 머리로 보내면 401 이 "애플이 거절" 로 읽혀 원인이 가려진다). */
         [[nodiscard]] const HTTPHeader* makeAuthorization( UnixMilliseconds now );
+        /** @brief JWS 를 확인합니다 — `x5c` 사슬이 애플 루트까지 이어지고 리프 키로 서명이 맞아야 본문이 담긴 값이고, 아니면 비어 있다. */
+        [[nodiscard]] optional<JWTVerified> verifyJWS( string_view compact, int64 unixSeconds ) const;
+        string                              makeTransactionURL( string_view transactionID ) const;
+        string                              makeHistoryURL( string_view paginationToken ) const;
 
     private:
         AppleReceiptSettings  _settings;

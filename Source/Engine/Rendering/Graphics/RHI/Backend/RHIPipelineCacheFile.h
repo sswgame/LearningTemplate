@@ -61,8 +61,6 @@ namespace sw
          * @param serialize 캐시를 바이트로 내는 함수입니다. `saveAndClose` 가 끝날 때까지 부를 수 있어야 한다.
          */
         void open( const AbsolutePath& path, Duration saveInterval, RHIPipelineCacheSerializeDelegate serialize, vector<uint8>& outBytes );
-        /** @brief 파일을 열었으면 true 입니다. */
-        bool isOpen() const { return _serialize.isBound(); }
         /** @brief 지난 저장 뒤로 주기가 지났으면 true 입니다 — 이때만 캐시 크기를 묻습니다(`saveIfDue`). */
         bool isIntervalPassed() const;
         /**
@@ -76,6 +74,8 @@ namespace sw
     private:
         /** @brief 캐시를 디스크에 씁니다. 디스크의 바이트와 같으면 쓰지 않습니다. */
         void write();
+        /** @brief 파일을 열었으면 true 입니다. */
+        bool isOpen() const { return _serialize.isBound(); }
 
     private:
         AbsolutePath                      _path;

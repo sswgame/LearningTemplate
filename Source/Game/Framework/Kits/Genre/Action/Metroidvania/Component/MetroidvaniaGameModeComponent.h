@@ -185,12 +185,6 @@ namespace sw
 
         MetroidvaniaGameState( MetroidvaniaAbilitySet&& abilities, MetroidvaniaMapState&& mapState, MetroidvaniaRespawnState&& deathRest, MetroidvaniaCharmLoadout&& loadout, MetroidvaniaCombatant&& player );
 
-        /**
-         * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑 · 전리품 표로 다섯 상태를 만듭니다. 적이 전리품 표를 적으면 @p pLoot 가 있어야 한다(없으면 만들지 않는다).
-         * @return 어느 상태든 만들지 못하면(까닭은 그 상태가 오류로 남긴다) 빈 값입니다.
-         */
-        [[nodiscard]] static optional<MetroidvaniaGameState> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot );
-
         /** @brief 능력을 뺀 네 상태를 이 차례로 싣습니다(능력은 플래그에서 되살린다). */
         void serializeState( StateIO& io );
     };

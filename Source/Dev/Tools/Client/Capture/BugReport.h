@@ -75,15 +75,6 @@ namespace sw
         /** @brief `<folder>/info.txt` 를 읽습니다. 모르는 키는 건너뜁니다. 파일이 없으면 false 입니다. */
         [[nodiscard]] static bool readInfo( const AbsolutePath& folder, BugReport& outReport );
         /**
-         * @brief `<root>/<yyyyMMdd-HHmmss>` 폴더를 만들고 경로를 돌려줍니다. 같은 이름이 이미 있으면 `-2`, `-3` … 을 붙입니다.
-         * @return 만든 폴더 경로. 만들지 못하면 빈 문자열입니다.
-         */
-        static AbsolutePath makeUniqueFolder( const AbsolutePath& root, const LocalCalendarTime& localTime );
-        /** @brief @p root 아래 BugReport 폴더 가운데 가장 최근(이름 순으로 마지막)의 경로입니다. 없으면 빈 문자열입니다. */
-        static AbsolutePath findLatestFolder( const AbsolutePath& root );
-        /** @brief 시선 벡터를 pitch 와 yaw(도, roll 0)로 바꿉니다. */
-        static float3 computeRotationDegrees( const float3& forward );
-        /**
          * @brief @p folder 아래 파일 전부(하위 폴더 포함)를 상대 경로 순으로 정렬해 "상대 경로 + 바이트" 를 칸마다 길이와 함께 `Hasher` 로 접습니다(16 자리 글은 `HexUtil::encodeUint64`).
          * @details 순서를 정렬로 고정해 파일 시스템의 열거 순서가 해시를 바꾸지 않는다. 한 파일이라도 못 읽으면 false(부분 해시를 같은 설정으로 믿지 않는다).
          */

@@ -41,19 +41,6 @@ namespace sw::editor
      */
     struct EditorTracyLauncher
     {
-        /** @brief 이 플랫폼의 뷰어 실행 파일 이름입니다(Windows 릴리스 zip 의 `tracy-profiler.exe`). */
-        static const utf8* getViewerFileName();
-
-        /**
-         * @brief 설정한 경로 @p configuredPath(파일이거나 그 파일이 있는 폴더)에서 뷰어 실행 파일을 찾습니다. 상대 경로면 @p projectRoot 기준입니다.
-         * @details 경로의 원본은 설정(`gv_tracyViewerPath`, 기본 `Tools/Tracy`) 하나다. 그 경로에 없으면 다른 경로를 더 뒤지지 않는다.
-         * @return 있는 파일을 찾았으면 true 입니다. @p configuredPath 가 비거나 경로로 풀리지 않으면(`C:foo` 같은 드라이브 상대) false 입니다.
-         */
-        [[nodiscard]] static bool tryGetViewerPath( string_view configuredPath, const AbsolutePath& projectRoot, string& outPath );
-
-        /** @brief 뷰어를 localhost 의 @p port 에 붙여 띄우는 명령입니다(실행 파일은 이 OS 의 구분자로). */
-        static ProcessCommand makeViewerCommand( string_view viewerPath, uint16 port );
-
         /** @brief Tracy 출력을 켜고(이미 켜져 있으면 그대로) 뷰어를 띄웁니다. `gv_tracyViewerPath` 와 프로젝트 루트로 찾습니다. */
         static EditorTracyLaunchResult openViewer();
     };

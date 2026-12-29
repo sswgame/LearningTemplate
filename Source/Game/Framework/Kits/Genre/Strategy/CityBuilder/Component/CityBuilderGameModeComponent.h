@@ -68,9 +68,6 @@ namespace sw
         const CityCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief `findCatalog` 를 소유 포인터로 돌려줍니다 — 어느 판으로 모습을 지었는지 기억하는 뷰가 쥔다. */
         shared_ptr<const CityCatalog> getCatalogSnapshot() const { return _pCatalog.snapshot(); }
-        // 도시 배치(건물 · 도로)의 판은 베이스의 판 번호다(`getViewRevision` — 놓거나 허물거나 복원할 때마다 오른다). 뷰는 그 값이 바뀐 때만 맞춘다.
-        /** @brief 이번 걸음의 도시 알림입니다(달 끝 · 집 진화 · 범람). 디렉터가 한 번 꺼내 두고 파생의 규칙이 같은 목록을 읽는다. 알림의 소리는 디렉터가 낸다. */
-        const vector<CityEvent>& getStepEvents() const { return _stepEvents; }
         /** @brief 도시가 쓰는 금고입니다. 없으면 nullptr 입니다. */
         virtual const Wallet* findCityWallet() const = 0;
         /** @brief 금고의 도시 통화 잔고입니다. 금고가 없으면 값이 없다. */
@@ -91,8 +88,6 @@ namespace sw
         optional<int32> findDisasterCount() const { return _city.transform( &CitySimulation::getDisasterCount ); }
         FUNCTION( Watch = "City.UtilityShortages", Tooltip = "Road networks short of a utility" )
         optional<int32> findUtilityShortageCount() const { return _city.transform( &CitySimulation::getUtilityShortageCount ); }
-        /** @brief 종류 @p demand 의 첫 구역의 수요입니다. 구역이 없으면 비어 있습니다. */
-        optional<int32> findZoneDemand( CityZoneDemand demand ) const;
         FUNCTION( Watch = "City.ResidentialDemand", Tooltip = "Demand for residential zones" )
         optional<int32> findResidentialDemand() const { return findZoneDemand( CityZoneDemand::Residential ); }
         FUNCTION( Watch = "City.CommercialDemand", Tooltip = "Demand for commercial zones" )
@@ -122,6 +117,9 @@ namespace sw
         GameSpeedControl&       getMutableSpeed() { return _speed; }
         /** @brief 새 판의 시작 돈입니다(카탈로그 규칙의 통화). */
         int32 getStartingMoney() const { return _startingMoney; }
+        // 도시 배치(건물 · 도로)의 판은 베이스의 판 번호다(`getViewRevision` — 놓거나 허물거나 복원할 때마다 오른다). 뷰는 그 값이 바뀐 때만 맞춘다.
+        /** @brief 이번 걸음의 도시 알림입니다(달 끝 · 집 진화 · 범람). 디렉터가 한 번 꺼내 두고 파생의 규칙이 같은 목록을 읽는다. 알림의 소리는 디렉터가 낸다. */
+        const vector<CityEvent>& getStepEvents() const { return _stepEvents; }
 
     private:
         /** @brief 열린 도시입니다. 열기 전이면 계약 위반으로 멈춥니다. */
@@ -129,6 +127,8 @@ namespace sw
         CitySimulation&       requireCity() { return _city.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 카탈로그 행 @p index 의 재난을 일으키고 배치가 바뀌었음을 알립니다. */
         [[nodiscard]] bool strikeDisaster( int32 index );
+        /** @brief 종류 @p demand 의 첫 구역의 수요입니다. 구역이 없으면 비어 있습니다. */
+        optional<int32> findZoneDemand( CityZoneDemand demand ) const;
 
     private:
         PROPERTY( Category = "Data", DisplayName = "City Data", Tooltip = "City catalog XML" )

@@ -176,7 +176,6 @@ namespace sw
         const string& getBaseID() const { return _baseID; }
         /** @brief 부모를 정합니다. 저장이 그 부모와의 차이로 씁니다(되돌리기가 펼친 글로 복원한 프로필에 문서의 부모를 다시 단다). */
         void setBaseID( string_view baseID ) { _baseID = string{ baseID }; }
-        void clear();
 
         const string&                getSourceSkeletonPath() const { return _sourceSkeletonPath; }
         const string&                getTargetSkeletonPath() const { return _targetSkeletonPath; }

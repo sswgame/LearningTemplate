@@ -138,8 +138,6 @@ namespace sw::editor
         [[nodiscard]] bool addChild( int32 parentIndex, string_view name, const vector<CatalogXMLNewAttribute>& attributes );
         /** @brief 여러 단계로 고친 원문을 한 단계로 넣습니다. 훑지 못하는 글이면 거절합니다. */
         [[nodiscard]] bool replaceTextChecked( string_view text );
-        /** @brief 원문 고치기(`CatalogXMLText` 의 편집 함수)의 결과를 받습니다. 고치기가 실패했으면 그 이유를 상태 글로 남기고 false 입니다. */
-        [[nodiscard]] bool applyEdit( const expected<string>& edited );
         /**
          * @brief 글 상자 편집입니다. 훑지 못하는 글도 받습니다(`isParsed` 가 false 가 되고 테이블은 비어 보입니다).
          * @details 글 상자가 활성인 동안의 연속 입력은 끄는 구간 하나라 되돌리기 한 단계입니다(칸을 떠난 뒤 `flushEdit` 가 올린다). 글자마다 쌓으면 스택이 금방 찬다.
@@ -173,6 +171,8 @@ namespace sw::editor
         [[nodiscard]] bool validateElement( int32 elementIndex );
         /** @brief 원소를 찾지 못한 편집의 실패입니다 — `_error` 를 적고 false 입니다. */
         [[nodiscard]] bool failNotParsed();
+        /** @brief 원문 고치기(`CatalogXMLText` 의 편집 함수)의 결과를 받습니다. 고치기가 실패했으면 그 이유를 상태 글로 남기고 false 입니다. */
+        [[nodiscard]] bool applyEdit( const expected<string>& edited );
 
     private:
         using CaptureDelegate = EditorDocumentState<string>::CaptureDelegate;

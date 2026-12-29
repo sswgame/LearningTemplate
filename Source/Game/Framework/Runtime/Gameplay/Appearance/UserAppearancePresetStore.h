@@ -76,17 +76,11 @@ namespace sw
         [[nodiscard]] bool savePreset( string_view name, const AppearanceSelection& selection, const AppearanceDatabase& database );
         /** @brief 프리셋 @p name 의 내용을 지금 콘텐츠로 풉니다. 이름이 없거나 코드를 풀지 못하면(더 새 스키마 판 · 망가진 코드) 까닭입니다 — 프리셋은 그대로 남습니다. */
         [[nodiscard]] expected<void> decodePreset( string_view name, const AppearanceDatabase& database, AppearanceSelection& outSelection ) const;
-        [[nodiscard]] bool           removePreset( string_view name );
-        /** @brief 이름을 바꿉니다. 새 이름이 이미 있으면 false 입니다. */
-        [[nodiscard]] bool renamePreset( string_view fromName, string_view toName );
-        [[nodiscard]] bool setFavorite( string_view name, bool bFavorite );
-        [[nodiscard]] bool setThumbnailSlot( string_view name, string_view thumbnailSlot );
-        void               clear() { _presets.clear(); }
+        [[nodiscard]] bool           setThumbnailSlot( string_view name, string_view thumbnailSlot );
+        void                         clear() { _presets.clear(); }
 
         const UserAppearancePresetRecord*         findPresetByName( string_view name ) const;
         const vector<UserAppearancePresetRecord>& getPresets() const { return _presets; }
-        /** @brief 즐겨찾기만 저장한 순서대로 모읍니다. */
-        void collectFavorites( vector<const UserAppearancePresetRecord*>& outPresets ) const;
 
         /** @brief 로컬 저장 슬롯의 본문 바이트(프리셋 파일 글)를 씁니다. 글을 만들지 못하면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool writeBytes( vector<uint8>& outBytes ) const;

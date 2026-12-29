@@ -139,9 +139,6 @@ namespace sw
          */
         void poll();
 
-        /** @brief 링이 한 바퀴 넘어 버려진 기록의 총수입니다(검사용). */
-        uint64 getDroppedCount() const { return _droppedCount; }
-
     private:
         /** @brief 워커가 DDC 에서 채우는 글 하나입니다. 태스크와 나눠 쥐므로 채널이 먼저 사라져도 된다. */
         using TextRead = AsyncLoadResult<ShaderMessageText>;

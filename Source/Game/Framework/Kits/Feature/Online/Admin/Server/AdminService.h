@@ -99,9 +99,6 @@ namespace sw
         OnlineServiceExposure getExposure() const override { return OnlineServiceExposure::Admin; }
         void                  onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
 
-        /** @brief 작업의 `complete` 가 호출합니다. */
-        void  completeCall( uint64 callID, AdminServiceResult serviceResult, AdminReply& inoutReply );
-        void  completeSeed( AdminServiceResult result, ServiceStoreCompletion completion );
         int32 getPendingCallCount() const { return _calls.getCount() + _localCalls.getCount(); }
         /** @brief 종료 드레인이 기다리는 일 수입니다 — 원격 · 같은 프로세스 호출과 저장소에 맡긴 일. */
         int32 getOpenJobCount() const { return getPendingCallCount() + _store.getOpenCount(); }
@@ -118,6 +115,9 @@ namespace sw
         int32 pollForwardedCompletions();
         /** @brief 넘긴 명령 하나를 그 결과로 끝냅니다. */
         void finishForwardedCall( uint64 callID, AdminServiceResult result );
+        /** @brief 작업의 `complete` 가 호출합니다. */
+        void completeCall( uint64 callID, AdminServiceResult serviceResult, AdminReply& inoutReply );
+        void completeSeed( AdminServiceResult result, ServiceStoreCompletion completion );
 
     private:
         LocalCallTable                         _localCalls;

@@ -197,19 +197,15 @@ namespace sw
         const vector<RuinTrialMessage>&  getMessages() const { return _messages; }
         const vector<float2>&            getGhostTrail() const { return _ghosts; }
         const float2&                    getPosition() const { return _position; }
-        const float2&                    getFacing() const { return _facing; }
         const float2&                    getBossPosition() const { return _bossPosition; }
-        const float2&                    getBossFacing() const { return _bossFacing; }
         const float2&                    getStainPosition() const { return _stain._position; }
         float32                          getFocus() const { return _focus; }
         int32                            getAsh() const { return _ash; }
         int32                            getFlasks() const { return _flasks; }
         int32                            getStance() const { return _stance; }
-        int32                            getGear() const { return _gear; }
         int32                            getPhrase() const { return _phrase; }
         int32                            getWord() const { return _word; }
         int32                            countClones() const;
-        int32                            countFleeing() const;
         bool                             hasStain() const { return _stain._bActive == SW_TRUE; }
         bool                             isMounted() const { return _bMounted; }
         bool                             isClimbing() const { return _bClimbing; }

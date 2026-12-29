@@ -22,12 +22,6 @@ namespace sw::editor
         const utf8*   _pDisplayName = nullptr;
         string_view   _tooltip;
         string_view   _category; ///< 비면 "General" 묶음이다
-
-        /**
-         * @brief 메뉴에 올릴 종류를 등록 순서대로 모읍니다(`GameObjectManager::getRegisteredComponentTypeNames` 에서 `HideInMenu` 종류를 뺀다).
-         * @return 엔진 서브시스템이 없으면(테스트 호스트) 빈 목록입니다.
-         */
-        [[nodiscard]] static vector<EditorComponentTypeItem> collectVisible();
     };
 
     /**

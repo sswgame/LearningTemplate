@@ -90,7 +90,6 @@ namespace sw
         [[nodiscard]] bool tryAppend( uint32 tick, const uint8* pData, int32 byteCount );
         /** @brief 상대가 빈틈없이 받은 다음 틱을 알립니다. 그 앞은 다시 싣지 않습니다. 줄어드는 값(늦게 도착한 옛 확인)과 아직 넣지 않은 틱은 무시합니다. */
         void   acknowledge( uint32 firstMissingTick );
-        bool   hasEntry() const { return _bHasEntry != SW_FALSE; }
         uint32 getLatestTick() const { return _latestTick; }
         /** @brief 다음 번들이 싣기 시작할 틱(확인되지 않은 가장 오래된 틱)입니다. */
         uint32 getFirstPendingTick() const;
@@ -127,8 +126,6 @@ namespace sw
 
         /** @brief @p capacity 슬롯의 링을 잡고 비웁니다. 창은 [0, @p capacity) 에서 시작합니다. */
         void initialize( int32 capacity, const NetInputFormat& format, NetInputWindowMode mode );
-        /** @brief 받은 입력, 창, 확인을 비웁니다(재연결, 새 버전). */
-        void reset();
         /**
          * @brief 받는 창을 [@p first, @p end) 로 옮깁니다. 첫 틱은 줄지 않고, 끝은 첫 틱에 링 크기를 더한 값으로 잘립니다.
          *        창 아래는 더 받지 않으므로 확인(`getFirstMissingTick`)도 첫 틱까지 넘어갑니다. 다 쓴 틱을 놓을 때(권위 서버가 꺼낸 틱) 부릅니다.
@@ -152,6 +149,8 @@ namespace sw
         bool canStore( uint32 tick ) const;
         void followTick( uint32 tick );
         void advanceFirstMissingTick();
+        /** @brief 받은 입력, 창, 확인을 비웁니다(재연결, 새 버전). */
+        void reset();
 
     private:
         KeyedRingBuffer<NetInputEntry> _entries; ///< 틱으로 찾는 링 버퍼. 받는 창이 링 크기를 넘지 않으므로 창 안의 틱끼리 덮어쓰지 않는다.

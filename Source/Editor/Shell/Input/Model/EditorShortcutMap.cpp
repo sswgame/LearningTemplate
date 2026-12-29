@@ -25,6 +25,15 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 사용자 재배치 파일 경로입니다(`State/Editor/editorbindings.xml`). */
+        AbsolutePath getUserBindingsPath()
+        {
+            return EditorPaths::resolveEditorStateFile( EditorShortcutMap::kUserBindingsFileName );
+        }
+    } // namespace
+
     EditorShortcutMap::EditorShortcutMap()
         : _map{}
         , _focusedPanelLayer{}
@@ -295,11 +304,6 @@ namespace sw::editor
                 ++count;
         }
         return count;
-    }
-
-    AbsolutePath EditorShortcutMap::getUserBindingsPath()
-    {
-        return EditorPaths::resolveEditorStateFile( kUserBindingsFileName );
     }
 
     void EditorShortcutMap::saveUserBindings() const

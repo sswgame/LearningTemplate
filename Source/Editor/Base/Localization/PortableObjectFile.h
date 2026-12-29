@@ -56,8 +56,5 @@ namespace sw
         [[nodiscard]] expected<void> parse( string_view text );
         /** @brief PO 글을 만듭니다(머리 항목 포함). */
         string toText() const;
-
-        /** @brief PO 따옴표 안에 넣을 텍스트로 바꿉니다(백슬래시, 따옴표, 줄바꿈, 탭을 이스케이프합니다). */
-        static string escapeText( string_view text );
     };
 } // namespace sw

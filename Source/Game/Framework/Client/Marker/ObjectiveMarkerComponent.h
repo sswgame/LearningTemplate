@@ -35,8 +35,7 @@ namespace sw
         ~ObjectiveMarkerComponent() override;
 
         /** @brief 이름을 바꿉니다. 문서가 이미 섰으면 다음 배치 때 이름 글 위젯도 바꾼다. */
-        void          setLabel( string_view label );
-        const string& getLabel() const { return _label; }
+        void setLabel( string_view label );
         /** @brief 방향 막대 색을 바꿉니다. 문서가 이미 섰으면 다음 배치 때 막대도 바꾼다. */
         void setArrowColor( const SRGBColor& color );
 
@@ -47,7 +46,8 @@ namespace sw
         bool onDocumentCreated( Widget& content ) override;
         void onMarkerPlaced( Widget& marker, const WidgetMarkerPlacement& placement ) override;
         /** @brief 거리 글과 방향 막대를 놓인 자리로 쓰므로 투영은 CPU 가 한다(`WidgetComponent::needsMarkerPlacement`). */
-        bool needsMarkerPlacement() const override;
+        bool          needsMarkerPlacement() const override;
+        const string& getLabel() const { return _label; }
 
     private:
         /** @brief 막대 색과 이름 글을 문서의 위젯에 옮깁니다. */

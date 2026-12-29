@@ -52,10 +52,8 @@ namespace sw
         NavGeometrySource            getGeometrySource() const { return _geometrySource; }
         void                         setGeometrySource( NavGeometrySource source ) { _geometrySource = source; }
         const vector<TagID>&         getExcludeTags() const { return _excludeTags; }
-        void                         setExcludeTags( vector<TagID> tags ) { _excludeTags = std::move( tags ); }
         /** @brief 베이크하는 경계의 반 크기(이 오브젝트 자리 둘레, 월드 축)입니다. 0 이면 모은 기하 전체입니다. */
         const float3& getBoundsHalfExtents() const { return _boundsHalfExtents; }
-        void          setBoundsHalfExtents( const float3& halfExtents ) { _boundsHalfExtents = halfExtents; }
         /** @brief 이 표면이 @p agentType(빈 이름 = 기본 종류)을 맡으면 true 입니다. */
         bool supportsAgentType( const hashed_string& agentType, const hashed_string& defaultAgentType ) const;
 

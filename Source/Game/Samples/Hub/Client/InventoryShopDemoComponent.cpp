@@ -73,8 +73,6 @@ namespace sw
         [[nodiscard]] FUNCTION( Category = "Demo", Exec )
         bool openShop();
 
-        const Wallet&        getWallet() const { return _wallet; }
-        const hashed_string& getCurrency() const { return _currency; }
         FUNCTION( Watch = "Demo.Gold", Tooltip = "Shop currency balance of the inventory shop demo wallet" )
         int64 getGold() const { return _wallet.getBalance( _currency ); }
 

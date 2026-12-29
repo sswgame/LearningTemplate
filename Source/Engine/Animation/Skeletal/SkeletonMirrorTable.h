@@ -61,8 +61,6 @@ namespace sw
 
         /** @brief XML 본문을 읽습니다. 모르는 키 · 빠진 칸이면 오류를 남기고 false 이며 표는 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
-        /** @brief 짝 줄입니다. */
-        const vector<SkeletonMirrorPair>& getPairs() const { return _pairs; }
         /** @brief 내용 토큰입니다. 읽을 때마다 새 토큰이라(공유 캐시는 다시 읽으면 새 객체를 준다) 짝 번호 표를 만든 쪽이 들고 비교해 다시 읽힌 것을 알아챕니다. */
         const IdentityToken& getRevision() const { return _revision; }
 

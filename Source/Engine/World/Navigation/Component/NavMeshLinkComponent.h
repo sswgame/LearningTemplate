@@ -46,26 +46,11 @@ namespace sw
          * @return 오브젝트에 씬 컴포넌트가 없거나 영역 이름이 표에 없으면 false 입니다(뒤의 것은 오류를 남긴다).
          */
         [[nodiscard]] bool tryMakeLink( const NavMeshSettings& settings, uint8 fallbackArea, NavOffMeshLink& outLink ) const;
-        /** @brief 두 끝의 월드 위치입니다. 오브젝트에 씬 컴포넌트가 없으면 false 입니다. */
-        [[nodiscard]] bool tryComputeWorldEndpoints( float3& outStart, float3& outEnd ) const;
         /** @brief 지금 자세의 링크 번호입니다(씬 컴포넌트가 없으면 0). 절대 자리로 정한다 — 쿠킹본의 번호와 같고 원점을 옮겨도 바뀌지 않는다. */
         uint32 computeCurrentLinkID() const;
-        /** @brief 두 끝(절대 자리, 센티미터로 자름)과 종류 이름으로 정한 링크 번호입니다. 0 이 아닙니다. */
-        static uint32 computeLinkID( const float3& start, const float3& end, const hashed_string& linkType );
 
-        const float3&        getStartOffset() const { return _startOffset; }
         void                 setStartOffset( const float3& offset );
-        const float3&        getEndOffset() const { return _endOffset; }
-        void                 setEndOffset( const float3& offset );
-        float32              getWidth() const { return _width; }
-        void                 setWidth( float32 width );
-        bool                 isBidirectional() const { return _bBidirectional; }
-        void                 setBidirectional( bool bBidirectional );
-        const hashed_string& getAreaName() const { return _areaName; }
-        void                 setAreaName( const hashed_string& areaName );
         const hashed_string& getLinkType() const { return _linkType; }
-        void                 setLinkType( const hashed_string& linkType );
-        bool                 isLinkEnabled() const { return _bLinkEnabled; }
         /** @brief 링크를 막거나 풉니다(닫힌 문). 다음 내비게이션 갱신에 적용됩니다. 아무 틱에서나 불러도 됩니다(게임 스레드). */
         void setLinkEnabled( bool bEnabled );
 
@@ -80,6 +65,8 @@ namespace sw
         void invalidateLinkArea();
         /** @brief 로컬 월드 자리를 절대 자리로 옮깁니다(등록 전이면 그대로). */
         float3 toAbsolute( const float3& local ) const;
+        /** @brief 두 끝의 월드 위치입니다. 오브젝트에 씬 컴포넌트가 없으면 false 입니다. */
+        [[nodiscard]] bool tryComputeWorldEndpoints( float3& outStart, float3& outEnd ) const;
 
     private:
         PROPERTY( Category = "Link", DisplayName = "Start", Tooltip = "Start point relative to the object", Units = m )

@@ -90,11 +90,6 @@ namespace sw::editor
          * @return 옮겼으면 true 이고 @p outDestinationAbs 에 새 경로가 들어갑니다.
          */
         bool commitRename( string_view newName, EditorAssetIndex& inoutIndex, AbsolutePath& outDestinationAbs );
-        /**
-         * @brief 이름 바꾸기의 대상 경로를 만듭니다. @p newName 에 확장자가 없으면 원래 확장자를 붙입니다.
-         * @return 이름이 비었거나 대상이 원래 경로와 같으면 false 입니다.
-         */
-        static bool tryMakeRenameDestination( const AbsolutePath& sourceAbs, string_view newName, AbsolutePath& outDestinationAbs );
 
         // ------------------------------------------------------------------------------
         // 3) 삭제. requestDelete 로 대상을 정하고, 사용자가 확인하면 confirmDelete 로 휴지통에 보낸다

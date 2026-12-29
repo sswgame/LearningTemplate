@@ -99,9 +99,8 @@ namespace sw
         [[nodiscard]] bool setPlayRate( float32 playRate );
         float32            getPlayRate() const { return _playRate; }
         /** @brief 지금 거꾸로 진행하는지입니다(튼 방향과 왕복이 뒤집은 방향을 함께 본다). */
-        bool     isReversed() const;
-        void     setLoopMode( LoopMode loopMode ) { _loopMode = loopMode; }
-        LoopMode getLoopMode() const { return _loopMode; }
+        bool isReversed() const;
+        void setLoopMode( LoopMode loopMode ) { _loopMode = loopMode; }
         /**
          * @brief 재생 범위를 정합니다(언리얼 `SetFrameRange`). 에셋의 `[_frameMin, _frameMax]` 안이고 @p startFrame < @p endFrame 이어야 한다 — 아니면 오류를 남기고 거절한다(false).
          * @details 위치가 범위 밖이면 범위 안으로 옮긴다. 에셋을 바꾸면 전체 범위로 돌아간다.
@@ -121,7 +120,6 @@ namespace sw
          */
         void serializeState( StateIO& io );
 
-        void                 collectActiveItems( vector<const SequenceTrackItem*>& outItems ) const;
         const SequenceAsset& getAsset() const { return _asset; }
 
     private:

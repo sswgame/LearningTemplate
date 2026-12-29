@@ -29,9 +29,6 @@ namespace sw
         UserWidget();
         ~UserWidget() override;
 
-        /** @brief 끼운 조각 문서 경로입니다. */
-        const string& getDocument() const { return _document.path(); }
-
     private:
         PROPERTY( DisplayName = "Document", Tooltip = "UI document inserted as this widget's content" )
         AssetRef<UIDocumentAsset> _document;

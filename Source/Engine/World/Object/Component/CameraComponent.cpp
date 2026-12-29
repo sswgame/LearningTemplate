@@ -243,9 +243,4 @@ namespace sw
     {
         return getViewMatrix() * getProjectionMatrix( aspectRatio );
     }
-
-    SceneViewQuery CameraComponent::makeViewQuery( float32 aspectRatio ) const
-    {
-        return SceneViewQuery::make( getViewProjectionMatrix( aspectRatio ), getCameraPosition() );
-    }
 } // namespace sw

@@ -42,9 +42,5 @@ namespace sw
 
         /** @brief 쿠킹 키 @p key 인 오브젝트의 @p index 번째 물이 구운 수면에서 쓰는 구간 이름입니다. */
         static hashed_string makeBakedSectionName( uint64 key, uint32 index );
-        /** @brief 쿠킹 변환의 오브젝트 고치기입니다. 물마다 구운 수면 @p outputID 와 구간을 적습니다. 물이 없으면 `Unchanged` 입니다. */
-        static SceneCookProcessorResult bakeObject( GameObject& object, uint64 key, string_view outputID );
-        /** @brief 쿠킹 변환의 곁 출력입니다. 대상 오브젝트의 물을 모두 지어 파일 하나에 씁니다. 물이 없으면 건너뛰고, 지을 수 없는 물이 있으면 오류다. */
-        static CookOutputResult writeBakedSurface( const vector<SceneCookObject>& objectList, const AbsolutePath& outputPath );
     };
 } // namespace sw

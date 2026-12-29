@@ -82,7 +82,7 @@ namespace sw
                     const SRPGWeaponDef& weapon = *pUnit->_weapons[static_cast<size_t>( weaponIndex )];
                     if ( weapon.isMap() || field.computeWeaponStatus( *pUnit, weaponIndex, pUnit->_bMoved == SW_TRUE ) != SRPGWeaponStatus::Ok )
                         continue;
-                    if ( SRPGBattlefield::isInWeaponRange( weapon, pUnit->_cell, pTarget->_cell ) == false )
+                    if ( SRPGBattlefieldInternal::isInWeaponRange( weapon, pUnit->_cell, pTarget->_cell ) == false )
                         continue;
                     const SRPGStrikePreview preview =
                         field.computeStrike( unitIndex, pUnit->_cell, weaponIndex, targetIndex, pTarget->_cell, damagePercent );
@@ -222,6 +222,12 @@ namespace sw
                     field.addMorale( preview._defender, settings._moraleOnEvade );
                 }
                 outResult._strikes.push_back( result );
+            }
+
+            static bool isInWeaponRange( const SRPGWeaponDef& weapon, const int2& fromCell, const int2& toCell )
+            {
+                const int32 distance = GridTopology::getManhattanDistance( fromCell, toCell );
+                return weapon._minRange <= distance && distance <= weapon._maxRange;
             }
         };
     } // namespace
@@ -799,12 +805,6 @@ namespace sw
         return SRPGWeaponStatus::Ok;
     }
 
-    bool SRPGBattlefield::isInWeaponRange( const SRPGWeaponDef& weapon, const int2& fromCell, const int2& toCell )
-    {
-        const int32 distance = GridTopology::getManhattanDistance( fromCell, toCell );
-        return weapon._minRange <= distance && distance <= weapon._maxRange;
-    }
-
     void SRPGBattlefield::consumeWeapon( int32 unitIndex, int32 weaponIndex )
     {
         SRPGUnit* pUnit = getMutableUnit( unitIndex );
@@ -839,7 +839,7 @@ namespace sw
                 return false;
             anchor = pUnit->_cell;
         }
-        else if ( isInWeaponRange( *pWeapon, pUnit->_cell, aimCell ) == false )
+        else if ( SRPGBattlefieldInternal::isInWeaponRange( *pWeapon, pUnit->_cell, aimCell ) == false )
         {
             return false;
         }
@@ -1139,7 +1139,7 @@ namespace sw
         const SRPGWeaponDef& weapon = *findWeapon( *pAttacker, weaponIndex );
         if ( weapon.isMap() )
             return outForecast._status = SRPGWeaponStatus::InvalidWeapon;
-        if ( SRPGBattlefield::isInWeaponRange( weapon, attackerCell, pDefender->_cell ) == false )
+        if ( SRPGBattlefieldInternal::isInWeaponRange( weapon, attackerCell, pDefender->_cell ) == false )
             return outForecast._status = SRPGWeaponStatus::OutOfRange;
 
         const optional<int32> supportDefender = SRPGBattlefieldInternal::findSupportDefender( *this, attackerIndex, attackerCell, weaponIndex, defenderIndex );
@@ -1174,7 +1174,7 @@ namespace sw
             const SRPGWeaponDef& weapon  = *pDefender->_weapons[static_cast<size_t>( weaponIndex )];
             const bool           bUsable = weapon._bCounter == SW_TRUE && weapon.isMap() == false &&
                                            computeWeaponStatus( *pDefender, weaponIndex, false ) == SRPGWeaponStatus::Ok;
-            if ( bUsable == false || SRPGBattlefield::isInWeaponRange( weapon, pDefender->_cell, attackerCell ) == false )
+            if ( bUsable == false || SRPGBattlefieldInternal::isInWeaponRange( weapon, pDefender->_cell, attackerCell ) == false )
                 continue;
             const int32 expected =
                 SRPGBattlefieldInternal::computeExpectedDamage( computeStrike( defenderIndex, pDefender->_cell, weaponIndex, attackerIndex, attackerCell ) ); // 반격은 방어자가 친다 — 두 역할을 일부러 바꿔 넘긴다

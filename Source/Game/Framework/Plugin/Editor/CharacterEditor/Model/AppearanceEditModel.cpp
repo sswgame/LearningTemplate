@@ -227,14 +227,6 @@ namespace sw::editor
         } );
     }
 
-    bool AppearanceEditModel::removeValue( const hashed_string& parameter )
-    {
-        if ( _selection._customization.findValue( parameter ) == nullptr )
-            return false;
-        return commitEdit( "Remove Customization", [this, &parameter]
-        { return _selection._customization.removeValue( parameter ); } );
-    }
-
     bool AppearanceEditModel::setBodyType( const hashed_string& bodyType )
     {
         if ( _selection._bodyType == bodyType )
@@ -275,17 +267,6 @@ namespace sw::editor
         return commitEdit( "Set Base Preset", [this, &basePresetID]
         {
             _selection._basePresetID = basePresetID;
-            return true;
-        } );
-    }
-
-    bool AppearanceEditModel::setSeed( uint32 seed )
-    {
-        if ( _selection._seed == seed )
-            return false;
-        return commitEdit( "Set Seed", [this, seed]
-        {
-            _selection._seed = seed;
             return true;
         } );
     }

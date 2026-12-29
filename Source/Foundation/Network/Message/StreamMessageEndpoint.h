@@ -45,11 +45,6 @@ namespace sw
             int32 _rawSize{ 0 };    ///< 풀면 나올 크기(상한 · 비율을 지난 값)
             int32 _headerSize{ 0 }; ///< 압축 바이트가 시작하는 자리
         };
-        /**
-         * @brief 풀지 않고 봉투 머리만 읽어 검사합니다. 원래 크기가 0 이거나 @p maxRawSize · 봉투 크기의 @p maxRatio 배를 넘으면, 또는 머리가 깨졌으면 비었습니다(압축 폭탄).
-         * @details 받는 쪽은 이 크기로 받은 줄의 몫을 먼저 예약한 뒤 푼다.
-         */
-        [[nodiscard]] static optional<EnvelopeHeader> readEnvelopeHeader( const uint8* pData, int32 size, int32 maxRawSize, int32 maxRatio );
 
         /**
          * @brief 압축해 @p outBytes 에 봉투를 씁니다. 줄었으면 true, 코덱이 없거나 줄지 않으면 false(@p outBytes 는 비운다 — 부르는 쪽이 원문을 보낸다).

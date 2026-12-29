@@ -32,7 +32,7 @@ namespace sw
             private:
                 void run( ServiceReadSetConnection& connection ) override
                 {
-                    _completion._result = HubProfileStore::getTable().read( connection, HubProfileStore::makeRecordKey( _completion._accountID ), _completion._profile, &_completion._version );
+                    _completion._result = HubProfileStore::getTable().read( connection, HubProfileStoreInternal::makeRecordKey( _completion._accountID ), _completion._profile, &_completion._version );
                     if ( _completion._result == ServiceStoreResult::Ok && HubProfileStore::encodeRecord( _completion._profile, _completion._bytes ) == false )
                         _completion._result = ServiceStoreResult::Corrupt; // 읽은 값이 선언 범위 밖이다
                 }
@@ -75,7 +75,7 @@ namespace sw
                 void run( ServiceReadSetConnection& connection ) override
                 {
                     ServiceTransaction transaction;
-                    transaction.put( HubProfileStore::getTable(), HubProfileStore::makeRecordKey( _completion._accountID ), _completion._profile, _expectedVersion );
+                    transaction.put( HubProfileStore::getTable(), HubProfileStoreInternal::makeRecordKey( _completion._accountID ), _completion._profile, _expectedVersion );
                     ServiceCommitResult info;
                     _completion._result  = ServiceCommitRunner::commitOnce( connection, transaction, &info );
                     _completion._version = info._commitVersion;
@@ -86,6 +86,14 @@ namespace sw
                 HubProfileStore::Completion        _completion;
                 uint64                             _expectedVersion;
             };
+
+            /** @brief 계정 id 의 레코드 키입니다(`a` + 16자 16 진수 — 키 규칙 `[0-9a-z_./-]` 안). */
+            static string makeRecordKey( uint64 accountID )
+            {
+                string key = "a";
+                ServiceKeyUtil::appendHex64( key, accountID );
+                return key;
+            }
         };
     } // namespace
 
@@ -98,13 +106,6 @@ namespace sw
         , _skippedSaveCount{ 0 }
         , _pendingJobCount{ 0 }
     {
-    }
-
-    string HubProfileStore::makeRecordKey( uint64 accountID )
-    {
-        string key = "a";
-        ServiceKeyUtil::appendHex64( key, accountID );
-        return key;
     }
 
     const ServiceRecordTable<HubProfile>& HubProfileStore::getTable()

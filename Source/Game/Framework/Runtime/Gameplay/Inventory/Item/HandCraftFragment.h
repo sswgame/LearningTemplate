@@ -80,7 +80,6 @@ namespace sw
 
         bool                 isActive() const { return _toolID.empty() == false; }
         const hashed_string& getToolID() const { return _toolID; }
-        int32                getStep() const { return _step; }
 
     private:
         PROPERTY( RuntimeState )

@@ -107,7 +107,6 @@ namespace sw
         uint32 _dwords[kRootDwordCount]{};
 
         uint32& at( RootDword dword ) { return _dwords[static_cast<uint32>( dword )]; }
-        uint32  at( RootDword dword ) const { return _dwords[static_cast<uint32>( dword )]; }
         /** @brief 텍스처 칸 @p slot(0 .. `kTextureCount` − 1)입니다. 그리는 쪽이 백엔드의 텍스처 번호를 채운다. */
         uint32& getTextureSlot( uint32 slot )
         {
@@ -120,7 +119,5 @@ namespace sw
         /** @brief [minValue, maxValue] 의 값을 16 비트 격자로 바꿉니다(범위 밖은 끝에서 자른다). */
         static uint32  encodeUnorm16( float32 value, float32 minValue, float32 maxValue );
         static float32 decodeUnorm16( uint32 step, float32 minValue, float32 maxValue );
-        /** @brief 두 성분을 `encodeUnorm16` 으로 바꿔 x 가 낮은 16 비트에 오게 묶습니다(Offset · Scale · Region 칸). */
-        static uint32 encodeUnorm16x2( const float2& value, float32 minValue, float32 maxValue );
     };
 } // namespace sw

@@ -179,8 +179,6 @@ namespace sw
         bool isSameControl( const RawInputEvent& other ) const;
         /** @brief 이 이벤트 뒤에 그 컨트롤이 쥔 채로 남으면 true 입니다(누름 · 닿아 있는 손가락 · 0 이 아닌 축). 뗌 · 축 0 · 순간 이벤트(이동 · 휠 · 글)는 false 입니다. */
         bool isControlHeldAfter() const;
-        /** @brief 뗌 · 손가락 이동을 그 누름 종류로 접습니다(`KeyUp` → `KeyDown`). 나머지는 그대로입니다. */
-        static RawInputEventType getPressType( RawInputEventType type );
 
         /** @brief 손가락 이벤트입니다. @p type 은 `TouchDown` · `TouchMove` · `TouchUp` 입니다. */
         static RawInputEvent makeTouch( RawInputEventType type, uint16 pointerIndex, int32 x, int32 y )
@@ -382,6 +380,9 @@ namespace sw
             event._payload._gamepadData._button = btn;
             return event;
         }
+
+        /** @brief 뗌 · 손가락 이동을 그 누름 종류로 접습니다(`KeyUp` → `KeyDown`). 나머지는 그대로입니다. */
+        static RawInputEventType getPressType( RawInputEventType type );
     };
 
     /** @brief `RawInputEventType` 한 줄입니다 — 누름 · 뗌 짝, 컨트롤 번호, 쥔 채 남는지, 바깥에서 읽은 칸의 검사. */

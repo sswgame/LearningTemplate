@@ -39,6 +39,21 @@ namespace sw
                         outArguments.push_back( string{ pPpArgv[tokenIndex] } );
                 }
             }
+
+            /** @brief 엔진이 서기 전 @p option 이 적힌 첫 줄(앞뒤 공백을 뗀 글)입니다. 없으면 빈 값이다 — `isFlagGivenBeforeParse` · `findValueBeforeParse` 의 찾기 하나. */
+            static optional<string_view> findLineBeforeParse( int32 argc, utf8* pPpArgv[], const CommandLineOption& option )
+            {
+                const string_view spelling = option._pSpelling;
+                for ( int32 tokenIndex = 1; tokenIndex < argc && pPpArgv != nullptr; ++tokenIndex )
+                {
+                    if ( pPpArgv[tokenIndex] == nullptr )
+                        continue;
+                    const string_view line = StringUtil::trim( string_view{ pPpArgv[tokenIndex] } );
+                    if ( CommandLine::getArgumentName( line ) == spelling )
+                        return line;
+                }
+                return nullopt;
+            }
         };
     } // namespace
 
@@ -256,23 +271,9 @@ namespace sw
         }
     }
 
-    optional<string_view> CommandLine::findLineBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineOption& option )
-    {
-        const string_view spelling = option._pSpelling;
-        for ( int32 tokenIndex = 1; tokenIndex < argc && pPpArgv != nullptr; ++tokenIndex )
-        {
-            if ( pPpArgv[tokenIndex] == nullptr )
-                continue;
-            const string_view line = StringUtil::trim( string_view{ pPpArgv[tokenIndex] } );
-            if ( getArgumentName( line ) == spelling )
-                return line;
-        }
-        return nullopt;
-    }
-
     bool CommandLine::isFlagGivenBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineOption& option )
     {
-        const optional<string_view> line = findLineBeforeParse( argc, pPpArgv, option );
+        const optional<string_view> line = CommandLineInternal::findLineBeforeParse( argc, pPpArgv, option );
         if ( line.has_value() == false )
             return false;
         string_view key;
@@ -284,7 +285,7 @@ namespace sw
 
     optional<string> CommandLine::findValueBeforeParse( const int32 argc, utf8* pPpArgv[], const CommandLineOption& option )
     {
-        const optional<string_view> line = findLineBeforeParse( argc, pPpArgv, option );
+        const optional<string_view> line = CommandLineInternal::findLineBeforeParse( argc, pPpArgv, option );
         if ( line.has_value() == false )
             return nullopt;
         string_view key;

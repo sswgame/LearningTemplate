@@ -120,10 +120,12 @@ namespace sw::editor
          * @warning 대화상자가 닫힐 때 이 객체의 주소로 결과를 넘깁니다. 대화상자가 열려 있는 동안 객체를 옮기거나 지우지 않습니다.
          */
         void openDialog( string_view initialFolderAbs );
-        /** @brief 파일 대화상자에서 고른 경로가 들어왔습니다. 어느 스레드에서 불러도 됩니다. */
-        void onDialogResult( const vector<string>& paths );
         /** @brief 쌓인 경로를 모두 꺼내 @p outPaths 에 둡니다. 꺼낼 것이 없으면 false 이고 @p outPaths 는 비웁니다. */
         bool takePending( vector<string>& outPaths );
+
+    private:
+        /** @brief 파일 대화상자에서 고른 경로가 들어왔습니다. 어느 스레드에서 불러도 됩니다. */
+        void onDialogResult( const vector<string>& paths );
 
     private:
         LockedSwapQueue<string> _pendingPath;
@@ -255,8 +257,6 @@ namespace sw::editor
         void selectFolder( const AbsolutePath& absolutePath, const vector<ContentBrowserBreadcrumb>& breadcrumbs, bool bRecordHistory = true );
         /** @brief 지금 브레드크럼 경로의 @p breadcrumbIndex 번째 조각까지로 이동합니다. */
         void selectBreadcrumb( size_t breadcrumbIndex );
-        /** @brief 폴더가 속한 콘텐츠 루트에서 그 폴더까지의 브레드크럼 경로를 만듭니다. */
-        void makeTrailForFolder( const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outBreadcrumbs ) const;
         bool canNavigateBack() const { return _history.canNavigateBack(); }
         bool canNavigateForward() const { return _history.canNavigateForward(); }
         void navigateBack();
@@ -274,8 +274,7 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 3) 필터와 선택
         // ------------------------------------------------------------------------------
-        ContentBrowserTypeFilter&       getTypeFilter() { return _typeFilter; }
-        const ContentBrowserTypeFilter& getTypeFilter() const { return _typeFilter; }
+        ContentBrowserTypeFilter& getTypeFilter() { return _typeFilter; }
         /**
          * @brief 종류 필터와 검색어 @p searchText 를 지나는 항목을 @p outVisibleList 에 씁니다. 항목을 복사하지 않고 가리키기만 합니다.
          * @details 하위 에셋(임포트 산출물)은 그 원본을 펼쳤을 때만 보인다. 검색 중에는 펼침과 상관없이 맞는 하위 에셋도 보인다.
@@ -310,7 +309,6 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         [[nodiscard]] bool createNewFolder();
         [[nodiscard]] bool createNewAsset( const EditorNewAssetTemplate& assetTemplate );
-        bool               duplicateAsset( const AbsolutePath& absolutePath );
         /** @brief 이름 바꾸기를 시작합니다. 시작했으면 true 이고 @p outStem 에 확장자를 뺀 이름을 씁니다. 폴더는 받지 않습니다. */
         [[nodiscard]] bool beginRename( const AbsolutePath& absolutePath, string& outStem );
         /**
@@ -319,11 +317,8 @@ namespace sw::editor
          */
         bool commitRename( string_view newName );
         /** @brief 이름 바꾸기를 끝냅니다. 역색인을 기다리던 이름도 버립니다. */
-        void                cancelRename();
-        const AbsolutePath& getRenamingPath() const { return _fileActions.getRenamingPath(); }
-        bool                isRenaming( const AssetEntry& entry ) const;
-        /** @brief 에셋을 @p folderAbs 로 옮기고 참조를 고칩니다. 역색인이 따라오기 전이면 `commitRename` 처럼 미룬다. */
-        [[nodiscard]] bool moveAssetToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs );
+        void cancelRename();
+        bool isRenaming( const AssetEntry& entry ) const;
         /**
          * @brief 끌어 놓은 에셋 · 폴더의 옮기기를 확인 대기로 둡니다. 창이 미리보기(옮길 파일 수 · 고칠 참조 · 바깥 도메인 · 고칠 수 없는 참조)를 보이고 확인을 받는다.
          * @details 언리얼 콘텐츠 브라우저가 놓을 때 Move Here 를 묻는 자리다. 계획은 역색인이 따라온 뒤에 세운다(`updateMoveRequest`).
@@ -417,6 +412,11 @@ namespace sw::editor
         static AbsolutePath findOwnerSourceFile( string_view assetID );
         /** @brief 원본 에셋 id @p sourceID 의 하위 에셋을 펼친 채로 둡니다. */
         void expandSubAssets( string_view sourceID );
+        /** @brief 폴더가 속한 콘텐츠 루트에서 그 폴더까지의 브레드크럼 경로를 만듭니다. */
+        void makeTrailForFolder( const AbsolutePath& folderAbs, vector<ContentBrowserBreadcrumb>& outBreadcrumbs ) const;
+        bool duplicateAsset( const AbsolutePath& absolutePath );
+        /** @brief 에셋을 @p folderAbs 로 옮기고 참조를 고칩니다. 역색인이 따라오기 전이면 `commitRename` 처럼 미룬다. */
+        [[nodiscard]] bool moveAssetToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs );
 
     private:
         vector<ContentBrowserRoot>                                                      _roots;

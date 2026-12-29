@@ -37,21 +37,14 @@ namespace sw
         ImageWidget();
         ~ImageWidget() override;
 
-        /** @brief 이미지를 바꿉니다(크기가 따라 바뀔 수 있어 Layout 입니다). nullptr 이면 단색 상자입니다. */
-        void                               setImage( shared_ptr<const Texture2D> image );
-        const shared_ptr<const Texture2D>& getImage() const { return _image; }
         /** @brief 이미지 경로(DDS 에셋 경로나 렌더 텍스처 `rendertarget/<이름>`)를 바꿉니다. 텍스처 객체(`setImage`)가 있으면 그것이 우선합니다. Paint 입니다. */
         void setImagePath( string_view imagePath );
         /** @brief 브러시를 바꿉니다. Paint 만 합니다. */
-        void           setBrush( const UIBrush& brush );
-        const UIBrush& getBrush() const { return _brush; }
+        void setBrush( const UIBrush& brush );
         /** @brief 이름을 준 그림만 `Image` 로 내보입니다(이름이 없으면 장식이라 읽지 않는다). */
         void describeAccessible( AccessibleInfo& outInfo ) override;
         /** @brief 원하는 크기를 정합니다(0 이면 텍스처 크기). Layout 입니다. */
         void setImageSize( const float2& imageSize );
-        /** @brief 오른쪽에서 왼쪽 배치에서 좌우로 뒤집을지 바꿉니다. Paint 입니다. */
-        void setMirrorInRTL( bool bMirror );
-        bool isMirroredInRTL() const { return _bMirrorInRTL; }
 
     protected:
         float2 computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const override;

@@ -137,49 +137,17 @@ namespace sw
         [[nodiscard]] bool readAnimatedValue( string_view path, AnimatedValue& outValue ) const override;
         bool               writeAnimatedValue( string_view path, const AnimatedValue& value ) override;
 
-        WidgetSpace   getSpace() const { return _space; }
-        void          setSpace( WidgetSpace space ) { _space = space; }
-        const float2& getDrawSize() const { return _drawSize; }
-        void          setDrawSize( const float2& drawSize )
-        {
-            _drawSize      = drawSize;
-            _bGPUSlotDirty = SW_TRUE;
-        }
-        const float2& getPivot() const { return _pivot; }
-        const float2& getWorldSize() const { return _worldSize; }
-        void          setWorldSize( const float2& worldSize );
-        void          setPivot( const float2& pivot )
+        WidgetSpace getSpace() const { return _space; }
+        void        setSpace( WidgetSpace space ) { _space = space; }
+        void        setPivot( const float2& pivot )
         {
             _pivot         = pivot;
             _bGPUSlotDirty = SW_TRUE;
         }
-        void          setScreenOffset( const float2& offset ) { _screenOffset = offset; }
-        const float3& getWorldOffset() const { return _worldOffset; }
-        void          setWorldOffset( const float3& offset ) { _worldOffset = offset; }
+        void setWorldOffset( const float3& offset ) { _worldOffset = offset; }
         /** @brief 화면 마커를 숨깁니다(코드의 보이기 정책이며 저장하지 않습니다). 다음 `updateScreenMarker` 가 접습니다. */
         void setHidden( bool bHidden ) { _bHidden = bHidden ? SW_TRUE : SW_FALSE; }
-        /**
-         * @brief 이 마커의 화면 투영을 렌더러의 컴퓨트가 하는지 나타냅니다(`gv_uiMarkerGpuProjection` 가 켜져 있고 CPU 가 위치를 알아야 하는 기능이 없을 때).
-         * @details CPU 가 위치를 알아야 하는 것: 물리 가림(`_bOccludedByPhysics`), 놓인 자리를 읽는 파생 클래스(`needsMarkerPlacement`), 그리기 크기가 없는(원하는 크기로 피벗을 맞추는) 마커.
-         *          언리얼 위젯 컴포넌트의 일괄 월드 UI · 유니티 UI Toolkit 월드 스페이스처럼 위치는 GPU 가 투영하고 위젯은 한 번 배치한다.
-         */
-        bool isGPUProjected() const;
-        void setClampToScreenEdge( bool bClamp ) { _bClampToScreenEdge = bClamp; }
-        void setMaxDistance( float32 maxDistance ) { _maxDistance = maxDistance; }
-        void setScaleWithDistance( bool bScale, float32 referenceDistance );
 
-        /** @brief World 일 때 위젯을 그리는 렌더 텍스처 경로입니다(`rendertarget/widget_<컴포넌트 id>`). */
-        string getRenderTargetPath() const;
-
-        /**
-         * @brief 화면 마커의 위치를 계산합니다(순수 함수이며 테스트가 직접 부릅니다).
-         * @param viewProjection 게임 카메라의 뷰와 투영 행렬입니다(행 벡터, `float4::transform`).
-         * @param cameraPosition 카메라 월드 위치입니다(거리와 배율 계산용).
-         * @param worldPosition  마커를 띄울 월드 점입니다.
-         * @param viewportSize   UI 뷰포트 크기입니다(UI 단위).
-         */
-        WidgetMarkerPlacement computeMarkerPlacement( const float4x4& viewProjection, const float3& cameraPosition, const float3& worldPosition,
-                                                      const float2& viewportSize ) const;
         /**
          * @brief 이번 프레임의 마커 위치를 적용합니다(위젯 컴포넌트 서비스가 UI 갱신의 레이아웃 앞에서 부르며, 오브젝트 위치는 스스로 찾습니다).
          * @param inoutView 이번 프레임의 마커들이 함께 쓰는 카메라입니다. 자기 관리자의 것이 아니면 다시 구해 채웁니다.
@@ -191,19 +159,10 @@ namespace sw
          * @param viewportSize UI 뷰포트 크기(UI 단위)입니다. 배율(`_uiScale`)은 `UIScreenMarkers::publishCanvasAnchors` 가 채운다.
          */
         static void makeGPUMarkerView( const WidgetMarkerView& view, const float2& viewportSize, CanvasMarkerView& outView );
-        /** @brief 계산한 위치를 마커 위젯의 화면 앵커에 적습니다(테스트가 카메라 없이 부릅니다). 보이면 끝에 `onMarkerPlaced` 를 부릅니다. */
-        void applyPlacement( const WidgetMarkerPlacement& placement );
-        /**
-         * @brief 등록할 위젯 컴포넌트 서비스를 바꿉니다. 기존 서비스에서 마커를 떼고 등록을 해제한 뒤, 새 서비스에 등록하고 마커를 붙입니다. nullptr 이면 해제만 합니다.
-         * @details 시작할 때 씬이 받은 엔진 범위의 서비스로 부르고(서버처럼 없으면 아무것도 하지 않는다), 끝날 때 nullptr 로 부른다. 테스트는 자기 서비스를 넘긴다.
-         */
-        void linkWidgetSubsystem( UIWidgetComponentSubsystem* pService );
         /** @brief 서비스가 먼저 종료된 경우 등록과 마커를 알림 없이 잊습니다(`UIWidgetComponentSubsystem::shutdownSubsystem` 이 부릅니다). */
         void onWidgetSubsystemRemoved();
 
         // --- World(렌더 텍스처 사각형) -----------------------------------------------
-        /** @brief World 의 렌더 텍스처 크기입니다(픽셀 = UI 단위, 배율 1). `_drawSize` 를 쓰며, 없으면 기본 256 × 128 입니다. */
-        float2 getWorldTextureSize() const;
         /**
          * @brief World 위젯 트리를 배치하고 칠해 렌더 텍스처 목록을 갱신합니다(위젯 컴포넌트 서비스가 UI 갱신의 레이아웃 뒤에서 부르며, 배율 1, 뷰포트는 텍스처 크기).
          * @details 내용이 지난번과 같으면 번호를 올리지 않으므로 렌더러가 텍스처를 다시 그리지 않는다. 트리에 다시 잴 위젯도 무효화도 없으면(`UIPaintContext::canReuseOutput`)
@@ -213,16 +172,10 @@ namespace sw
         void updateWorldCanvas( const UILayoutContext& baseLayout, const UIPaintContext& basePaint );
         /** @brief World 목록을 렌더 텍스처 대상으로 덧붙입니다(`UIWidgetComponentSubsystem::appendWorldCanvases`). World 가 아니거나 트리가 없으면 아무것도 하지 않습니다. */
         void appendWorldCanvas( vector<CanvasTargetDrawList>& inoutTargets ) const;
-        /** @brief World 사각형 오브젝트입니다(없으면 무효이며, 시작할 때 오브젝트 아래에 만듭니다). */
-        GameObjectHandle getWorldQuad() const { return _worldQuad; }
 
         // --- World 입력(광선으로 사건 보내기) ------------------------------------------
         /** @brief 광선으로 이 위젯에 포인터를 보낼 수 있는지 나타냅니다(World 이고 입력을 켰고 트리가 있을 때). */
         bool canAcceptWorldInput() const { return _space == WidgetSpace::World && _bAcceptsInput && _worldTree != nullptr; }
-        void setAcceptsInput( bool bAccepts ) { _bAcceptsInput = bAccepts; }
-        /** @brief 물리 바디가 광선(World 입력) · 카메라와 마커 점 사이(Screen 마커)를 막으면 입력을 받지 않거나 마커를 숨깁니다. */
-        void setOcclusionCheckEnabled( bool bOccluded ) { _bOccludedByPhysics = bOccluded; }
-        bool isOcclusionCheckEnabled() const { return _bOccludedByPhysics; }
         /**
          * @brief 광선이 이 위젯의 사각형을 맞히는 자리를 위젯 좌표로 구합니다. 사각형은 오브젝트의 주 씬 컴포넌트 월드 행렬에 `_worldSize` 를 곱한 것입니다(`createWorldQuad` 와 같다).
          * @param bRequireInside false 면 사각형 밖의 평면 점도 돌려줍니다(포인터를 잡은 위젯의 끌기).
@@ -256,6 +209,7 @@ namespace sw
          * @details `updateScreenMarker`(UI 갱신, 병렬 틱 밖)가 부르므로 다른 오브젝트의 게임 상태를 읽어도 된다. `setHidden` 은 코드가 거는 숨김이고 이것은 데이터가 정하는 보임이다.
          */
         virtual bool shouldShowMarker();
+        void         setClampToScreenEdge( bool bClamp ) { _bClampToScreenEdge = bClamp; }
 
     private:
         /** @brief 마커 화면 @p pScreen 의 내 위젯에 위치를 적습니다(`applyPlacement`). */
@@ -284,6 +238,32 @@ namespace sw
         bool tryComputeWorldQuadMatrix( float4x4& outMatrix ) const;
         /** @brief @p origin 에서 @p direction(길이 1)으로 @p distance 보다 가까이에서 물리 바디가 광선을 막으면 true 입니다(이 오브젝트 자신은 보지 않는다). 물리 씬이 없으면 false 입니다. */
         bool isRayBlockedByPhysics( const float3& origin, const float3& direction, float32 distance ) const;
+        /**
+         * @brief 이 마커의 화면 투영을 렌더러의 컴퓨트가 하는지 나타냅니다(`gv_uiMarkerGpuProjection` 가 켜져 있고 CPU 가 위치를 알아야 하는 기능이 없을 때).
+         * @details CPU 가 위치를 알아야 하는 것: 물리 가림(`_bOccludedByPhysics`), 놓인 자리를 읽는 파생 클래스(`needsMarkerPlacement`), 그리기 크기가 없는(원하는 크기로 피벗을 맞추는) 마커.
+         *          언리얼 위젯 컴포넌트의 일괄 월드 UI · 유니티 UI Toolkit 월드 스페이스처럼 위치는 GPU 가 투영하고 위젯은 한 번 배치한다.
+         */
+        bool isGPUProjected() const;
+        /** @brief World 일 때 위젯을 그리는 렌더 텍스처 경로입니다(`rendertarget/widget_<컴포넌트 id>`). */
+        string getRenderTargetPath() const;
+
+        /**
+         * @brief 화면 마커의 위치를 계산합니다(순수 함수이며 테스트가 직접 부릅니다).
+         * @param viewProjection 게임 카메라의 뷰와 투영 행렬입니다(행 벡터, `float4::transform`).
+         * @param cameraPosition 카메라 월드 위치입니다(거리와 배율 계산용).
+         * @param worldPosition  마커를 띄울 월드 점입니다.
+         * @param viewportSize   UI 뷰포트 크기입니다(UI 단위).
+         */
+        WidgetMarkerPlacement computeMarkerPlacement( const float4x4& viewProjection, const float3& cameraPosition, const float3& worldPosition,
+                                                      const float2& viewportSize ) const;
+
+        /**
+         * @brief 등록할 위젯 컴포넌트 서비스를 바꿉니다. 기존 서비스에서 마커를 떼고 등록을 해제한 뒤, 새 서비스에 등록하고 마커를 붙입니다. nullptr 이면 해제만 합니다.
+         * @details 시작할 때 씬이 받은 엔진 범위의 서비스로 부르고(서버처럼 없으면 아무것도 하지 않는다), 끝날 때 nullptr 로 부른다. 테스트는 자기 서비스를 넘긴다.
+         */
+        void linkWidgetSubsystem( UIWidgetComponentSubsystem* pService );
+        /** @brief World 의 렌더 텍스처 크기입니다(픽셀 = UI 단위, 배율 1). `_drawSize` 를 쓰며, 없으면 기본 256 × 128 입니다. */
+        float2 getWorldTextureSize() const;
 
     private:
         PROPERTY( Transient )

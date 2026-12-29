@@ -233,6 +233,20 @@ namespace sw
                 (void)GameDataXML::addUnique( rule, node, reader._source, context, reader._catalog ); // 겹친 id 는 더하지 않고 오류로 남는다
                 return true;
             }
+
+            /** @brief 두 규칙이 함께 맞을 수 없음이 글에서 바로 드러나면 true 입니다. */
+            static bool isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs )
+            {
+                for ( const AppearanceRuleCondition& left : lhs._conditions )
+                {
+                    for ( const AppearanceRuleCondition& right : rhs._conditions )
+                    {
+                        if ( left.isSameQuestion( right ) && left._bNegate != right._bNegate )
+                            return true;
+                    }
+                }
+                return false;
+            }
         };
     } // namespace
 
@@ -281,19 +295,6 @@ namespace sw
         return context.getIssues().size() == errorCountBefore;
     }
 
-    bool AppearanceRuleCatalog::isExclusive( const AppearanceRuleDef& lhs, const AppearanceRuleDef& rhs )
-    {
-        for ( const AppearanceRuleCondition& left : lhs._conditions )
-        {
-            for ( const AppearanceRuleCondition& right : rhs._conditions )
-            {
-                if ( left.isSameQuestion( right ) && left._bNegate != right._bNegate )
-                    return true;
-            }
-        }
-        return false;
-    }
-
     void AppearanceRuleCatalog::reportConflicts( ValidationContext& context, const XMLSourceText& source ) const
     {
         const vector<AppearanceRuleDef>& rules = _ruleCatalog.getAll();
@@ -303,7 +304,7 @@ namespace sw
             {
                 const AppearanceRuleDef& lhs = rules[lhsIndex];
                 const AppearanceRuleDef& rhs = rules[rhsIndex];
-                if ( lhs._priority != rhs._priority || isExclusive( lhs, rhs ) )
+                if ( lhs._priority != rhs._priority || AppearanceRuleCatalogInternal::isExclusive( lhs, rhs ) )
                     continue;
                 for ( const AppearanceRuleAction& left : lhs._actions )
                 {

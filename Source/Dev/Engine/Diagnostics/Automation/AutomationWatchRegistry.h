@@ -115,8 +115,6 @@ namespace sw
         [[nodiscard]] static expected<const GameObject*> find( const GameObjectManager* pManager, string_view target );
         /** @brief 활성 씬(`engine::ActiveSceneUtil::findActiveObjectManager`)에서 `find` 합니다. 사람이 적은 이름을 받는 개발 명령 · 감시 값이 쓴다. */
         [[nodiscard]] static expected<GameObject*> findInActiveScene( string_view target );
-        /** @brief `find` 의 까닭을 질의의 결과 종류로 옮깁니다. */
-        [[nodiscard]] static AutomationTargetLookup classifyLookupError( const Error& error );
 
         /**
          * @brief @p target 으로 고른 오브젝트의 첫 @p TComponent(파생 포함)입니다. 못 고르면 `find` 의 까닭이고, 그 컴포넌트가 없으면 `NotFound`(대상 · 형식 이름)입니다.

@@ -286,22 +286,6 @@ namespace sw
         return text;
     }
 
-    string_view Archive::readStringView()
-    {
-        uint32 byteCount{ 0 };
-        ( *this ) >> byteCount;
-        if ( _bError == SW_TRUE || byteCount == 0 )
-            return {};
-        if ( getData() == nullptr || byteCount > _dataSize - _offset )
-        {
-            _bError = SW_TRUE;
-            return {};
-        }
-        const string_view view{ reinterpret_cast<const utf8*>( getData() + _offset ), byteCount };
-        _offset += byteCount;
-        return view;
-    }
-
     Archive Archive::readSubArchive( uint64 byteSize )
     {
         if ( getData() == nullptr || byteSize > _dataSize - _offset )

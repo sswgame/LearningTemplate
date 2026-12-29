@@ -84,16 +84,6 @@ namespace sw
         }
     }
 
-    void FitTables::addLayer( const FitLayerDef& layer )
-    {
-        VectorUtil::upsertBy<&FitLayerDef::_name>( _layers, layer );
-    }
-
-    void FitTables::addRegion( const BodyRegionDef& region )
-    {
-        VectorUtil::upsertBy<&BodyRegionDef::_name>( _regions, region );
-    }
-
     const FitLayerDef* FitTables::findLayer( const hashed_string& name ) const
     {
         return VectorUtil::findBy<&FitLayerDef::_name>( _layers, name );

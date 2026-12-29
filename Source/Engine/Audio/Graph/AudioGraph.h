@@ -126,8 +126,6 @@ namespace sw
 
         /** @brief 게임 파라미터 @p inputIndex(`AudioGraph::getParameterNames` 의 번호)의 이번 블록 값을 넣습니다. */
         void setParameterValue( uint32 inputIndex, float32 value );
-        /** @brief 그래프입니다. */
-        const AudioGraph& getGraph() const { return *_pGraph; }
 
     private:
         /** @brief 알갱이 하나입니다. */

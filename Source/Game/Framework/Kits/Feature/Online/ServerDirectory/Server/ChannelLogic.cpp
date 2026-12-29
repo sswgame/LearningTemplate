@@ -402,12 +402,6 @@ namespace sw
         return channelIt == _accountToChannel.end() ? 0u : channelIt->second;
     }
 
-    int32 ChannelLogic::getMemberCount( uint32 number ) const
-    {
-        const int32 index = findIndex( number );
-        return index < 0 ? 0 : _channels[index]._memberCount;
-    }
-
     uint32 ChannelLogic::getQueuedChannel( AccountID accountID ) const
     {
         const optional<size_t> lineIndex = _waitingLines.findLine( accountID );

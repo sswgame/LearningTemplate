@@ -52,27 +52,31 @@ namespace sw
                 }
                 return result;
             }
+
+            /**
+             * @brief 텍스트 조각 하나를 변환합니다. ASCII 글자는 악센트 글자로 바꾸고, 모음은 한 번 더 써서 길이를 약 40 % 늘립니다. 구문 문자(`{` `}` `'` `#`)는 그대로 둡니다.
+             * @details 리치 텍스트 표기(`[b]`, `[color=…]`, `[[`. `MarkupToken` 참고)도 그대로 둔다.
+             */
+            static string accentLiteral( string_view literalText )
+            {
+                string result;
+                result.reserve( literalText.size() * 3 );
+                // 리치 텍스트 표기(`[b]`, `[color=accent]`, `[[`)는 그대로 둔다. 태그 이름과 값을 바꾸면 의사 문화권에서 표기가 깨진다.
+                size_t      offset = 0;
+                MarkupToken token{};
+                while ( MarkupToken::read( literalText, offset, token ) )
+                {
+                    if ( token._type != MarkupTokenType::Text )
+                    {
+                        result.append( token._text.data(), token._text.size() );
+                        continue;
+                    }
+                    result.append( PseudoLocalizerInternal::accentPlainText( token._text ) );
+                }
+                return result;
+            }
         };
     } // namespace
-
-    string PseudoLocalizer::accentLiteral( string_view literalText )
-    {
-        string result;
-        result.reserve( literalText.size() * 3 );
-        // 리치 텍스트 표기(`[b]`, `[color=accent]`, `[[`)는 그대로 둔다. 태그 이름과 값을 바꾸면 의사 문화권에서 표기가 깨진다.
-        size_t      offset = 0;
-        MarkupToken token{};
-        while ( MarkupToken::read( literalText, offset, token ) )
-        {
-            if ( token._type != MarkupTokenType::Text )
-            {
-                result.append( token._text.data(), token._text.size() );
-                continue;
-            }
-            result.append( PseudoLocalizerInternal::accentPlainText( token._text ) );
-        }
-        return result;
-    }
 
     string PseudoLocalizer::transform( string_view pattern, PseudoLocaleMode mode )
     {
@@ -82,7 +86,7 @@ namespace sw
         if ( mode == PseudoLocaleMode::Mirrored )
             StringUtil::appendUTF8( result, kRightToLeftOverride );
         result.push_back( '[' );
-        const string mapped = TextFormatter::mapLiteralText( pattern, &PseudoLocalizer::accentLiteral );
+        const string mapped = TextFormatter::mapLiteralText( pattern, &PseudoLocalizerInternal::accentLiteral );
         if ( mapped.empty() == false && mapped.front() == '[' )
             StringUtil::appendUTF8( result, PseudoLocalizerInternal::kZeroWidthSpace );
         result.append( mapped );

@@ -446,6 +446,44 @@ namespace sw
          * @details Graphics 가 UserSettings 보다 아래 층이라 이 변수는 읽는 쪽인 여기에 둔다(설정은 이름으로 넣는다). 언리얼 `r.Streaming.MipBias` 처럼 기동 때 정한다.
          */
         SW_GLOBAL_VARIABLE( int32, gv_textureMipDrop, 0, "텍스처를 읽을 때 버리는 위쪽 밉 수 (사용자 설정 graphics.textureQuality 의 targetValue, 다시 시작해야 반영)" );
+
+        /** @struct TextureCacheInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct TextureCacheInternal
+        {
+            /**
+             * @brief 다음 프레임(바퀴)의 요구를 받도록 표를 되돌립니다. 지난번에 알림이 있던 열쇠는 남겨(글을 다시 만들지 않는다) 요구만 지우고, 없던 열쇠는 지웁니다.
+             * @details 남은 빈 요구(화면 크기 0)는 `merge` 의 항등원이고, 읽는 쪽은 "알림 없음" 으로 본다.
+             */
+            static void resetTable( unordered_map<string, TextureStreamingDemand>& demandMap )
+            {
+                for ( auto it = demandMap.begin(); it != demandMap.end(); )
+                {
+                    if ( it->second._screenSize <= 0.0f )
+                    {
+                        it = demandMap.erase( it );
+                        continue;
+                    }
+                    it->second = TextureStreamingDemand{};
+                    ++it;
+                }
+            }
+
+            /** @brief 열쇠 @p cacheKey 의 요구에 @p demand 를 합칩니다. 처음 보는 열쇠만 글을 만듭니다. */
+            static void mergeInto( unordered_map<string, TextureStreamingDemand>& demandMap, string_view cacheKey, const TextureStreamingDemand& demand )
+            {
+                const auto it = ContainerUtil::find( demandMap, cacheKey );
+                if ( it != demandMap.end() )
+                    it->second.merge( demand );
+                else
+                    demandMap.emplace( string{ cacheKey }, demand );
+            }
+
+            /** @brief CPU 텍스처 경로(`cpu/...`)이면 true 입니다. */
+            static bool isCPUTexturePath( string_view relativePath )
+            {
+                return StringUtil::startsWith( relativePath, string_view{ TextureCache::kCPUTexturePrefix }, TextCase::IgnoreCase );
+            }
+        };
     } // namespace
 
     TextureCache::TextureCache()
@@ -611,7 +649,7 @@ namespace sw
             if ( it == _impl->_entryTable.end() )
             {
                 // CPU 텍스처는 원본이 있어야 만든다 — 소유자가 이미 놓았다.
-                if ( isCPUTexturePath( key ) )
+                if ( TextureCacheInternal::isCPUTexturePath( key ) )
                 {
                     lock.unlock();
                     shared_ptr<TextureLoadOperation> pFailed = TextureLoadOperation::create( key, pDevice, TextureLoadOperation::Source::CPUBytes, nullptr, _impl );
@@ -874,7 +912,7 @@ namespace sw
 
         // 1') 이번 프레임의 요구(화면 크기)를 항목에 적고, 정책(`TextureStreamingPolicy`)이 고른 내리기 · 다시 올리기를 줄 앞에 넣는다(R6-6).
         unordered_map<string, TextureStreamingDemand>& frameDemandMap = _impl->_scratchFrameDemandMap;
-        TextureStreamingDemand::resetTable( frameDemandMap ); // 지난 프레임에 쓴 것 — 열쇠 글은 남겨 다시 만들지 않는다
+        TextureCacheInternal::resetTable( frameDemandMap ); // 지난 프레임에 쓴 것 — 열쇠 글은 남겨 다시 만들지 않는다
         {
             ScopedLock<mutex> lock{ _impl->_streamingMutex };
             std::swap( frameDemandMap, _impl->_streamingDemandMap ); // sw::unordered_map 은 멤버 swap 이 없다 — 이동 생성 · 대입으로 바꾼다
@@ -1241,35 +1279,12 @@ namespace sw
         }
     }
 
-    void TextureStreamingDemand::resetTable( unordered_map<string, TextureStreamingDemand>& demandMap )
-    {
-        for ( auto it = demandMap.begin(); it != demandMap.end(); )
-        {
-            if ( it->second._screenSize <= 0.0f )
-            {
-                it = demandMap.erase( it );
-                continue;
-            }
-            it->second = TextureStreamingDemand{};
-            ++it;
-        }
-    }
-
-    void TextureStreamingDemand::mergeInto( unordered_map<string, TextureStreamingDemand>& demandMap, string_view cacheKey, const TextureStreamingDemand& demand )
-    {
-        const auto it = ContainerUtil::find( demandMap, cacheKey );
-        if ( it != demandMap.end() )
-            it->second.merge( demand );
-        else
-            demandMap.emplace( string{ cacheKey }, demand );
-    }
-
     TextureStreamingRound::Slice TextureStreamingRound::beginSlice( uint32 slotCount, bool bFinishEachFrame )
     {
         // 바퀴가 도는 사이 목록이 줄어 커서가 넘었으면 처음부터 다시 돈다.
         const uint32 begin = _cursor < slotCount ? _cursor : 0;
         if ( begin == 0 )
-            TextureStreamingDemand::resetTable( _roundMap );
+            TextureCacheInternal::resetTable( _roundMap );
         const uint32 sliceCount = MathUtil::min( slotCount - begin, TextureStreamingDemand::computeSliceCount( slotCount, _bFirstRound || bFinishEachFrame ) );
         _slotCount              = slotCount;
         _cursor                 = begin + sliceCount;
@@ -1278,8 +1293,8 @@ namespace sw
 
     void TextureStreamingRound::record( string_view cacheKey, const TextureStreamingDemand& demand )
     {
-        TextureStreamingDemand::mergeInto( _roundMap, cacheKey, demand );
-        TextureStreamingDemand::mergeInto( _publishedMap, cacheKey, demand );
+        TextureCacheInternal::mergeInto( _roundMap, cacheKey, demand );
+        TextureCacheInternal::mergeInto( _publishedMap, cacheKey, demand );
     }
 
     void TextureStreamingRound::endSlice()
@@ -1308,7 +1323,7 @@ namespace sw
         for ( const auto& [cacheKey, demand] : demandMap )
         {
             if ( demand._screenSize > 0.0f )
-                TextureStreamingDemand::mergeInto( _impl->_streamingDemandMap, cacheKey, demand );
+                TextureCacheInternal::mergeInto( _impl->_streamingDemandMap, cacheKey, demand );
         }
     }
 
@@ -1388,11 +1403,6 @@ namespace sw
         return StringUtil::startsWith( relativePath, string_view{ kRenderTargetPrefix }, TextCase::IgnoreCase );
     }
 
-    bool TextureCache::isCPUTexturePath( string_view relativePath )
-    {
-        return StringUtil::startsWith( relativePath, string_view{ kCPUTexturePrefix }, TextCase::IgnoreCase );
-    }
-
     string TextureCache::makeUniqueCPUTexturePath( string_view stem )
     {
         StringBuilder<constant::buffer::kMax256> path;
@@ -1403,7 +1413,7 @@ namespace sw
     bool TextureCache::createCPUTexture( string_view relativePath, uint32 width, uint32 height, vector<uint8> rgbaBytes )
     {
         const bool bSizeMatches  = width > 0 && height > 0 && rgbaBytes.size() == static_cast<size_t>( width ) * height * 4;
-        const bool bValidRequest = isCPUTexturePath( relativePath ) && bSizeMatches;
+        const bool bValidRequest = TextureCacheInternal::isCPUTexturePath( relativePath ) && bSizeMatches;
         if ( bValidRequest == false )
             return false;
         const ScopedMemoryTag    memoryScope{ kMemoryTag }; // 칸과 텍스처 객체는 캐시의 것이다(픽셀 바이트는 부른 쪽이 잡아 넘긴 블록 그대로다)
@@ -1421,7 +1431,7 @@ namespace sw
 
     void TextureCache::releaseCPUTexture( string_view relativePath )
     {
-        if ( isCPUTexturePath( relativePath ) == false )
+        if ( TextureCacheInternal::isCPUTexturePath( relativePath ) == false )
             return;
         const string             key = AssetIndex::toCacheKey( relativePath );
         unique_ptr<Texture2D>    pErased; // 픽셀 바이트(수 MB)는 잠금을 놓은 뒤 푼다
@@ -2081,7 +2091,7 @@ namespace sw
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         IRHIDevice* const     pDevice = _impl->_pBoundDevice.load( std::memory_order_acquire );
         // 렌더 텍스처 · CPU 텍스처는 디스크에 없다 — 다시 읽을 것이 없다.
-        const bool bNotOnDisk = relativePath.empty() || isRenderTargetPath( relativePath ) || isCPUTexturePath( relativePath );
+        const bool bNotOnDisk = relativePath.empty() || isRenderTargetPath( relativePath ) || TextureCacheInternal::isCPUTexturePath( relativePath );
         const bool bCanReload = pDevice != nullptr;
         if ( bNotOnDisk || bCanReload == false )
             return ReloadResult::NotTracked;

@@ -38,10 +38,11 @@ namespace sw
          * @return 감시를 시작했으면 true. 폴더가 디스크에 없거나(팩) 이 플랫폼에 감시자가 없으면 false 입니다.
          */
         [[nodiscard]] bool initialize( string_view folder );
-        void               shutdown();
         /** @brief 쌓인 변경을 꺼내 @p database 를 다시 읽습니다(@p itemCatalog 는 아이템 외형 확인용). 게임 스레드에서 부릅니다. */
         void update( AppearanceDatabase& database, const ItemCatalog& itemCatalog );
-        bool isWatching() const { return _watch.isActive(); }
+
+    private:
+        void shutdown();
 
     private:
         /** @brief 워커 읽기 하나입니다(.cpp). 잡이 함께 들어 감시자가 먼저 사라져도 유효하다. */

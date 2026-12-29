@@ -161,22 +161,6 @@ namespace sw::editor
             else
                 requestClose();
         }
-        /**
-         * @brief 패널을 닫으려 합니다. 깨끗하면(또는 `shouldAskBeforeClose` 가 false 면) 바로 닫고, 미저장 편집이 있으면 열어 둔 채 확인을 기다립니다.
-         * @details 이미 닫힌 패널이면 아무 일도 하지 않는다. 그려지지 않는 패널이 확인 대기 상태로 남지 않게 하기 위해서다.
-         */
-        void requestClose();
-        /**
-         * @brief ImGui 가 X 로 내린 열림 표시를 닫기 요청으로 바꿉니다. `draw()` 가 창을 연 직후 부릅니다.
-         * @details ImGui 는 X 를 누르면 그 프레임에 `p_open` 만 false 로 만든다. 그대로 두면 미저장 편집이 확인 없이 닫힌다.
-         */
-        void absorbCloseButton()
-        {
-            if ( _bOpen == SW_TRUE )
-                return;
-            _bOpen = SW_TRUE;
-            requestClose();
-        }
 
         /** @brief 다음 `draw()` 의 `gather` 시간을 잴지 정합니다(패널 매니저 — `-gv_editorPanelTimes` · 감시 값 `Editor.PanelGatherUs`). */
         void setGatherTimed( bool bTimed ) { _bGatherTimed = bTimed ? SW_TRUE : SW_FALSE; }
@@ -283,6 +267,25 @@ namespace sw::editor
                 return;
             }
             onPanelClosed();
+        }
+
+    private:
+        /**
+         * @brief 패널을 닫으려 합니다. 깨끗하면(또는 `shouldAskBeforeClose` 가 false 면) 바로 닫고, 미저장 편집이 있으면 열어 둔 채 확인을 기다립니다.
+         * @details 이미 닫힌 패널이면 아무 일도 하지 않는다. 그려지지 않는 패널이 확인 대기 상태로 남지 않게 하기 위해서다.
+         */
+        void requestClose();
+
+        /**
+         * @brief ImGui 가 X 로 내린 열림 표시를 닫기 요청으로 바꿉니다. `draw()` 가 창을 연 직후 부릅니다.
+         * @details ImGui 는 X 를 누르면 그 프레임에 `p_open` 만 false 로 만든다. 그대로 두면 미저장 편집이 확인 없이 닫힌다.
+         */
+        void absorbCloseButton()
+        {
+            if ( _bOpen == SW_TRUE )
+                return;
+            _bOpen = SW_TRUE;
+            requestClose();
         }
 
     private:

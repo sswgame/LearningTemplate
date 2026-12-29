@@ -341,9 +341,6 @@ namespace sw
 
         /** @brief 올리지 못한 등록(겹친 이름 · 접미사 · JSON 으로 그대로 읽는 접미사)을 사람이 읽는 글로 @p outProblems 에 더합니다. */
         static void collectProblems( vector<string>& outProblems );
-
-        /** @brief 에셋 접미사의 형식이 허용되는지입니다. `.json` 으로 끝나는 접미사는 쿠킹 입력(`CookSource`)일 때만 true 입니다. */
-        [[nodiscard]] static bool isSuffixFormatAllowed( const AssetSuffix& suffix );
     };
 } // namespace sw
 

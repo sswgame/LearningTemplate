@@ -64,9 +64,6 @@ namespace sw
             {
             }
 
-            /** @brief 값을 받았거나 버려져서 더 기다릴 것이 없는지입니다. */
-            bool isFinished() const { return _bReady.load( std::memory_order_acquire ) || _bAbandoned.load( std::memory_order_acquire ); }
-
             /** @brief 끝날 때까지 기다립니다(값을 받았거나 버려졌다). */
             void wait() const
             {
@@ -97,6 +94,7 @@ namespace sw
                 return _bReady.load( std::memory_order_acquire );
             }
 
+        protected:
             /**
              * @brief 값 없이 끝난 것으로 표시하고 기다리는 쪽을 깨운 뒤, 보관해 둔 후속을 부르지 않고 그 future 들도 같은 식으로 끝냅니다. 이미 끝났으면 아무것도 하지 않습니다.
              * @param storages 보관 중인 후속 목록
@@ -170,6 +168,10 @@ namespace sw
                 outStorages.push_back( std::move( continuation ) );
                 return TContinuation{};
             }
+
+        private:
+            /** @brief 값을 받았거나 버려져서 더 기다릴 것이 없는지입니다. */
+            bool isFinished() const { return _bReady.load( std::memory_order_acquire ) || _bAbandoned.load( std::memory_order_acquire ); }
         };
 
         template <typename T>
@@ -208,15 +210,6 @@ namespace sw
                 { sw_placement_new( &_storage ) T( std::move( value ) ); } ) );
             }
 
-            /** @brief 넘겨받은 후속을 건 차례대로 부릅니다(락 밖). */
-            void callContinuationList( const vector<Continuation>& continuations ) const
-            {
-                for ( const Continuation& continuation : continuations )
-                {
-                    continuation._call( *reinterpret_cast<const T*>( &_storage ) );
-                }
-            }
-
             /** @brief 완료를 기다린 뒤 값을 반환합니다. 약속이 값 없이 사라진 future 는 줄 값이 없어 멈춥니다(`wait` 뒤 `isReady` 로 가른다). */
             const T& get() const
             {
@@ -240,6 +233,16 @@ namespace sw
 
             /** @brief 값을 받지 못한 채 끝냅니다(`SharedFutureSignal::abandonWithContinuationList`). 마지막 약속 핸들의 소멸과 버려진 원본의 후속이 부릅니다. */
             void abandon() { abandonWithContinuationList( _continuations ); }
+
+        private:
+            /** @brief 넘겨받은 후속을 건 차례대로 부릅니다(락 밖). */
+            void callContinuationList( const vector<Continuation>& continuations ) const
+            {
+                for ( const Continuation& continuation : continuations )
+                {
+                    continuation._call( *reinterpret_cast<const T*>( &_storage ) );
+                }
+            }
         };
 
         template <>
@@ -425,13 +428,6 @@ namespace sw
         template <typename U = T>
         [[nodiscard]] static TaskFuture<vector<U>> whenAll( const vector<TaskFuture<U>>& futures );
 
-        /**
-         * @brief 여러 TaskFuture 중 가장 먼저 완료된 것의 결과를 받는 future 를 반환합니다(Promise.race / WhenAny).
-         * @details 유효하지 않은 future 는 후보에서 뺍니다. 후보가 하나도 없으면 유효하지 않은 future(`isValid() == false`)를
-         *          반환합니다. 값을 만들 방법이 없으므로 기다리게 두면 안 되기 때문입니다.
-         */
-        [[nodiscard]] static TaskFuture<T> whenAny( const vector<TaskFuture<T>>& futures );
-
         const T& get() const
         {
             return ::sw::internal::LowLevelReportUtil::requireNonNull( _pState.get(), SW_FUNCTION_SIGNATURE ).get();
@@ -485,7 +481,6 @@ namespace sw
         }
 
         bool isValid() const { return _pState != nullptr; }
-        bool isReady() const { return _pState != nullptr && _pState->_bReady.load( std::memory_order_acquire ); }
 
         void get() const
         {
@@ -642,48 +637,4 @@ namespace sw
 
         return pContext->_promise.getFuture();
     }
-
-    template <typename T>
-    TaskFuture<T> TaskFuture<T>::whenAny( const vector<TaskFuture<T>>& futures )
-    {
-        // 이길 후보가 하나도 없으면 값을 만들 방법이 없다. 유효한 future 를 반환하면 아무도 값을 넣어 주지 않아 `wait()` 가
-        // 영원히 멈춘다. `isValid()` 가 false 인 future 를 반환하면 `wait()` 는 바로 돌아오고, 호출하는 쪽이 "결과가 없다" 를
-        // 확인할 수 있다.
-        bool bHasValid = false;
-        for ( const TaskFuture<T>& future : futures )
-        {
-            if ( future.isValid() )
-            {
-                bHasValid = true;
-                break;
-            }
-        }
-
-        if ( bHasValid == false )
-            return TaskFuture<T>{};
-
-        struct WhenAnyContext
-        {
-            atomic<bool>   _bTriggered{ false };
-            TaskPromise<T> _promise{};
-        };
-
-        sw::shared_ptr<WhenAnyContext> pContext = sw::make_shared<WhenAnyContext>();
-
-        for ( size_t futureIndex = 0; futureIndex < futures.size(); ++futureIndex )
-        {
-            if ( futures[futureIndex].isValid() == false )
-                continue;
-
-            futures[futureIndex].then( [pContext]( const T& result )
-            {
-                bool bExpected = false;
-                if ( pContext->_bTriggered.compare_exchange_strong( bExpected, true ) )
-                    pContext->_promise.setValue( result );
-            } );
-        }
-
-        return pContext->_promise.getFuture();
-    }
-
 } // namespace sw

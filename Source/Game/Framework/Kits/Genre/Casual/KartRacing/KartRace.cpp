@@ -283,12 +283,6 @@ namespace sw
         return static_cast<int32>( _racers.size() ) - 1;
     }
 
-    void KartRace::setRacerAI( int32 racer, const KartAIRules& settings )
-    {
-        if ( VectorUtil::isValidIndex( _racers, racer ) )
-            _racers[static_cast<size_t>( racer )]._ai.setSettings( settings );
-    }
-
     void KartRace::setRacerAIControlled( int32 racer, bool bAI )
     {
         if ( VectorUtil::isValidIndex( _racers, racer ) == false )

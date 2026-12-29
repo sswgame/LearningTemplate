@@ -42,9 +42,6 @@ namespace sw
         StreamFrameType _type{};
         uint8           _flags{ 0 };
 
-        /** @brief 프레임 머리(길이 LE · 종류 · 깃발)를 씁니다. 길이는 몸에 종류 · 깃발 두 바이트를 더한 값이다. 읽기(`StreamFrameDecoder::next`)와 같은 TU 에 둔다. */
-        static void writeHeader( uint8 ( &outHeaders )[kHeaderSize], StreamFrameType type, uint8 flags, int32 bodySize );
-
         /**
          * @brief @p outBytes 끝에 프레임 하나를 붙입니다. 몸이 @p maxBodySize 를 넘으면 붙이지 않고 false 입니다.
          * @details 버퍼 형식을 가리지 않는다 — 연결의 재사용 버퍼(`vector`)와 보내는 쪽 스택의 인라인 버퍼(`small_vector`)가 같은 머리 쓰기를 쓴다.
@@ -69,6 +66,10 @@ namespace sw
             }
             return true;
         }
+
+    private:
+        /** @brief 프레임 머리(길이 LE · 종류 · 깃발)를 씁니다. 길이는 몸에 종류 · 깃발 두 바이트를 더한 값이다. 읽기(`StreamFrameDecoder::next`)와 같은 TU 에 둔다. */
+        static void writeHeader( uint8 ( &outHeaders )[kHeaderSize], StreamFrameType type, uint8 flags, int32 bodySize );
     };
 
     /** @brief 바이트 흐름에서 프레임 하나를 읽은 결과입니다. 길이 접두 프레임(`StreamFrameDecoder`)과 WebSocket 프레임(`WebSocketFrameDecoder`)이 함께 쓴다. */

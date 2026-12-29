@@ -423,19 +423,6 @@ namespace sw
         queuePending( std::move( pending ) );
     }
 
-    void FractureBaseComponent::applyPointDamageAtWorld( const float3& worldPoint, const float3& worldDirection, float32 strain, float32 impulse, PhysicsBodyHandle hitBody )
-    {
-        FracturePendingDamage pending;
-        pending._type           = FracturePendingDamage::Type::WorldPoint;
-        pending._worldPoint     = worldPoint;
-        pending._worldDirection = worldDirection;
-        pending._hitBody        = hitBody;
-        pending._event._strain  = strain;
-        pending._event._impulse = impulse;
-        pending._event._type    = DestructionDamageType::Point;
-        queuePending( std::move( pending ) );
-    }
-
     void FractureBaseComponent::applyDamage( const DestructionDamageEvent& event, const FractureGroupPose& groupPose )
     {
         FracturePendingDamage pending;
@@ -456,25 +443,6 @@ namespace sw
         pending._event._impulse = impulse;
         pending._event._type    = DestructionDamageType::Radial;
         queuePending( std::move( pending ) );
-    }
-
-    bool FractureBaseComponent::applyRaycastDamage( GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 strain,
-                                                    float32 impulse, float3* pOutPoint )
-    {
-        IPhysicsScene3D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
-        if ( pScene == nullptr )
-            return false;
-        PhysicsCastHit3D hit;
-        if ( pScene->raycast( origin, direction.normalized(), maxDistance, PhysicsQueryFilter{ PhysicsLayerMask::makeAll() }, hit ) == false ) // 앞에 선 것이 무엇이든 피해를 막는다
-            return false;
-        GameObject*            pObject   = manager.findGameObjectByID( hit._userData );
-        FractureBaseComponent* pFracture = pObject != nullptr ? pObject->getComponent<FractureBaseComponent>() : nullptr;
-        if ( pFracture == nullptr )
-            return false;
-        if ( pOutPoint != nullptr )
-            *pOutPoint = hit._point;
-        pFracture->applyPointDamageAtWorld( hit._point, direction.normalized(), strain, impulse, hit._body );
-        return true;
     }
 
     void FractureBaseComponent::handleCollisionBegin( const CollisionInfo& collision )
@@ -1377,16 +1345,6 @@ namespace sw
         for ( const PhysicsBodyHandle& body : _leafStaticBodies )
         {
             count += body.isValid() ? 1u : 0u;
-        }
-        return count;
-    }
-
-    uint32 FractureBaseComponent::getDebrisGroupCount() const
-    {
-        uint32 count = 0;
-        for ( const FractureGroupState& runtime : _runtimes )
-        {
-            count += ( runtime._bAnchored == SW_FALSE && runtime._bGone == SW_FALSE ) ? 1u : 0u;
         }
         return count;
     }

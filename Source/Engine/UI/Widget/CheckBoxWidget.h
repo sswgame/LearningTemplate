@@ -34,8 +34,7 @@ namespace sw
         void setChecked( bool bChecked );
         bool isChecked() const { return _bChecked; }
         /** @brief 체크 상자로 내보입니다(켜짐 상태 포함). */
-        void             describeAccessible( AccessibleInfo& outInfo ) override;
-        CheckedDelegate& getOnCheckedChanged() { return _onCheckedChanged; }
+        void describeAccessible( AccessibleInfo& outInfo ) override;
 
         /** @brief 버튼 상태에 켜짐(`:checked`)을 더합니다. */
         UIStyleState computeStyleStates() const override;

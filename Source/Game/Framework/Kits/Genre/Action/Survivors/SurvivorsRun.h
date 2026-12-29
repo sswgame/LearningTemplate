@@ -230,7 +230,6 @@ namespace sw
         /** @brief 건 난이도 조건의 열기 합입니다. 조건은 준비에서만 바뀌고 판은 그 사본으로 돌므로, 준비에서는 고르는 대로 · 판에서는 그 판의 값이다. */
         int32           getHeat( const RunUpgradeCatalog& catalog ) const { return _conditions.computeHeat( catalog ); }
         const RunBuild& getBuild() const { return _build; }
-        const RunBuild& getConditions() const { return _conditions; }
         const RunBuild& getPermanent() const { return _permanent; }
         /** @brief 지금 건 인연 장신구의 랭크입니다. 걸지 않았으면 0 입니다. */
         int32 getKeepsakeRank() const { return _bondBuild.getRank( _keepsakeID ); }

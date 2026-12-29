@@ -142,7 +142,6 @@ namespace sw
          * @details 슬롯의 아이템 인스턴스 꾸미기 값은 종류(슬라이더, 색)를 값만으로 알 수 없어 쓰지 않는다. 그런 슬롯이 있으면 대상이 슬롯 이름인 오류를 돌려준다(조용히 버리지 않는다).
          */
         [[nodiscard]] static expected<void> writePresetToNode( const CharacterAppearanceDef& def, const XMLNode& outNode );
-        void                                clear() { _presetCatalog.clear(); }
 
         const CharacterAppearanceDef*         findPreset( const hashed_string& id ) const { return _presetCatalog.find( id ); }
         const vector<CharacterAppearanceDef>& getPresets() const { return _presetCatalog.getAll(); }
@@ -168,6 +167,7 @@ namespace sw
     private:
         /** @brief 부모 체인을 루트부터 모읍니다. 알 수 없는 부모이거나 순환이면 false 입니다. */
         [[nodiscard]] bool collectChain( const hashed_string& id, vector<const CharacterAppearanceDef*>& outChains ) const;
+        void               clear() { _presetCatalog.clear(); }
 
     private:
         GameCatalog<CharacterAppearanceDef> _presetCatalog{};

@@ -67,25 +67,12 @@ namespace sw
         const vector<float3>& getVertices() const { return _vertices; }
         /** @brief 가로 정점 수입니다. */
         uint32 getColumnCount() const { return _columnCount; }
-        /** @brief 세로 정점 수입니다. */
-        uint32 getRowCount() const { return _rowCount; }
         /** @brief 바람 항력 계수입니다. 0 이면 바람을 받지 않습니다(다음 고정 스텝부터). */
         void setWindDrag( float32 windDrag ) { _windDrag = windDrag; }
         /** @brief 고정 방식을 바꿉니다. 다음 물리 프레임에 천을 다시 만듭니다. */
         void setPinMode( ClothPinMode pinMode );
         /** @brief 충돌 프로필 이름(물리 설정 표의 이름)을 바꿉니다. 다음 물리 프레임에 천을 다시 만듭니다. */
         void setLayer( const hashed_string& layer );
-        /**
-         * @brief 이 컴포넌트의 값으로 만든 소프트 바디 서술자입니다(테스트 · 도구가 본다).
-         * @param position @p rotation 천을 걸 월드 자세(윗변 가운데)입니다.
-         */
-        PhysicsSoftBodyDesc makeSoftBodyDesc( const float3& position, const quaternion& rotation, uint8 layer ) const;
-        /**
-         * @brief 격자 정점(월드, `getVertices` 순서)으로 그릴 양면 삼각형 목록을 만듭니다. 위치와 노멀은 @p worldToLocal 로 메시 공간에 옮깁니다.
-         * @details 앞면은 격자 삼각형의 감김(윗줄이 위인 정면에서 +Z), 뒷면은 감김과 노멀을 뒤집는다 — 이 엔진의 앞면 규약(바깥을 향한 감김)이다.
-         * @return 정점 수가 열 × 행이 아니면 false 이고 @p outVertices 는 비어 있습니다.
-         */
-        [[nodiscard]] bool tryMakeRenderVertices( const vector<float3>& worldVertices, const float4x4& worldToLocal, vector<MeshVertex>& outVertices );
 
         /** @brief LOD 를 정합니다(`_maxLOD` · `_lodIterationCounts`, 클래스 설명의 LOD). 다음 물리 프레임부터 따릅니다. */
         void setLOD( int32 maxLOD, const vector<uint32>& lodIterationCounts );
@@ -98,11 +85,6 @@ namespace sw
         uint8 readLODGrade() const;
         /** @brief 천을 내린 LOD 에서 쓰는 정점입니다 — 격자의 쉬는 자세(`makeSoftBodyDesc` 의 정점)를 월드 자세 @p position · @p rotation 으로 옮긴 것(`getVertices` 순서)입니다. */
         void makeRestVertices( const float3& position, const quaternion& rotation, vector<float3>& outVertices ) const;
-        /** @brief 격자 정점 (@p row, @p column) 의 쉬는 자리입니다(서술자 로컬 — 윗변 가운데가 원점, 아래로 −Y). 정점 순서는 행 우선이다. */
-        float3 computeGridVertex( uint32 row, uint32 column ) const;
-        /** @brief 격자 칸마다 @p function( topLeft, bottomLeft, topRight, bottomRight ) 를 정점 번호로 부릅니다. 칸의 두 삼각형은 (tl, bl, tr) · (tr, bl, br) 이다. */
-        template <typename TFunction>
-        void forEachGridCell( TFunction&& function ) const;
 
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
@@ -115,17 +97,6 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     public:
-        /** @brief 고정 정점이 따를 본들을 정합니다(`_pinBones`). 다음 물리 프레임에 천을 다시 만듭니다. */
-        void setPinBones( const vector<hashed_string>& boneNames );
-        /**
-         * @brief 천 몸이 서는 월드 자세입니다. 본이 하나면 그 본(고정 정점이 본을 단단히 따른다), 없거나 둘 이상이면 오브젝트 자세입니다.
-         * @return 정한 본 가운데 스켈레탈 메시나 본이 없는 것이 있으면 false 입니다(천을 만들지 않는다 — 오브젝트 자세로 대신하지 않는다).
-         */
-        [[nodiscard]] bool tryGetPinPose( float3& outPosition, quaternion& outRotation ) const;
-        /** @brief 본이 둘 이상이고 고정 정점이 있으면 true 입니다 — 고정 정점이 뼈 가중 스킨 구속(Jolt `Skinned`)이 됩니다. */
-        bool isSkinnedPin() const;
-        /** @brief 윗변 열 @p column 의 고정 정점이 따를 뼈 가중입니다(뼈 i 는 열 비율 i / (뼈 수 - 1) 자리, 이웃한 두 뼈 사이를 선형으로). 본이 둘 이상일 때만 뜻이 있습니다. */
-        void computePinSkinWeights( uint32 column, PhysicsSoftBodySkinnedVertex& outSkinned ) const;
         /** @brief LOD 등급 1 부터의 반복 수 목록(`_lodIterationCounts`)입니다. */
         const vector<uint32>& getLODIterationCounts() const { return _lodIterationCounts; }
 
@@ -149,6 +120,34 @@ namespace sw
         /** @brief 같은 오브젝트의 `MeshComponent` 에 건 동적 메시(`_renderMesh`)의 정점을 이번 값으로 바꿉니다(없으면 만들어 겁니다). 메시 컴포넌트나 정점이 없거나 정점이 그대로면 아무것도 하지 않습니다. */
         FUNCTION( DevOnly )
         void updateRenderMesh();
+
+        /**
+         * @brief 이 컴포넌트의 값으로 만든 소프트 바디 서술자입니다(테스트 · 도구가 본다).
+         * @param position @p rotation 천을 걸 월드 자세(윗변 가운데)입니다.
+         */
+        PhysicsSoftBodyDesc makeSoftBodyDesc( const float3& position, const quaternion& rotation, uint8 layer ) const;
+        /**
+         * @brief 격자 정점(월드, `getVertices` 순서)으로 그릴 양면 삼각형 목록을 만듭니다. 위치와 노멀은 @p worldToLocal 로 메시 공간에 옮깁니다.
+         * @details 앞면은 격자 삼각형의 감김(윗줄이 위인 정면에서 +Z), 뒷면은 감김과 노멀을 뒤집는다 — 이 엔진의 앞면 규약(바깥을 향한 감김)이다.
+         * @return 정점 수가 열 × 행이 아니면 false 이고 @p outVertices 는 비어 있습니다.
+         */
+        [[nodiscard]] bool tryMakeRenderVertices( const vector<float3>& worldVertices, const float4x4& worldToLocal, vector<MeshVertex>& outVertices );
+        /** @brief 격자 정점 (@p row, @p column) 의 쉬는 자리입니다(서술자 로컬 — 윗변 가운데가 원점, 아래로 −Y). 정점 순서는 행 우선이다. */
+        float3 computeGridVertex( uint32 row, uint32 column ) const;
+
+        /** @brief 격자 칸마다 @p function( topLeft, bottomLeft, topRight, bottomRight ) 를 정점 번호로 부릅니다. 칸의 두 삼각형은 (tl, bl, tr) · (tr, bl, br) 이다. */
+        template <typename TFunction>
+        void forEachGridCell( TFunction&& function ) const;
+
+        /**
+         * @brief 천 몸이 서는 월드 자세입니다. 본이 하나면 그 본(고정 정점이 본을 단단히 따른다), 없거나 둘 이상이면 오브젝트 자세입니다.
+         * @return 정한 본 가운데 스켈레탈 메시나 본이 없는 것이 있으면 false 입니다(천을 만들지 않는다 — 오브젝트 자세로 대신하지 않는다).
+         */
+        [[nodiscard]] bool tryGetPinPose( float3& outPosition, quaternion& outRotation ) const;
+        /** @brief 본이 둘 이상이고 고정 정점이 있으면 true 입니다 — 고정 정점이 뼈 가중 스킨 구속(Jolt `Skinned`)이 됩니다. */
+        bool isSkinnedPin() const;
+        /** @brief 윗변 열 @p column 의 고정 정점이 따를 뼈 가중입니다(뼈 i 는 열 비율 i / (뼈 수 - 1) 자리, 이웃한 두 뼈 사이를 선형으로). 본이 둘 이상일 때만 뜻이 있습니다. */
+        void computePinSkinWeights( uint32 column, PhysicsSoftBodySkinnedVertex& outSkinned ) const;
 
     private:
         PROPERTY( Category = "Cloth", Min = 0.01, Tooltip = "Width along the local X axis", Units = m )

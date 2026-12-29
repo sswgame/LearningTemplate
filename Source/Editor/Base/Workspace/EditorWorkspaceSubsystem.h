@@ -148,8 +148,7 @@ namespace sw::editor
          * @details 미저장은 문서 패널과 같은 판 번호 != 저장 지점 하나다. 되돌려 저장 지점에 오면 깨끗하다(Godot `EditorUndoRedoManager` 의 저장한 판 비교).
          *          언리얼은 패키지 dirty 비트를 Modify 가 세우고 되돌려도 내리지 않는다. 씬 · 문서 패널이 같은 판정을 쓰도록 Godot 쪽을 골랐다.
          */
-        EditorDocument&       getSceneDocument() { return _sceneDocument; }
-        const EditorDocument& getSceneDocument() const { return _sceneDocument; }
+        EditorDocument& getSceneDocument() { return _sceneDocument; }
         /** @brief 씬 오브젝트가 원래 id 로 되돌아온 뒤(Stop) 선택을 잇습니다 — 사라진 것만 빼고(여러 선택 유지), 고른 컴포넌트는 키로 다시 찾습니다. */
         void refreshSelectionAfterRestore();
 

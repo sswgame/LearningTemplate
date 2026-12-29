@@ -104,6 +104,68 @@ namespace sw::editor
                 void onStreamReceived( StreamConnectionHandle /*handle*/, const uint8* /*pData*/, int32 /*size*/ ) override {}
                 void onStreamClosed( StreamConnectionHandle /*handle*/, StreamCloseReason /*reason*/ ) override {}
             };
+
+            /** @brief 이 플랫폼의 기본 실행 파일 경로입니다. 에디터 실행 파일 옆이며, Windows 에서는 @p pBaseName 에 `.exe` 를 붙입니다. */
+            static AbsolutePath makeDefaultExecutablePath( const utf8* pBaseName )
+            {
+#if defined( SW_PLATFORM_WINDOWS )
+                StringBuilder<constant::buffer::kMax64> fileNameBuilder;
+                fileNameBuilder.appendFormat( "%#.exe", pBaseName );
+                const string_view fileName = fileNameBuilder.view();
+#else
+                const string_view fileName = pBaseName;
+#endif
+                return ProcessRoots::get()._binary.join( fileName );
+            }
+
+            /**
+             * @brief `App` 창 @p windowIndex 번째(0 부터 — 리슨 호스트가 있으면 호스트가 0)의 창 크기 · 바둑판 칸 인자(`-W=… -H=… -WinTile=… -WinTileColumns=…`)입니다.
+             * @details 창은 왼쪽 위부터 `_windowColumnCount` 개씩 한 줄에 놓고 다음 줄로 내려간다. 셀 사이는 창 틀(제목 줄 · 테두리)만큼 띄우는데, 그 두께는
+             *          자식 창이 제 틀에서 읽는다(`GenericWindow::createMainWindow`). 창 배치를 끈 구성이면 빈 목록이다.
+             */
+            static vector<string> makeWindowArguments( const EditorNetPlayParams& playParams, int32 windowIndex )
+            {
+                if ( playParams._bArrangeWindows == false )
+                    return {};
+                SW_ASSERT( playParams._windowColumnCount > 0 ); // `start` 가 막는다(`isWindowLayoutValid`)
+                // 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 제 틀로 정한다(`GenericWindow::createMainWindow`) — 틀은 창 스타일 · DPI · 창 관리자가 정해 에디터는 모른다.
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, playParams._windowColumnCount );
+                StringBuilder<constant::buffer::kMax256> textBuilder2;
+                textBuilder2.appendFormat( "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, windowIndex );
+                StringBuilder<constant::buffer::kMax256> textBuilder3;
+                textBuilder3.appendFormat( "-H=%#", playParams._windowHeight );
+                StringBuilder<constant::buffer::kMax256> textBuilder4;
+                textBuilder4.appendFormat( "-W=%#", playParams._windowWidth );
+                return { textBuilder4.toString(), textBuilder3.toString(),
+                         textBuilder2.toString(),
+                         textBuilder.toString() };
+            }
+
+            /** @brief 비어 있는 UDP 포트 하나를 고릅니다. 포트를 잠깐 열었다 닫으므로 고른 뒤에 다른 프로세스가 가져갈 수 있습니다. 고르지 못하면 0 입니다. */
+            static uint16 findFreeUDPPort()
+            {
+                UDPNetTransport probe;
+                if ( probe.open( 0, true ) == false )
+                    return 0;
+                const uint16 port = probe.getLocalAddress()._port;
+                probe.close();
+                return port;
+            }
+
+            /** @brief 루프백의 비어 있는 TCP 포트 하나를 고릅니다(디버그 채널). 고른 뒤에 다른 프로세스가 가져갈 수 있는 것은 UDP 와 같습니다. 고르지 못하면 0 입니다. */
+            static uint16 findFreeStreamPort()
+            {
+                unique_ptr<IStreamTransport>                             probe = StreamTransportFactory::createPlatformTransport();
+                EditorNetPlaySessionSubsystemInternal::NullStreamHandler handler;
+                if ( probe == nullptr || probe->initialize( &handler, StreamTransportDesc{} ) == false )
+                    return 0;
+                uint16 port = 0;
+                if ( probe->listen( NetAddress::makeLoopback( 0 ) ) )
+                    port = probe->getListenPort();
+                probe->shutdown();
+                return port;
+            }
         };
     } // namespace
 
@@ -251,40 +313,9 @@ namespace sw::editor
         return _mergedTracePath;
     }
 
-    vector<string> EditorNetPlaySessionSubsystem::makeWindowArguments( const EditorNetPlayParams& playParams, int32 windowIndex )
-    {
-        if ( playParams._bArrangeWindows == false )
-            return {};
-        SW_ASSERT( playParams._windowColumnCount > 0 ); // `start` 가 막는다(`isWindowLayoutValid`)
-        // 칸 간격(클라이언트 크기 + 틀 두께)은 자식 창이 제 틀로 정한다(`GenericWindow::createMainWindow`) — 틀은 창 스타일 · DPI · 창 관리자가 정해 에디터는 모른다.
-        StringBuilder<constant::buffer::kMax256> textBuilder;
-        textBuilder.appendFormat( "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, playParams._windowColumnCount );
-        StringBuilder<constant::buffer::kMax256> textBuilder2;
-        textBuilder2.appendFormat( "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, windowIndex );
-        StringBuilder<constant::buffer::kMax256> textBuilder3;
-        textBuilder3.appendFormat( "-H=%#", playParams._windowHeight );
-        StringBuilder<constant::buffer::kMax256> textBuilder4;
-        textBuilder4.appendFormat( "-W=%#", playParams._windowWidth );
-        return { textBuilder4.toString(), textBuilder3.toString(),
-                 textBuilder2.toString(),
-                 textBuilder.toString() };
-    }
-
     EditorNetPlaySessionSubsystem::~EditorNetPlaySessionSubsystem()
     {
         stopAndWait(); // 읽기 스레드를 남긴 채 사라지지 않는다. 합친 경로는 쓸 곳이 없다 - 로그에 남는다
-    }
-
-    AbsolutePath EditorNetPlaySessionSubsystem::makeDefaultExecutablePath( const utf8* pBaseName )
-    {
-#if defined( SW_PLATFORM_WINDOWS )
-        StringBuilder<constant::buffer::kMax64> fileNameBuilder;
-        fileNameBuilder.appendFormat( "%#.exe", pBaseName );
-        const string_view fileName = fileNameBuilder.view();
-#else
-        const string_view fileName = pBaseName;
-#endif
-        return ProcessRoots::get()._binary.join( fileName );
     }
 
     void EditorNetPlaySessionSubsystem::readChildOutput( ChildProcess* pChild )
@@ -316,29 +347,6 @@ namespace sw::editor
         }
         pChild->_exited.store( 2 );
         pChild->_pActivity->notifyAll();
-    }
-
-    uint16 EditorNetPlaySessionSubsystem::findFreeUDPPort()
-    {
-        UDPNetTransport probe;
-        if ( probe.open( 0, true ) == false )
-            return 0;
-        const uint16 port = probe.getLocalAddress()._port;
-        probe.close();
-        return port;
-    }
-
-    uint16 EditorNetPlaySessionSubsystem::findFreeStreamPort()
-    {
-        unique_ptr<IStreamTransport>                             probe = StreamTransportFactory::createPlatformTransport();
-        EditorNetPlaySessionSubsystemInternal::NullStreamHandler handler;
-        if ( probe == nullptr || probe->initialize( &handler, StreamTransportDesc{} ) == false )
-            return 0;
-        uint16 port = 0;
-        if ( probe->listen( NetAddress::makeLoopback( 0 ) ) )
-            port = probe->getListenPort();
-        probe->shutdown();
-        return port;
     }
 
     AbsolutePath EditorNetPlaySessionSubsystem::makeTracePath( const string& fileStem ) const
@@ -472,7 +480,7 @@ namespace sw::editor
         _mergedTracePath      = {};
         _bMergedTraceUnopened = SW_FALSE;
         _traceFolder          = {};
-        _port                 = playParams._port != 0 ? playParams._port : findFreeUDPPort();
+        _port                 = playParams._port != 0 ? playParams._port : EditorNetPlaySessionSubsystemInternal::findFreeUDPPort();
         if ( _port == 0 )
         {
             SW_LOG_ERROR_ID( "NetPlay.NoFreeUDPPort", "No free UDP port for the multiplayer session" );
@@ -497,8 +505,8 @@ namespace sw::editor
                 return false;
             }
         }
-        const AbsolutePath serverPath = playParams._serverExecutablePath.empty() ? makeDefaultExecutablePath( "Server" ) : FileUtil::toDiskPath( playParams._serverExecutablePath );
-        const AbsolutePath clientPath = playParams._clientExecutablePath.empty() ? makeDefaultExecutablePath( "App" ) : FileUtil::toDiskPath( playParams._clientExecutablePath );
+        const AbsolutePath serverPath = playParams._serverExecutablePath.empty() ? EditorNetPlaySessionSubsystemInternal::makeDefaultExecutablePath( "Server" ) : FileUtil::toDiskPath( playParams._serverExecutablePath );
+        const AbsolutePath clientPath = playParams._clientExecutablePath.empty() ? EditorNetPlaySessionSubsystemInternal::makeDefaultExecutablePath( "App" ) : FileUtil::toDiskPath( playParams._clientExecutablePath );
         // 사용자가 적은 추가 인자(백엔드 스위치)는 공백으로 나눈다 — 셸이 아니므로 그 글이 명령을 늘리지 못한다.
         const vector<string> userClientArguments = StringUtil::splitQuotedTokens( playParams._clientArguments );
         // 클라이언트도 서버 틱 번호로 해시를 남긴다(S7). 포커스는 한 창만 가지므로 나머지 클라이언트가 배경 상한에 걸리지 않게 전속을 명시로 고른다
@@ -521,7 +529,7 @@ namespace sw::editor
         // `App` 창은 띄우는 순서대로 나란히 놓는다. 리슨 호스트가 첫 위치이고, 전용 서버는 창이 없다.
         const bool bDedicated = playParams._mode == EditorNetMode::DedicatedServer;
         // 전용 서버는 디버그 채널을 늘 연다 — Inspector 탭이 붙는 곳이다. 고르지 못하면 채널 없는 서버로 띄우지 않는다.
-        _debugChannelPort = bDedicated ? findFreeStreamPort() : 0;
+        _debugChannelPort = bDedicated ? EditorNetPlaySessionSubsystemInternal::findFreeStreamPort() : 0;
         _debugChannelToken.secureZero();
         if ( bDedicated && _debugChannelPort == 0 )
         {
@@ -550,7 +558,7 @@ namespace sw::editor
             hostArguments.insert( hostArguments.end(), userClientArguments.begin(), userClientArguments.end() );
             if ( firstSceneArgument.empty() == false )
                 hostArguments.push_back( firstSceneArgument );
-            const vector<string> windowArguments = makeWindowArguments( playParams, windowIndex++ );
+            const vector<string> windowArguments = EditorNetPlaySessionSubsystemInternal::makeWindowArguments( playParams, windowIndex++ );
             hostArguments.insert( hostArguments.end(), windowArguments.begin(), windowArguments.end() );
             bLaunched = launchChild( "Host", clientPath, std::move( hostArguments ), makeTracePath( "host" ) );
         }
@@ -562,7 +570,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax32> traceStem;
             traceStem.appendFormat( "client%#", clientIndex );
             vector<string>       arguments       = clientArguments;
-            const vector<string> windowArguments = makeWindowArguments( playParams, windowIndex++ );
+            const vector<string> windowArguments = EditorNetPlaySessionSubsystemInternal::makeWindowArguments( playParams, windowIndex++ );
             arguments.insert( arguments.end(), windowArguments.begin(), windowArguments.end() );
             bLaunched = launchChild( labelBuilder.toString(), clientPath, std::move( arguments ), makeTracePath( traceStem.toString() ) );
         }

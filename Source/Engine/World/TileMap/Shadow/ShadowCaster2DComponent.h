@@ -40,9 +40,6 @@ namespace sw
         /** @brief 토막마다 그림자 원소 하나를 @p inoutLights 뒤에 붙입니다(빛 수집이 부릅니다). */
         void appendGPUShadowSegments( vector<GPULight>& inoutLights ) const;
 
-        void          setSize( const float2& size ) { _size = size; }
-        const float2& getSize() const { return _size; }
-
     private:
         PROPERTY( Category = "Shadow", DisplayName = "Box Size", Min = 0.0, Tooltip = "Width and height of the box shape centered on the object", Units = m )
         float2 _size{ 1.0f, 1.0f };

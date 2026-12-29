@@ -38,8 +38,6 @@ namespace sw
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
 
-        int32 getLosingTeam() const { return _losingTeam; }
-
     private:
         void queueStep() { ++_pendingStepCount; }
         /** @brief 거점을 세고 쌓인 걸음만큼 티켓을 깎습니다. 게임 스레드, 틱 밖. */

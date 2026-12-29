@@ -61,8 +61,6 @@ namespace sw
 
         /** @brief 일지가 스스로 세는 종류의 데이터 이름(`<Objective type="…">`, 열거자 이름)입니다. 리플렉션 이름 표의 이름이라 부를 때마다 이름을 새로 만들지 않는다. */
         static hashed_string getCountedTypeName( QuestTrackedObjectiveType type );
-        /** @brief 종류 @p type 의 목표가 태그 대상이면 true 입니다. `QuestTrackedObjectiveType` 에 없는 종류(게임이 정한 것)는 이름 대상이다. */
-        static bool isTagTargetType( const hashed_string& type );
 
         PROPERTY( Required )
         hashed_string _type{};

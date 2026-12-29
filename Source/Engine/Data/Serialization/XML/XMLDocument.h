@@ -135,13 +135,8 @@ namespace sw
         /** @brief 표 말고도 받을 이름인지 답하는 함수입니다(일정 조건 속성처럼 열린 이름). */
         using AcceptNameFunction = bool ( * )( const utf8* pName );
 
-        /** @brief @p pName 이 @p ppKnown 에 있는지입니다. */
-        static bool isKnownName( const utf8* pName, const utf8* const* ppKnown, uint32 knownCount );
-
         /** @brief 이 노드의 속성 중 표(와 @p pfnAlsoKnown)에 없는 이름을 @p outNames 뒤에 붙입니다. 붙인 수입니다. */
         uint32 collectUnknownAttributes( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outNames, AcceptNameFunction pfnAlsoKnown = nullptr ) const;
-        /** @brief 이 노드의 자식 원소 중 표에 없는 이름을 @p outNames 뒤에 붙입니다. 붙인 수입니다. */
-        uint32 collectUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outNames ) const;
 
         /**
          * @brief 표(와 @p pfnAlsoKnown)에 없는 속성마다 `<원소> has unknown attribute '이름'` 을 @p context 에 오류로 적습니다(id `Xml.UnknownAttribute`).
@@ -155,12 +150,6 @@ namespace sw
         static bool isKnownName( const utf8* pName, const utf8* const ( &knownArray )[Count] )
         {
             return isKnownName( pName, knownArray, static_cast<uint32>( Count ) );
-        }
-
-        template <size_t Count>
-        uint32 collectUnknownAttributes( const utf8* const ( &knownArray )[Count], vector<const utf8*>& outNames, AcceptNameFunction pfnAlsoKnown = nullptr ) const
-        {
-            return collectUnknownAttributes( knownArray, static_cast<uint32>( Count ), outNames, pfnAlsoKnown );
         }
 
         template <size_t Count>
@@ -203,28 +192,6 @@ namespace sw
             outValue              = read == ReadResult::Read ? optional<T>{ value } : nullopt;
             return acceptRead( read, "child", pName, requirement, context );
         }
-        /**
-         * @brief 숫자 속성을 [@p minValue, @p maxValue] 안에서 읽습니다(스키마 구조체 없이 손으로 읽는 곳).
-         * @details 없으면 @p inoutValue 를 두고 `readAttribute` 와 같은 규칙이다. 기본값은 부르는 쪽이 넣어 둔 값(Def 의 초기값)이고 여기서 정하지 않는다.
-         *          깨진 값이나 범위 밖 값은 원소 · 속성 이름으로 오류를 남기고 false 이며 @p inoutValue 는 그대로다(자르지 않는다).
-         */
-        template <typename T>
-        [[nodiscard]] bool readAttributeInRange( const utf8* pName, Requirement requirement, T minValue, T maxValue, T& inoutValue, ValidationContext& context ) const
-        {
-            static_assert( std::is_same_v<T, int32> || std::is_same_v<T, uint32> || std::is_same_v<T, float32>, "XMLNode::readAttributeInRange: int32 / uint32 / float32 only" );
-            T                value{};
-            const ReadResult read = parseAttributeValue( pName, value, context );
-            if ( read != ReadResult::Read )
-                return acceptRead( read, "attribute", pName, requirement, context );
-            const bool bInRange = minValue <= value && value <= maxValue;
-            if ( bInRange == false )
-            {
-                reportOutOfRange( pName, static_cast<float64>( value ), static_cast<float64>( minValue ), static_cast<float64>( maxValue ), context );
-                return false;
-            }
-            inoutValue = value;
-            return true;
-        }
 
         /** @brief 첫 속성을 반환합니다. */
         XMLAttribute getFirstAttribute() const;
@@ -250,8 +217,6 @@ namespace sw
         void setAttribute( const utf8* pName, const utf8* pValue ) const;
         /** @brief 기존 속성 값을 바꾸거나, 없으면 추가합니다. */
         void setAttribute( const utf8* pName, string_view value ) const;
-        /** @brief bool 속성(1/0)을 설정합니다. */
-        void setAttribute( const utf8* pName, bool bValue ) const;
         /** @brief 숫자 속성을 설정합니다(int32, uint32, float32). */
         template <typename T, typename = std::enable_if_t<std::is_arithmetic_v<T>>>
         void setAttribute( const utf8* pName, T value ) const
@@ -259,8 +224,6 @@ namespace sw
             setAttribute( pName, formatNumber( value ).c_str() );
         }
 
-        /** @brief 노드 이름을 설정합니다. */
-        void setName( const utf8* pName ) const;
         /** @brief 노드 값을 설정합니다. */
         void setValue( const utf8* pValue ) const;
         /** @brief 노드 값을 설정합니다. */
@@ -285,6 +248,14 @@ namespace sw
          * @details 이 오류 글은 여기 하나다. 손 읽기(`XMLReadUtil` · 키트의 XML 도우미)도 빠진 값은 이것으로 알린다.
          */
         [[nodiscard]] bool acceptMissing( const utf8* pType, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
+
+    private:
+        /** @brief @p pName 이 @p ppKnown 에 있는지입니다. */
+        static bool isKnownName( const utf8* pName, const utf8* const* ppKnown, uint32 knownCount );
+        /** @brief 이 노드의 자식 원소 중 표에 없는 이름을 @p outNames 뒤에 붙입니다. 붙인 수입니다. */
+        uint32 collectUnknownChildren( const utf8* const* ppKnown, uint32 knownCount, vector<const utf8*>& outNames ) const;
+        /** @brief bool 속성(1/0)을 설정합니다. */
+        void setAttribute( const utf8* pName, bool bValue ) const;
 
     private:
         friend class XMLDocument;
@@ -314,8 +285,6 @@ namespace sw
         ReadResult parseChildValue( const utf8* pName, T& outValue, ValidationContext& context ) const;
         /** @brief 읽기 결과 @p read 의 성공 여부입니다. 필수인데 없으면 원소 이름과 함께 `Xml.MissingRequired` 오류를 남깁니다(깨짐은 읽을 때 이미 적었다). */
         [[nodiscard]] bool acceptRead( ReadResult read, const utf8* pType, const utf8* pName, Requirement requirement, ValidationContext& context ) const;
-        /** @brief 속성 값이 범위 밖이라고 원소 이름과 함께 오류로 남깁니다. */
-        void reportOutOfRange( const utf8* pName, float64 value, float64 minValue, float64 maxValue, ValidationContext& context ) const;
         /** @brief pugixml 노드 포인터로 핸들을 만듭니다. */
         explicit XMLNode( void* pNode )
             : _pNode{ pNode } {}
@@ -581,8 +550,6 @@ namespace sw
         XMLSourceText _source;   ///< 조건 · 층을 펼친 글을 읽었으면 원문이 비어 줄 번호를 적지 않는다
         const utf8*   _pLogID{}; ///< 오류 id 다(읽는 형식마다 정한다)
 
-        uint32 findLine( const XMLNode& node ) const { return _source.findLine( node ); }
-
         /** @brief 읽기 오류 `경로:줄: 까닭` 을 @p context 에 적고 false 입니다. 오류는 모두 모아 읽기 끝에서 한 번 돌려준다. */
         bool fail( ValidationContext& context, const XMLNode& node, string_view message ) const
         {
@@ -590,14 +557,17 @@ namespace sw
             return false;
         }
 
+        /** @brief 루트가 스키마 판(`_schemaVersion`) 하나만 적었고 그 값이 @p expectedVersion 인지 봅니다. 아니면 까닭마다 오류를 적고 false 입니다. 이전 형식 리더는 없다(UI 문서 · 스타일 시트). */
+        SW_API bool validateSchemaVersion( ValidationContext& context, const XMLNode& root, uint32 expectedVersion ) const;
+
+    protected:
+        uint32 findLine( const XMLNode& node ) const { return _source.findLine( node ); }
+
         /** @brief `fail` 의 형식 판입니다. 까닭을 @p format(`%#` 자리)과 @p args 로 만든다(`XMLSourceText::addErrorFormat`, 256 바이트에서 자른다). */
         template <typename... Args>
         bool failFormat( ValidationContext& context, const XMLNode& node, string_view format, Args&&... args ) const
         {
             return _source.addErrorFormat( context, _pLogID, node, format, std::forward<Args>( args )... );
         }
-
-        /** @brief 루트가 스키마 판(`_schemaVersion`) 하나만 적었고 그 값이 @p expectedVersion 인지 봅니다. 아니면 까닭마다 오류를 적고 false 입니다. 이전 형식 리더는 없다(UI 문서 · 스타일 시트). */
-        SW_API bool validateSchemaVersion( ValidationContext& context, const XMLNode& root, uint32 expectedVersion ) const;
     };
 } // namespace sw

@@ -13,15 +13,19 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief `debug.target` · 에디터 선택이 정한 대상입니다(무효면 정하지 않았다). */
+        // 씬 매니저와 HUD 레지스트리는 엔진 범위 서비스다(GameVisible). 게임 범위 찾기(`GameInstanceSubsystem::findSubsystem`)도 결국 이 범위에 닿아 엔진 창구로 바로 찾는다.
+        GameObjectHandle getTarget()
+        {
+            return engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().getTarget();
+        }
+    } // namespace
+
     void GameplayDebugTarget::addTargetLine( DebugHUDSectionWriter& writer, const Component* pComponent, const utf8* pNoneText )
     {
         writer.addLine( "target", pComponent == nullptr ? string_view( pNoneText ) : pComponent->getOwnerName().view() );
-    }
-
-    // 씬 매니저와 HUD 레지스트리는 엔진 범위 서비스다(GameVisible). 게임 범위 찾기(`GameInstanceSubsystem::findSubsystem`)도 결국 이 범위에 닿아 엔진 창구로 바로 찾는다.
-    GameObjectHandle GameplayDebugTarget::getTarget()
-    {
-        return engine::EngineScopeUtil::getSubsystem<DebugHUDRegistrySubsystem>().getTarget();
     }
 
     void GameplayDebugTarget::setTarget( GameObjectHandle target )
@@ -48,13 +52,6 @@ namespace sw
                 pLowest = &owner;
         } );
         return pLowest;
-    }
-
-    string GameplayDebugTarget::getTargetName()
-    {
-        const GameObjectManager* const pManager = engine::ActiveSceneUtil::findActiveObjectManager();
-        const GameObject* const        pTarget  = pManager != nullptr ? findTargetObject( *pManager ) : nullptr;
-        return pTarget != nullptr ? string( pTarget->getName().c_str() ) : string{};
     }
 
     expected<GameObjectHandle> GameplayDebugTarget::resolveTargetArgument( const GameObjectManager& manager, string_view argument )

@@ -73,11 +73,6 @@ namespace sw
         };
     } // namespace
 
-    bool AnimationCrowdSettings::loadFromDetachedText( string_view xml, string_view sourceLabel )
-    {
-        return ReflectedXMLFile::loadDescFromDetachedText( xml, sourceLabel, *this );
-    }
-
     bool AnimationCrowdSettings::loadFromAsset( const AssetID& assetID )
     {
         return ReflectedXMLFile::loadDesc( assetID, *this );

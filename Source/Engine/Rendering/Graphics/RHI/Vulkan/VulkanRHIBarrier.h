@@ -197,15 +197,6 @@ namespace sw
             VkImageMemoryBarrier _barrier;
         };
 
-        /** @brief release · acquire 가 함께 쓰는 꼴입니다. 둘이 같은 레이아웃 · 패밀리 · 범위(이미지 전체)를 적게 한 곳에서 짓는다. */
-        static QueueTransferBarrier makeQueueTransferBarrier( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 sourceFamily, uint32 destinationFamily, const Transition& transition )
-        {
-            QueueTransferBarrier queueTransfer{ transition._sourceStages, transition._destinationStages, makeImageBarrier( image, oldLayout, newLayout, aspect, transition ) };
-            queueTransfer._barrier.srcQueueFamilyIndex = sourceFamily;
-            queueTransfer._barrier.dstQueueFamilyIndex = destinationFamily;
-            return queueTransfer;
-        }
-
         /**
          * @brief 넘기는 패밀리(@p sourceFamily)의 큐에서 낼 release 배리어입니다(이미지 전체). 앞 쓰임(@p oldLayout)의 쓰기를 넘기고 뒤 접근은 0 이다.
          * @details 명세상 release 의 dst 접근 · 단계는 무시된다. 그래도 1.2 의 `vkCmdPipelineBarrier` 는 dst 단계 0 을 받지 않고 그 큐가 지원하는 단계만 받으므로
@@ -369,6 +360,16 @@ namespace sw
         static StagePairBatch<TBarrier, Emit> makeBatch( Emit emit )
         {
             return StagePairBatch<TBarrier, Emit>{ std::move( emit ) };
+        }
+
+    private:
+        /** @brief release · acquire 가 함께 쓰는 꼴입니다. 둘이 같은 레이아웃 · 패밀리 · 범위(이미지 전체)를 적게 한 곳에서 짓는다. */
+        static QueueTransferBarrier makeQueueTransferBarrier( VkImage image, uint32 oldLayout, uint32 newLayout, uint32 aspect, uint32 sourceFamily, uint32 destinationFamily, const Transition& transition )
+        {
+            QueueTransferBarrier queueTransfer{ transition._sourceStages, transition._destinationStages, makeImageBarrier( image, oldLayout, newLayout, aspect, transition ) };
+            queueTransfer._barrier.srcQueueFamilyIndex = sourceFamily;
+            queueTransfer._barrier.dstQueueFamilyIndex = destinationFamily;
+            return queueTransfer;
         }
     };
 } // namespace sw

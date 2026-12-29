@@ -87,15 +87,6 @@ namespace sw
         markEntryDirty( index );
     }
 
-    void MeshInstanceBatch::setCustomData( uint32 index, const InstanceCustomData& customData )
-    {
-        const bool bUnchanged = index >= _entries.size() || _entries[index]._customData == customData;
-        if ( bUnchanged || canAcceptCPUWrite() == false )
-            return;
-        _entries[index]._customData = customData;
-        markEntryDirty( index );
-    }
-
     void MeshInstanceBatch::setEntryVisible( uint32 index, bool bVisible )
     {
         const uint8 newValue = bVisible ? SW_TRUE : SW_FALSE;

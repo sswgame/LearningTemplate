@@ -15,7 +15,6 @@
 
 namespace sw
 {
-
     // ------------------------------------------------------------------------------
     // 1) to_string — 숫자 → sw::string (StringUtil 분류의 자유 함수)
     // ------------------------------------------------------------------------------
@@ -126,24 +125,6 @@ namespace sw
         static uint32 decodeUTF8( string_view text, size_t& inoutOffset );
         /** @brief UTF-8 글 @p text 의 코드 포인트 수입니다. 잘못된 바이트는 `decodeUTF8` 처럼 U+FFFD 한 글자로 센다(글자 수 제한 · 읽는 시간의 기준). */
         [[nodiscard]] static uint32 countCodepoints( string_view text );
-
-        /**
-         * @brief 선두 바이트가 알리는 UTF-8 시퀀스 길이(1 ~ 4)입니다. 선두가 될 수 없는 바이트(이어지는 바이트 · 0xF8 이상)는 0 입니다.
-         * @details 시퀀스 길이 규칙은 여기 하나다. 값 범위(overlong · 서로게이트 · U+10FFFF 초과)는 이 길이를 쓰는 디코더(`decodeUTF8`)가 판정한다.
-         *          바이트로 자르거나 한 글자 지우는 코드가 연속 바이트 판정을 제각각 쓰면 한 벌만 고쳐지고 나머지가 틀린 채 남는다 — 판정과 물러나기는 이 형식 하나다.
-         */
-        [[nodiscard]] static constexpr uint32 getUTF8SequenceLength( uint8 leadByte )
-        {
-            if ( ( leadByte & kUTF8OneByteMask ) == kUTF8OneByteTag )
-                return 1;
-            if ( ( leadByte & kUTF8TwoByteMask ) == kUTF8TwoByteTag )
-                return 2;
-            if ( ( leadByte & kUTF8ThreeByteMask ) == kUTF8ThreeByteTag )
-                return 3;
-            if ( ( leadByte & kUTF8FourByteMask ) == kUTF8FourByteTag )
-                return CharUtil::kMaxUTF8CharacterBytes;
-            return 0;
-        }
 
         /**
          * @brief @p text 를 바이트 @p cut 에서 자를 때 글자 한가운데가 아닌 가장 가까운 앞 경계(글자 시작)를 돌려줍니다.

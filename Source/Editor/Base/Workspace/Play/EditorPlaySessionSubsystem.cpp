@@ -291,7 +291,7 @@ namespace sw::editor
                 GameObjectManager* pObjects = Scene::findObjectManager( pScene );
                 if ( pObjects == nullptr )
                     return false;
-                GameObject*     pTarget = EditorPlaySessionSubsystem::findStartObject( *pObjects, pScene->getActiveGameCamera() );
+                GameObject*     pTarget = EditorPlaySessionSubsystemInternal::findStartObject( *pObjects, pScene->getActiveGameCamera() );
                 SceneComponent* pRoot   = pTarget != nullptr ? pTarget->getComponent<SceneComponent>() : nullptr;
                 if ( pRoot == nullptr )
                 {
@@ -300,6 +300,64 @@ namespace sw::editor
                 }
                 pRoot->teleportTo( data._startPosition );
                 return true;
+            }
+
+            /** @brief `play` 와 `simulate` 의 본체입니다. @p bSimulate 가 세션 종류를 정하고 상태를 플레이로 바꿉니다. */
+            static void startSession( PlaySessionData& data, bool bSimulate )
+            {
+                // 세션 종류는 실행 중에도 바꿀 수 있다. Simulate 로 지켜보다가 Play 로 조종할 수 있다. 그래서 상태 전환과 따로 둔다.
+                data._bSimulate = bSimulate ? SW_TRUE : SW_FALSE;
+                EditorPlaySessionSubsystem::setState( data, PlaySessionState::Playing );
+            }
+
+            /** @brief `stepFrames` 의 본체입니다. 0 은 무시하고 `kMaxStepFrameCount` 로 자릅니다. */
+            static void stepFrames( PlaySessionData& data, uint32 frameCount )
+            {
+                if ( frameCount == 0 )
+                    return;
+                if ( data._state == PlaySessionState::Stopped )
+                {
+                    EditorPlaySessionSubsystem::setState( data, PlaySessionState::Playing );
+                    if ( data._state == PlaySessionState::Stopped ) // 시작을 미뤘다. 씬을 여는 중이며, 로드가 끝나면 플레이로 시작한다
+                        return;
+                }
+                data._pendingStepCount = frameCount < EditorPlaySessionSubsystem::kMaxStepFrameCount ? frameCount : EditorPlaySessionSubsystem::kMaxStepFrameCount;
+            }
+
+            /** @brief `consumePendingStep` 의 본체입니다. */
+            static void consumePendingStep( PlaySessionData& data )
+            {
+                if ( data._pendingStepCount == 0 )
+                    return;
+                --data._pendingStepCount;
+                if ( data._pendingStepCount == 0 && data._state == PlaySessionState::Playing )
+                    data._state = PlaySessionState::Paused;
+            }
+
+            /**
+             * @brief 시작 위치로 옮길 오브젝트를 고릅니다. `kPlayerStartTag` 태그를 가진 오브젝트를 먼저 찾고, 없으면 게임 카메라를 가진 오브젝트의 최상위 조상을 고릅니다.
+             * @return 찾은 오브젝트입니다. 없으면 nullptr 입니다.
+             */
+            static GameObject* findStartObject( GameObjectManager& manager, CameraComponent* pGameCamera )
+            {
+                const TagID playerTag = TagRegistry::requireNative( EditorPlaySessionSubsystem::kPlayerStartTag );
+                GameObject* pTagged   = nullptr;
+                manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&pTagged, playerTag]( GameObject* pGameObject )
+                {
+                    const bool bFirstTaggedPlayer = pTagged == nullptr && pGameObject != nullptr && pGameObject->isPendingDestroy() == false && pGameObject->getTags().hasTag( playerTag, TagMatch::Exact );
+                    if ( bFirstTaggedPlayer )
+                        pTagged = pGameObject;
+                } );
+                if ( pTagged != nullptr )
+                    return pTagged;
+
+                // 태그가 없으면 게임 카메라를 가진 오브젝트를 쓴다. 1인칭에서는 그것이 플레이어다. 카메라가 자식이면 최상위 조상을 옮겨서 몸째 이동한다.
+                GameObject* pOwner = pGameCamera != nullptr ? &pGameCamera->getOwner() : nullptr;
+                while ( pOwner != nullptr && pOwner->getParent() != nullptr )
+                {
+                    pOwner = pOwner->getParent();
+                }
+                return pOwner;
             }
         };
     } // namespace
@@ -461,11 +519,6 @@ namespace sw::editor
         return getLiveState().isSimulating();
     }
 
-    bool EditorPlaySessionSubsystem::isEjected()
-    {
-        return getLiveState().isEjected();
-    }
-
     bool EditorPlaySessionSubsystem::isPlayerActive()
     {
         return getLiveState().isPlayerActive();
@@ -475,21 +528,14 @@ namespace sw::editor
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )
-            startSession( *pData, false );
+            EditorPlaySessionSubsystemInternal::startSession( *pData, false );
     }
 
     void EditorPlaySessionSubsystem::simulate( const EditorPlaySessionWriteKey& /*key*/ )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )
-            startSession( *pData, true );
-    }
-
-    void EditorPlaySessionSubsystem::startSession( PlaySessionData& data, bool bSimulate )
-    {
-        // 세션 종류는 실행 중에도 바꿀 수 있다. Simulate 로 지켜보다가 Play 로 조종할 수 있다. 그래서 상태 전환과 따로 둔다.
-        data._bSimulate = bSimulate ? SW_TRUE : SW_FALSE;
-        setState( data, PlaySessionState::Playing );
+            EditorPlaySessionSubsystemInternal::startSession( *pData, true );
     }
 
     PlaySessionData* EditorPlaySessionSubsystem::findData( const EditorPlaySessionWriteKey& /*key*/ )
@@ -516,67 +562,18 @@ namespace sw::editor
         data._bStartMovePending = SW_FALSE;
     }
 
-    GameObject* EditorPlaySessionSubsystem::findStartObject( GameObjectManager& manager, CameraComponent* pGameCamera )
-    {
-        const TagID playerTag = TagRegistry::requireNative( kPlayerStartTag );
-        GameObject* pTagged   = nullptr;
-        manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&pTagged, playerTag]( GameObject* pGameObject )
-        {
-            const bool bFirstTaggedPlayer = pTagged == nullptr && pGameObject != nullptr && pGameObject->isPendingDestroy() == false && pGameObject->getTags().hasTag( playerTag, TagMatch::Exact );
-            if ( bFirstTaggedPlayer )
-                pTagged = pGameObject;
-        } );
-        if ( pTagged != nullptr )
-            return pTagged;
-
-        // 태그가 없으면 게임 카메라를 가진 오브젝트를 쓴다. 1인칭에서는 그것이 플레이어다. 카메라가 자식이면 최상위 조상을 옮겨서 몸째 이동한다.
-        GameObject* pOwner = pGameCamera != nullptr ? &pGameCamera->getOwner() : nullptr;
-        while ( pOwner != nullptr && pOwner->getParent() != nullptr )
-        {
-            pOwner = pOwner->getParent();
-        }
-        return pOwner;
-    }
-
-    bool EditorPlaySessionSubsystem::isPlayQueued()
-    {
-        return getLiveState().isPlayQueued();
-    }
-
     void EditorPlaySessionSubsystem::stepFrames( const EditorPlaySessionWriteKey& /*key*/, uint32 frameCount )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )
-            stepFrames( *pData, frameCount );
-    }
-
-    void EditorPlaySessionSubsystem::stepFrames( PlaySessionData& data, uint32 frameCount )
-    {
-        if ( frameCount == 0 )
-            return;
-        if ( data._state == PlaySessionState::Stopped )
-        {
-            setState( data, PlaySessionState::Playing );
-            if ( data._state == PlaySessionState::Stopped ) // 시작을 미뤘다. 씬을 여는 중이며, 로드가 끝나면 플레이로 시작한다
-                return;
-        }
-        data._pendingStepCount = frameCount < kMaxStepFrameCount ? frameCount : kMaxStepFrameCount;
+            EditorPlaySessionSubsystemInternal::stepFrames( *pData, frameCount );
     }
 
     void EditorPlaySessionSubsystem::consumePendingStep( const EditorPlaySessionWriteKey& /*key*/ )
     {
         PlaySessionData* pData = findDataInternal();
         if ( pData != nullptr )
-            consumePendingStep( *pData );
-    }
-
-    void EditorPlaySessionSubsystem::consumePendingStep( PlaySessionData& data )
-    {
-        if ( data._pendingStepCount == 0 )
-            return;
-        --data._pendingStepCount;
-        if ( data._pendingStepCount == 0 && data._state == PlaySessionState::Playing )
-            data._state = PlaySessionState::Paused;
+            EditorPlaySessionSubsystemInternal::consumePendingStep( *pData );
     }
 
     void EditorPlaySessionSubsystem::setState( const EditorPlaySessionWriteKey& /*key*/, PlaySessionState state )
@@ -789,5 +786,4 @@ namespace sw::editor
     {
         EditorPlaySessionSubsystemInternal::restorePlaySnapshot( data );
     }
-
 } // namespace sw::editor

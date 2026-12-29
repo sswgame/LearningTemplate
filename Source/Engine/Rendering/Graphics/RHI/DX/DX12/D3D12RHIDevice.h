@@ -213,26 +213,12 @@ namespace sw
          *          힙으로 간다(리스트마다 프레임마다 두 번). 상태는 빈 벡터(용량은 남아 있다)를 돌려받는다.
          */
         void freeOnlineBlocksDeferred( D3D12RecordingState& state );
-        /** @brief 펜스가 지난 묶음의 블록을 프리리스트로 돌려보냅니다. 펜스 완료 값을 읽는 지점에서 부릅니다. */
-        void recycleCompletedOnlineBlocks( uint64 completedFence );
-        /** @brief `recycleCompletedOnlineBlocks` 의 본문입니다. `_onlineBlockMutex` 를 잡은 쪽이 부릅니다(`allocateOnlineBlock` 이 바닥났을 때). */
-        void recycleCompletedOnlineBlocksLocked( uint64 completedFence ) SW_REQUIRES_LOCK( _onlineBlockMutex );
         /** @brief 오프라인(CPU 전용) 뷰 힙의 index 번째 핸들을 반환합니다. */
         D3D12_CPU_DESCRIPTOR_HANDLE offlineDescriptorAt( uint32 index ) const;
         /** @brief 셰이더 가시 힙의 index 번째 CPU 핸들을 반환합니다(복사 목적지). */
         D3D12_CPU_DESCRIPTOR_HANDLE shaderVisibleCPUAt( uint32 index ) const;
         /** @brief 셰이더 가시 힙의 index 번째 GPU 핸들을 반환합니다(루트 테이블 인자). */
         D3D12_GPU_DESCRIPTOR_HANDLE shaderVisibleGPUAt( uint32 index ) const;
-        /**
-         * @brief 번호 @p index 의 오프라인 뷰를 링 슬롯 @p slot 의 bindless 사본에 복사합니다(`CopyDescriptorsSimple`).
-         * @details 새 번호 등록은 모든 슬롯에 바로 쓴다(그 번호는 펜스 뒤에야 다시 나가 진행 중 프레임이 읽지 않는다). 산 번호의 다시 쓰기는
-         *          `_bindlessRingMirror` 에 예약하고 링이 그 슬롯에 들어온 직후에만 쓴다(`flushBindlessRingSlot`) — 진행 중 커맨드가 읽는 디스크립터를 덮지 않는다.
-         */
-        void copyBindlessDescriptorToRingSlot( uint32 slot, RHIDescriptorIndex index );
-        /** @brief 새 번호 @p index 의 디스크립터를 모든 링 사본에 씁니다(등록 · null 텍스처). */
-        void copyBindlessDescriptorToAllRingSlots( RHIDescriptorIndex index );
-        /** @brief 링이 지금 슬롯에 들어온 직후(앞 사용의 펜스를 지난 뒤, 기록 전) 그 슬롯의 예약된 다시 쓰기를 사본에 씁니다. `prepareRecordingSlot` 이 부른다. */
-        void flushBindlessRingSlot();
         /** @brief 스왑체인이 만든 백버퍼 포맷입니다. 백버퍼 PSO 의 렌더 타깃 포맷이 여기서 나옵니다. */
         RHIFormat     getBackBufferFormat() const override { return _swapChain.getFormat(); }
         RHIColorSpace getBackBufferColorSpace() const override { return _swapChain.getColorSpace(); }
@@ -311,11 +297,6 @@ namespace sw
         RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList ) override;
         /** @brief 그 전 그래픽스 일을 큐에 낸 뒤 그래픽스 큐가 컴퓨트 펜스 값을 기다리게 합니다. */
         void waitForAsyncCompute( RHIQueueSyncPoint point ) override;
-        /**
-         * @brief 프레임 스트림의 다음 세그먼트를 열고 기록 대상으로 만듭니다.
-         * @details 커맨드 리스트가 제출될 때마다 스트림을 여기서 자른다(executeCommandList 참고).
-         */
-        ID3D12GraphicsCommandList4* beginNextFrameSegment();
 
         /**
          * @brief 병렬 기록용 커맨드 리스트와 전용 얼로케이터 한 쌍을 풀에서 빌립니다.
@@ -859,9 +840,6 @@ namespace sw
         RHIUnorderedAccessIndex         registerBindlessTextureUAVNative( RHITextureHandle texture ) override;
         [[nodiscard]] bool              unregisterBindlessUAVNative( RHIUnorderedAccessIndex index ) override;
 
-        /** @brief 남은 트랜지언트 힙 핸들을 모두 놓습니다(장치 종료 — 할당기보다 먼저). */
-        void releaseTransientHeaps();
-
     private:
         /**
          * @brief 텍스처 리소스와 뷰 · 레코드를 만듭니다. @p pHeap 이 있으면 그 힙의 @p offsetBytes 에 놓고(placed — 리소스가 힙을 붙든다), 없으면 자기 메모리를 잡는다(`D3D12RHIDevice::createResource`).
@@ -941,6 +919,27 @@ namespace sw
         [[nodiscard]] bool beginUploadPeriod( uint32 slotIndex );
         /** @brief 슬롯 @p slotIndex 의 복사 리스트를 엽니다(`beginUploadPeriod` 뒤). 다른 칸이 열려 있으면 먼저 내보냅니다. 닫고 제출하는 것은 `D3D12RHIDevice::flushPendingUploads`. */
         [[nodiscard]] bool openUploadList( uint32 slotIndex );
+        /** @brief 펜스가 지난 묶음의 블록을 프리리스트로 돌려보냅니다. 펜스 완료 값을 읽는 지점에서 부릅니다. */
+        void recycleCompletedOnlineBlocks( uint64 completedFence );
+        /** @brief `recycleCompletedOnlineBlocks` 의 본문입니다. `_onlineBlockMutex` 를 잡은 쪽이 부릅니다(`allocateOnlineBlock` 이 바닥났을 때). */
+        void recycleCompletedOnlineBlocksLocked( uint64 completedFence ) SW_REQUIRES_LOCK( _onlineBlockMutex );
+        /**
+         * @brief 번호 @p index 의 오프라인 뷰를 링 슬롯 @p slot 의 bindless 사본에 복사합니다(`CopyDescriptorsSimple`).
+         * @details 새 번호 등록은 모든 슬롯에 바로 쓴다(그 번호는 펜스 뒤에야 다시 나가 진행 중 프레임이 읽지 않는다). 산 번호의 다시 쓰기는
+         *          `_bindlessRingMirror` 에 예약하고 링이 그 슬롯에 들어온 직후에만 쓴다(`flushBindlessRingSlot`) — 진행 중 커맨드가 읽는 디스크립터를 덮지 않는다.
+         */
+        void copyBindlessDescriptorToRingSlot( uint32 slot, RHIDescriptorIndex index );
+        /** @brief 새 번호 @p index 의 디스크립터를 모든 링 사본에 씁니다(등록 · null 텍스처). */
+        void copyBindlessDescriptorToAllRingSlots( RHIDescriptorIndex index );
+        /** @brief 링이 지금 슬롯에 들어온 직후(앞 사용의 펜스를 지난 뒤, 기록 전) 그 슬롯의 예약된 다시 쓰기를 사본에 씁니다. `prepareRecordingSlot` 이 부른다. */
+        void flushBindlessRingSlot();
+        /**
+         * @brief 프레임 스트림의 다음 세그먼트를 열고 기록 대상으로 만듭니다.
+         * @details 커맨드 리스트가 제출될 때마다 스트림을 여기서 자른다(executeCommandList 참고).
+         */
+        ID3D12GraphicsCommandList4* beginNextFrameSegment();
+        /** @brief 남은 트랜지언트 힙 핸들을 모두 놓습니다(장치 종료 — 할당기보다 먼저). */
+        void releaseTransientHeaps();
 
     private:
         /// @brief 트랜지언트 힙(`createTransientHeap`)입니다. 핸들을 놓아도 그 위의 placed 텍스처가 각자 힙을 붙든다(`SetPrivateDataInterface`).

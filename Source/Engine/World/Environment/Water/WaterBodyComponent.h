@@ -70,13 +70,12 @@ namespace sw
         /** @brief @p water 의 수면 기하를 오너 원점 @p origin 기준 로컬로 @p outData 에 짓습니다(깊이는 @p pTerrain 에서, 없으면 깊은 물). 지을 것이 없으면 false 입니다. */
         [[nodiscard]] virtual bool buildSurface( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, MeshAssetData& outData ) const = 0;
 
-        /** @brief 등록된 창구입니다. 개발 전용 소스가 없으면(배포) nullptr 입니다. */
-        [[nodiscard]] static const IWaterSurfacePreview* find();
-        /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
-        [[nodiscard]] static Subscription subscribe( IWaterSurfacePreview* pPreview );
-
         /** @struct AutoRegister @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
         SW_DEFINE_STATIC_AUTO_REGISTER( AutoRegister, IWaterSurfacePreview*, &IWaterSurfacePreview::subscribe );
+
+    private:
+        /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
+        [[nodiscard]] static Subscription subscribe( IWaterSurfacePreview* pPreview );
     };
 
     /**
@@ -131,19 +130,12 @@ namespace sw
 
         /** @brief 수면 메시를 다시 만들고(지형 깊이 포함) 머티리얼 값을 싣습니다. 등록 전이면 아무것도 하지 않습니다. */
         void rebuildSurface();
-        /**
-         * @brief 틱 중이면 틱 뒤에, 아니면 바로 수면을 다시 만듭니다. 이미 줄 섰으면 더 세우지 않는다 — 로드 · 원점 · 강 경로가 같은 프레임에 저마다 세워 같은 메시를 여러 번 지었다.
-         * @details const 매니저의 명령 버퍼로 걸어서 틱(강 경로 원천 `SplineRiverPathComponent::onTick`)에서 불러도 쓰기 가능한 매니저를 꺼내지 않는다.
-         */
-        void queueRebuild( const GameObjectManager& manager );
 
         /**
          * @brief 월드 (x, z) 의 수면 높이(월드 y)를 구합니다. 이 물이 덮지 않는 위치면 false 를 반환합니다.
          * @param time 파도 시간입니다. 음수면 현재 시간(`getWaveTime`)을 씁니다.
          */
         [[nodiscard]] bool tryComputeSurfaceHeight( float32 worldX, float32 worldZ, float32& outHeight, float32 time = -1.0f ) const;
-        /** @brief 월드 (x, z) 의 수면 노멀을 구합니다. 덮지 않는 위치면 비어 있습니다. */
-        [[nodiscard]] optional<float3> computeSurfaceNormal( float32 worldX, float32 worldZ, float32 time = -1.0f ) const;
         /**
          * @brief 월드 (x, z) 의 물 흐름 속도(m/s, 수평)를 구합니다. 덮지 않는 위치면 false 를 반환합니다.
          * @details 강은 가장 가까운 경로 구간의 방향(첫 점에서 끝 점 쪽, 꺾인 점에서는 두 구간의 평균), 호수는 `_flowDirection` 방향이다. 크기는 둘 다 `_flowSpeed` 다.
@@ -230,9 +222,7 @@ namespace sw
          */
         void setRiverPathFromSource( const vector<float3>& localPoints );
         /** @brief 어댑터가 없어졌을 때 부릅니다 — 경로를 다시 손으로 고칠 수 있게 되고(점 목록은 마지막 값 그대로) 수면은 그대로 둡니다. */
-        void clearRiverPathSource();
-        /** @brief 강 경로를 어댑터가 정하는가? */
-        bool                  isRiverPathDriven() const { return _bRiverPathDriven; }
+        void                  clearRiverPathSource();
         const vector<float3>& getRiverPoints() const { return _riverPoints; }
         FUNCTION( Watch = "Water.RiverPointCount", Tooltip = "River path points of the target's water body" )
         uint32  getRiverPointCount() const { return static_cast<uint32>( _riverPoints.size() ); }
@@ -279,6 +269,11 @@ namespace sw
          * @details 트리거, 바퀴 차(`WheeledVehicleComponent` 가 침수를 정한다), 구역 유체 필드 안의 바디, 물속을 끈 마스크 볼륨(배 선체) 안의 바디는 뺀다.
          */
         void applyFloatingBodies( const FixedStepContext& context );
+        /**
+         * @brief 틱 중이면 틱 뒤에, 아니면 바로 수면을 다시 만듭니다. 이미 줄 섰으면 더 세우지 않는다 — 로드 · 원점 · 강 경로가 같은 프레임에 저마다 세워 같은 메시를 여러 번 지었다.
+         * @details const 매니저의 명령 버퍼로 걸어서 틱(강 경로 원천 `SplineRiverPathComponent::onTick`)에서 불러도 쓰기 가능한 매니저를 꺼내지 않는다.
+         */
+        void queueRebuild( const GameObjectManager& manager );
 
     private:
         PROPERTY( Category = "Water", DisplayName = "Shape" )

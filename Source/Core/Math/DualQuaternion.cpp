@@ -57,34 +57,12 @@ namespace sw
         }
     }
 
-    DualQuaternion DualQuaternion::normalized() const
-    {
-        DualQuaternion copy = *this;
-        copy.normalize();
-        return copy;
-    }
-
-    quaternion DualQuaternion::getRotation() const
-    {
-        return _real;
-    }
-
     float3 DualQuaternion::getTranslation() const
     {
         return float3{
             2.0f * ( -_dual._w * _real._x + _dual._x * _real._w - _dual._y * _real._z + _dual._z * _real._y ),
             2.0f * ( -_dual._w * _real._y + _dual._x * _real._z + _dual._y * _real._w - _dual._z * _real._x ),
             2.0f * ( -_dual._w * _real._z - _dual._x * _real._y + _dual._y * _real._x + _dual._z * _real._w ) };
-    }
-
-    float4x4 DualQuaternion::toMatrix4x4() const
-    {
-        float4x4     mat = float4x4::makeFromQuaternion( _real );
-        const float3 t   = getTranslation();
-        mat._41          = t._x;
-        mat._42          = t._y;
-        mat._43          = t._z;
-        return mat;
     }
 
     float3 DualQuaternion::transformDirection( const float3& direction ) const

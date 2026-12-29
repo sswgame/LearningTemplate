@@ -279,16 +279,6 @@ namespace sw
 
         TScalar _values[kCount]{};
 
-        /** @brief 실수 @p kCount 개를 성분마다 양자화합니다. */
-        [[nodiscard]] static constexpr NormalizedVector fromFloats( const float32 ( &values )[kCount] ) noexcept
-        {
-            NormalizedVector result{};
-            for ( uint32 index = 0; index < kCount; ++index )
-            {
-                result._values[index] = TScalar::fromFloat( values[index] );
-            }
-            return result;
-        }
         /** @brief 성분마다 실수로 풉니다. */
         constexpr void toFloats( float32 ( &outValues )[kCount] ) const noexcept
         {
@@ -336,6 +326,18 @@ namespace sw
         {
             static_assert( kCount == 4, "toFloat4 는 네 개짜리 묶음의 것이다" );
             return float4{ _values[0].toFloat(), _values[1].toFloat(), _values[2].toFloat(), _values[3].toFloat() };
+        }
+
+    private:
+        /** @brief 실수 @p kCount 개를 성분마다 양자화합니다. */
+        [[nodiscard]] static constexpr NormalizedVector fromFloats( const float32 ( &values )[kCount] ) noexcept
+        {
+            NormalizedVector result{};
+            for ( uint32 index = 0; index < kCount; ++index )
+            {
+                result._values[index] = TScalar::fromFloat( values[index] );
+            }
+            return result;
         }
     };
 

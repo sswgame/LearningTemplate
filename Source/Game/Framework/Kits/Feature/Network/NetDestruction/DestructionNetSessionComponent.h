@@ -94,9 +94,6 @@ namespace sw
         /** @brief 번호의 오브젝트 이름입니다. 등록하지 않은 번호면 빈 문자열입니다. */
         string_view findObjectName( NetObjectID netID ) const;
 
-        /** @brief 해시 로그 한 줄의 JSON 본문을 만듭니다(`{"side":…,"id":…,"events":…,"hash":…,"name":…}`). 비교 스크립트가 읽습니다. */
-        static string formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName );
-
     private:
         /** @brief 사건 수가 바뀐 오브젝트를 기록하고 로그에 남깁니다. */
         void recordChangedHashes();

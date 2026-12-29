@@ -82,20 +82,7 @@ namespace sw
          */
         void clearCompletionRecord();
 
-        /** @brief 아직 워커에서 돌고 있는 요청인지 반환합니다. */
-        bool isStreaming( string_view assetPath ) const;
-
-        /**
-         * @brief 성공적으로 끝난 요청인지 반환합니다. 실패한 적이 있는 경로는 false 입니다.
-         * @details 결과 기록에 경로가 있다는 것과 그 에셋을 읽었다는 것은 다른 말이다. 실패도
-         *          기록되기 때문이다. 키만 보면 없는 파일을 한 번 요청한 뒤로 영원히 "로드됨"이라고 답한다.
-         */
-        bool isLoaded( string_view assetPath ) const;
-
         size_t getPendingCount() const;
-
-        /** @brief 끝난 요청의 수입니다. 실패한 것도 셉니다(끝나기는 했습니다). */
-        size_t getCompletedCount() const;
 
     private:
         /** @brief 진행 중인 경로에 붙은 요청자 하나입니다. 콜백이 없어도 든다 — 남은 요청자가 있는지가 읽기를 멈출지를 정한다. */

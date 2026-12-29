@@ -38,7 +38,6 @@ namespace sw
         void                reset() override { _chain.reset(); }
         void                applyWorldOffset( const float3& delta ) override { _chain.applyWorldOffset( delta ); }
 
-        const hashed_string&  getGroup() const { return _group; }
         const RigSpringChain& getChain() const { return _chain; }
 
         /**
@@ -50,6 +49,9 @@ namespace sw
         [[nodiscard]] static bool validateGroups( const RigInstance& instance, string_view label );
         /** @brief 노드를 등록합니다(`RigNodeRegistrySubsystem` 생성자가 부른다). 이름이 겹치면 레지스트리가 알리고 false 입니다. */
         [[nodiscard]] static bool registerNodes( RigNodeRegistrySubsystem& registry );
+
+    private:
+        const hashed_string& getGroup() const { return _group; }
 
     private:
         vector<hashed_string> _boneNames;

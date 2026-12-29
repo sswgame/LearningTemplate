@@ -165,8 +165,107 @@ namespace sw::editor
                 }
                 return extensions;
             }
-        };
 
+            /**
+             * @brief @p assetManager 의 레지스트리에서 그 경로를 가진 캐시(`AssetCacheBase::isCached`)마다 `reload` 를 호출합니다. 이름을 모르는 모듈 캐시를 처리하는 경로입니다.
+             * @return 하나라도 실패하면 Failed, 하나라도 다시 읽었으면 Reloaded, 그 경로를 든 캐시가 없으면 NotTracked 입니다.
+             */
+            static ReloadResult reloadInCachesHolding( AssetManager& assetManager, const AssetID& assetID )
+            {
+                const string_view relativePath = assetID.view();
+                bool              bReloaded{ false };
+                bool              bFailed{ false };
+                for ( AssetCacheBase* pCache : assetManager.getAllAssetCache() )
+                {
+                    const AssetCacheReloadFunction pReload = assetManager.findReloadFunction( pCache );
+                    if ( pReload == nullptr || pCache->isCached( relativePath ) == false )
+                        continue;
+                    SW_LOG_INFO_ID( "AssetHotReloadSubsystem.HotReloadingAsset2", "Hot-Reloading asset: %# (%#)", relativePath, pCache->getAssetTypeName() );
+                    const ReloadResult result = pReload( *pCache, assetID );
+                    bReloaded                 = bReloaded || result == ReloadResult::Reloaded;
+                    bFailed                   = bFailed || result == ReloadResult::Failed;
+                }
+                if ( bFailed )
+                    return ReloadResult::Failed;
+                return bReloaded ? ReloadResult::Reloaded : ReloadResult::NotTracked;
+            }
+
+            /**
+             * @brief `reloadCaches` 의 본문 — 캐시를 다시 읽기만 하고 적지 않습니다. 결과를 집계(`HotReloadTrackerSubsystem`)에 적는 곳은 `reloadCaches` 한 곳이다.
+             * @param outReason 실패면 까닭 한 줄(정적 글)을 받습니다.
+             */
+            static ReloadResult reloadCacheEntries( const AssetReloadRoute& route, const AssetID& assetID, const utf8*& outReason )
+            {
+                const string_view relativePath = assetID.view();
+                if ( route._pCacheTypeName == nullptr )
+                    return ReloadResult::NotTracked;
+
+                // 에디터는 `EngineSubsystems.h` 를 볼 수 없다(모듈 경계). 호스트가 넘겨준 서비스를 쓴다. 에셋 관리자가 없는 실행(헤드리스 도구)은 가진 캐시가 없다.
+                AssetManager* pAssetManager = EditorSubsystem::findSubsystem<AssetManager>();
+                if ( pAssetManager == nullptr )
+                    return ReloadResult::NotTracked;
+                const utf8* const kCacheFailedReason = "the asset cache could not read the file - the previous version runs";
+                if ( route._pCacheTypeName[0] == '\0' )
+                {
+                    // 모듈이 로드한 캐시 — 이름 대신 그 경로를 가진 캐시가 다시 읽는다. 아무도 읽지 않은 파일이면 할 일이 없다(다음에 읽는 쪽이 새 내용을 읽는다).
+                    const ReloadResult result = reloadInCachesHolding( *pAssetManager, assetID );
+                    if ( result == ReloadResult::Failed )
+                        outReason = kCacheFailedReason;
+                    return result;
+                }
+                AssetCacheBase* pCache = pAssetManager->findAssetCache( route._pCacheTypeName );
+                if ( pCache == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadNoAsset", "Hot reload: no asset cache '%#' is registered for %#", route._pCacheTypeName, relativePath );
+                    outReason = "no asset cache is registered for its type";
+                    return ReloadResult::Failed;
+                }
+                const AssetCacheReloadFunction pReload = pAssetManager->findReloadFunction( pCache );
+                if ( pReload == nullptr )
+                {
+                    SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadAssetCache", "Hot reload: asset cache '%#' has no reload function (registered without AssetCacheRegistrationUtil::getReloadFunction) - %# is not reloaded", route._pCacheTypeName, relativePath );
+                    outReason = "its asset cache has no reload function";
+                    return ReloadResult::Failed;
+                }
+                SW_LOG_INFO_ID( "AssetHotReloadSubsystem.HotReloadingAsset", "Hot-Reloading asset: %#", relativePath );
+                const ReloadResult result = pReload( *pCache, assetID );
+                if ( result == ReloadResult::Failed )
+                {
+                    outReason = kCacheFailedReason;
+                    return ReloadResult::Failed;
+                }
+                // 이름으로 맡은 캐시가 그 파일을 들고 있지 않거나 디바이스가 없어도(NotTracked) 예전처럼 사용자에게 알린다 — 다음에 읽는 쪽이 새 내용을 읽는다.
+                return ReloadResult::Reloaded;
+            }
+
+            /**
+             * @brief @p objects 에서 그 에셋을 쓰는 컴포넌트를 찾아, 인스펙터에서 그 프로퍼티를 고쳤을 때처럼 `onPropertyChanged` 를 호출합니다. 언리얼의 PostEditChange 에 해당합니다.
+             * @details 찾는 기준은 리플렉션이다. 값이 그 경로인 에셋 경로 프로퍼티(`AssetRef<T>` · `DataPath`)를 찾는다.
+             *          컴포넌트에는 리로드 전용 코드가 필요 없다. 에셋에서 계산한 상태는 `onPropertyChanged` 가 값이 같아도 다시 맞춰야 한다.
+             * @return `onPropertyChanged` 를 호출한 프로퍼티 수입니다.
+             */
+            static uint32 notifyAssetUsers( GameObjectManager& objects, string_view relativePath )
+            {
+                uint32 notified = 0;
+                objects.forEachGameObject( DevSceneIterationAccess::getKey(), [relativePath, &notified]( GameObject* pObject )
+                {
+                    for ( Component* pComponent : pObject->getComponents() )
+                    {
+                        if ( pComponent == nullptr || pComponent->isPendingDestroy() )
+                            continue;
+                        ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [pComponent, relativePath, &notified]( const AssetPathValue& value )
+                        {
+                            const string_view path = value.getPath();
+                            if ( path.empty() || PathUtil::isSameAssetID( path, relativePath ) == false )
+                                return;
+                            pComponent->onPropertyChanged( value._pTopProperty->getPropertyName() ); // 중첩 구조체 안의 경로면 그것을 품은 맨 위 칸으로 알린다
+                            ++notified;
+                        } ) );
+                    }
+                } );
+                return notified;
+            }
+        };
     } // namespace
 
     // 입력 형식은 헤더가 잡 멤버(`_pIdentityJob`)의 형식 인자로 앞 선언하므로 익명 이름공간 밖에 둔다(입력의 칸 형식도 함께).
@@ -887,13 +986,13 @@ namespace sw::editor
         const string_view  relativePath = assetID.view();
         const utf8*        pReason      = "";
         const Stopwatch    stopwatch;
-        const ReloadResult result  = reloadCacheEntries( route, assetID, pReason );
+        const ReloadResult result  = AssetHotReloadSubsystemInternal::reloadCacheEntries( route, assetID, pReason );
         const Duration     elapsed = stopwatch.getElapsed();
         if ( result == ReloadResult::Reloaded )
         {
             GameObjectManager* pObjects = EditorSceneUtil::getActiveObjectManager();
             if ( pObjects != nullptr )
-                (void)notifyAssetUsers( *pObjects, relativePath );
+                (void)AssetHotReloadSubsystemInternal::notifyAssetUsers( *pObjects, relativePath );
             // 미리보기 씬(프리팹 · 머티리얼 · 캐릭터 창)도 같은 에셋을 쓴다 — 빼면 게임 뷰는 새것, 열린 편집기는 옛것을 보인다.
             SceneSubsystem* const pSceneManager = EditorSubsystem::findSubsystem<SceneSubsystem>();
             uint32                previewUsers  = 0;
@@ -903,7 +1002,7 @@ namespace sw::editor
                 {
                     GameObjectManager* const pPreviewObjects = preview._scene->getObjectManager();
                     if ( pPreviewObjects != nullptr )
-                        previewUsers += notifyAssetUsers( *pPreviewObjects, relativePath );
+                        previewUsers += AssetHotReloadSubsystemInternal::notifyAssetUsers( *pPreviewObjects, relativePath );
                 }
             }
             if ( previewUsers > 0 )
@@ -917,92 +1016,6 @@ namespace sw::editor
                 pTracker->recordElapsed( HotReloadType::Asset, elapsed ); // 캐시 다시 읽기만 — 사용자 알림(onPropertyChanged)은 뺀다
         }
         return result;
-    }
-
-    ReloadResult AssetHotReloadSubsystem::reloadCacheEntries( const AssetReloadRoute& route, const AssetID& assetID, const utf8*& outReason )
-    {
-        const string_view relativePath = assetID.view();
-        if ( route._pCacheTypeName == nullptr )
-            return ReloadResult::NotTracked;
-
-        // 에디터는 `EngineSubsystems.h` 를 볼 수 없다(모듈 경계). 호스트가 넘겨준 서비스를 쓴다. 에셋 관리자가 없는 실행(헤드리스 도구)은 가진 캐시가 없다.
-        AssetManager* pAssetManager = EditorSubsystem::findSubsystem<AssetManager>();
-        if ( pAssetManager == nullptr )
-            return ReloadResult::NotTracked;
-        const utf8* const kCacheFailedReason = "the asset cache could not read the file - the previous version runs";
-        if ( route._pCacheTypeName[0] == '\0' )
-        {
-            // 모듈이 로드한 캐시 — 이름 대신 그 경로를 가진 캐시가 다시 읽는다. 아무도 읽지 않은 파일이면 할 일이 없다(다음에 읽는 쪽이 새 내용을 읽는다).
-            const ReloadResult result = reloadInCachesHolding( *pAssetManager, assetID );
-            if ( result == ReloadResult::Failed )
-                outReason = kCacheFailedReason;
-            return result;
-        }
-        AssetCacheBase* pCache = pAssetManager->findAssetCache( route._pCacheTypeName );
-        if ( pCache == nullptr )
-        {
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadNoAsset", "Hot reload: no asset cache '%#' is registered for %#", route._pCacheTypeName, relativePath );
-            outReason = "no asset cache is registered for its type";
-            return ReloadResult::Failed;
-        }
-        const AssetCacheReloadFunction pReload = pAssetManager->findReloadFunction( pCache );
-        if ( pReload == nullptr )
-        {
-            SW_LOG_ERROR_ID( "AssetHotReloadSubsystem.HotReloadAssetCache", "Hot reload: asset cache '%#' has no reload function (registered without AssetCacheRegistrationUtil::getReloadFunction) - %# is not reloaded", route._pCacheTypeName, relativePath );
-            outReason = "its asset cache has no reload function";
-            return ReloadResult::Failed;
-        }
-        SW_LOG_INFO_ID( "AssetHotReloadSubsystem.HotReloadingAsset", "Hot-Reloading asset: %#", relativePath );
-        const ReloadResult result = pReload( *pCache, assetID );
-        if ( result == ReloadResult::Failed )
-        {
-            outReason = kCacheFailedReason;
-            return ReloadResult::Failed;
-        }
-        // 이름으로 맡은 캐시가 그 파일을 들고 있지 않거나 디바이스가 없어도(NotTracked) 예전처럼 사용자에게 알린다 — 다음에 읽는 쪽이 새 내용을 읽는다.
-        return ReloadResult::Reloaded;
-    }
-
-    ReloadResult AssetHotReloadSubsystem::reloadInCachesHolding( AssetManager& assetManager, const AssetID& assetID )
-    {
-        const string_view relativePath = assetID.view();
-        bool              bReloaded{ false };
-        bool              bFailed{ false };
-        for ( AssetCacheBase* pCache : assetManager.getAllAssetCache() )
-        {
-            const AssetCacheReloadFunction pReload = assetManager.findReloadFunction( pCache );
-            if ( pReload == nullptr || pCache->isCached( relativePath ) == false )
-                continue;
-            SW_LOG_INFO_ID( "AssetHotReloadSubsystem.HotReloadingAsset2", "Hot-Reloading asset: %# (%#)", relativePath, pCache->getAssetTypeName() );
-            const ReloadResult result = pReload( *pCache, assetID );
-            bReloaded                 = bReloaded || result == ReloadResult::Reloaded;
-            bFailed                   = bFailed || result == ReloadResult::Failed;
-        }
-        if ( bFailed )
-            return ReloadResult::Failed;
-        return bReloaded ? ReloadResult::Reloaded : ReloadResult::NotTracked;
-    }
-
-    uint32 AssetHotReloadSubsystem::notifyAssetUsers( GameObjectManager& objects, string_view relativePath )
-    {
-        uint32 notified = 0;
-        objects.forEachGameObject( DevSceneIterationAccess::getKey(), [relativePath, &notified]( GameObject* pObject )
-        {
-            for ( Component* pComponent : pObject->getComponents() )
-            {
-                if ( pComponent == nullptr || pComponent->isPendingDestroy() )
-                    continue;
-                ComponentAssetPathUtil::forEachAssetPath( *pComponent, SW_DELEGATE_LAMBDA( AssetPathVisitor, [pComponent, relativePath, &notified]( const AssetPathValue& value )
-                {
-                    const string_view path = value.getPath();
-                    if ( path.empty() || PathUtil::isSameAssetID( path, relativePath ) == false )
-                        return;
-                    pComponent->onPropertyChanged( value._pTopProperty->getPropertyName() ); // 중첩 구조체 안의 경로면 그것을 품은 맨 위 칸으로 알린다
-                    ++notified;
-                } ) );
-            }
-        } );
-        return notified;
     }
 
     // 사본을 감시가 알리기 전에 시나리오가 콘텐츠 색인을 읽으면 낡은 색인이 맞다고 보인다 — 시작 전에 표지 사건으로 한 번 기다린다(ContentBrowserWatchAndScan CW1).

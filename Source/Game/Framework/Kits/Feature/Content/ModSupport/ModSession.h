@@ -81,13 +81,6 @@ namespace sw
          */
         [[nodiscard]] bool applyForGame( const ContentPreparationKey& token, string_view packRoot );
 
-        /**
-         * @brief 모드가 선언한 태그 · 플래그를 빼고, 더한 층을 되돌리고 올린 모드 팩을 내리고, 덮어썼거나 층을 얹었던 에셋을 쥔 캐시를 다시 읽힙니다. 올린 것이 없으면 아무것도 하지 않는다.
-         * @details 이미 그 이름을 든 값(이번 세션의 플래그 · 태그 칸)이 있어도 내리기를 거절하지 않는다. 세션이 끝나며 함께 버려지고, 글자는 이름 풀에 남아 읽어도 깨지지 않는다.
-         *          모드를 끈 다음 세션이 그 이름을 데이터에서 새로 읽으면 선언되지 않은 이름으로 로드 오류다(세이브의 플래그 값은 이름 표와 대조하지 않아 그대로 남는다).
-         */
-        void release();
-
         /** @brief 지금 켠 구성입니다(켜지 않았으면 빈 구성). */
         const ModSetDigest& getDigest() const { return _digest; }
 
@@ -124,6 +117,13 @@ namespace sw
          */
         [[nodiscard]] static bool validatePack( const AbsolutePath& packPath, const ModManifest& manifest, const ModSupportSettings& settings, PackDigest& outContentHash,
                                                 vector<string>& outClaimedGUIDs );
+
+        /**
+         * @brief 모드가 선언한 태그 · 플래그를 빼고, 더한 층을 되돌리고 올린 모드 팩을 내리고, 덮어썼거나 층을 얹었던 에셋을 쥔 캐시를 다시 읽힙니다. 올린 것이 없으면 아무것도 하지 않는다.
+         * @details 이미 그 이름을 든 값(이번 세션의 플래그 · 태그 칸)이 있어도 내리기를 거절하지 않는다. 세션이 끝나며 함께 버려지고, 글자는 이름 풀에 남아 읽어도 깨지지 않는다.
+         *          모드를 끈 다음 세션이 그 이름을 데이터에서 새로 읽으면 선언되지 않은 이름으로 로드 오류다(세이브의 플래그 값은 이름 표와 대조하지 않아 그대로 남는다).
+         */
+        void release();
 
     private:
         AssetManager&          _assets;

@@ -47,8 +47,6 @@ namespace sw
         void addSurfaceVelocity( float32 velocity );
         /** @brief 마지막 스텝에 바닥을 딛고 있었는지입니다. */
         bool isGrounded() const { return _bGrounded; }
-        /** @brief 마지막 스텝의 바닥 법선입니다. */
-        float2 getGroundNormal() const { return _state._groundNormal; }
         /** @brief 마지막 스텝에서 실제로 난 속도입니다. */
         float2 getVelocity() const { return _state._velocity; }
         /** @brief 마지막 스텝 뒤의 발 자리입니다(보간 전). */
@@ -60,12 +58,7 @@ namespace sw
         /** @brief 상태 해시에 트랜스폼과 속도 · 접지를 접습니다. */
         void hashCombineState( Hasher& inoutBuilder ) const override;
 
-        /** @brief 월드 배율(마지막 물리 프레임에 읽은 값)을 굽은 충돌 캡슐입니다 — 백엔드 캐릭터가 이 크기로 지어진다(반지름은 X, 높이는 Y). */
-        PhysicsShapeDesc2D getScaledCapsule() const;
-        float32            getRadius() const { return _radius; }
-        void               setRadius( float32 radius );
-        float32            getHalfHeight() const { return _halfHeight; }
-        void               setHalfHeight( float32 halfHeight );
+        void setRadius( float32 radius );
         /** @brief 보간하는 두 자리와 읽어 둔 월드 자리를 옮깁니다 — 캐릭터 상태는 2D 씬이 옮긴다(`Box2DPhysicsScene::applyWorldOffset`). */
         void onWorldOriginShifted( const float3& delta ) override;
         /** @brief 자기 오브젝트가 링크를 넘었으면 공중 속도 · 수직 속도 · 입력을 링크 변환으로 돌립니다(3D 컨트롤러와 같다). */
@@ -87,6 +80,10 @@ namespace sw
         void serializeInputState( StateIO& io ) override;
         /** @brief 이어받은 운동(떨어지던 속도 · 공중 관성)과 대기 중인 점프 · 발사를 다음 스텝에 지웁니다(3D `stopMovementImmediately` 와 같은 계약). */
         void resetMotion() override;
+
+    private:
+        /** @brief 월드 배율(마지막 물리 프레임에 읽은 값)을 굽은 충돌 캡슐입니다 — 백엔드 캐릭터가 이 크기로 지어진다(반지름은 X, 높이는 Y). */
+        PhysicsShapeDesc2D getScaledCapsule() const;
 
     private:
         PROPERTY( Category = "Character", Min = 0.01, Tooltip = "Capsule radius", Units = m, Meta = "Shape=Capsule, ShapeRange=_halfHeight, ShapeOrigin=Base, ShapeAxes=World, ShapeScale=Physics2D" )

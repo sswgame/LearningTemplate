@@ -35,8 +35,6 @@ namespace sw
     {
         vector<TagID>    _addedTagNames; ///< 이름은 `SW_DECLARATION_TABLE_LIST` 의 `_added<이름>Names` 꼴이다(읽는 매크로가 붙여 만든다)
         vector<FlagName> _addedFlagNames;
-
-        bool isEmpty() const { return _addedTagNames.empty() && _addedFlagNames.empty(); }
     };
 
     /**

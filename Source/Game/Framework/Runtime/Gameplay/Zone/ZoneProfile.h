@@ -120,8 +120,6 @@ namespace sw
         void validate( ValidationContext& context ) const;
         /** @brief 이름의 매개변수입니다. 없으면 nullptr 입니다. */
         const ZoneParamDef* findParam( const hashed_string& name ) const;
-        /** @brief 배치 덮어쓰기 항목으로서 아무것도 바꾸지 않는지입니다(합치기인데 적은 칸 · 매개변수 · 경우가 없다). 되돌리기가 빈 항목을 남기지 않게 지운다. */
-        bool isEmptyOverride() const;
 
         /**
          * @brief 배치 덮어쓰기 목록 @p inoutOverrides 에서 모듈 @p moduleName 의 매개변수 @p paramName 을 @p value 로 덮어씁니다(인스펙터에서 물려받은 값을 고칠 때).
@@ -132,6 +130,10 @@ namespace sw
         static bool revertOverrideParam( vector<ZoneBehaviorDef>& inoutOverrides, const hashed_string& moduleName, const hashed_string& paramName );
         /** @brief 모듈 @p moduleName 의 덮어쓰기 항목을 통째로 지웁니다. 없으면 false 입니다. */
         static bool revertOverrideModule( vector<ZoneBehaviorDef>& inoutOverrides, const hashed_string& moduleName );
+
+    private:
+        /** @brief 배치 덮어쓰기 항목으로서 아무것도 바꾸지 않는지입니다(합치기인데 적은 칸 · 매개변수 · 경우가 없다). 되돌리기가 빈 항목을 남기지 않게 지운다. */
+        bool isEmptyOverride() const;
     };
 
     /**

@@ -432,15 +432,6 @@ namespace sw
         _heldButtonMask  = bHeld ? ( _heldButtonMask | bit ) : ( _heldButtonMask & ~bit );
     }
 
-    void AIControllerComponent::setAnalog( const hashed_string& name, float32 value )
-    {
-        const PawnComponent*  pPawn        = findPawn();
-        const optional<int32> analogIndex  = pPawn != nullptr ? pPawn->findAnalog( name ) : nullopt;
-        const bool            bKnownAnalog = analogIndex.has_value() && 0 <= *analogIndex && *analogIndex < ControlIntent::kAnalogCount;
-        if ( bKnownAnalog )
-            _pending._analogArray[*analogIndex] = MathUtil::clamp( value, -1.0f, 1.0f );
-    }
-
     NavMoveStatus AIControllerComponent::getMoveStatus() const
     {
         return _moveStatus;

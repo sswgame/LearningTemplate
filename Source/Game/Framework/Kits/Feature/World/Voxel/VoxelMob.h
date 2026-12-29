@@ -72,7 +72,6 @@ namespace sw
 
         /** @brief 몹을 모두 걷고 표 · 규칙 · 씨앗을 겁니다. */
         void initialize( const SpawnTable& table, const VoxelMobRules& rules, uint32 seed );
-        bool isInitialized() const { return _pTable != nullptr; }
 
         /**
          * @brief 생성 · 추적 · 공격 · 낮의 소멸을 한 걸음 진행합니다.

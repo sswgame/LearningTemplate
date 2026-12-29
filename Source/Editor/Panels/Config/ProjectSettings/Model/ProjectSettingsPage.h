@@ -31,14 +31,6 @@ namespace sw::editor
         string   _elementName;  ///< 비면 파일 전체가 설정(JSON)이다. 있으면 XML 파일 안의 그 요소 하나가 설정이다(팩 `*.gamesettings.xml` 의 `<Engine>`)
         string   _gameName;     ///< 게임별 프리셋(`Config/Game` · `Config/Server` 의 `<게임>.json`)이면 그 게임 이름, 아니면 빈 글
 
-        /**
-         * @brief @p configManager 가 파일에서 읽은 설정 중 고칠 수 있는 것을 모읍니다(먼저 비운다). 순서는 페이지 이름 사전순입니다.
-         * @details 언리얼 · 유니티의 Project Settings 처럼 설정 종류마다 페이지를 두고, 목록의 정본은 로드된 설정이다. 고르는 규칙: @p projectRoot 아래 `Config/` 나 `Content/` 의 `.json` 이다. 모듈 매니페스트(`Source/`)와 XML 설정은 뺀다 —
-         *          매니페스트는 Modules 창이, XML 은 손으로 쓴 주석이 있어 다시 쓰면 잃기 때문이다.
-         *          게임별 프리셋 폴더(`config::kDirRuntimeGamePreset` · `kDirRuntimeServerPreset`)의 파일은 `_gameName` 에 게임 이름을 적는다(게임은 하나다).
-         */
-        static void collectLoaded( const ConfigSubsystem& configManager, const DiskPath& projectRoot, vector<ProjectSettingsEntry>& outEntries );
-
         /** @brief 표 페이지를 훑는 폴더(프로젝트 루트 기준)입니다. */
         static constexpr const utf8* kTableFolder = "Config";
 
@@ -51,9 +43,6 @@ namespace sw::editor
         [[nodiscard]] static bool collectTables( const DiskPath& projectRoot, const vector<ProjectSettingsEntry>& typedList, vector<ProjectSettingsEntry>& outTables );
         /** @brief 반사 형식 없이 범용 JSON 페이지로 여는 표면 true 입니다. */
         [[nodiscard]] bool isTable() const { return _typeName.empty(); }
-
-        /** @brief 경로가 `Config/` 나 `Content/` 아래의 JSON 이면 true 입니다. */
-        [[nodiscard]] static bool isEditableLocation( string_view relativePath );
     };
 
     /**

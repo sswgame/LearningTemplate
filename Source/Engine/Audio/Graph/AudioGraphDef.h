@@ -161,9 +161,11 @@ namespace sw
          * @return 없는 노드를 가리키거나 고리가 있으면 false 입니다.
          */
         [[nodiscard]] bool tryMakeProcessingOrder( vector<uint32>& outNodeIndices ) const;
-        /** @brief 입력을 간선으로 본 의존 그래프입니다(노드 번호는 `_nodes` 와 같다). 없는 노드를 가리키는 입력은 빠진다 — 검사(`validate`)가 따로 잡는다. */
-        [[nodiscard]] DependencyGraph makeDependencyGraph() const;
         /** @brief 이름의 노드 번호입니다. 없으면 비어 있습니다. */
         [[nodiscard]] optional<uint32> findNodeIndex( const hashed_string& name ) const;
+
+    private:
+        /** @brief 입력을 간선으로 본 의존 그래프입니다(노드 번호는 `_nodes` 와 같다). 없는 노드를 가리키는 입력은 빠진다 — 검사(`validate`)가 따로 잡는다. */
+        [[nodiscard]] DependencyGraph makeDependencyGraph() const;
     };
 } // namespace sw

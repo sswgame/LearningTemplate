@@ -58,6 +58,13 @@ namespace sw
                 SystemMonotonicClock::sleep( Duration::fromSeconds( seconds ) );
                 return DevCommandReply::okFormat( "the game thread was held for %# s", seconds );
             }
+
+            // 행 보고 글을 만드는 순수 함수 묶음입니다(스레드 · 파일 없이 글자만 다룬다).
+            /** @brief 시작부터 @p elapsed 가 지났을 때 행으로 볼지입니다. 상한 @p limit 와 유예 @p grace 를 모두 넘겨야 합니다. */
+            static bool isDeadlineExceeded( Duration elapsed, Duration limit, Duration grace )
+            {
+                return elapsed > limit + grace;
+            }
         };
     } // namespace
 
@@ -69,11 +76,6 @@ namespace sw
         const size_t count = StringUtil::floorToUTF8Boundary( text, text.size() < capacity ? text.size() : static_cast<size_t>( capacity - 1 ) );
         Memory::copy( pDestination, text.data(), count );
         Memory::set( pDestination + count, 0, capacity - count );
-    }
-
-    bool AutomationHangPayload::isDeadlineExceeded( Duration elapsed, Duration limit, Duration grace )
-    {
-        return elapsed > limit + grace;
     }
 
     uint32 AutomationHangPayload::format( const AutomationHangPayload& payload, string_view resultName, string_view failureTypeName, uint32 elapsedMilliseconds, utf8* pOutText,
@@ -163,7 +165,7 @@ namespace sw
             Duration elapsed = MonotonicClock::now() - _settings._start;
             if ( _settings._pExcludedBusy != nullptr ) // 시계는 스스로 잠근다 — 컴파일 워커가 쥔 다른 잠금과 얽히지 않는다
                 elapsed -= _settings._pExcludedBusy->getBusy( MonotonicClock::now() ) - _settings._excludedBusyAtStart;
-            if ( AutomationHangPayload::isDeadlineExceeded( elapsed, _settings._limit, _settings._grace ) )
+            if ( AutomationHangWatchdogInternal::isDeadlineExceeded( elapsed, _settings._limit, _settings._grace ) )
             {
                 uint32 expected = static_cast<uint32>( State::Running );
                 if ( _state.compare_exchange_strong( expected, static_cast<uint32>( State::Fired ) ) )

@@ -42,8 +42,6 @@ namespace sw::editor
         /** @brief 원문이 바뀔 때마다 다시 펼칩니다. 규칙 표(`DataCatalogInheritance::kTableAssetID`)에 없는 루트이거나 부모를 읽는 곳이 없으면 꺼집니다(열쇠 선언은 읽는 곳 없이도 읽는다). */
         void rebuild( string_view text, const CatalogXMLText& parsed );
 
-        /** @brief 규칙 표에 있는 카탈로그를 보고 있으면 true 입니다. */
-        bool isActive() const { return _bActive == SW_TRUE; }
         /** @brief 펼치지 못했으면 이유입니다(자세한 오류는 로그). 고치는 중에 잠시 깨질 수 있어 편집을 막지 않습니다. */
         const string& getError() const { return _error; }
         /**

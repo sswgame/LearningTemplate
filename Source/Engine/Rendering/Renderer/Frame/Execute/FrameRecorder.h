@@ -134,35 +134,14 @@ namespace sw
          */
         [[nodiscard]] bool registerPassCallbacks();
         /** @brief 프레임 패스의 실행(`_framePasses` 의 종류마다)입니다. 렌더러가 업로드 전에 묻는 값(`usesGPUGeneratedCommands` · 모프 풀 · VFX 입력)도 여기에 있다. */
-        FramePassRecorder&       getFramePassRecorder() { return _framePassRecorder; }
-        const FramePassRecorder& getFramePassRecorder() const { return _framePassRecorder; }
+        FramePassRecorder& getFramePassRecorder() { return _framePassRecorder; }
         /** @brief 이번 프레임 한 뷰의 그림자 패스가 그리는 타일 수입니다(상수 버퍼 링 용량 산정). */
         uint32 computeShadowTileCountPerView() const;
-        /**
-         * @brief 풀스크린 패스가 이 역할의 입력을 바인딩하지 않게 합니다. 언리얼의 r.AmbientOcclusion.Levels=0 같은 쇼 플래그입니다.
-         * @details 셰이더는 그 인덱스를 kInvalidIndex 로 읽고 폴백한다(AO 는 1). 같은 프레임 안에서 "이 입력이 실제로 이미지를 바꾸는가" 를 비교할 수 있다.
-         *          입력을 매 프레임 계산하기만 하고 화면에는 쓰지 않는 결함을 픽셀로 잡는다.
-         */
-        void setInputRoleEnabled( EngineTextureRole role, bool bEnabled );
-        /**
-         * @brief 거르기 @p filter 의 패스가 이 배치를 그리는지 반환합니다. 패스가 머티리얼 define 으로 배치를 거르면(메시 외곽선) 퍼뮤테이션에 그 define 이 있어야 합니다.
-         * @details 판정은 `MaterialPassFilter::shouldDraw` 하나로 한다. 머티리얼 PSO 변형과 셰이더 쿠커도 같은 판정을 쓴다. 거르기는 패스 서술의 것이다(`RenderGraphPassDesc::_resolvedMaterialFilter`).
-         */
-        bool shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const;
-        /**
-         * @brief 파이프라인 패스 번호 @p passIndex(`RenderPipelineDesc::_passes` 의 차례)가 이번 뷰에서 비활성이면 true 입니다(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스)
-         *        — 뷰 패스 고르기의 결과(`FrameViewTarget::_passDisabledList`)를 그대로 읽는다.
-         * @details 덧그리는 패스(SSR · 왜곡 누적 · 왜곡 적용)의 실행이 따로 판정하지 않는다 — 판정이 둘이면 고르기가 뺀 사본을 실행이 읽거나, 실행이 쉬는데 사본을 만든다.
-         *          실행 계획(`selectGraphPlan`)이 이 판정으로 패스를 뺀다.
-         */
-        bool isPassDisabledInView( uint32 passIndex ) const;
         /**
          * @brief 파이프라인 패스 @p pPass(`RenderPipelineAsset::findUniquePass( 종류 )` 의 답)가 이번 뷰에서 켜져 있으면 true 입니다. nullptr(그 종류를 선언하지 않음)이면 false 다.
          * @details 종류를 받지 않고 패스를 받는다 — 여러 번 둘 수 있는 종류는 `findUniquePass` 가 오류를 남기고 거절한다.
          */
         bool isPassEnabledInView( const RenderGraphPassDesc* pPass ) const;
-        /** @brief 그림자 캐시의 거르기(@p filter)가 이 배치를 그리게 하면 true 입니다(`GPUMeshBatch::_bStaticShadowCaster`). */
-        static bool shouldDrawCasterBatch( ShadowCasterFilter filter, const GPUMeshBatch& batch );
         /**
          * @brief 패스의 강조 방식 비트(@p passHighlightStyles, `RenderPassTypeInfo::getHighlightStyleMask`)가 이 배치를 그리게 하면 true 입니다. 0 이면 강조 패스가 아니라 늘 그린다.
          * @details 그 방식의 인스턴스가 없는 배치는 간접 인자를 내지 않는다(`GPUMeshBatch::_highlightStyleMask`). GPU 컬링 길과 CPU 개수 길이 같은 드로우 루프라 둘 다 이 판정으로 거른다.
@@ -365,6 +344,18 @@ namespace sw
          *          컬러 타깃은 서술의 `_resolvedColorOutputs` 이고 로드가 그 선언을 요구한다(`RenderPassTraitFlag::DrawsDeclaredColor`).
          */
         void executePass( FramePassContext& context, const RenderGraphPassDesc& passDesc );
+        /**
+         * @brief 거르기 @p filter 의 패스가 이 배치를 그리는지 반환합니다. 패스가 머티리얼 define 으로 배치를 거르면(메시 외곽선) 퍼뮤테이션에 그 define 이 있어야 합니다.
+         * @details 판정은 `MaterialPassFilter::shouldDraw` 하나로 한다. 머티리얼 PSO 변형과 셰이더 쿠커도 같은 판정을 쓴다. 거르기는 패스 서술의 것이다(`RenderGraphPassDesc::_resolvedMaterialFilter`).
+         */
+        bool shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const;
+        /**
+         * @brief 파이프라인 패스 번호 @p passIndex(`RenderPipelineDesc::_passes` 의 차례)가 이번 뷰에서 비활성이면 true 입니다(꺼진 효과 · 그릴 것 없는 덧그리기 · 읽는 쪽이 없는 패스)
+         *        — 뷰 패스 고르기의 결과(`FrameViewTarget::_passDisabledList`)를 그대로 읽는다.
+         * @details 덧그리는 패스(SSR · 왜곡 누적 · 왜곡 적용)의 실행이 따로 판정하지 않는다 — 판정이 둘이면 고르기가 뺀 사본을 실행이 읽거나, 실행이 쉬는데 사본을 만든다.
+         *          실행 계획(`selectGraphPlan`)이 이 판정으로 패스를 뺀다.
+         */
+        bool isPassDisabledInView( uint32 passIndex ) const;
 
     public:
         /** @brief 실행 원형의 기록 함수입니다(`ViewPassExecutorRegistration::Function` 과 같은 형식). 형식 이름만 공개다 — 테스트가 개발 메서드(`findPassExecutor`)의 반환 형식으로 쓴다. */
@@ -827,7 +818,5 @@ namespace sw
         atomic<uint32> _meshletDrawCount;
         /// @brief 그림자 캐스케이드 몫(`getMeshletShadowDrawCount`).
         atomic<uint32> _meshletShadowDrawCount;
-        /// @brief `setInputRoleEnabled( role, false )` 가 켠 비트입니다. 그 역할의 입력은 바인딩하지 않습니다.
-        uint64 _disabledInputRoleMask;
     };
 } // namespace sw

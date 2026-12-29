@@ -37,15 +37,4 @@ namespace sw
             binding = RHIBufferBinding{};
         }
     }
-
-    void RHIGeometryBindings::remove( RHIBufferHandle buffer )
-    {
-        for ( RHIBufferBinding& binding : _vertexSlots )
-        {
-            if ( binding._buffer == buffer )
-                binding = RHIBufferBinding{};
-        }
-        if ( _index._buffer == buffer )
-            _index = makeEmptyIndexBinding();
-    }
 } // namespace sw

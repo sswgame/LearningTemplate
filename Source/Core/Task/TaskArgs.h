@@ -263,19 +263,8 @@ namespace sw
             _values.emplace_back( std::forward<T>( argument ) );
         }
 
-        /** @brief 인자 개수를 반환합니다. */
-        uint32 getCount() const { return static_cast<uint32>( _values.size() ); }
-
         /** @brief index 번째 인자를 반환합니다. */
         const TaskValue& get( uint32 index ) const { return _values[index]; }
-
-        template <typename T>
-        const T* getPointer( uint32 index ) const
-        {
-            if ( index < _values.size() )
-                return _values[index].getPointer<T>();
-            return nullptr;
-        }
 
         template <typename T>
         /** @brief index 번째 인자를 T 로 꺼내 반환합니다. 없으면 fallbackValue 입니다. */
@@ -292,6 +281,15 @@ namespace sw
         static TaskArgs make( Ts... values )
         {
             return TaskArgs( std::move( values )... );
+        }
+
+    private:
+        template <typename T>
+        const T* getPointer( uint32 index ) const
+        {
+            if ( index < _values.size() )
+                return _values[index].getPointer<T>();
+            return nullptr;
         }
 
     private:

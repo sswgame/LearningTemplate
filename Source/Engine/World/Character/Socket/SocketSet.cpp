@@ -28,7 +28,6 @@ namespace sw
     {
         struct SocketSetInternal
         {
-
             /** @brief 위층 항목에서 적은 필드만 아래층 항목에 옮깁니다. */
             static void mergeSocket( SocketDef& inoutLower, const SocketDef& upper )
             {
@@ -53,12 +52,6 @@ namespace sw
             }
         };
     } // namespace
-
-    bool SocketTypeTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        // 새 표에 읽어 옮긴다. 같은 파일을 다시 읽어도 앞 종류와 겹쳐 `Character.SocketTypeRepeated` 로 지지 않고, 지면 앞 표 그대로다.
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "SocketTypes", *this, &SocketTypeTable::readRoot );
-    }
 
     bool SocketTypeTable::loadFromAsset( const AssetID& assetID )
     {

@@ -69,8 +69,6 @@ namespace sw::editor
         uint32 getRowCount( size_t byteCount ) const;
         /** @brief 행 @p row 의 칸을 글로 @p outCells 에 채웁니다(버퍼를 다시 쓴다). 행이 바이트 밖이면 false 입니다. */
         [[nodiscard]] bool formatRow( const vector<uint8>& bytes, uint32 row, vector<string>& outCells ) const;
-        /** @brief 셰이더 멤버 성분의 수 종류를 칸 해석으로 옮깁니다. bool 은 부호 없는 정수로, 4 바이트로 못 읽는 성분은 16 진수로 본다. */
-        static BufferViewScalar toViewScalar( ShaderScalarType scalar );
     };
 
     /** @brief 패스 노드 하나입니다. */

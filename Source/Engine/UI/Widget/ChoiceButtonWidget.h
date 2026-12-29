@@ -41,8 +41,7 @@ namespace sw
         void synchronizeProperties() override;
 
         /** @brief 항목들을 바꿉니다(고른 인덱스가 범위 밖이면 없음). */
-        void                  setChoices( const vector<string>& choices );
-        const vector<string>& getChoices() const { return _choices; }
+        void setChoices( const vector<string>& choices );
         /** @brief 고른 인덱스를 바꿉니다(알림은 부르지 않으며, 코드가 정한 값입니다). 범위 밖이면 없음(`constant::invalid_index::kUint32`). */
         void   setSelectedIndex( uint32 index );
         uint32 getSelectedIndex() const { return _selectedIndex; }
@@ -60,7 +59,8 @@ namespace sw
          * @brief 사용자가 항목 @p index 를 골랐습니다. 범위 밖이면 무시하고, 값이 바뀌었으면 알림과 편집 알림(`notifyValueEdited`)을 부릅니다.
          * @return 바뀌었으면 true 입니다.
          */
-        bool selectByUser( uint32 index );
+        bool                  selectByUser( uint32 index );
+        const vector<string>& getChoices() const { return _choices; }
 
     private:
         /** @brief 보이는 텍스트를 고른 항목으로 바꿉니다. 로테이터의 화살표 켜짐이 항목 수에 따르므로 다시 그린다. */

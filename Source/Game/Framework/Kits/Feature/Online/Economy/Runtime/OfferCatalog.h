@@ -107,8 +107,6 @@ namespace sw
         bool isRealMoney() const { return _products.empty() == false; }
         /** @brief 확률 상품이면 true 입니다. */
         bool isRandom() const { return _drops.empty() == false; }
-        /** @brief 추첨 가중치의 합입니다. */
-        int64 computeTotalWeight() const;
         /** @brief 가중치 굴림 @p roll 이 가리키는 항목입니다. 항목이 없으면 nullptr 입니다. 뽑기와 공시가 같은 표를 씁니다. */
         const OfferDrop* pickDrop( uint64 roll ) const;
         /** @brief 항목별 확률의 공시 글입니다(`cur.gem x1 90.0%, …`). 확률 상품이 아니면 비어 있습니다. */
@@ -116,6 +114,10 @@ namespace sw
         /** @brief @p now 가 속한 한도 주기의 번호입니다(`None` 이면 0). 번호가 바뀌면 산 수를 0 부터 다시 셉니다. */
         int64 computeLimitPeriodIndex( UnixMilliseconds now ) const;
         bool  isOnSale( UnixMilliseconds now ) const { return now.isWithinPeriod( _start, _end ); } // 시작은 음수가 없어(`addOffer`) 0 이 곧 열린 시작이다
+
+    private:
+        /** @brief 추첨 가중치의 합입니다. */
+        int64 computeTotalWeight() const;
     };
 
     /** @class OfferCatalog @brief 상품 모음입니다. 읽은 뒤에는 바꾸지 않습니다. 저장소 스레드가 읽기 때문입니다. */

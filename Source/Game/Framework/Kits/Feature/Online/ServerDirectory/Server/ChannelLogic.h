@@ -71,7 +71,6 @@ namespace sw
         const ChannelSettings& getPolicy() const { return _policy; }
         const ChannelDef*      findDef( uint32 number ) const;
         uint32                 getChannelOf( AccountID accountID ) const;
-        int32                  getMemberCount( uint32 number ) const;
         /** @brief 대기 중이면 그 채널 번호, 아니면 0 입니다. */
         uint32 getQueuedChannel( AccountID accountID ) const;
         /** @brief @p result 에 계정의 지금 자리와 대기를 채운 본문입니다. 응답과 알림은 모두 이것으로 만듭니다. */

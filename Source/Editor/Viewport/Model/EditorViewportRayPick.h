@@ -57,15 +57,17 @@ namespace sw::editor
          */
         static bool tryMakeRay( const float4x4& invViewProj, float32 u, float32 v, Ray& outRay );
 
+        /** @brief 보기 차원 @p dimension 의 바닥 축입니다 — 2D 는 Z(XY 평면), 3D 는 Y(XZ 평면)다. 자 · 애셋 드롭 · 맥락 메뉴 자리가 같은 바닥을 쓴다. */
+        static uint32 getGroundAxis( ViewDimension dimension ) { return dimension == ViewDimension::Flat2D ? 2u : 1u; }
+        /** @brief 레이와 보기 차원 @p dimension 의 바닥(`getGroundAxis` 축 = 0)의 교점입니다(`rayHitsAxisPlane`). */
+        static bool rayHitsGround( const Ray& ray, ViewDimension dimension, float3& outPoint ) { return rayHitsAxisPlane( ray, getGroundAxis( dimension ), outPoint ); }
+
+    private:
         /**
          * @brief 레이와 축 평면(axisIndex 0, 1, 2 는 각각 X, Y, Z = 0)의 교점을 구합니다. 평행하면 false 입니다.
          * @details 자는 바닥(Y = 0)을 쓰고, 애셋 드롭은 2D 에서 Z = 0, 3D 에서 Y = 0 을 쓴다. 평면이 레이 뒤에 있어도 교점을
          *          구한다. 카메라가 바닥 아래에 있을 때 드롭이 원점으로 튀지 않게 하기 위해서다. 교점의 축 성분은 정확히 0 이다.
          */
         static bool rayHitsAxisPlane( const Ray& ray, uint32 axisIndex, float3& outPoint );
-        /** @brief 보기 차원 @p dimension 의 바닥 축입니다 — 2D 는 Z(XY 평면), 3D 는 Y(XZ 평면)다. 자 · 애셋 드롭 · 맥락 메뉴 자리가 같은 바닥을 쓴다. */
-        static uint32 getGroundAxis( ViewDimension dimension ) { return dimension == ViewDimension::Flat2D ? 2u : 1u; }
-        /** @brief 레이와 보기 차원 @p dimension 의 바닥(`getGroundAxis` 축 = 0)의 교점입니다(`rayHitsAxisPlane`). */
-        static bool rayHitsGround( const Ray& ray, ViewDimension dimension, float3& outPoint ) { return rayHitsAxisPlane( ray, getGroundAxis( dimension ), outPoint ); }
     };
 } // namespace sw::editor

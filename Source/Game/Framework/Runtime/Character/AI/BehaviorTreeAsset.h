@@ -30,7 +30,6 @@ namespace sw
     {
         /** @brief 이름(열거자 철자 그대로)으로 열거자를 찾습니다. 없으면 false 이고 @p outValue 는 그대로입니다. */
         [[nodiscard]] static bool parse( string_view text, BehaviorNodeType& outValue );
-        [[nodiscard]] static bool parse( string_view text, BehaviorAbortMode& outValue );
         /** @brief 모든 이름을 ", " 로 이은 글입니다(모르는 이름 오류에 보인다). */
         static string joinNodeTypeNames();
         /** @brief 중첩 깊이 상한입니다. 손으로 쓴 트리가 이보다 깊을 일이 없다 - 깨진 파일이 스택을 먹지 않게 한다(편집기도 이 깊이까지만 더한다). */

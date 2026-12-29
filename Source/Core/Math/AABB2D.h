@@ -35,15 +35,6 @@ namespace sw
             };
         }
 
-        bool isValid() const noexcept
-        {
-            return _min._x <= _max._x && _min._y <= _max._y;
-        }
-
-        bool contains( float32 pointX, float32 pointY ) const noexcept
-        {
-            return _min._x <= pointX && pointX <= _max._x && _min._y <= pointY && pointY <= _max._y;
-        }
         /** @brief 점 @p point 가 상자 안(경계 포함)이면 true 입니다. */
         bool contains( const float2& point ) const noexcept { return contains( point._x, point._y ); }
 
@@ -60,12 +51,10 @@ namespace sw
                    _min._y <= other._max._y && other._min._y <= _max._y;
         }
 
-        bool contains( const AABB2D& other ) const noexcept
+    private:
+        bool contains( float32 pointX, float32 pointY ) const noexcept
         {
-            return _min._x <= other._min._x && other._max._x <= _max._x && _min._y <= other._min._y && other._max._y <= _max._y;
+            return _min._x <= pointX && pointX <= _max._x && _min._y <= pointY && pointY <= _max._y;
         }
-
-        float32 getWidth() const noexcept { return _max._x - _min._x; }
-        float32 getHeight() const noexcept { return _max._y - _min._y; }
     };
 } // namespace sw

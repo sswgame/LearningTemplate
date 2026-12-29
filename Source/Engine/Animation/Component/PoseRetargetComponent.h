@@ -47,14 +47,10 @@ namespace sw
         void onEndPlay() override;
         void onPropertyChanged( PropertyName propertyName ) override;
 
-        /** @brief 프로필 경로(`*.retarget.xml`)를 바꾸고 읽습니다. */
-        void setProfilePath( string_view path );
         /** @brief 프로필을 런타임에 정합니다(저장되지 않습니다). nullptr 이면 옮기지 않습니다. */
         void setProfile( shared_ptr<const RetargetProfile> pProfile );
         /** @brief 원본 유닛을 정합니다(의존이 됩니다). nullptr 이면 뗍니다. */
         void setSource( SkeletalMeshComponent* pSource );
-        /** @brief 대상 레퍼런스 덮어쓰기(본 비율을 건 포즈)입니다. 본 수가 이 유닛 스켈레톤과 같아야 쓰입니다. */
-        void setTargetReferencePose( const Pose& referencePose );
         /** @brief 이번 기본 포즈 단계가 원본을 옮겨 쓸지 반환합니다(프로필이 준비되고 원본을 찾을 수 있다). 포즈 접근 선언과 `populateBasePose` 가 같은 판정을 쓴다. 감시 값도 읽는다. */
         FUNCTION( Watch = "PoseRetarget.Retargeting", Tooltip = "1 while the first pose retarget component copies its source's pose through its profile" )
         bool isRetargeting() const;
@@ -75,6 +71,8 @@ namespace sw
         SkeletalMeshComponent* findSource() const;
         /** @brief 기본 포즈 단계입니다(워커). */
         void populateBasePose( SkeletalMeshComponent& skeletalMesh );
+        /** @brief 프로필 경로(`*.retarget.xml`)를 바꾸고 읽습니다. */
+        void setProfilePath( string_view path );
 
     private:
         PROPERTY( Category = "Retarget", DisplayName = "Profile", Tooltip = "Retarget profile (*.retarget.xml)" )

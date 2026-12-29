@@ -91,18 +91,6 @@ namespace sw::editor
         [[nodiscard]] static bool readChannel( const cgltf_animation_sampler& sampler, uint32 componentCount, ChannelData& outChannel );
 
         /**
-         * @brief 채널을 @p time 에서 평가해 값을 구합니다. glTF 보간을 따르며, LINEAR 는 회전이면 slerp, STEP 은 계단, CUBICSPLINE 은 에르미트입니다. 키가 없으면 false 입니다.
-         * @details CUBICSPLINE 의 출력은 키마다 (들어오는 접선, 값, 나가는 접선) 셋이다. 접선에 키 간격을 곱해 에르미트 기저로 섞는다.
-         */
-        static bool evaluateChannel( const ChannelData& channel, float32 time, bool bRotation, float32* pOutValue );
-
-        /** @brief 관절 하나를 @p time 에서 샘플링합니다(glTF 공간). 채널이 없는 성분은 노드의 레스트 값을 씁니다. */
-        static BoneTransform sampleJoint( const JointChannels& channels, const BoneTransform& rest, float32 time );
-
-        /** @brief 채널의 마지막 키 시각을 반환합니다. */
-        static float32 findLastTime( const ChannelData& channel );
-
-        /**
          * @brief glTF 애니메이션 하나를 관절마다 균일한 간격으로 다시 샘플링합니다. 샘플 레이트는 길이를 정확히 나누도록 조금 조정합니다(마지막 샘플이 끝 시각이 된다).
          * @return 채널 접근자를 읽지 못하거나 표본 수가 `kMaxSampleIntervalCount` 를 넘으면 false 입니다.
          */

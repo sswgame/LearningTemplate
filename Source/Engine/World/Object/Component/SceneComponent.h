@@ -189,12 +189,6 @@ namespace sw
         [[nodiscard]] bool decomposeWorldMatrix( float3& outPosition, quaternion& outRotation, float3& outScale ) const;
 
         /**
-         * @brief 계층의 위치를 double 로 누적한 월드 좌표(LWC)입니다.
-         * @details 로컬 포즈는 float3 이며, 부모 LWC 에 로컬 오프셋을 double 로 더한다.
-         */
-        double3 getWorldPositionLWC() const;
-
-        /**
          * @brief 계층 TRS 를 합성한 4x4 월드 행렬(캐시)입니다.
          * @details localTRS * parentWorld (행 벡터). 병렬 틱 구간에서는 캐시만 반환합니다.
          */
@@ -205,13 +199,6 @@ namespace sw
          *          (병렬 틱 중에는 캐시의 번호). 같은 칸을 쓰는 동안만 비교할 수 있다 — 다른 컴포넌트의 번호와는 견주지 않는다.
          */
         uint32 getWorldTransformVersion() const;
-
-        /**
-         * @brief 카메라 기준 상대 위치와 계층 월드 회전, 스케일로 만든 행렬입니다.
-         * @param cameraWorldPosition 카메라 월드 위치(LWC)
-         * @details 위치는 (worldLWC - camera)를 float 로 변환한 값이고, 회전과 스케일은 계층 월드 포즈를 쓴다.
-         */
-        float4x4 getCameraRelativeWorldMatrix( const double3& cameraWorldPosition ) const;
 
         /**
          * @brief 이 컴포넌트가 차지하는 월드 공간의 경계 구입니다. 경계가 없는 컴포넌트(빈 트랜스폼, 라이트, 카메라)는 false 를 반환합니다.
@@ -265,9 +252,6 @@ namespace sw
 
         /** @brief 자식 SceneComponent 목록을 반환합니다. */
         const vector<SceneComponent*>& getChildren() const { return _children; }
-
-        /** @brief 트랜스폼이 바뀌었을 때 행렬 캐시를 다시 계산하도록 더티로 표시합니다. */
-        void markTransformDirty();
 
         /** @brief 트랜스폼 저장소의 슬롯 번호입니다. 컴포넌트가 살아 있는 동안 바뀌지 않습니다. */
         uint32 getTransformSlot() const { return _transformSlot; }
@@ -372,6 +356,8 @@ namespace sw
          * @details 틱 뒤 적용과 배치 쓰기의 뒤처리(`SceneTransformHierarchy::applyLocalChange`)가 계층이 있는 슬롯에 대해 부른다.
          */
         void markHierarchyDirtyParallel();
+        /** @brief 트랜스폼이 바뀌었을 때 행렬 캐시를 다시 계산하도록 더티로 표시합니다. */
+        void markTransformDirty();
 
     private:
         /** @brief 로컬 위치 값이 있는 슬롯의 참조입니다. 리플렉션은 이 함수로 `_localPosition` 을 찾습니다. */

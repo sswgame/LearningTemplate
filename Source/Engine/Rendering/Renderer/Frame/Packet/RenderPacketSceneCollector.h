@@ -80,21 +80,10 @@ namespace sw
         /** @brief 스냅샷 빌더가 머티리얼이 달라도 배치를 합치는지 반환합니다(없으면 false). */
         bool shouldMergeBatchesAcrossMaterials() const;
 
-        /**
-         * @brief 씬의 키라이트를 패킷의 주 광원(방향 · 세기 · 색 · 앰비언트)으로 싣고 고른 방향광 둘을 돌려줍니다. 주 패킷과 미리보기 패킷이 같은 규칙으로 부릅니다.
-         * @details 주광은 씬이 갖고, 렌더 스레드는 패킷으로만 받는다(렌더 스레드에서 씬을 조회할 수 없다).
-         */
-        static RenderPacketKeyLights writeKeyLight( RenderFramePacket& packet, Scene& scene );
         /** @brief 키라이트와 씬의 모든 라이트(방향광 · 점광 · 스폿, 프로브 · 쿠키 · 실시간 프로브 요청), 하늘을 싣습니다. 그림자를 켠 점광 · 스폿의 번호는 그림자 배치를 위해 남깁니다. */
         RenderPacketKeyLights collectLights( RenderFramePacket& packet, Scene& activeScene );
         /** @brief 주 시점 카메라에 매인 씬 내용입니다 — 안개(카메라가 물속이면 물의 안개)와 투명 정렬 축(*.render2d.xml). */
         void applyMainCamera( RenderFramePacket& packet, Scene& activeScene, CameraComponent& camera );
-        /**
-         * @brief 렌즈 플레어를 단 3D 빛(`LightComponent::getLensFlarePath`)마다 요청을 패킷에 싣습니다. 플레어 파일은 경로마다 공유 캐시 참조로 쥔다(`_lensFlareAssets`).
-         * @details 못 읽은 파일은 로더가 오류를 남기고 그 빛은 플레어가 없다 — 다른 플레어로 대신하지 않는다. 파일을 고치면 캐시가 다시 읽고 참조(`SharedAssetRef`)가
-         *          새 판을 보므로 다음 프레임 요청은 새 내용이다(언리얼 · 유니티 에셋 핫 리로드와 같다).
-         */
-        void collectLensFlares( RenderFramePacket& packet, const Scene& activeScene );
         /**
          * @brief 그림자 배치(아틀라스 칸 · 캐스케이드 · 점광 · 스폿 타일)를 만듭니다. 카메라가 정해진 뒤에 부릅니다 — `_shadowViewDistance` 를 준 빛은 볼륨을 카메라가 보는 곳에 맞춘다.
          * @details 텍셀 스냅 · 바이어스는 렌더 스레드가 그릴 캐스케이드 칸과 같은 해상도로 측정한다.
@@ -126,6 +115,12 @@ namespace sw
         void populateSnapshot( RenderFramePacket& packet, Scene* pScene, GPUUploadQueue* pUploadQueue );
         /** @brief 실시간 프로브의 복셀에 칠할 메시(패킷의 `_realtimeProbes`)의 GPU 버퍼 만들기를 요청합니다. 장면이 바뀐 볼륨만 훑는다. */
         void requestVoxelMeshUploads( const RenderFramePacket& packet, GPUUploadQueue& queue );
+        /**
+         * @brief 렌즈 플레어를 단 3D 빛(`LightComponent::getLensFlarePath`)마다 요청을 패킷에 싣습니다. 플레어 파일은 경로마다 공유 캐시 참조로 쥔다(`_lensFlareAssets`).
+         * @details 못 읽은 파일은 로더가 오류를 남기고 그 빛은 플레어가 없다 — 다른 플레어로 대신하지 않는다. 파일을 고치면 캐시가 다시 읽고 참조(`SharedAssetRef`)가
+         *          새 판을 보므로 다음 프레임 요청은 새 내용이다(언리얼 · 유니티 에셋 핫 리로드와 같다).
+         */
+        void collectLensFlares( RenderFramePacket& packet, const Scene& activeScene );
 
     private:
         /** @brief GT 쪽 씬 스냅샷 빌더입니다. populateFromScene 의 재구축 판단 캐시가 프레임을 넘어 유지되도록 여기서 소유합니다. */

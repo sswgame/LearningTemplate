@@ -79,6 +79,44 @@ namespace sw
                     return nullptr;
                 return static_cast<SceneComponent*>( pComp );
             }
+
+            /**
+             * @brief 한 루트 아래의 월드 트랜스폼을 갱신합니다(명시적 스택을 쓰는 DFS).
+             * @details 스택 버퍼는 부르는 쪽이 준다. 서로 다른 루트의 서브트리는 겹치지 않으므로 잡 사이에 공유 쓰기가
+             *          없다. 예외는 하나, 메시 컴포넌트가 렌더 더티를 기록하는 `PrimitiveRegistry` 인데 잠금 없는 원자 플래그다.
+             */
+            static void flushSubtree( SceneComponent* pRoot, bool bParentChanged, SceneTransformHierarchy::FlushStack& stack )
+            {
+                if ( pRoot == nullptr )
+                    return;
+
+                // 깊은 계층에서 스택이 넘치지 않도록 명시적 스택으로 도는 DFS. 원소는 (노드, 부모가 바뀌었나).
+                stack.clear();
+                stack.emplace_back( pRoot, bParentChanged );
+
+                while ( stack.empty() == false )
+                {
+                    auto [node, parentDirty] = stack.back();
+                    stack.pop_back();
+
+                    if ( node == nullptr )
+                        continue;
+
+                    const bool bNeedsUpdate = parentDirty || node->isTransformDirty();
+                    if ( bNeedsUpdate )
+                        node->updateWorldTransformFromParent();
+
+                    if ( bNeedsUpdate || node->hasDirtyDescendant() )
+                    {
+                        const vector<SceneComponent*>& children = node->getChildren();
+                        for ( auto it = children.rbegin(); it != children.rend(); ++it )
+                        {
+                            stack.emplace_back( *it, bNeedsUpdate );
+                        }
+                    }
+                    node->clearDirtyDescendant();
+                }
+            }
         };
     } // namespace
 
@@ -661,7 +699,7 @@ namespace sw
                 for ( uint32 rootIndex = start; rootIndex < end; ++rootIndex )
                 {
                     if ( _ppRoot[rootIndex] != nullptr )
-                        flushSubtree( _ppRoot[rootIndex], false, stack );
+                        SceneTransformHierarchyInternal::flushSubtree( _ppRoot[rootIndex], false, stack );
                 }
             }
         };
@@ -694,39 +732,6 @@ namespace sw
         for ( ThreadScratch& scratch : _threadScratchList )
         {
             scratch._dirtyRoots.clear();
-        }
-    }
-
-    void SceneTransformHierarchy::flushSubtree( SceneComponent* pRoot, bool bParentChanged, FlushStack& stack )
-    {
-        if ( pRoot == nullptr )
-            return;
-
-        // 깊은 계층에서 스택이 넘치지 않도록 명시적 스택으로 도는 DFS. 원소는 (노드, 부모가 바뀌었나).
-        stack.clear();
-        stack.emplace_back( pRoot, bParentChanged );
-
-        while ( stack.empty() == false )
-        {
-            auto [node, parentDirty] = stack.back();
-            stack.pop_back();
-
-            if ( node == nullptr )
-                continue;
-
-            const bool bNeedsUpdate = parentDirty || node->isTransformDirty();
-            if ( bNeedsUpdate )
-                node->updateWorldTransformFromParent();
-
-            if ( bNeedsUpdate || node->hasDirtyDescendant() )
-            {
-                const vector<SceneComponent*>& children = node->getChildren();
-                for ( auto it = children.rbegin(); it != children.rend(); ++it )
-                {
-                    stack.emplace_back( *it, bNeedsUpdate );
-                }
-            }
-            node->clearDirtyDescendant();
         }
     }
 } // namespace sw

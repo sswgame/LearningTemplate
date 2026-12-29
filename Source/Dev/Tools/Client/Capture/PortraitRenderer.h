@@ -69,19 +69,6 @@ namespace sw
         PortraitRenderer& operator=( const PortraitRenderer& ) = delete;
 
         /**
-         * @brief 이 디바이스로 스튜디오 렌더러(포워드 파이프라인)를 만듭니다.
-         * @param services 스튜디오 씬을 지을 엔진 서비스 묶음(씬 매니저의 것)입니다. 에셋 매니저와 기본 에셋 칸이 비면 false 입니다 — 전역 표를 다시 찾지 않습니다.
-         */
-        [[nodiscard]] bool initialize( RenderThread& renderThread, const SceneEngineSubsystems& services );
-        void               shutdown();
-
-        /**
-         * @brief 프리팹 한 장을 그려 GPU 에서 읽은 그대로 @p outCapture 에 담습니다(GPU 일만 - 옮기기는 `RenderTargetImageFile::unpackRGBA8`). 프리팹을 못 읽거나 그릴 메시가 없으면 false 입니다.
-         * @details 카메라는 대상의 경계 구(메시마다 로컬 경계 상자를 월드로 옮긴 것을 모두 덮는 구)를 시야각에 맞춰 물러납니다. 대상 크기가 달라도 같은 화면 비율입니다.
-         */
-        [[nodiscard]] bool renderPrefab( const PortraitRequest& request, PortraitCapture& outCapture );
-
-        /**
          * @brief @p prefabList(쉼표로 여럿)의 프리팹마다 초상화를 그려 @p outputFolder(비면 `Portraits`)에 `<이름>.portrait.dds` 와 `.png` 로 씁니다(`--render-portraits`, App 이 부른다). 하나라도 실패하면 false 입니다.
          * @details 스튜디오 하나를 세워 장마다 `renderPrefab` 으로 그리고 읽으며(@p renderThread 의 명령), 옮기기 · 인코딩 · 쓰기는 워커가 한다. 게임 스레드에서, 모듈(게임 컴포넌트 타입)이 로드된 뒤에 부릅니다.
          *          @p size 가 `kMinSize` ~ `kMaxSize` 밖이면 오류를 남기고 false 입니다. @p services 는 스튜디오 씬을 지을 묶음입니다.
@@ -98,6 +85,17 @@ namespace sw
     private:
         /** @brief 초상화 파일 이름의 기본 부분입니다. 경로의 마지막 조각에서 첫 점 앞까지입니다(`game/heroes/hero.prefab.xml` → `hero`). */
         static string_view makeFileStem( string_view prefabPath );
+        /**
+         * @brief 이 디바이스로 스튜디오 렌더러(포워드 파이프라인)를 만듭니다.
+         * @param services 스튜디오 씬을 지을 엔진 서비스 묶음(씬 매니저의 것)입니다. 에셋 매니저와 기본 에셋 칸이 비면 false 입니다 — 전역 표를 다시 찾지 않습니다.
+         */
+        [[nodiscard]] bool initialize( RenderThread& renderThread, const SceneEngineSubsystems& services );
+        void               shutdown();
+        /**
+         * @brief 프리팹 한 장을 그려 GPU 에서 읽은 그대로 @p outCapture 에 담습니다(GPU 일만 - 옮기기는 `RenderTargetImageFile::unpackRGBA8`). 프리팹을 못 읽거나 그릴 메시가 없으면 false 입니다.
+         * @details 카메라는 대상의 경계 구(메시마다 로컬 경계 상자를 월드로 옮긴 것을 모두 덮는 구)를 시야각에 맞춰 물러납니다. 대상 크기가 달라도 같은 화면 비율입니다.
+         */
+        [[nodiscard]] bool renderPrefab( const PortraitRequest& request, PortraitCapture& outCapture );
 
     private:
         SceneCapture          _capture;  ///< 그리기 · 읽기(렌더 스레드 명령)

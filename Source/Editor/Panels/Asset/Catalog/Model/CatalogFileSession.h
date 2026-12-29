@@ -32,9 +32,6 @@ namespace sw::editor
     {
         string _assetID{};
         string _typeLabel{};
-
-        /** @brief 종류 이름, 같으면 에셋 id 순입니다. */
-        static bool isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs );
     };
 
     /** @brief 거르개에 맞는 파일이 있는 종류 하나입니다. */
@@ -139,8 +136,6 @@ namespace sw::editor
          */
         void reportEdit( bool bEdited );
 
-        /** @brief 검증을 시작할 때 앞 결과를 비웁니다. */
-        void clearValidation();
         /** @brief 로더를 돌린 결과입니다. 읽혔고 경고가 없으면 통과입니다. 고치던 글이 있으면 상태 줄이 "저장된 파일을 봤다" 고 알립니다. */
         void onValidated( bool bLoaded, vector<string>&& warnings );
         /**
@@ -154,6 +149,8 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, CatalogFileText& outStaged, string& outStatus ) const override;
         /** @brief 읽은 파일을 엽니다(`open`). */
         void applyDocument( string_view path, CatalogFileText&& staged, ToolAssetLoadResult result ) noexcept override;
+        /** @brief 검증을 시작할 때 앞 결과를 비웁니다. */
+        void clearValidation();
 
     private:
         CatalogDocument        _document;

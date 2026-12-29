@@ -90,8 +90,6 @@ namespace sw
         void collectReachable( vector<int2>& outCells ) const;
         /** @brief 시작 → @p cell 의 셀 목록(시작 포함)입니다. 갈 수 없으면 false 입니다. */
         [[nodiscard]] bool tryMakePath( const int2& cell, vector<int2>& outCells ) const;
-        /** @brief 설 수 있는 셀에서 사거리(맨해튼 @p minRange..@p maxRange) 안에 드는 셀입니다. SRPG 의 "빨간 칸" 이며, 서는 셀과 겹쳐도 넣습니다. */
-        void collectAttackCells( int32 minRange, int32 maxRange, vector<int2>& outCells ) const;
         /** @brief 한 셀에서 사거리 안의 셀들입니다(격자 밖은 뺀다). */
         static void collectRangeCells( const int2& center, int32 minRange, int32 maxRange, const GridTopology& topology, vector<int2>& outCells );
 

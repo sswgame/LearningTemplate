@@ -64,6 +64,15 @@ namespace sw::editor
             static constexpr float32 kCommentDefaultHeight = 200.0f;
             /// @brief 주석 상자 바탕의 불투명도 — 안의 노드와 격자가 비쳐 보이게.
             static constexpr float32 kCommentFillAlpha = 0.35f;
+
+            /** @brief 캔버스를 열어도 되는 크기인지 확인합니다. 한 변이라도 `kMinCanvasExtent` 보다 작으면 false 입니다. */
+            static bool isCanvasRegionUsable( const float2& available ) { return available._x >= EditorNodeGraph::kMinCanvasExtent && available._y >= EditorNodeGraph::kMinCanvasExtent; }
+
+            /** @brief 뷰 맞추기를 해도 되는 크기인지 확인합니다. 0 이 아니고 앞 프레임과 같아야 합니다. */
+            static bool isCanvasSizeStable( const float2& previousSize, const float2& currentSize )
+            {
+                return currentSize._x > 0.0f && currentSize._y > 0.0f && previousSize._x == currentSize._x && previousSize._y == currentSize._y;
+            }
         };
     } // namespace
 
@@ -165,7 +174,7 @@ namespace sw::editor
         const ImVec2 available = ImGui::GetContentRegionAvail();
         _previousCanvasSize    = _canvasSize;
         _canvasSize            = float2{ available.x, available.y };
-        if ( isCanvasRegionUsable( _canvasSize ) == false )
+        if ( EditorNodeGraphInternal::isCanvasRegionUsable( _canvasSize ) == false )
             return false;
 
         ed::SetCurrentEditor( _pEditor );
@@ -974,7 +983,7 @@ namespace sw::editor
     {
         if ( _bNeedsContentFit == false )
             return;
-        if ( isCanvasSizeStable( _previousCanvasSize, _canvasSize ) == false )
+        if ( EditorNodeGraphInternal::isCanvasSizeStable( _previousCanvasSize, _canvasSize ) == false )
             return; // 크기가 정해진 다음 프레임에 맞춘다(노드 위치 시드도 그때까지 매 프레임 같은 값으로 걸린다)
 
         ed::NavigateToContent( EditorNodeGraphInternal::kContentFitDuration.toSecondsFloat32(), 1.0f ); // 작은 그래프는 1:1 에서 가운데로 — 맞추기가 노드를 화면 가득 키우지 않는다(오버레이 포트 패치)

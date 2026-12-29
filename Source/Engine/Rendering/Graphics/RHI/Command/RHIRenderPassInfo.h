@@ -116,7 +116,6 @@ namespace sw
 
         [[nodiscard]] const RHIRenderPassInfo& getInfo() const { return _info; }
         [[nodiscard]] uint32                   getWidth() const { return _info._width; }
-        [[nodiscard]] uint32                   getHeight() const { return _info._height; }
 
     private:
         RHIRenderPassBeginInfo() noexcept = default;

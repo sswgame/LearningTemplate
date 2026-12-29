@@ -22,8 +22,6 @@ namespace sw
      */
     struct SW_API MonotonicClock
     {
-        /** @brief OS 카운터의 현재 값입니다(단위는 `getCountsPerSecond`). */
-        static int64 readCounter() noexcept;
         /** @brief 카운터가 1 초에 몇 번 오르는지입니다(프로세스에서 한 번 읽어 둡니다). */
         static int64 getCountsPerSecond() noexcept;
 

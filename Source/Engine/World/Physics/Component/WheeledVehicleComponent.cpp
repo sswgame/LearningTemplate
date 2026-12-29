@@ -34,14 +34,6 @@ namespace sw
         return _state;
     }
 
-    bool WheeledVehicleComponent::tryGetVehicleWheelPose( uint32 wheelIndex, RigidTransform& outPose ) const
-    {
-        if ( wheelIndex >= _state._wheelCount )
-            return false;
-        outPose = _state._wheelPoses[wheelIndex];
-        return true;
-    }
-
     PhysicsWheeledVehicleDesc WheeledVehicleComponent::makeVehicleDesc() const
     {
         PhysicsWheeledVehicleDesc desc;

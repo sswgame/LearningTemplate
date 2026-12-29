@@ -37,6 +37,12 @@ namespace sw
                 VectorUtil::removeAt( inoutEntries, static_cast<size_t>( *index ) );
                 return true;
             }
+
+            /** @brief 이어 붙은 등록자 목록의 머리입니다. */
+            static const UserSettingsHandlerSetAutoRegister* getHead()
+            {
+                return UserSettingsHandlerRegistryInternal::getAutoRegisterChain().getHead();
+            }
         };
     } // namespace
 
@@ -47,14 +53,9 @@ namespace sw
     {
     }
 
-    const UserSettingsHandlerSetAutoRegister* UserSettingsHandlerSetAutoRegister::getHead()
-    {
-        return UserSettingsHandlerRegistryInternal::getAutoRegisterChain().getHead();
-    }
-
     void UserSettingsHandlerSetAutoRegister::registerAll( UserSettingsHandlerRegistry& registry, vector<Subscription>& outRegistrations )
     {
-        for ( const UserSettingsHandlerSetAutoRegister* pAutoRegister = getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
+        for ( const UserSettingsHandlerSetAutoRegister* pAutoRegister = UserSettingsHandlerRegistryInternal::getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
         {
             pAutoRegister->_pRegister( registry, outRegistrations );
         }

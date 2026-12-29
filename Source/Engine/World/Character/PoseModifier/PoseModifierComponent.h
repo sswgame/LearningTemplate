@@ -4,7 +4,7 @@
  * @details 평가는 자기 onTick 이 아니라 `AnimationSubsystem` 이 한다. 같은 오브젝트의 `SkeletalMeshComponent`(유닛)에 단계 작업으로 붙고, 유닛들은
  *          성분 단위로 병렬로 돈다. 대상이 다른 유닛의 본이나 소켓이면 그 유닛을 의존으로 등록해 모든 단계를 먼저 마치게 하고(최종 포즈를 읽는다), 고리가 생기면 로드 오류로 그 대상을 끈다.
  *          언리얼의 Control Rig(후처리 노드)와 IK Rig, 유니티의 Animation Rigging(Rig Builder, 제약 컴포넌트)에 해당한다.
- *          캐릭터 폴더에 둔다 — 소켓 세트(`SocketSet` · `ResolvedSocketTable`)와 물리 에셋을 읽어 애니메이션(아래 단)이 캐릭터를 보지 않게 한다(언리얼 Control Rig 도 플러그인으로 Engine 위에 있다).
+ *          캐릭터 폴더에 둔다 — 소켓 세트(`SocketSet`)와 물리 에셋을 읽어 애니메이션(아래 단)이 캐릭터를 보지 않게 한다(언리얼 Control Rig 도 플러그인으로 Engine 위에 있다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -36,7 +36,6 @@ namespace sw
 
     class GameObject;
     class PoseModifierComponent;
-    class ResolvedSocketTable;
     class RigAsset;
     class SceneComponent;
     class SkeletalAnimatorComponent;
@@ -93,14 +92,6 @@ namespace sw
         /** @brief 리그 에셋 경로를 바꾸고 다시 묶습니다. */
         void          setRigPath( string_view path );
         const string& getRigPath() const { return _rigPath.path(); }
-        /** @brief 리그를 런타임에 정합니다(저장되지 않으며, 절차 생성에 씁니다). */
-        void setRigAsset( shared_ptr<const RigAsset> asset );
-        /** @brief 자기 유닛의 소켓 에셋 경로입니다(`*.sockets.xml`, 소켓 대상이 쓴다). */
-        void setSocketSetPath( string_view path );
-        /** @brief 자기 유닛의 소켓을 런타임에 정합니다. */
-        void setOwnSockets( shared_ptr<const SocketSet> sockets );
-        /** @brief 스프링 공유 충돌체를 읽을 물리 에셋 경로입니다(뼈의 구와 캡슐). */
-        void setPhysicsAssetPath( string_view path );
 
         /**
          * @brief 리그의 `skeletalMesh` 이름에 유닛을 연결합니다(장비 부품, 다른 캐릭터). @p sockets 는 그 유닛의 소켓 에셋입니다(소켓 대상이 씁니다).
@@ -124,16 +115,9 @@ namespace sw
         void setTargetPoint( const hashed_string& targetName, const float3& worldPoint, bool bActive );
         /** @brief 점 대상의 지금 섞임 비율(0..1)입니다. 없으면 0 입니다. */
         float32 getTargetPointWeight( const hashed_string& targetName ) const;
-        /**
-         * @brief 해석된 외형의 소켓 테이블을 연결합니다(참조만 합니다). 소켓 대상의 이름(`MainHand.Grip`)을 이 테이블에서 먼저 찾고, 그 소켓의 유닛을 @p unitsByIndex
-         *        (테이블의 유닛 번호에서 유닛으로 가는 목록)에서 고릅니다. 표면 기준 소켓의 체형 보정은 따르지 않습니다(부모 본 + 소켓 로컬).
-         */
-        void setSocketTable( const ResolvedSocketTable* pTable, const vector<SkeletalMeshComponent*>& unitsByIndex );
 
         /** @brief 시퀀서 슬롯 가중치를 정합니다(그 슬롯을 쓰는 노드에 곱합니다). */
         void setSlotWeight( const hashed_string& slotName, float32 weight ) { _instance.setSlotWeight( slotName, weight ); }
-        /** @brief 시퀀서 슬롯을 해제합니다. */
-        void clearSlotWeight( const hashed_string& slotName ) { _instance.clearSlotWeight( slotName ); }
         /** @brief 시퀀서 슬롯 가중치입니다. 정하지 않은 슬롯은 1 입니다(시퀀서가 키를 찍을 때 지금 값으로 읽는다). */
         float32 getSlotWeight( const hashed_string& slotName ) const { return _instance.getSlotWeight( slotName ); }
         /** @brief 노드 조절 값(부모 바꾸기의 `parent` 등)을 정합니다. 노드나 조절이 없으면 false 를 반환합니다. */
@@ -144,8 +128,6 @@ namespace sw
         {
             return _instance.tryGetNodeOutputValue( nodeName, output, outValue );
         }
-        /** @brief 땅 질의를 바꿉니다(빌림, nullptr 이면 씬 물리). */
-        void setGroundQuery( const IRigGroundQuery* pQuery ) { _pGroundQueryOverride = pQuery; }
         /** @brief 켜고 끕니다. 끄면 쉬는 유닛처럼 비용이 없습니다. */
         void setRigEnabled( bool bEnabled );
         bool isRigEnabled() const { return _bRigEnabled == SW_TRUE; }
@@ -154,8 +136,6 @@ namespace sw
 
         /** @brief 리그가 묶여 돌 준비가 됐는지입니다. */
         bool isRigReady() const { return _instance.isInitialized(); }
-        /** @brief 포즈 구동이 낸 보정 모프 가중치입니다(모든 단계 뒤 게임 스레드에서 읽습니다). GPU 모프 풀은 아직 이름 모프를 받지 않습니다. */
-        const vector<RigNamedWeight>& getMorphWeights() const { return _instance.getMorphWeights(); }
         /** @brief 실행 상태를 반환합니다(테스트와 진단용). */
         RigInstance&       getRigInstance() { return _instance; }
         const RigInstance& getRigInstance() const { return _instance; }
@@ -245,6 +225,10 @@ namespace sw
         void prepareFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context );
         /** @brief 워커 평가입니다(PostProcess). */
         void evaluateFrame( SkeletalMeshComponent& skeletalMesh );
+        /** @brief 자기 유닛의 소켓 에셋 경로입니다(`*.sockets.xml`, 소켓 대상이 쓴다). */
+        void setSocketSetPath( string_view path );
+        /** @brief 스프링 공유 충돌체를 읽을 물리 에셋 경로입니다(뼈의 구와 캡슐). */
+        void setPhysicsAssetPath( string_view path );
 
     private:
         PROPERTY( Category = "Rig", DisplayName = "Rig", Tooltip = "Post-process rig asset (*.rig.xml): ordered IK / constraint / spring nodes" )
@@ -272,13 +256,9 @@ namespace sw
         PROPERTY( Transient )
         vector<TComponentHandle<SkeletalMeshComponent>> _dependencies; ///< 이 컴포넌트가 등록한 의존이다(해제할 때 쓴다).
         PROPERTY( Transient )
-        vector<TComponentHandle<SkeletalMeshComponent>> _tableUnits; ///< 소켓 테이블의 유닛 번호에서 유닛으로 가는 목록이다.
-        PROPERTY( Transient )
         unique_ptr<IRigGroundQuery> _groundQuery; ///< 씬 물리를 감싼 땅 질의다.
         PROPERTY( Transient )
         float4x4                         _worldFromModel;
-        const ResolvedSocketTable*       _pSocketTable;
-        const IRigGroundQuery*           _pGroundQueryOverride;
         const SkeletalAnimatorComponent* _pFrameAnimator;  ///< 이번 프레임의 같은 유닛 애니메이터(커브 출처, 프레임 시작에 찾음)
         AnimationPhaseTaskLink           _phaseTaskLink;   ///< 같은 오브젝트의 유닛에 건 단계 작업
         IdentityToken                    _boundSkeletonID; ///< 마지막으로 묶으려 한 유닛 스켈레톤의 내용 토큰(바뀌면 프레임 준비가 다시 묶는다, 유닛이 없으면 빈 토큰)

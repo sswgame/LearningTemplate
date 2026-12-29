@@ -44,7 +44,6 @@ namespace sw::editor
         void drawOverlays( const float2& canvasMin, const float2& canvasSize );
         /** @brief 씬 뷰 툴바의 Overlays 메뉴를 그립니다. */
         void                          drawOverlaysMenu() { _overlays.drawOverlaysMenu(); }
-        EditorViewportOverlays&       getOverlays() { return _overlays; }
         const EditorViewportOverlays& getOverlays() const { return _overlays; }
         /** @brief 씬 뷰 HUD 박스를 반환합니다. 감시 값이 읽습니다. */
         const EditorDebugHUDView& getHUDView() const { return _hudView; }
@@ -57,12 +56,9 @@ namespace sw::editor
         /** @brief 애셋 배치가 마지막으로 한 일(고스트 · 놓은 자리 · 거절)입니다. 감시 값 `Editor.Placement*` 가 읽습니다. */
         const EditorPlacementStats& getPlacementStats() const { return _assetPlacement.getStats(); }
 
-        /** @brief 현재 선택한 GameObject 가 화면에 들어오도록 카메라를 맞춥니다(F 키). */
-        void frameSelected() { _camera.frameSelected(); }
         /** @brief 에디터 카메라가 @p target 을 반지름 @p radius 의 물체처럼 화면에 담도록 현재 방향 그대로 물러납니다. `frameSelected` 의 위치 버전입니다. */
         void framePoint( const float3& target, float32 radius ) { _camera.framePoint( target, radius ); }
 
-        const float3& getCameraPosition() const { return _camera.getPosition(); }
         /** @brief 씬 뷰 카메라의 궤도 거리(m)입니다. 감시 값 `Editor.SceneViewOrbitDistance` 가 읽습니다. */
         float32 getCameraOrbitDistance() const { return _camera.getOrbitDistance(); }
         /** @brief 씬 뷰 카메라(위치 · 회전 · 직교 · 속도)를 새 에디터 세션이 시작하는 값으로 되돌립니다. 씬을 다시 열어도 카메라 값은 이어지므로 따로 되돌린다. */
@@ -75,8 +71,6 @@ namespace sw::editor
         bool isOrthographicView() const { return _camera.isOrthographicView(); }
         /** @brief 씬 뷰를 최대화했으면 true 입니다(Shift+Space). */
         bool isMaximized() const { return _bMaximized == SW_TRUE; }
-        /** @brief 마우스 아래의 오브젝트 id 입니다. 호버 강조에 쓰며, 없거나 막혀 있으면 0 입니다. */
-        uint64 getHoveredObjectID() const { return _picker.getHoveredObjectID(); }
         /**
          * @brief 지난 그리기에서 오브젝트 @p objectID 의 아이콘 배지에 넘긴 글리프의 코드 포인트입니다(감시 값 `Editor.BillboardIcon`).
          *        그리지 않았거나 글이 한 글자가 아니면(무효 메모리를 읽은 쓰레기 문자열) 0 입니다.

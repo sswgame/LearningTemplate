@@ -34,12 +34,6 @@ namespace sw
          *          @p bAppearanceDither 면 등장 디더 변형(`kAppearanceDitherDefine`)의 해시입니다 — 등장 중인 인스턴스만 그 변형으로 따로 배치됩니다.
          */
         static uint64 computePermutationHashFor( const Material* pMaterial, const MaterialInstance* pInstance, bool bAppearanceDither );
-        /**
-         * @brief (머티리얼, 인스턴스)의 셰이더 퍼뮤테이션(경로 · define · 해시)을 만듭니다. 머티리얼이 있어야 합니다.
-         * @details 배치의 퍼뮤테이션 표(`getOrCreateShaderPermutation`)와 고정한 머티리얼의 PSO 미리 만들기(`FramePSOManager::warmPinnedMaterialPSOs`)가 같은 정의를 쓴다 —
-         *          둘이 다르면 미리 만든 PSO 의 키가 실제 배치의 키와 어긋나 다시 만든다.
-         */
-        static GPUShaderPermutation makeShaderPermutation( const Material& material, const MaterialInstance* pInstance, bool bAppearanceDither );
         /** @brief 게임 스레드가 고정 머티리얼에서 읽어 둔 값(`MaterialPSOWarmEntry`)으로 같은 퍼뮤테이션을 만듭니다(렌더 스레드의 PSO 미리 만들기). */
         static GPUShaderPermutation makeShaderPermutation( const MaterialPSOWarmEntry& entry, bool bAppearanceDither );
 
@@ -97,6 +91,12 @@ namespace sw
         bool refreshElement( GPUSceneSnapshot& inoutSnapshot, const ElementRef& ref, const MaterialRenderInputs& inputs ) const;
         /** @brief 주인 @p pOwner(머티리얼 · 인스턴스) → 원소 목록에서 @p ref 를 뺍니다. */
         void unlinkOwner( const void* pOwner, const ElementRef& ref );
+        /**
+         * @brief (머티리얼, 인스턴스)의 셰이더 퍼뮤테이션(경로 · define · 해시)을 만듭니다. 머티리얼이 있어야 합니다.
+         * @details 배치의 퍼뮤테이션 표(`getOrCreateShaderPermutation`)와 고정한 머티리얼의 PSO 미리 만들기(`FramePSOManager::warmPinnedMaterialPSOs`)가 같은 정의를 쓴다 —
+         *          둘이 다르면 미리 만든 PSO 의 키가 실제 배치의 키와 어긋나 다시 만든다.
+         */
+        static GPUShaderPermutation makeShaderPermutation( const Material& material, const MaterialInstance* pInstance, bool bAppearanceDither );
 
         /** @brief 원소의 게임 쪽 기록(소유 · 회수 시계)입니다. 스냅샷(패킷)에는 싣지 않는다 — 렌더 스레드가 Material 을 보지 않게. 회수하면 비운다. */
         struct ElementRecord

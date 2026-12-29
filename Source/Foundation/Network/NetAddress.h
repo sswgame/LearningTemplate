@@ -152,18 +152,6 @@ namespace sw
             const uint32 ipv4 = getIpv4();
             return ( ipv4 & kPrivateMask8 ) == kPrivateBlock10 || ( ipv4 & kPrivateMask12 ) == kPrivateBlock172 || ( ipv4 & kPrivateMask16 ) == kPrivateBlock192;
         }
-        /** @brief IPv4 사상 IPv6(`::ffff:a.b.c.d`)면 true 입니다. */
-        constexpr bool isIpv4Mapped() const
-        {
-            if ( isIpv6() == false )
-                return false;
-            for ( int32 index = 0; index < kMappedMarkerOffset; ++index )
-            {
-                if ( _byteArray[index] != 0 )
-                    return false;
-            }
-            return _byteArray[kMappedMarkerOffset] == kMappedMarkerByte && _byteArray[kMappedMarkerOffset + 1] == kMappedMarkerByte;
-        }
         /** @brief IPv4 주소를 IPv4 사상 IPv6 로 바꿉니다(이중 스택 IPv6 소켓이 IPv4 상대에게 보낼 때). IPv6 면 그대로입니다. */
         constexpr NetAddress toIpv4Mapped() const
         {
@@ -220,6 +208,20 @@ namespace sw
             uint64 words[2]{};
             Memory::copy( words, _byteArray, kByteCount );
             return static_cast<size_t>( Hash::compute<HashAlgorithm::Local>( _family, words[0], words[1], _port ) );
+        }
+
+    private:
+        /** @brief IPv4 사상 IPv6(`::ffff:a.b.c.d`)면 true 입니다. */
+        constexpr bool isIpv4Mapped() const
+        {
+            if ( isIpv6() == false )
+                return false;
+            for ( int32 index = 0; index < kMappedMarkerOffset; ++index )
+            {
+                if ( _byteArray[index] != 0 )
+                    return false;
+            }
+            return _byteArray[kMappedMarkerOffset] == kMappedMarkerByte && _byteArray[kMappedMarkerOffset + 1] == kMappedMarkerByte;
         }
     };
 

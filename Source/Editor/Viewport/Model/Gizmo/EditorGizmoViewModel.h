@@ -122,15 +122,15 @@ namespace sw::editor
          * @details @p selection 은 이 객체보다 오래 살거나 그 전에 `endDrag` 가 불려야 한다(미리보기 창은 기즈모와 선택을 함께 가진다).
          */
         void apply( EditorSelectionSubsystem& selection, const vector<EditorGizmoCommand>& commands );
+
+    private:
+        void openStackInteraction();
+        void applyWorlds( const EditorGizmoCommand& command ) const;
         /**
          * @brief 진행 중인 드래그를 정리합니다 — 편집이 허용되고 대상이 살아 있으면 스냅샷을 찍은 그 대상에만 되돌리기를 남기고, 아니면 버린다.
          * @details 정리하지 않으면 다음에 다른 것을 고른 첫 드래그가 앞 스냅샷을 커밋해 엉뚱한 "Gizmo Transform" 이 생기고 다시 하기가 잘린다.
          */
         void endDrag();
-
-    private:
-        void openStackInteraction();
-        void applyWorlds( const EditorGizmoCommand& command ) const;
 
     private:
         unique_ptr<EditorGizmoViewModelUndo> _pUndo;        ///< 시작 전 스냅샷과 열린 상호작용 — 되돌리기 형식은 .cpp 만 본다

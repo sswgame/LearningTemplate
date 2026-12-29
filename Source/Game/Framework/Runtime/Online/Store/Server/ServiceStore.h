@@ -325,7 +325,6 @@ namespace sw
     protected:
         // 레코드 값 바이트는 저장소 구현(이 형식의 파생)만 옮긴다 — 서비스 코드는 표 형식으로만 읽고 쓴다
         static SecretBytes&       accessBytes( ServiceRecord& record ) { return record._bytes; }
-        static const SecretBytes& accessBytes( const ServiceRecord& record ) { return record._bytes; }
         static const SecretBytes& accessBytes( const ServiceWrite& write ) { return write._bytes; }
 
         // 커밋은 `ServiceCommitRunner` 만 부른다 — 서비스가 손 루프로 충돌을 다시 하면 상한 · 다 썼을 때의 답 · 로그가 자리마다 달라진다(`ServiceCommitRunner.h`).
@@ -497,6 +496,8 @@ namespace sw
         bool isCancelled() const { return _bCancelled; }
         /** @brief 스냅샷 읽기 일인지입니다. 저장소 구현은 그렇다면 한 시점의 읽기 전용 연결로 `execute` 한다(`ServiceStoreJobMode`). */
         bool isSnapshotRead() const { return _mode == ServiceStoreJobMode::SnapshotRead; }
+
+    protected:
         /** @brief 서비스의 완료 함수에 넘기는 끝 상태입니다. `complete` 에서 부릅니다. */
         ServiceStoreCompletion getCompletion() const { return ServiceStoreCompletion{ _bCancelled }; }
 

@@ -41,20 +41,6 @@ namespace sw
     {
     }
 
-    UIScreenHandle ServerBrowserScreen::open( UISubsystem& ui, string_view documentPath, ServerList& model, string_view type, const ServerSelectedDelegate& onPicked )
-    {
-        return ui.openScreen<ServerBrowserScreen>( documentPath, [&model, type, &onPicked]( ServerBrowserScreen& screen )
-        {
-            screen._model    = WeakRef<ServerList>{ model };
-            screen._type     = string( type );
-            screen._onPicked = onPicked;
-            if ( model.getState() == AsyncLoadState::Idle )
-                (void)model.refresh( type ); // 실패는 모델이 Failed 로 보이고 rebuild 가 상태 글로 적는다
-            screen.rebuild();
-            return true;
-        } );
-    }
-
     unique_ptr<Widget> ServerBrowserScreen::makeRow()
     {
         return ButtonWidget::makeTextButton( hashed_string( "Pick" ) ); // 명령 함수 `pick`

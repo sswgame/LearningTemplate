@@ -205,12 +205,8 @@ namespace sw
         AssetTags( const AssetTags& )            = delete;
         AssetTags& operator=( const AssetTags& ) = delete;
 
-        /** @brief 이름이 @p axisName 인 축입니다. 없으면 nullptr 입니다. */
-        [[nodiscard]] static const AssetTagAxis* findAxis( string_view axisName );
         /** @brief 태그 @p tag(`축.값`)의 축입니다. 모양이 틀렸거나 모르는 축이면 nullptr 입니다. */
         [[nodiscard]] static const AssetTagAxis* findAxisOfTag( string_view tag );
-        /** @brief 축 이름을 표 순서대로 뒤에 붙입니다(오류 문장 · 편집기 목록). */
-        static void collectAxisNames( vector<string>& outNames );
         /** @brief 태그 글 @p tag(`축.값`)를 태그 칸 값으로 풉니다. 모양이 틀렸거나 모르는 축 · 닫힌 목록 밖의 값이면 그 까닭입니다. */
         [[nodiscard]] static expected<AssetTagName> resolveTag( string_view tag );
 
@@ -219,8 +215,6 @@ namespace sw
          * @return 모르는 축 · 여러 값 축 · 닫힌 목록에 없는 값이면 오류를 남기고 false 입니다(값을 바꾸지 않는다).
          */
         [[nodiscard]] bool setAxisValue( string_view axisName, string_view value );
-        /** @brief 여러 값 축 @p axisName 의 값을 @p values 로 바꿉니다. 틀리면 `setAxisValue` 처럼 false 입니다. */
-        [[nodiscard]] bool setAxisValues( string_view axisName, const vector<string>& values );
         /**
          * @brief 여러 값 축 @p axisName 에 값 @p values 를 더합니다. 돌려준 구독을 든 동안 켜지고, 구독이 사라지면 그 몫만 꺼집니다.
          * @details 주인이 여럿인 축(씬마다의 데이터 레이어)의 길이다 — 켜진 태그는 넣어 둔 값과 살아 있는 몫의 합집합이라, 한 주인이 사라져도 남의 몫이 꺼지지 않는다.

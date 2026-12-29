@@ -27,6 +27,19 @@ namespace sw::editor
                 editor::EditorSubsystem::getSubsystem<AssetManager>().getAssetCache<TextureCache>().removeRenderTargetDeclaration( path );
                 path = string{};
             }
+
+            /** @brief 타깃의 지금 값을 뜹니다. */
+            static EditorViewTargetState capture( const EditorViewTarget& target )
+            {
+                EditorViewTargetState state;
+                state._pTextureID      = target._pTextureID;
+                state._renderTarget    = target._renderTarget;
+                state._width           = target._width;
+                state._height          = target._height;
+                state._requestedWidth  = target.getRequestedWidth();
+                state._requestedHeight = target.getRequestedHeight();
+                return state;
+            }
         };
     } // namespace
 
@@ -125,12 +138,12 @@ namespace sw::editor
         for ( const EditorViewType type : EnumRange<EditorViewType>{} )
         {
             applyIfReady( _viewTargets[type] );
-            states._views[type] = EditorViewTargetState::capture( _viewTargets[type] );
+            states._views[type] = EditorRenderViewSubsystemInternal::capture( _viewTargets[type] );
         }
         for ( EditorPreviewViewTarget& preview : _previewTargets )
         {
             applyIfReady( preview._target );
-            states._previews.push_back( EditorPreviewTargetState{ EditorViewTargetState::capture( preview._target ), preview._id } );
+            states._previews.push_back( EditorPreviewTargetState{ EditorRenderViewSubsystemInternal::capture( preview._target ), preview._id } );
         }
         ScopedLock<mutex> lock{ _targetStatesMutex };
         _publishedTargets = states; // 복사 대입이라 게시 쪽 저장 공간도 다시 쓴다

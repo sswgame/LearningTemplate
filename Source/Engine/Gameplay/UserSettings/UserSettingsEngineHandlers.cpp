@@ -77,6 +77,42 @@ namespace sw
                 return StringUtil::equals( value, UserSettingsEngineHandlersInternal::kHold ) ||
                        StringUtil::equals( value, UserSettingsEngineHandlersInternal::kToggle );
             }
+
+            /** @brief `1920x1080` 을 읽습니다. */
+            static bool tryParseResolution( string_view text, uint32& outWidth, uint32& outHeight )
+            {
+                using Internal         = UserSettingsEngineHandlersInternal;
+                const size_t xPosition = text.find_first_of( "xX" );
+                if ( xPosition == string_view::npos )
+                    return false;
+                int32 width{ 0 };
+                int32 height{ 0 };
+                if ( StringUtil::parseInt( text.substr( 0, xPosition ), width ) == false || StringUtil::parseInt( text.substr( xPosition + 1 ), height ) == false )
+                    return false;
+                const bool bWidthInRange  = static_cast<int32>( Internal::kMinResolution ) <= width && width <= static_cast<int32>( constant::texture::kMaxDimension2D );
+                const bool bHeightInRange = static_cast<int32>( Internal::kMinResolution ) <= height && height <= static_cast<int32>( constant::texture::kMaxDimension2D );
+                if ( bWidthInRange == false || bHeightInRange == false )
+                    return false;
+                outWidth  = static_cast<uint32>( width );
+                outHeight = static_cast<uint32>( height );
+                return true;
+            }
+
+            /** @brief `windowed` 와 `borderless` 를 읽습니다. */
+            static bool tryParseWindowMode( string_view text, WindowDisplayMode& outMode )
+            {
+                if ( StringUtil::equals( text, UserSettingsEngineHandlersInternal::kWindowed ) )
+                {
+                    outMode = WindowDisplayMode::Windowed;
+                    return true;
+                }
+                if ( StringUtil::equals( text, UserSettingsEngineHandlersInternal::kBorderless ) )
+                {
+                    outMode = WindowDisplayMode::BorderlessFullscreen;
+                    return true;
+                }
+                return false;
+            }
         };
     } // namespace
 
@@ -163,40 +199,6 @@ namespace sw
         _bDisplayDirty = SW_FALSE;
         outRequest     = _displayRequest;
         return true;
-    }
-
-    bool UserSettingsEngineHandlers::tryParseResolution( string_view text, uint32& outWidth, uint32& outHeight )
-    {
-        using Internal         = UserSettingsEngineHandlersInternal;
-        const size_t xPosition = text.find_first_of( "xX" );
-        if ( xPosition == string_view::npos )
-            return false;
-        int32 width{ 0 };
-        int32 height{ 0 };
-        if ( StringUtil::parseInt( text.substr( 0, xPosition ), width ) == false || StringUtil::parseInt( text.substr( xPosition + 1 ), height ) == false )
-            return false;
-        const bool bWidthInRange  = static_cast<int32>( Internal::kMinResolution ) <= width && width <= static_cast<int32>( constant::texture::kMaxDimension2D );
-        const bool bHeightInRange = static_cast<int32>( Internal::kMinResolution ) <= height && height <= static_cast<int32>( constant::texture::kMaxDimension2D );
-        if ( bWidthInRange == false || bHeightInRange == false )
-            return false;
-        outWidth  = static_cast<uint32>( width );
-        outHeight = static_cast<uint32>( height );
-        return true;
-    }
-
-    bool UserSettingsEngineHandlers::tryParseWindowMode( string_view text, WindowDisplayMode& outMode )
-    {
-        if ( StringUtil::equals( text, UserSettingsEngineHandlersInternal::kWindowed ) )
-        {
-            outMode = WindowDisplayMode::Windowed;
-            return true;
-        }
-        if ( StringUtil::equals( text, UserSettingsEngineHandlersInternal::kBorderless ) )
-        {
-            outMode = WindowDisplayMode::BorderlessFullscreen;
-            return true;
-        }
-        return false;
     }
 
     bool UserSettingsEngineHandlers::applyMouseSensitivity( const UserSettingApplyParams& context ) const
@@ -297,7 +299,7 @@ namespace sw
     bool UserSettingsEngineHandlers::applyWindowMode( const UserSettingApplyParams& context )
     {
         WindowDisplayMode mode{ WindowDisplayMode::Windowed };
-        if ( tryParseWindowMode( context._value, mode ) == false )
+        if ( UserSettingsEngineHandlersInternal::tryParseWindowMode( context._value, mode ) == false )
             return false;
         _displayRequest._mode     = mode;
         _displayRequest._bHasMode = _displayRequest._bHasMode || context._bDefault == false;
@@ -309,7 +311,7 @@ namespace sw
     {
         uint32 width{ 0 };
         uint32 height{ 0 };
-        if ( tryParseResolution( context._value, width, height ) == false )
+        if ( UserSettingsEngineHandlersInternal::tryParseResolution( context._value, width, height ) == false )
             return false;
         _displayRequest._width          = width;
         _displayRequest._height         = height;
@@ -374,13 +376,13 @@ namespace sw
     bool UserSettingsEngineHandlers::isWindowModeName( string_view value )
     {
         WindowDisplayMode mode{ WindowDisplayMode::Windowed };
-        return tryParseWindowMode( value, mode );
+        return UserSettingsEngineHandlersInternal::tryParseWindowMode( value, mode );
     }
 
     bool UserSettingsEngineHandlers::isResolutionText( string_view value )
     {
         uint32 width{ 0 };
         uint32 height{ 0 };
-        return tryParseResolution( value, width, height );
+        return UserSettingsEngineHandlersInternal::tryParseResolution( value, width, height );
     }
 } // namespace sw

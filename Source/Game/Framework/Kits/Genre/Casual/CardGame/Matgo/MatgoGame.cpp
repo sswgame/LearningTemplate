@@ -36,7 +36,7 @@ namespace sw
                 outCardIDs.clear();
                 for ( const Card& card : floor.getCards() )
                 {
-                    if ( HwatuDeck::getMonth( card ) == month )
+                    if ( MatgoGameInternal::getMonth( card ) == month )
                         outCardIDs.push_back( card._id );
                 }
             }
@@ -46,7 +46,7 @@ namespace sw
                 int32 counts[HwatuDeck::kMonthCount + 1]{};
                 for ( const Card& card : floor.getCards() )
                 {
-                    if ( ++counts[HwatuDeck::getMonth( card )] >= 4 )
+                    if ( ++counts[MatgoGameInternal::getMonth( card )] >= 4 )
                         return true;
                 }
                 return false;
@@ -194,6 +194,25 @@ namespace sw
                 static const Table s_table;
                 return s_table;
             }
+
+            static uint8 getMonth( const Card& card ) { return HwatuDeck::getInfo( card._id )._month; }
+
+            /** @brief 이긴 쪽(@p winner, 고 @p goCount 번)이 진 쪽(@p loser)에게 받을 점수를 계산합니다. 1고와 2고는 +1, +2 이고 3고부터는 2배씩 늘며, 박마다 2배입니다. */
+            static MatgoPayout computePayout( const HwatuScore& winner, const HwatuScore& loser, int32 goCount, const MatgoRules& settings )
+            {
+                MatgoPayout payout;
+                payout._baseScore    = winner._total + MathUtil::max( 0, goCount );
+                payout._multiplier   = goCount >= 3 ? ( 1 << ( goCount - 2 ) ) : 1;
+                const bool bPibak    = settings._bPibak == SW_TRUE && winner._pi > 0 && loser._piCount < settings._pibakBelow;
+                const bool bGwangbak = settings._bGwangbak == SW_TRUE && winner._gwang > 0 && loser._gwangCount == 0;
+                const bool bMeongbak = settings._bMeongbak == SW_TRUE && winner._yeolCount >= settings._meongbakYeolCount;
+                payout._bPibak       = bPibak ? SW_TRUE : SW_FALSE;
+                payout._bGwangbak    = bGwangbak ? SW_TRUE : SW_FALSE;
+                payout._bMeongbak    = bMeongbak ? SW_TRUE : SW_FALSE;
+                payout._multiplier *= ( bPibak ? 2 : 1 ) * ( bGwangbak ? 2 : 1 ) * ( bMeongbak ? 2 : 1 );
+                payout._total = payout._baseScore * payout._multiplier;
+                return payout;
+            }
         };
     } // namespace
 
@@ -273,7 +292,7 @@ namespace sw
             return false;
         _eventBuffer.push( MatgoEvent{ player, 0, played._id, MatgoEvent::Type::Played } );
 
-        const uint8    month = HwatuDeck::getMonth( played );
+        const uint8    month = MatgoGameInternal::getMonth( played );
         vector<uint16> sameMonths;
         MatgoGameInternal::collectSameMonth( _floor, month, sameMonths );
         const int32 matchCount = static_cast<int32>( sameMonths.size() );
@@ -283,7 +302,7 @@ namespace sw
         if ( bFlipped )
             _eventBuffer.push( MatgoEvent{ player, 0, flipped._id, MatgoEvent::Type::Flipped } );
 
-        if ( bFlipped && HwatuDeck::getMonth( flipped ) == month )
+        if ( bFlipped && MatgoGameInternal::getMonth( flipped ) == month )
         {
             if ( matchCount == 1 )
             {
@@ -318,7 +337,7 @@ namespace sw
     void MatgoGame::resolveCard( int32 player, const Card& card, uint16 targetID )
     {
         vector<uint16> sameMonths;
-        MatgoGameInternal::collectSameMonth( _floor, HwatuDeck::getMonth( card ), sameMonths );
+        MatgoGameInternal::collectSameMonth( _floor, MatgoGameInternal::getMonth( card ), sameMonths );
         const int32 matchCount = static_cast<int32>( sameMonths.size() );
         if ( matchCount == 0 )
         {
@@ -468,7 +487,7 @@ namespace sw
         for ( int32 offset = 1; offset < getPlayerCount(); ++offset )
         {
             const int32       loser  = ( winner + offset ) % getPlayerCount();
-            const MatgoPayout payout = computePayout( winnerScore, computePlayerScore( loser ), goCount, _settings );
+            const MatgoPayout payout = MatgoGameInternal::computePayout( winnerScore, computePlayerScore( loser ), goCount, _settings );
             _settlements[static_cast<size_t>( loser )] -= payout._total;
             _settlements[static_cast<size_t>( winner )] += payout._total;
             if ( offset == 1 )
@@ -550,27 +569,6 @@ namespace sw
         score._pi    = MatgoGameInternal::computeCountScore( score._piCount, settings._piThreshold );
         score._total = score._gwang + score._godori + score._dan + score._yeol + score._tti + score._pi;
         return score;
-    }
-
-    MatgoPayout MatgoGame::computePayout( const HwatuScore& winner, const HwatuScore& loser, int32 goCount, const MatgoRules& settings )
-    {
-        MatgoPayout payout;
-        payout._baseScore    = winner._total + MathUtil::max( 0, goCount );
-        payout._multiplier   = goCount >= 3 ? ( 1 << ( goCount - 2 ) ) : 1;
-        const bool bPibak    = settings._bPibak == SW_TRUE && winner._pi > 0 && loser._piCount < settings._pibakBelow;
-        const bool bGwangbak = settings._bGwangbak == SW_TRUE && winner._gwang > 0 && loser._gwangCount == 0;
-        const bool bMeongbak = settings._bMeongbak == SW_TRUE && winner._yeolCount >= settings._meongbakYeolCount;
-        payout._bPibak       = bPibak ? SW_TRUE : SW_FALSE;
-        payout._bGwangbak    = bGwangbak ? SW_TRUE : SW_FALSE;
-        payout._bMeongbak    = bMeongbak ? SW_TRUE : SW_FALSE;
-        payout._multiplier *= ( bPibak ? 2 : 1 ) * ( bGwangbak ? 2 : 1 ) * ( bMeongbak ? 2 : 1 );
-        payout._total = payout._baseScore * payout._multiplier;
-        return payout;
-    }
-
-    void MatgoGame::pollEvents( vector<MatgoEvent>& outEvents )
-    {
-        _eventBuffer.takeAll( outEvents );
     }
 
     void MatgoGame::serializeState( StateIO& io )

@@ -79,8 +79,6 @@ namespace sw
          * @details 그런 호출과 OS · C 런타임의 직접 쓰기는 `FileUtil` 쓰기 경로를 우회한 것이라 판정 뒤 링크를 바꾸는 경합이 남는다. 엔진의 쓰기는 `FileUtil` 입구를 쓴다.
          */
         [[nodiscard]] static expected<void> validateWriteAllowed( const AbsolutePath& path );
-        /** @brief @p path 가 아직 없으면 이름 규칙에 맞는지 봅니다(있으면 값). 거절하면 경로와 이유를 오류로 남기고 `AccessDenied` 입니다. `validateWriteAllowed` 가 새 자리에 부른다. */
-        [[nodiscard]] static expected<void> validateCreateAllowed( const AbsolutePath& path );
         /**
          * @brief @p path(파일, 폴더면 그 아래 모든 파일)에서 체크아웃 규칙 안의 읽기 전용 파일을 처음 만난 경로입니다. 규칙이 없거나 그런 파일이 없으면 빈 값입니다.
          * @details POSIX 는 폴더 권한만으로 읽기 전용 파일을 지우고 옮기며, Windows 지우기는 정리를 위해 속성을 풀고 지워 잠금이 뚫린다. 그래서 `validateWriteAllowed` 가 이 답으로 거절한다.

@@ -57,8 +57,6 @@ namespace sw::editor
         uint32        _movedVertexCount{ 0 }; ///< 델타가 0 이 아닌 정점 수
         float32       _maxDelta{ 0.0f };      ///< 가장 크게 움직인 정점의 거리(조임 강도의 상한)
         float32       _cutRatio{ 0.0f };      ///< 잘린 면 / 전체 면
-
-        bool isCut() const { return _cutTriangleCount > 0; }
     };
 
     /** @brief 단단함끼리의 관통 하나입니다. 부품 이름으로 풀어 둔다. */
@@ -82,9 +80,6 @@ namespace sw::editor
 
         /** @brief 관통이 하나라도 있으면 true 입니다. */
         bool hasPenetration() const { return _penetrations.empty() == false; }
-
-        /** @brief 푼 결과를 요약합니다. 관통의 부품 번호가 범위 밖이면 빈 이름으로 둡니다. */
-        static FitCheckSummary fromResult( const FitResult& result );
     };
 
     /**
@@ -226,8 +221,6 @@ namespace sw::editor
         [[nodiscard]] bool validateThumbnailTarget();
         /** @brief 미리보기 그림 @p pngBytes 를 프리셋 @p presetName 의 썸네일 슬롯에 쓰고, 끝나면 그 슬롯을 프리셋에 걸어 목록을 다시 씁니다. */
         void attachThumbnail( string_view presetName, vector<uint8> pngBytes );
-        /** @brief 프리셋 슬롯 읽기 · 쓰기가 아직 끝나지 않았으면 true 입니다. */
-        bool isPresetRequestPending() const { return _presetRequest.isActive() || _thumbnailRequest.isActive(); }
         /**
          * @brief 지금 선택을 데이터 프리셋 에셋(`<폴더>/<id>.appearance.xml`)으로 쓰고, 이 창과 실행 중인 게임의 외형 데이터에 올립니다. 내보냈으면 true 입니다.
          * @details 씬의 `CharacterAppearanceComponent` 가 그 id 를 가리키면 조립한다(언리얼 · 유니티의 프리셋 에셋). 세이브 형식(프리셋 파일)과 다른 길이다.
@@ -277,11 +270,8 @@ namespace sw::editor
         CharacterEditorPaths&            getMutablePaths() { return _paths; }
         const CharacterEditorPaths&      getPaths() const { return _paths; }
         SocketEditModel&                 getSocketModel() { return _sockets; }
-        const SocketEditModel&           getSocketModel() const { return _sockets; }
         AppearanceEditModel&             getAppearanceModel() { return _appearance; }
-        const AppearanceEditModel&       getAppearanceModel() const { return _appearance; }
         AppearanceDatabase&              getDatabase() { return _database; }
-        const AppearanceDatabase&        getDatabase() const { return _database; }
         const UserAppearancePresetStore& getPresetStore() const { return _presetStore; }
 
         // --- 몸 데이터 파일(채널 매핑 · 몸 프로필 · 구간 별칭) ---
@@ -320,6 +310,8 @@ namespace sw::editor
         void onPresetsRead( const LocalStoreCompletion& completion );
         void onPresetsWritten( const LocalStoreCompletion& completion );
         void onThumbnailWritten( const LocalStoreCompletion& completion );
+        /** @brief 프리셋 슬롯 읽기 · 쓰기가 아직 끝나지 않았으면 true 입니다. */
+        bool isPresetRequestPending() const { return _presetRequest.isActive() || _thumbnailRequest.isActive(); }
 
     private:
         SocketEditModel                         _sockets;

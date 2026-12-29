@@ -70,21 +70,16 @@ namespace sw
         static void logSummary();
         /** @brief Tracy 클라이언트가 이 빌드에 들어 있으면 true 입니다. */
         static bool isCompiled();
-        /**
-         * @brief Tracy 클라이언트 함수 표를 채우고(Windows 는 TracyClient.dll 을 올린다 — 수집 스레드 · 리슨 소켓이 선다), 다 찼으면 true 입니다.
-         * @details 이 출력을 켜기 전에 부릅니다(`start`). 거짓이면 이 출력의 함수를 부르지 않습니다.
-         */
-        [[nodiscard]] static bool loadClient();
         /** @brief Tracy 데이터 포트입니다(`TRACY_PORT` 환경 변수가 있으면 그 값, 없으면 8086). */
         static uint16 getDataPort();
-        /** @brief 지금까지 낸 GPU 구간 수입니다(테스트 · 에디터 표시). */
-        uint64 getGPUZoneCount() const { return _gpuZoneCount.load( std::memory_order_relaxed ); }
-        /** @brief 지금까지 연 CPU 구간 수입니다(테스트 · 에디터 표시). */
-        uint64 getZoneCount() const { return _zoneCount.load( std::memory_order_relaxed ); }
 
     private:
         /** @brief 다음 GPU 쿼리 번호입니다. 시각을 begin · end 와 같은 자리에서 바로 넘기므로 번호는 돌려 써도 겹치지 않습니다. */
         uint16 allocateGPUQueryID();
+        /** @brief 지금까지 낸 GPU 구간 수입니다(테스트 · 에디터 표시). */
+        uint64 getGPUZoneCount() const { return _gpuZoneCount.load( std::memory_order_relaxed ); }
+        /** @brief 지금까지 연 CPU 구간 수입니다(테스트 · 에디터 표시). */
+        uint64 getZoneCount() const { return _zoneCount.load( std::memory_order_relaxed ); }
 
     private:
         atomic<uint64>          _zoneCount;       ///< 연 CPU 구간 수

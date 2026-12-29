@@ -146,25 +146,6 @@ namespace sw
         using WeightOf =
             std::conditional_t<std::is_integral_v<std::decay_t<std::invoke_result_t<TGetWeight&, decltype( *std::declval<const TList&>().begin() )>>>, int32, float32>;
 
-        /**
-         * @brief 음수가 아닌 가중치 둘의 합입니다. 정수 합이 int32 를 넘으면 단언하고 최댓값에서 멈춥니다.
-         * @details 그대로 더하면 부호 있는 넘침(정의되지 않은 동작)이고, 감긴 음수 합은 "고를 것이 없음" 으로 읽힌다.
-         */
-        template <typename TWeight>
-        [[nodiscard]] static TWeight addWeights( TWeight total, TWeight weight )
-        {
-            if constexpr ( std::is_integral_v<TWeight> )
-            {
-                const bool bFits = weight <= std::numeric_limits<TWeight>::max() - total;
-                SW_LOW_LEVEL_ASSERT( bFits, "DeterministicRandom32: 정수 가중치의 합이 그 형식의 최댓값을 넘는다 - 가중치를 줄인다" );
-                return bFits ? total + weight : std::numeric_limits<TWeight>::max();
-            }
-            else
-            {
-                return total + weight;
-            }
-        }
-
         /** @brief 가중치의 합입니다(`addWeights`). 음수는 0 으로 칩니다. */
         template <typename TList, typename TGetWeight>
         [[nodiscard]] static WeightOf<TList, TGetWeight> sumWeights( const TList& list, TGetWeight&& getWeight )
@@ -287,6 +268,26 @@ namespace sw
         {
             shuffleWithIndex( inoutList, [this]( size_t count )
             { return nextInt( 0, static_cast<int32>( count ) - 1 ); } );
+        }
+
+    private:
+        /**
+         * @brief 음수가 아닌 가중치 둘의 합입니다. 정수 합이 int32 를 넘으면 단언하고 최댓값에서 멈춥니다.
+         * @details 그대로 더하면 부호 있는 넘침(정의되지 않은 동작)이고, 감긴 음수 합은 "고를 것이 없음" 으로 읽힌다.
+         */
+        template <typename TWeight>
+        [[nodiscard]] static TWeight addWeights( TWeight total, TWeight weight )
+        {
+            if constexpr ( std::is_integral_v<TWeight> )
+            {
+                const bool bFits = weight <= std::numeric_limits<TWeight>::max() - total;
+                SW_LOW_LEVEL_ASSERT( bFits, "DeterministicRandom32: 정수 가중치의 합이 그 형식의 최댓값을 넘는다 - 가중치를 줄인다" );
+                return bFits ? total + weight : std::numeric_limits<TWeight>::max();
+            }
+            else
+            {
+                return total + weight;
+            }
         }
 
     private:

@@ -66,9 +66,7 @@ namespace sw
         /** @brief 월드 사각(가운데와 크기, XZ)을 덮는 내 셀을 반납합니다. */
         void releaseWorldRect( uint16 owner, const AbsolutePosition& center, const float3& size );
 
-        bool   isInitialized() const { return _topology.getCellCount() > 0; }
-        bool   isInside( int32 x, int32 y ) const { return _topology.isInside( x, y ); }
-        uint16 getOwner( int32 x, int32 y ) const;
+        bool isInitialized() const { return _topology.getCellCount() > 0; }
         /** @brief 셀 주인의 이름을 반환합니다. 빈 땅이거나 밖이면 빈 이름입니다. */
         hashed_string getOwnerName( int32 x, int32 y ) const;
         /** @brief @p owner 가 쓸 수 있는 셀이면 true 입니다. 빈 땅이거나 내 것이어야 하며, 밖이면 false 입니다. */
@@ -85,6 +83,9 @@ namespace sw
          *        `writeState` 의 바이트로 상태를 바꿉니다. 저장된 이름은 지금 번호로 다시 매기며(없는 이름은 새로 등록), 크기가 지금과 다르거나 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
+
+    private:
+        uint16 getOwner( int32 x, int32 y ) const;
 
     private:
         static constexpr uint32 kCellStateMinBytes = 3; ///< 셀 하나의 상태 바이트 — 주인(2) + 막음(1)

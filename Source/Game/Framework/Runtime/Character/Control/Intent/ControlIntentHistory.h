@@ -72,8 +72,6 @@ namespace sw
 
         /** @brief 폰마다 @p capacityTicks 틱을 들 고리로 비웁니다. 1 보다 작으면 1 로 봅니다. */
         void initialize( int32 capacityTicks );
-        /** @brief 기록을 모두 비웁니다. 고리 크기는 그대로입니다. */
-        void reset();
 
         /** @brief @p pawn 의 @p tick 의도를 넣습니다. 처음 보는 폰이면 트랙을 엽니다. 틱은 폰마다 하나씩 늘어야 하며, 건너뛰면 그 틱부터 다시 시작합니다. */
         void record( uint32 tick, const TComponentHandle<PawnComponent>& pawn, const hashed_string& pawnName, const ControlIntent& intent );
@@ -116,6 +114,8 @@ namespace sw
     private:
         /** @brief 트랙 @p trackIndex 에 @p tick 의도를 잇거나(다음 틱) 그 틱부터 다시 쌓습니다. */
         void appendTick( int32 trackIndex, uint32 tick, const ControlIntent& intent );
+        /** @brief 기록을 모두 비웁니다. 고리 크기는 그대로입니다. */
+        void reset();
 
     private:
         vector<ControlIntentTrack>   _tracks;

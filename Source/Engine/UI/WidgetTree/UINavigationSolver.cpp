@@ -137,7 +137,7 @@ namespace sw
                     if ( pCandidate == &from || isClippedOut( *pCandidate ) )
                         continue;
                     const UIRect  rect  = pCandidate->getGeometry().computeScreenBounds();
-                    const float32 score = UINavigationSolver::computeSpatialScore( fromRect, rect, direction );
+                    const float32 score = UINavigationSolverInternal::computeSpatialScore( fromRect, rect, direction );
                     if ( score < 0.0f )
                         continue;
                     const float32 distance = float2::getDistanceSquared( fromCenter, rect.getCenter() );
@@ -166,7 +166,7 @@ namespace sw
                     if ( pCandidate == &from || isClippedOut( *pCandidate ) )
                         continue;
                     const UIRect  rect  = pCandidate->getGeometry().computeScreenBounds();
-                    const float32 score = UINavigationSolver::computeSpatialScore( fromRect, rect, opposite );
+                    const float32 score = UINavigationSolverInternal::computeSpatialScore( fromRect, rect, opposite );
                     if ( score < 0.0f )
                         continue;
                     const float32 gap      = computePerpendicularGap( fromRect, rect, opposite );
@@ -181,6 +181,56 @@ namespace sw
                     }
                 }
                 return pBest != nullptr ? pBest->getID() : kInvalidWidgetID;
+            }
+
+            /**
+             * @brief 공간 탐색 점수입니다. 낮을수록 가깝고, 그 방향에 있지 않으면 음수(후보 아님)입니다.
+             * @details 주축 거리(현재 사각형의 그 방향 변에서 후보의 맞은편 변까지이며, 겹치면 0) + 2 × 수직축 틈(두 구간이 겹치면 0)이다. 수직축에 벌점을 더 주는 것은
+             *          "같은 줄이나 같은 열을 먼저" 라는 사람의 기대에 맞추기 위해서다.
+             */
+            static float32 computeSpatialScore( const UIRect& from, const UIRect& candidate, UINavigationDirection direction )
+            {
+                const float2 fromCenter      = from.getCenter();
+                const float2 candidateCenter = candidate.getCenter();
+                float32      primary         = 0.0f;
+                switch ( direction )
+                {
+                    case UINavigationDirection::Right:
+                    {
+                        if ( candidateCenter._x <= fromCenter._x || candidate.getLeft() < from.getLeft() + UINavigationSolverInternal::kMinimumEdgeAdvance )
+                            return -1.0f;
+                        primary = MathUtil::max( 0.0f, candidate.getLeft() - from.getRight() );
+                        break;
+                    }
+                    case UINavigationDirection::Left:
+                    {
+                        if ( candidateCenter._x >= fromCenter._x || candidate.getRight() > from.getRight() - UINavigationSolverInternal::kMinimumEdgeAdvance )
+                            return -1.0f;
+                        primary = MathUtil::max( 0.0f, from.getLeft() - candidate.getRight() );
+                        break;
+                    }
+                    case UINavigationDirection::Down:
+                    {
+                        if ( candidateCenter._y <= fromCenter._y || candidate.getTop() < from.getTop() + UINavigationSolverInternal::kMinimumEdgeAdvance )
+                            return -1.0f;
+                        primary = MathUtil::max( 0.0f, candidate.getTop() - from.getBottom() );
+                        break;
+                    }
+                    case UINavigationDirection::Up:
+                    {
+                        if ( candidateCenter._y >= fromCenter._y || candidate.getBottom() > from.getBottom() - UINavigationSolverInternal::kMinimumEdgeAdvance )
+                            return -1.0f;
+                        primary = MathUtil::max( 0.0f, from.getTop() - candidate.getBottom() );
+                        break;
+                    }
+                    case UINavigationDirection::Next:
+                    case UINavigationDirection::Previous:
+                    case UINavigationDirection::Count:
+                    {
+                        return -1.0f; // 탭 순서는 공간 점수를 쓰지 않는다
+                    }
+                }
+                return primary + 2.0f * UINavigationSolverInternal::computePerpendicularGap( from, candidate, direction );
             }
         };
     } // namespace
@@ -208,51 +258,6 @@ namespace sw
                 return false;
         }
         return true;
-    }
-
-    float32 UINavigationSolver::computeSpatialScore( const UIRect& from, const UIRect& candidate, UINavigationDirection direction )
-    {
-        const float2 fromCenter      = from.getCenter();
-        const float2 candidateCenter = candidate.getCenter();
-        float32      primary         = 0.0f;
-        switch ( direction )
-        {
-            case UINavigationDirection::Right:
-            {
-                if ( candidateCenter._x <= fromCenter._x || candidate.getLeft() < from.getLeft() + UINavigationSolverInternal::kMinimumEdgeAdvance )
-                    return -1.0f;
-                primary = MathUtil::max( 0.0f, candidate.getLeft() - from.getRight() );
-                break;
-            }
-            case UINavigationDirection::Left:
-            {
-                if ( candidateCenter._x >= fromCenter._x || candidate.getRight() > from.getRight() - UINavigationSolverInternal::kMinimumEdgeAdvance )
-                    return -1.0f;
-                primary = MathUtil::max( 0.0f, from.getLeft() - candidate.getRight() );
-                break;
-            }
-            case UINavigationDirection::Down:
-            {
-                if ( candidateCenter._y <= fromCenter._y || candidate.getTop() < from.getTop() + UINavigationSolverInternal::kMinimumEdgeAdvance )
-                    return -1.0f;
-                primary = MathUtil::max( 0.0f, candidate.getTop() - from.getBottom() );
-                break;
-            }
-            case UINavigationDirection::Up:
-            {
-                if ( candidateCenter._y >= fromCenter._y || candidate.getBottom() > from.getBottom() - UINavigationSolverInternal::kMinimumEdgeAdvance )
-                    return -1.0f;
-                primary = MathUtil::max( 0.0f, from.getTop() - candidate.getBottom() );
-                break;
-            }
-            case UINavigationDirection::Next:
-            case UINavigationDirection::Previous:
-            case UINavigationDirection::Count:
-            {
-                return -1.0f; // 탭 순서는 공간 점수를 쓰지 않는다
-            }
-        }
-        return primary + 2.0f * UINavigationSolverInternal::computePerpendicularGap( from, candidate, direction );
     }
 
     WidgetID UINavigationSolver::findNextWidget( const WidgetTree& tree, const WidgetID& from, UINavigationDirection direction )

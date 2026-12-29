@@ -92,9 +92,6 @@ namespace sw
         /** @brief 연속으로 끝난 시리얼의 끝입니다. 어느 스레드에서나 읽습니다. */
         [[nodiscard]] uint64 getWatermark() const { return _watermark.load( std::memory_order_acquire ); }
 
-        /** @brief 가장 최근에 발급한 시리얼입니다. */
-        [[nodiscard]] uint64 getLastIssued() const { return _lastIssued.load( std::memory_order_acquire ); }
-
         /** @brief 시리얼이 워터마크 이하이면 true 입니다. */
         [[nodiscard]] bool isComplete( uint64 serial ) const { return serial != 0 && serial <= getWatermark(); }
 
@@ -131,6 +128,10 @@ namespace sw
          *          워터마크는 `pollTransfer` 가 `Ready` 를 돌려줄 때 이미 올라가 있으므로, 규칙을 지킨 소비자는 늘 통과한다(`RHITextureTransferSerials` 가 까닭을 적는다).
          */
         [[nodiscard]] bool isFirstUploadComplete( const RHITextureTransferSerials& marks ) const;
+
+    private:
+        /** @brief 가장 최근에 발급한 시리얼입니다. */
+        [[nodiscard]] uint64 getLastIssued() const { return _lastIssued.load( std::memory_order_acquire ); }
 
     private:
         atomic<uint64> _lastIssued;

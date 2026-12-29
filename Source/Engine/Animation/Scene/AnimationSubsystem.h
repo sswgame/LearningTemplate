@@ -700,8 +700,6 @@ namespace sw
          *        넣었는데 목록이 비면(카메라를 지운 프레임 · 대기 뷰도 없음) 그 프레임은 판정하지 않고 지난 등급을 둔다(`LODViewSet::hasViewToMeasure`).
          */
         void setLODViews( const vector<LODView>& views );
-        /** @brief 뷰를 지워 LOD 를 끕니다. */
-        void clearLODViews();
         /**
          * @brief 곧 넘어갈 시점(대기 뷰 — 컷 프리롤)을 LOD 판정에 더합니다. 유닛의 화면 크기는 뷰들과 이 뷰 중 큰 쪽이라, 그 시점에서 보일 유닛이 컷 전부터 포즈를 만든다.
          * @details 게임(카메라 관리자의 `setPendingView`)이 프레임마다 그 카메라의 뷰-투영으로 넣고, 컷이 끝나면 지운다. 뷰 목록(`setLODViews`)을 넣지 않은 실행에서는 LOD 가 꺼져 있어 쓰이지 않는다.
@@ -709,9 +707,6 @@ namespace sw
         void setPendingLODView( const LODView& view );
         void clearPendingLODView();
         bool hasPendingLODView() const { return _lodViews._pendingView.has_value(); }
-        /** @brief LOD 테이블을 정합니다(테스트, 게임). 정하지 않으면 처음 판정할 때 `EngineDefaultAssets::_animationLODSettings` 를 읽습니다. */
-        void                        setLODSettings( const AnimationLODSettings& settings );
-        const AnimationLODSettings& getLODSettings() const { return _lodSettings; }
         /** @brief 지난 판정에서 예산 배분 뒤의 예상 비용(마이크로초)입니다. */
         float32 getExpectedEvaluationMicroseconds() const { return _expectedEvaluationMicroseconds; }
         /** @brief 지난 평가에서 실제로 포즈를 만든 유닛 수입니다. */
@@ -723,8 +718,6 @@ namespace sw
         /** @brief 군중(묶음, VAT 캐시, 시계)을 반환합니다. */
         AnimationCrowd&       getCrowd() { return _crowd; }
         const AnimationCrowd& getCrowd() const { return _crowd; }
-        /** @brief 군중 테이블을 정합니다(테스트, 게임). 정하지 않으면 처음 쓸 때 `EngineDefaultAssets::_animationCrowdSettings` 를 읽습니다. */
-        void setCrowdSettings( const AnimationCrowdSettings& settings );
         /** @brief 지난 프레임에 일한 유닛 가운데 군중 방식이 @p mode 인 유닛 수입니다(프로파일 카운터 `GT.Animation.crowd*Units` 와 같은 값, 자동화 감시 값 `Animation.Crowd*Units`). */
         uint32 getCrowdModeCount( AnimationCrowdMode mode ) const { return _crowdModeCounts[static_cast<uint32>( mode )]; }
 
@@ -756,10 +749,6 @@ namespace sw
          * @details 리그 · 그래프 노드의 LOD 는 이 위치가 아니라 유닛의 LOD 등급(`AnimationLODState::_lodGrade` — 화면 크기와 예산)으로 판정한다(노드 키 `max_lod`).
          */
         void setLODViewPosition( const float3& position );
-        /** @brief 주 시점 위치를 지웁니다. */
-        void clearLODViewPosition() { _bHasLODViewPosition = SW_FALSE; }
-        /** @brief 주 시점 위치를 찾습니다. 정하지 않았으면 비어 있습니다. */
-        [[nodiscard]] optional<float3> findLODViewPosition() const;
 
     private:
         /** @brief LOD 판정(가시성, 화면 크기, 주기, 본 LOD, 예산)을 하고 클라이언트에 알립니다. */

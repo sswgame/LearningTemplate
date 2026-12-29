@@ -51,8 +51,6 @@ namespace sw
         size_t getCount() const { return _entryMap.size(); }
         /** @brief 붙든 비용의 합입니다. */
         uint64 getPinnedBytes() const { return _pinnedBytes; }
-        /** @brief 예산입니다. */
-        uint64 getBudgetBytes() const { return _budgetBytes; }
 
     private:
         struct Entry
@@ -102,14 +100,6 @@ namespace sw
 
         /** @brief 빈 자리만큼 다음 경로를 요청합니다. 큐의 `update` 와 같은 스레드에서 프레임마다 부릅니다. */
         void update( AssetStreamingQueueSubsystem& queue );
-        /**
-         * @brief 이 세트가 걸어 둔 요청을 거두고 붙든 에셋을 놓습니다(전환이 취소됐을 때). 끝난 것은 그대로 셉니다.
-         *        같은 경로를 다른 쪽도 기다리면 그 요청은 그대로 받는다(큐가 요청자 단위로 취소한다).
-         */
-        void cancel( AssetStreamingQueueSubsystem& queue );
-
-        /** @brief 붙든 경로를 지금 썼다고 알립니다(예산을 넘을 때 늦게 놓인다). */
-        void touch( string_view path );
 
         /** @brief 끝난 수(실패 포함) / 전체입니다. 경로가 없으면 1 입니다. */
         float32 getProgress() const;
@@ -117,7 +107,6 @@ namespace sw
         bool isComplete() const;
         /** @brief 읽지 못한 경로들입니다. */
         const vector<string>& getFailedAssets() const;
-        uint32                getTotalCount() const { return static_cast<uint32>( _assetPaths.size() ); }
         /** @brief 붙든 에셋 세트입니다. 고정을 켜지 않았으면 nullptr 입니다. */
         const AssetPinSet* findPins() const { return _state->_pPins.get(); }
 

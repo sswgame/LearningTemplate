@@ -113,7 +113,6 @@ namespace sw
         FUNCTION( Watch = "SurvivalHorror.Sanity", Tooltip = "Sanity of the player" )
         optional<float32> findSanity() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getSanity ); }
         float32           getSanityRatio() const { return requireSession().getSanityRatio(); }
-        float32           getBattery() const { return requireSession().getBattery().getValue(); }
         FUNCTION( Watch = "SurvivalHorror.Battery", Tooltip = "Flashlight battery left" )
         optional<float32> findBattery() const { return _session.transformWith( *this, &SurvivalHorrorGameModeComponent::getBattery ); }
         FUNCTION( Watch = "SurvivalHorror.Hallucinating", Tooltip = "1 while the sanity is low enough to hallucinate" )
@@ -148,6 +147,9 @@ namespace sw
         void               onGameStarted() override;
         void               updateMatch( GameSeconds frameTime ) override;
         void               serializeGameState( StateIO& io ) override;
+
+    private:
+        float32 getBattery() const { return requireSession().getBattery().getValue(); }
 
     private:
         /** @brief 깃발 · 가방 · 상자 · 방 그래프를 비우고 세션을 새로 엽니다(판을 열 때 · 상태를 읽기 전). 세션이 거절하면 이유를 남기고 false 입니다. */

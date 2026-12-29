@@ -146,21 +146,6 @@ namespace sw
         }
     }
 
-    void ResolvedSocketTable::applyShapedGeometry( uint32 unitIndex, const AppearanceGeometry& shapedGeometry )
-    {
-        for ( Slot& slot : _slots )
-        {
-            const bool bSkipSocketSlot = slot._bActive == SW_FALSE || slot._unit != unitIndex || slot._surfaceBinding._bBound == SW_FALSE;
-            if ( bSkipSocketSlot )
-                continue;
-            if ( slot._surfaceBinding._triangle >= shapedGeometry.getTriangleCount() )
-                continue;
-            const float3 shapedPoint = SurfaceBinding::evaluatePoint( shapedGeometry, slot._surfaceBinding );
-            const float3 delta       = shapedPoint - slot._surfacePointBind;
-            slot._shapeOffsetLocal   = float3::transformVector( delta, slot._bindParentModel.inverse() );
-        }
-    }
-
     SocketID ResolvedSocketTable::findSocket( const hashed_string& fullName ) const
     {
         const auto found = _nameToSocket.find( fullName );
@@ -241,25 +226,5 @@ namespace sw
         SocketDef corrected = slot._def;
         corrected._translation += slot._shapeOffsetLocal;
         return corrected;
-    }
-
-    bool ResolvedSocketTable::tryGetSocketTransform( const hashed_string& fullName, const SocketPoseView& pose, float4x4& outWorldTransform ) const
-    {
-        return tryGetSocketTransform( findSocket( fullName ), pose, outWorldTransform );
-    }
-
-    bool ResolvedSocketTable::tryGetSocketTransform( SocketID socketID, const SocketPoseView& pose, float4x4& outWorldTransform ) const
-    {
-        const SocketID target = resolveTarget( socketID );
-        if ( target == kInvalidSocketID )
-            return false;
-        const uint32 unitIndex = _slots[target.getValue()]._unit;
-        if ( unitIndex >= pose._unitBones.size() || pose._unitBones[unitIndex] == nullptr )
-            return false;
-        float4x4 unitTransform;
-        if ( tryComputeUnitTransform( target, *pose._unitBones[unitIndex], unitTransform ) == false )
-            return false;
-        outWorldTransform = unitIndex < pose._unitWorlds.size() ? unitTransform * pose._unitWorlds[unitIndex] : unitTransform;
-        return true;
     }
 } // namespace sw

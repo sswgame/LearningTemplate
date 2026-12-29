@@ -326,8 +326,6 @@ namespace sw
         uint32 quantizeSlider( float32 value ) const;
         /** @brief 격자 번호를 값으로 바꿉니다. */
         float32 dequantizeSlider( uint32 step ) const;
-        /** @brief 8 비트 격자 번호(`unorm8::fromFloat( 채널 ).getRaw()` 로 쓴 값)를 색 채널로 바꿉니다. 바깥 값이라 격자 끝으로 자른다. */
-        static float32 dequantizeColorChannel( uint32 step );
         /** @brief 색 채널 하나를 8 비트 격자로 씁니다 · 읽습니다(공유 코드 · 세이브). */
         static void    writeColorChannel( BitWriter& writer, float32 value );
         static float32 readColorChannel( BitReader& reader );
@@ -423,11 +421,6 @@ namespace sw
     public:
         /** @brief @p source 는 그 파일의 경로와 원문이다(`SlotCatalog::load`). */
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
-        void               clear()
-        {
-            _schemaCatalog.clear();
-            _paletteCatalog.clear();
-        }
 
         const CustomizationSchemaDef*         findSchema( const hashed_string& id ) const { return _schemaCatalog.find( id ); }
         const vector<CustomizationSchemaDef>& getSchemas() const { return _schemaCatalog.getAll(); }
@@ -440,6 +433,13 @@ namespace sw
             hashed_string         _id{};
         };
         const Palette* findPalette( const hashed_string& id ) const { return _paletteCatalog.find( id ); }
+
+    private:
+        void clear()
+        {
+            _schemaCatalog.clear();
+            _paletteCatalog.clear();
+        }
 
     private:
         GameCatalog<CustomizationSchemaDef> _schemaCatalog{};

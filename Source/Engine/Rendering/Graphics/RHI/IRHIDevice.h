@@ -266,11 +266,6 @@ namespace sw
          */
         RHIInitResult getInitResult() const { return _initResult; }
         /**
-         * @brief 이 장치가 GPU 브레드크럼(패스 표지 · Vulkan 체크포인트)을 켰는지입니다 — `initialize` 가 백엔드를 부르기 전에 한 번 정한다(EngineConfig `_rhi._gpuBreadcrumbs`, `-rhi-breadcrumbs`).
-         * @details 체크포인트 확장은 장치를 만들기 전에만 켤 수 있어 기동 값이다 — 실행 중에 바꾸는 길이 없다. 장치가 실제로 표지를 쓰는지는 `RHICapabilities::_bGPUBreadcrumbs` 다.
-         */
-        bool isGPUBreadcrumbsEnabled() const { return _bGPUBreadcrumbs; }
-        /**
          * @brief 디바이스를 종료합니다. 단계 순서는 이 함수 하나가 정하고, 백엔드는 단계별 훅만 채웁니다.
          * @details 1) 자원을 가진 쪽에 알린다(`RHIRenderResource::releaseAllForDevice`). 디바이스가 살아 있으므로 자원을 돌려줄 수 있다.
          *          2) GPU 를 기다리고 해제 큐를 비운다(`waitIdleInternal`). 1단계에서 넘긴 자원이 여기서 실제로 사라진다.
@@ -486,8 +481,7 @@ namespace sw
          *          RenderThread 가 패킷의 진단 정책 사본(`RenderDiagnosticsPolicy::_forcedSurfaceTransform`)으로 넘긴다 — 배포는 늘 Identity 라 처음 견줌에서 끝난다.
          *          받지 않는 백엔드면 알리고 돌리지 않는다.
          */
-        void                setForcedSurfaceTransform( RHISurfaceTransform transform );
-        RHISurfaceTransform getForcedSurfaceTransform() const { return _forcedSurfaceTransform; }
+        void setForcedSurfaceTransform( RHISurfaceTransform transform );
 
         /** @brief 백엔드 능력을 조회합니다.
          * @note 정적 테이블은 RHIAvailability::getStaticCapabilities 입니다. DX12 와 Vulkan 의 네이티브 bindless 는
@@ -869,13 +863,6 @@ namespace sw
          */
         [[nodiscard]] bool rebindBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture );
         /**
-         * @brief 텍스처 번호 하나만 예약합니다. 어느 스레드에서든 부른다(병렬 기록 중에도 — 번호 발급기만 짧은 잠금으로 건드리고 기록 경로가 읽는 칸은 바꾸지 않는다).
-         * @details 예약한 번호는 아직 산 칸이 아니다 — `activateReservedBindlessTexture` 가 렌더 스레드에서 디스크립터를 쓰고 살린다(`reserveBindlessTexture` 가 둘을 잇는다).
-         *          텍스처 캐시가 로드를 시작할 때 번호를 정해 두어, 로드가 끝나도 번호가 바뀌지 않게 한다(감사 R-6 — 언리얼 `FD3D12BindlessDescriptorManager` 도 할당은 스레드 안전이고 갱신은 뒤에 한다).
-         * @return 표가 차면 kInvalidDescriptorIndex 입니다.
-         */
-        [[nodiscard]] RHITextureSRVIndex reserveBindlessTextureIndex();
-        /**
          * @brief 예약한 번호 @p index 에 @p texture 를 등록해 산 칸으로 만듭니다(렌더 스레드, 병렬 기록 밖 — 등록과 같은 조건). 실패하면 false 이고 번호는 예약된 채 남는다.
          */
         [[nodiscard]] bool activateReservedBindlessTexture( RHITextureSRVIndex index, RHITextureHandle texture );
@@ -1041,6 +1028,12 @@ namespace sw
         void bindResourceFront( RHIBackend shaderTargetFormat, const RHICapabilities& startupCapabilities );
         /** @brief 버퍼 @p buffer 의 종류를 적습니다. 생성 입구(`trackCreated`)가 부르고, 입구를 거치지 않고 핸들을 내는 테스트 가짜도 부른다(핸들 0 은 적지 않는다). */
         void recordBufferType( RHIBufferHandle buffer, RHIBufferType type );
+        /**
+         * @brief 이 장치가 GPU 브레드크럼(패스 표지 · Vulkan 체크포인트)을 켰는지입니다 — `initialize` 가 백엔드를 부르기 전에 한 번 정한다(EngineConfig `_rhi._gpuBreadcrumbs`, `-rhi-breadcrumbs`).
+         * @details 체크포인트 확장은 장치를 만들기 전에만 켤 수 있어 기동 값이다 — 실행 중에 바꾸는 길이 없다. 장치가 실제로 표지를 쓰는지는 `RHICapabilities::_bGPUBreadcrumbs` 다.
+         */
+        bool                isGPUBreadcrumbsEnabled() const { return _bGPUBreadcrumbs; }
+        RHISurfaceTransform getForcedSurfaceTransform() const { return _forcedSurfaceTransform; }
 
     public:
         /**
@@ -1204,19 +1197,6 @@ namespace sw
         void executeCommandList( RHIClosedCommandList list ) { executeCommandListInternal( list.get() ); }
 
         /**
-         * @brief 프레임 스트림과 무관하게 곧바로 큐에 제출합니다.
-         * @details 프레임 밖의 일회성 작업(오프스크린 스모크, 리소스 업로드, 썸네일 렌더 등)에 쓴다.
-         *          프레임 순서 보장이 필요 없고 beginFrame 이 열려 있지 않을 때만 써야 한다.
-         *          프레임 중에 부르면 스트림 순서를 건너뛰므로 렌더 결과가 어긋난다.
-         *          기본 구현은 executeCommandList 로 넘긴다(DX11/GL 처럼 기록이 곧 실행인 백엔드).
-         */
-        void executeCommandListImmediate( RHIClosedCommandList list )
-        {
-            executeCommandListImmediateInternal( list.get() );
-            _frameFenceRing.markIdleWait(); // 큐가 빌 때까지 기다렸다 — 기록 중인 프레임이 없다
-        }
-
-        /**
          * @brief 비동기 컴퓨트 큐에 낼 커맨드 리스트를 만듭니다. 컴퓨트 명령(디스패치 · 버퍼 배리어 · 복사)만 기록합니다.
          * @details 능력 `_bAsyncCompute` 가 거짓인 백엔드(DX11 · GL · WebGPU · 큐가 하나인 Vulkan 장치)는 nullptr 이고 오류를 남긴다 — 부르는 쪽이 능력을 먼저 묻는다(렌더 그래프는
          *          능력이 없으면 AsyncCompute 패스를 그래픽스 큐로 돌린다). 리스트 객체는 프레임 안에서 여러 번 begin 해도 된다(얼로케이터 쌍을 바꾼다).
@@ -1302,49 +1282,8 @@ namespace sw
             Queue,  ///< 렌더 스레드 밖이다. 원본을 복사해 큐에 넣고 다음 `beginFrame` 이 기록한다
             Reject, ///< 렌더 그래프를 기록하는 스레드다. 쓰지 않는다
         };
-        /**
-         * @brief 버퍼 갱신 하나가 갈 길을 정합니다(다섯 백엔드가 같다). 갱신의 공통 입구(`acceptBufferUpload` · `flushQueuedBufferUploads`)만 부릅니다.
-         * @details 렌더 스레드 밖의 갱신은 기록하는 프레임과 순서가 없어 바로 내지 않는다. 팩토리가 원본을 복사해 큐에 두고 `beginFrame` 이 그 프레임의 어떤 기록보다 먼저 한 번 비운다
-         *          (언리얼 `FRHIResourceUpdateBatcher` · RDG `QueueBufferUpload` 자리). 그래서 다른 스레드의 갱신이 그래프 실행 · 비동기 컴퓨트 포크와 겹칠 길이 없다.
-         *          렌더 그래프를 기록하는 스레드(`ScopedPassRecording`)의 갱신은 배포 구성에서도 거절하고 `RHI.UploadDuringPassRecording` 을 남긴다. 패스는 자기 리스트에 기록하는데 갱신은
-         *          프레임 스트림에 기록되어 그 리스트 앞에 실행되므로, 그래프가 기록한 전이(추적 상태)와 어긋나고 앞 패스가 새 내용을 읽는다(Godot 도 draw list 안의 `buffer_update` 를 거절한다).
-         *          지금 기록하는 갱신이 프레임 스트림의 열린 렌더 패스 안이면 알리고(`RHI.BufferUpdateInsideRenderPass`) 그 패스를 닫는다. Vulkan 은 패스 안에 복사를 기록할 수 없어서
-         *          어느 백엔드에서든 같은 오류로 드러나게 한다.
-         * @param buffer 갱신할 버퍼입니다.
-         * @param pWhat  로그에 남길 호출 지점 이름입니다.
-         */
-        [[nodiscard]] BufferUploadRoute routeBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
-        /**
-         * @brief 텍스처 쓰기 전송 하나를 받을지 정합니다(다섯 백엔드가 같다). 전송의 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload`)만 부릅니다.
-         * @details 전송은 이번 프레임이 기록한 것보다 먼저 실행된다(전송 계약 3). 이미 내용이 있는 텍스처의 다시 쓰기(@p bRewrite)는 배포 구성에서도 두 자리에서 거절한다:
-         *          - 렌더 스레드가 떠 있는데 다른 스레드다(`RHI.TextureRewriteOffRenderThread`). 기록 중인 프레임이 그 텍스처를 읽을 수 있고, 전송은 그 프레임과 순서가 없다.
-         *          - 렌더 그래프를 기록하는 스레드다(`ScopedPassRecording`, `RHI.UploadDuringPassRecording`). 전송이 이미 기록한 패스 리스트 앞에 실행된다.
-         *          첫 내용은 어느 스레드에서든 받는다(동기 로드 · 도구). 아직 어느 프레임도 읽지 않는 텍스처라 순서가 없어도 된다. 언리얼도 초기 데이터를 주는 생성은 어느 스레드에서든 되고
-         *          `RHIUpdateTexture2D` 는 렌더 스레드에서만 부른다. 렌더 스레드 밖의 다시 쓰기는 렌더 스레드로 보내는 큐가 맡는다(`TextureCache::requestRegionUpdate`).
-         *          개발 구성은 여기에 더해 이번 프레임이 그 텍스처의 전이 · 렌더 타깃을 기록한 뒤의 전송과, 다른 스레드가 기록하는 프레임이 쓰는 텍스처의 전송에서 멈춘다(`RHIContractValidator`).
-         * @param texture  쓸 텍스처입니다.
-         * @param bRewrite 이 텍스처에 받아들인 전송이 이미 있는지입니다(팩토리가 센다).
-         * @param pWhat    로그에 남길 호출 지점 이름입니다.
-         * @return 거절했으면 false 이고 아무것도 쓰지 않는다.
-         */
-        [[nodiscard]] bool acceptTextureUpload( RHITextureHandle texture, bool bRewrite, const utf8* pWhat );
-        /**
-         * @brief 이번 프레임에 올린 업로드 바이트에 @p bytes 를 더합니다. 텍스처 · 버퍼 업로드의 공통 입구가 부르고 어느 스레드에서든 된다.
-         * @details 예산은 `EngineConfig::_rhi._uploadMegabytesPerFrame` 하나다(유니티 `QualitySettings.asyncUploadTimeSlice` 자리를 시간 대신 바이트로 센다).
-         *          버퍼 갱신은 그 프레임이 그릴 내용이라 미루지 않고 세기만 하고, 미룰 수 있는 비동기 텍스처 로드 · 밉 스트리밍이 `isUploadBudgetSpent` 를 보고 다음 프레임으로 넘긴다.
-         *          프레임 시작(`beginFrame`)은 예산을 넘친 몫을 다음 프레임으로 넘긴다. 큰 업로드 하나도 들어가되 그 뒤 프레임들의 몫에서 빠진다.
-         */
-        void addUploadBytes( uint64 bytes ) { (void)_uploadBytesThisFrame.fetch_add( bytes, std::memory_order_relaxed ); }
         /** @brief 이번 프레임의 업로드 예산을 다 썼는지입니다(`addUploadBytes`). 참이면 미룰 수 있는 업로드는 다음 프레임에 낸다. */
         [[nodiscard]] bool isUploadBudgetSpent() const { return _uploadBytesThisFrame.load( std::memory_order_relaxed ) >= _uploadBudgetBytesPerFrame; }
-
-        /**
-         * @brief 텍스처 되읽기 하나를 받을지 정합니다(다섯 백엔드가 같다). 되읽기의 공통 입구(`submitTextureReadback`)만 부릅니다.
-         * @details 열린 프레임이 그 텍스처의 전이 · 복사 · 렌더 타깃을 기록했으면 배포 구성에서도 거절한다(`RHI.TextureReadbackAfterFrameUse`). 되읽기도 전송이라 그 기록보다 먼저 실행되어
-         *          앞 상태가 어긋나고 지난 내용을 읽는다. 부르는 쪽은 다음 프레임(이 프레임의 `endFrame` 뒤)에 다시 낸다. 판정 사실은 `RHIContractValidator::hasRecordedTextureUse` 다.
-         * @return 거절했으면 false 이고 아무것도 내지 않는다.
-         */
-        [[nodiscard]] bool acceptTextureReadback( RHITextureHandle texture, const utf8* pWhat );
 
         /**
          * @brief 병렬 기록 중에 배리어가 나왔음을 진단으로만 남깁니다(디버그 전용, 8회까지).
@@ -1587,6 +1526,53 @@ namespace sw
         void releaseAfterGPUWait( bool bIdle );
         /** @brief 할당 수 지표(`RT.RHI.liveBuffers` · `RT.RHI.constantBufferPages`)를 냅니다. `beginFrame` 이 프레임에 한 번 부른다. */
         void reportResourceCounts() const;
+        /**
+         * @brief 텍스처 번호 하나만 예약합니다. 어느 스레드에서든 부른다(병렬 기록 중에도 — 번호 발급기만 짧은 잠금으로 건드리고 기록 경로가 읽는 칸은 바꾸지 않는다).
+         * @details 예약한 번호는 아직 산 칸이 아니다 — `activateReservedBindlessTexture` 가 렌더 스레드에서 디스크립터를 쓰고 살린다(`reserveBindlessTexture` 가 둘을 잇는다).
+         *          텍스처 캐시가 로드를 시작할 때 번호를 정해 두어, 로드가 끝나도 번호가 바뀌지 않게 한다(감사 R-6 — 언리얼 `FD3D12BindlessDescriptorManager` 도 할당은 스레드 안전이고 갱신은 뒤에 한다).
+         * @return 표가 차면 kInvalidDescriptorIndex 입니다.
+         */
+        [[nodiscard]] RHITextureSRVIndex reserveBindlessTextureIndex();
+        /**
+         * @brief 버퍼 갱신 하나가 갈 길을 정합니다(다섯 백엔드가 같다). 갱신의 공통 입구(`acceptBufferUpload` · `flushQueuedBufferUploads`)만 부릅니다.
+         * @details 렌더 스레드 밖의 갱신은 기록하는 프레임과 순서가 없어 바로 내지 않는다. 팩토리가 원본을 복사해 큐에 두고 `beginFrame` 이 그 프레임의 어떤 기록보다 먼저 한 번 비운다
+         *          (언리얼 `FRHIResourceUpdateBatcher` · RDG `QueueBufferUpload` 자리). 그래서 다른 스레드의 갱신이 그래프 실행 · 비동기 컴퓨트 포크와 겹칠 길이 없다.
+         *          렌더 그래프를 기록하는 스레드(`ScopedPassRecording`)의 갱신은 배포 구성에서도 거절하고 `RHI.UploadDuringPassRecording` 을 남긴다. 패스는 자기 리스트에 기록하는데 갱신은
+         *          프레임 스트림에 기록되어 그 리스트 앞에 실행되므로, 그래프가 기록한 전이(추적 상태)와 어긋나고 앞 패스가 새 내용을 읽는다(Godot 도 draw list 안의 `buffer_update` 를 거절한다).
+         *          지금 기록하는 갱신이 프레임 스트림의 열린 렌더 패스 안이면 알리고(`RHI.BufferUpdateInsideRenderPass`) 그 패스를 닫는다. Vulkan 은 패스 안에 복사를 기록할 수 없어서
+         *          어느 백엔드에서든 같은 오류로 드러나게 한다.
+         * @param buffer 갱신할 버퍼입니다.
+         * @param pWhat  로그에 남길 호출 지점 이름입니다.
+         */
+        [[nodiscard]] BufferUploadRoute routeBufferUpload( RHIBufferHandle buffer, const utf8* pWhat );
+        /**
+         * @brief 텍스처 쓰기 전송 하나를 받을지 정합니다(다섯 백엔드가 같다). 전송의 공통 입구(`submitTextureUpload` · `submitTextureRegionUpload`)만 부릅니다.
+         * @details 전송은 이번 프레임이 기록한 것보다 먼저 실행된다(전송 계약 3). 이미 내용이 있는 텍스처의 다시 쓰기(@p bRewrite)는 배포 구성에서도 두 자리에서 거절한다:
+         *          - 렌더 스레드가 떠 있는데 다른 스레드다(`RHI.TextureRewriteOffRenderThread`). 기록 중인 프레임이 그 텍스처를 읽을 수 있고, 전송은 그 프레임과 순서가 없다.
+         *          - 렌더 그래프를 기록하는 스레드다(`ScopedPassRecording`, `RHI.UploadDuringPassRecording`). 전송이 이미 기록한 패스 리스트 앞에 실행된다.
+         *          첫 내용은 어느 스레드에서든 받는다(동기 로드 · 도구). 아직 어느 프레임도 읽지 않는 텍스처라 순서가 없어도 된다. 언리얼도 초기 데이터를 주는 생성은 어느 스레드에서든 되고
+         *          `RHIUpdateTexture2D` 는 렌더 스레드에서만 부른다. 렌더 스레드 밖의 다시 쓰기는 렌더 스레드로 보내는 큐가 맡는다(`TextureCache::requestRegionUpdate`).
+         *          개발 구성은 여기에 더해 이번 프레임이 그 텍스처의 전이 · 렌더 타깃을 기록한 뒤의 전송과, 다른 스레드가 기록하는 프레임이 쓰는 텍스처의 전송에서 멈춘다(`RHIContractValidator`).
+         * @param texture  쓸 텍스처입니다.
+         * @param bRewrite 이 텍스처에 받아들인 전송이 이미 있는지입니다(팩토리가 센다).
+         * @param pWhat    로그에 남길 호출 지점 이름입니다.
+         * @return 거절했으면 false 이고 아무것도 쓰지 않는다.
+         */
+        [[nodiscard]] bool acceptTextureUpload( RHITextureHandle texture, bool bRewrite, const utf8* pWhat );
+        /**
+         * @brief 이번 프레임에 올린 업로드 바이트에 @p bytes 를 더합니다. 텍스처 · 버퍼 업로드의 공통 입구가 부르고 어느 스레드에서든 된다.
+         * @details 예산은 `EngineConfig::_rhi._uploadMegabytesPerFrame` 하나다(유니티 `QualitySettings.asyncUploadTimeSlice` 자리를 시간 대신 바이트로 센다).
+         *          버퍼 갱신은 그 프레임이 그릴 내용이라 미루지 않고 세기만 하고, 미룰 수 있는 비동기 텍스처 로드 · 밉 스트리밍이 `isUploadBudgetSpent` 를 보고 다음 프레임으로 넘긴다.
+         *          프레임 시작(`beginFrame`)은 예산을 넘친 몫을 다음 프레임으로 넘긴다. 큰 업로드 하나도 들어가되 그 뒤 프레임들의 몫에서 빠진다.
+         */
+        void addUploadBytes( uint64 bytes ) { (void)_uploadBytesThisFrame.fetch_add( bytes, std::memory_order_relaxed ); }
+        /**
+         * @brief 텍스처 되읽기 하나를 받을지 정합니다(다섯 백엔드가 같다). 되읽기의 공통 입구(`submitTextureReadback`)만 부릅니다.
+         * @details 열린 프레임이 그 텍스처의 전이 · 복사 · 렌더 타깃을 기록했으면 배포 구성에서도 거절한다(`RHI.TextureReadbackAfterFrameUse`). 되읽기도 전송이라 그 기록보다 먼저 실행되어
+         *          앞 상태가 어긋나고 지난 내용을 읽는다. 부르는 쪽은 다음 프레임(이 프레임의 `endFrame` 뒤)에 다시 낸다. 판정 사실은 `RHIContractValidator::hasRecordedTextureUse` 다.
+         * @return 거절했으면 false 이고 아무것도 내지 않는다.
+         */
+        [[nodiscard]] bool acceptTextureReadback( RHITextureHandle texture, const utf8* pWhat );
 
     protected:
         /**

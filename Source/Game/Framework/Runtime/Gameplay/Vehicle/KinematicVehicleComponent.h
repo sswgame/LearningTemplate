@@ -73,9 +73,8 @@ namespace sw
         /** @brief 바닥이 실어 나른 거리를 모터 자리에 더합니다(컨베이어). 자리는 모터의 것이라 루트만 옮기면 다음 틱이 되돌린다. 속도는 그대로입니다. */
         void carryBy( const float3& offset );
 
-        const KinematicVehicleMotor&         getMotor() const { return _motor; }
-        KinematicVehicleMotor&               getMotor() { return _motor; }
-        const vector<KinematicVehicleEvent>& getFrameEvents() const { return _frameEvents; }
+        const KinematicVehicleMotor& getMotor() const { return _motor; }
+        KinematicVehicleMotor&       getMotor() { return _motor; }
         /** @brief 이번 틱에 모터에 넣은 운전 입력입니다(램프가 읽는다). */
         const KinematicVehicleInput& getLastInput() const { return _lastInput; }
         /** @brief 조종 의도 대신 이 운전 입력으로 몹니다(통행 AI). 다음에 부를 때까지 유지합니다. */

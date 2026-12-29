@@ -104,8 +104,6 @@ namespace sw
         float32 getHostileSearchRadius() const { return _hostileSearchRadius; }
         /** @brief @p object 의 유닛 스냅샷을 반환합니다. 없으면 nullptr 입니다. */
         const ArenaUnitSnapshot* findUnitView( GameObjectHandle object ) const;
-        /** @brief @p from 과 적대 관계이고 살아 있는 가장 가까운 유닛의 스냅샷을 반환합니다. @p maxRange 밖이면 nullptr 입니다. */
-        const ArenaUnitSnapshot* findNearestHostileView( GameObjectHandle from, float32 maxRange ) const;
         /**
          * @brief @p object 유닛의 현재 위치(메시의 월드 위치 — 월드 원점 기준 로컬, 스냅샷의 절대 자리와 섞지 않는다)를 반환합니다. 스냅샷에 없으면 false 를 반환합니다.
          * @details 틱 밖(조종자의 판단, 게임 스레드)에서 부른다. 스냅샷의 위치는 지난 PrePhysics 의 틱 전 위치라 한 프레임 늦다.
@@ -277,6 +275,8 @@ namespace sw
         /** @brief 탄 @p projectileID 의 짐을 지웁니다. */
         void removePayload( uint32 projectileID );
         bool hasPendingUnit( ArenaUnitType type ) const;
+        /** @brief @p from 과 적대 관계이고 살아 있는 가장 가까운 유닛의 스냅샷을 반환합니다. @p maxRange 밖이면 nullptr 입니다. */
+        const ArenaUnitSnapshot* findNearestHostileView( GameObjectHandle from, float32 maxRange ) const;
 
     private:
         PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in *.abilities.xml granted to each unit type (every key must be written)" )

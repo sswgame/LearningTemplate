@@ -45,8 +45,6 @@ namespace sw
         void               shutdown();
 
         int32 getShardCount() const { return static_cast<int32>( _shards.size() ); }
-        /** @brief 샤드 하나의 엔드포인트입니다. @p shardIndex 는 0 ~ `getShardCount() - 1` 입니다. */
-        NetEndpoint& getShard( int32 shardIndex ) const { return *_shards[static_cast<size_t>( shardIndex )]; }
         /** @brief 샤드 번호와 샤드 안의 연결 ID 를 묶음의 연결 ID 로 접습니다. */
         int32 makeConnectionID( int32 shardIndex, int32 localConnectionID ) const { return shardIndex * _connectionStride + localConnectionID; }
         /** @brief 묶음의 연결 ID 가 든 샤드 번호입니다. 범위 밖이면 비었습니다. */

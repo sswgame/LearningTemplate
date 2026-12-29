@@ -71,9 +71,6 @@ namespace sw::editor
         /** @brief 슬롯 @p slot 의 리맵을 지워(빈 글이면 모두) 모델이 만든 머티리얼로 돌아갑니다. 서술을 쓰고 되돌리기 한 단계를 남기고 다시 임포트한다. 지울 줄이 없으면 true 입니다. */
         [[nodiscard]] bool clearMaterialRemap( string_view slot );
 
-        /** @brief 되돌리기 · 다시 하기의 데이터 단계입니다 — 원본 @p source(정체성으로 든다)의 서술을 글 @p metaText 로 되돌리고 그 원본을 다시 임포트합니다. 원본을 지웠으면 쓰지 않는다. */
-        static void restoreMetaText( const UndoAssetRef& source, const string& expectedText, const string& metaText );
-
     private:
         /** @brief 원본 종류입니다(규칙 파일이 다르다). */
         ENUM()
@@ -101,6 +98,8 @@ namespace sw::editor
         string resolve( const vector<AssetImportOverride>& overrides, bool bFillRows );
         /** @brief 지금 서술 글을 @p outMeta 에 읽습니다. 원본이 아니거나 읽지 못하면 false 입니다. */
         bool readMeta( AssetMeta& outMeta ) const;
+        /** @brief 되돌리기 · 다시 하기의 데이터 단계입니다 — 원본 @p source(정체성으로 든다)의 서술을 글 @p metaText 로 되돌리고 그 원본을 다시 임포트합니다. 원본을 지웠으면 쓰지 않는다. */
+        static void restoreMetaText( const UndoAssetRef& source, const string& expectedText, const string& metaText );
 
     private:
         string                     _assetID{};

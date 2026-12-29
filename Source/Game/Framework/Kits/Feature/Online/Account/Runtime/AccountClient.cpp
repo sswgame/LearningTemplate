@@ -89,12 +89,6 @@ namespace sw
         return call<AccountMethod::GuestLogin>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::GuestLogin>, &AccountClient::onGrantReply, this ) );
     }
 
-    uint64 AccountClient::platformLogin( string_view provider, const SecretBuffer& ticket )
-    {
-        return call<AccountMethod::PlatformLogin>( AccountPlatformRequest{ string( provider ), SecretBytes( ticket.data(), ticket.size() ), _clientInfo },
-                                                   SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::PlatformLogin>, &AccountClient::onGrantReply, this ) );
-    }
-
     uint64 AccountClient::resume()
     {
         if ( _token.isEmpty() )
@@ -120,20 +114,9 @@ namespace sw
                                                     SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::LinkCredential>, &AccountClient::onGrantReply, this ) );
     }
 
-    uint64 AccountClient::linkPlatform( string_view provider, const SecretBuffer& ticket, const SecretText& password )
-    {
-        return call<AccountMethod::LinkPlatform>( AccountLinkPlatformRequest{ string( provider ), SecretBytes( ticket.data(), ticket.size() ), password },
-                                                  SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::LinkPlatform>, &AccountClient::onGrantReply, this ) );
-    }
-
     uint64 AccountClient::issueGameTicket( string_view serverID )
     {
         return call<AccountMethod::IssueGameTicket>( AccountGameTicketRequest{ string( serverID ) }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::IssueGameTicket>, &AccountClient::onTicketReply, this ) );
-    }
-
-    uint64 AccountClient::unlinkPlatform( string_view provider )
-    {
-        return call<AccountMethod::UnlinkPlatform>( AccountProviderRequest{ string( provider ) }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::UnlinkPlatform>, &AccountClient::onGrantReply, this ) );
     }
 
     uint64 AccountClient::listLinks()
@@ -149,11 +132,6 @@ namespace sw
     uint64 AccountClient::cancelDeletion()
     {
         return call<AccountMethod::CancelDeletion>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::CancelDeletion>, &AccountClient::onGrantReply, this ) );
-    }
-
-    uint64 AccountClient::issueLoginNonce()
-    {
-        return call<AccountMethod::IssueLoginNonce>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::IssueLoginNonce>, &AccountClient::onNonceReply, this ) );
     }
 
     uint64 AccountClient::submitAppeal( ServiceSanctionType type, string_view text )
@@ -302,11 +280,6 @@ namespace sw
     void AccountClient::onTicketReply( const OnlineResult<AccountTicketReply>& result )
     {
         pushFieldReply<&AccountTicketReply::_ticket, &AccountClientReply::_ticket>( result );
-    }
-
-    void AccountClient::onNonceReply( const OnlineResult<AccountNonceReply>& result )
-    {
-        pushFieldReply<&AccountNonceReply::_nonce, &AccountClientReply::_loginNonce>( result );
     }
 
     void AccountClient::onLinkReply( const OnlineResult<AccountLinkReply>& result )

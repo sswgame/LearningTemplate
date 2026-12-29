@@ -399,6 +399,61 @@ namespace sw::editor
                 }
                 return ValueSerializer::formatValueText( ValueAddress{ pValue }, typeName, SerializeContext::getDefault( SerializePurpose::Authoring ), pBinding );
             }
+
+            /** @brief 태그 @p tag 의 카탈로그 항목 id 를 참조 표와 데이터 XML 에서 읽어 이름순으로 모읍니다(캐시 없이). 표에 그 종류의 줄이 없으면 비우고 false 입니다. */
+            static bool readCatalogKeyEntries( const string& tag, vector<string>& outIDs )
+            {
+                outIDs.clear();
+                // 어느 카탈로그인지는 쿠커와 같은 표가 정한다(언리얼 `FDataTableRowHandle` 의 행 고르기가 표를 묻는 자리) — 코드가 따로 경로를 적지 않는다.
+                const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
+                if ( pRules == nullptr )
+                    return false;
+                const DataCatalogKeyTarget* pTarget = pRules->findKeyTarget( tag );
+                if ( pTarget == nullptr )
+                    return false;
+                vector<EditorAssetIndexEntry> entries;
+                EditorAssetClassifier::collectEntriesOnUIThread( EditorPaths::getAssetPaths(), entries );
+                vector<string> assetIDs;
+                assetIDs.reserve( entries.size() );
+                for ( EditorAssetIndexEntry& entry : entries )
+                {
+                    assetIDs.push_back( std::move( entry._path ) );
+                }
+                // 실행의 작업 도메인(`scratch/` — 콘텐츠 트리 밖이라 색인에 없다)도 마운트된 에셋이다: 시나리오가 사본 폴더로 내보낸 프리셋을 고를 수 있어야 한다
+                // (언리얼 임시 마운트 지점의 패키지도 에셋 레지스트리에 오른다). 폴더가 없으면 고를 것이 없다.
+                vector<AbsolutePath> scratchFiles;
+                const AbsolutePath&  scratchFolder = AssetPaths::getScratchFolderPath();
+                if ( FileUtil::isFolder( scratchFolder ) && EditorContentScan::collectFiles( scratchFolder, EditorContentScan::kDataXMLExtensions, SW_COUNT_OF( EditorContentScan::kDataXMLExtensions ), scratchFiles, ScanDepth::Recursive ) )
+                {
+                    for ( const AbsolutePath& filePath : scratchFiles )
+                    {
+                        assetIDs.push_back( EditorPaths::getAssetPaths().toAssetID( filePath ) );
+                    }
+                }
+                StringBuilder<constant::buffer::kMax128> opening;
+                opening.appendFormat( "<%#", pTarget->_catalog );
+                StringBuilder<constant::buffer::kMax128> entryOpening; // 항목 하나짜리 파일(`collectEntryIDs` 가 루트 이름으로 가린다)
+                entryOpening.appendFormat( "<%#", pTarget->_entry );
+                for ( const string& assetID : assetIDs )
+                {
+                    string     text;
+                    const bool bTextRead   = EditorContentScan::isDataXMLPath( assetID ) && AssetIO::readTextAsset( AssetID{ assetID }, text );
+                    const bool bHasTypeTag = bTextRead && ( text.find( opening.view() ) != string::npos || text.find( entryOpening.view() ) != string::npos );
+                    if ( bHasTypeTag == false )
+                        continue;
+                    XMLDocument doc;
+                    if ( doc.parseData( text, assetID ) == false )
+                        continue;
+                    vector<string_view> ids; // 항목 경로(`Honor/Action`)는 쿠커와 같은 함수가 따라간다
+                    DataCatalogReferenceRules::collectEntryIDs( doc.getRoot(), *pTarget, ids );
+                    for ( const string_view id : ids )
+                    {
+                        outIDs.emplace_back( id );
+                    }
+                }
+                VectorUtil::sortUnique( outIDs );
+                return true;
+            }
         };
     } // namespace
 
@@ -1511,63 +1566,9 @@ namespace sw::editor
         cache._bValid              = pHotReload != nullptr;
         cache._tag                 = tag;
         cache._contentChangeSerial = contentSerial;
-        cache._bListed             = readCatalogKeyEntries( tag, cache._ids );
+        cache._bListed             = PropertyGridViewModelInternal::readCatalogKeyEntries( tag, cache._ids );
         outIDs                     = cache._ids;
         return cache._bListed;
-    }
-
-    bool PropertyGridViewModel::readCatalogKeyEntries( const string& tag, vector<string>& outIDs )
-    {
-        outIDs.clear();
-        // 어느 카탈로그인지는 쿠커와 같은 표가 정한다(언리얼 `FDataTableRowHandle` 의 행 고르기가 표를 묻는 자리) — 코드가 따로 경로를 적지 않는다.
-        const shared_ptr<const DataCatalogReferenceRules> pRules = DataCatalogReferenceRules::load();
-        if ( pRules == nullptr )
-            return false;
-        const DataCatalogKeyTarget* pTarget = pRules->findKeyTarget( tag );
-        if ( pTarget == nullptr )
-            return false;
-        vector<EditorAssetIndexEntry> entries;
-        EditorAssetClassifier::collectEntriesOnUIThread( EditorPaths::getAssetPaths(), entries );
-        vector<string> assetIDs;
-        assetIDs.reserve( entries.size() );
-        for ( EditorAssetIndexEntry& entry : entries )
-        {
-            assetIDs.push_back( std::move( entry._path ) );
-        }
-        // 실행의 작업 도메인(`scratch/` — 콘텐츠 트리 밖이라 색인에 없다)도 마운트된 에셋이다: 시나리오가 사본 폴더로 내보낸 프리셋을 고를 수 있어야 한다
-        // (언리얼 임시 마운트 지점의 패키지도 에셋 레지스트리에 오른다). 폴더가 없으면 고를 것이 없다.
-        vector<AbsolutePath> scratchFiles;
-        const AbsolutePath&  scratchFolder = AssetPaths::getScratchFolderPath();
-        if ( FileUtil::isFolder( scratchFolder ) && EditorContentScan::collectFiles( scratchFolder, EditorContentScan::kDataXMLExtensions, SW_COUNT_OF( EditorContentScan::kDataXMLExtensions ), scratchFiles, ScanDepth::Recursive ) )
-        {
-            for ( const AbsolutePath& filePath : scratchFiles )
-            {
-                assetIDs.push_back( EditorPaths::getAssetPaths().toAssetID( filePath ) );
-            }
-        }
-        StringBuilder<constant::buffer::kMax128> opening;
-        opening.appendFormat( "<%#", pTarget->_catalog );
-        StringBuilder<constant::buffer::kMax128> entryOpening; // 항목 하나짜리 파일(`collectEntryIDs` 가 루트 이름으로 가린다)
-        entryOpening.appendFormat( "<%#", pTarget->_entry );
-        for ( const string& assetID : assetIDs )
-        {
-            string     text;
-            const bool bTextRead   = EditorContentScan::isDataXMLPath( assetID ) && AssetIO::readTextAsset( AssetID{ assetID }, text );
-            const bool bHasTypeTag = bTextRead && ( text.find( opening.view() ) != string::npos || text.find( entryOpening.view() ) != string::npos );
-            if ( bHasTypeTag == false )
-                continue;
-            XMLDocument doc;
-            if ( doc.parseData( text, assetID ) == false )
-                continue;
-            vector<string_view> ids; // 항목 경로(`Honor/Action`)는 쿠커와 같은 함수가 따라간다
-            DataCatalogReferenceRules::collectEntryIDs( doc.getRoot(), *pTarget, ids );
-            for ( const string_view id : ids )
-            {
-                outIDs.emplace_back( id );
-            }
-        }
-        VectorUtil::sortUnique( outIDs );
-        return true;
     }
 
     expected<string, string> PropertyGridViewModel::describeComponentHandle( const hashed_string& targetTypeName, const ComponentHandle& handle, PropertyGridHandleState& outState ) const

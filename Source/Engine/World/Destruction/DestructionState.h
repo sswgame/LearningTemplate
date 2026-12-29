@@ -115,9 +115,7 @@ namespace sw
         bool                      isLeafAnchored( uint32 leaf ) const { return _leafAnchoredList[leaf] != SW_FALSE; }
         float32                   getNodeStrain( uint32 node ) const { return _nodeStrains[node]; }
         float32                   getLinkStrain( uint32 link ) const { return _linkStrains[link]; }
-        const FractureGraph&      getGraph() const { return *_pGraph; }
         const DestructionProfile& getProfile() const { return _profile; }
-        float32                   getGravity() const { return _gravity; }
         /** @brief 그룹의 질량(밀도 × 부피)과 질량 중심(메시 공간)을 반환합니다. */
         float32 computeGroupMass( const DestructionGroup& group, float3& outCenter ) const;
         /** @brief 상태 전체의 해시입니다(변형, 끊김, 그룹). 같은 사건열이면 같은 값입니다. */

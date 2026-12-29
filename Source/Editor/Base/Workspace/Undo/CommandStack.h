@@ -231,13 +231,6 @@ namespace sw
         void notifyObjectEdit( const ObjectEditEvent& event ) const;
 
         /**
-         * @brief 주인이 @p ownerID 인 코드 단계를 가진 명령을 빼고 뺀 수를 반환합니다. 트랜잭션 묶음은 안쪽에 하나라도 있으면 통째로 뺀다.
-         * @details 남은 명령의 순서와 현재 위치(되돌린 것과 아직 되돌리지 않은 것의 경계)는 그대로다. 데이터 명령은 대상 오브젝트의 상태 전체를 가지고 있어,
-         *          사이의 명령이 빠져도 그 오브젝트는 같은 상태로 돌아간다. 빼기는 상태를 바꾸지 않으므로 저장 지점에 있었는지도 그대로 둔다.
-         */
-        uint32 removeOwnedBy( uint64 ownerID );
-
-        /**
          * @brief 기록(명령 · 위치 · 보관한 내역)을 씁니다. 코드 단계를 가진 명령은 빼고 위치를 맞춘다. 진행 중인 트랜잭션은 쓰지 않는다.
          * @details 편집기 인스턴스가 내려갈 때 호스트의 맡김 칸(`IModuleStateTable`)에 맡긴다 — 리로드 · 백엔드 교체 뒤의 새 인스턴스가 `load` 로 되찾는다.
          */
@@ -254,6 +247,12 @@ namespace sw
         void subscribeOwners( const Command& cmd );
         /** @brief 주인이 사라졌다 — 그 명령을 빼고 구독을 놓습니다. */
         void onOwnerReleased( uint64 ownerID );
+        /**
+         * @brief 주인이 @p ownerID 인 코드 단계를 가진 명령을 빼고 뺀 수를 반환합니다. 트랜잭션 묶음은 안쪽에 하나라도 있으면 통째로 뺀다.
+         * @details 남은 명령의 순서와 현재 위치(되돌린 것과 아직 되돌리지 않은 것의 경계)는 그대로다. 데이터 명령은 대상 오브젝트의 상태 전체를 가지고 있어,
+         *          사이의 명령이 빠져도 그 오브젝트는 같은 상태로 돌아간다. 빼기는 상태를 바꾸지 않으므로 저장 지점에 있었는지도 그대로 둔다.
+         */
+        uint32 removeOwnedBy( uint64 ownerID );
 
     private:
         /** @brief 내역 하나입니다. 지금 내역(`_history`)과 Play 동안 보관한 내역(`_suspended`)이 같은 형식이다. */

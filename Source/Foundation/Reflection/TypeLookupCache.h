@@ -18,11 +18,6 @@ namespace sw
     /** @brief 타입 테이블 세대(`TypeRegistry::getGeneration`)를 잠금 없이 읽습니다. */
     struct TypeTableGeneration
     {
-        /**
-         * @brief 타입 테이블 세대의 카운터입니다(`TypeRegistry::getGeneration` 과 같은 값). 인라인 적중 경로가 모듈마다 한 번 받아 둡니다.
-         * @details 카운터는 Engine 안의 정적 저장소라 프로세스 수명 동안 주소가 고정이다. 데이터 export 대신 함수로 주소를 내준다(데이터 export 는 모듈 경계에 걸린다).
-         */
-        SW_API static const atomic<uint32>& getCounter();
 
         /** @brief 지금 타입 테이블 세대입니다. 처음 한 번만 DLL 경계를 넘어 카운터 주소를 받고, 그 뒤로는 원자 로드 하나입니다. */
         static uint32 getCurrent()
@@ -30,6 +25,13 @@ namespace sw
             static const atomic<uint32>& s_generationCounter = getCounter();
             return s_generationCounter.load( std::memory_order_acquire );
         }
+
+    private:
+        /**
+         * @brief 타입 테이블 세대의 카운터입니다(`TypeRegistry::getGeneration` 과 같은 값). 인라인 적중 경로가 모듈마다 한 번 받아 둡니다.
+         * @details 카운터는 Engine 안의 정적 저장소라 프로세스 수명 동안 주소가 고정이다. 데이터 export 대신 함수로 주소를 내준다(데이터 export 는 모듈 경계에 걸린다).
+         */
+        SW_API static const atomic<uint32>& getCounter();
     };
 
     /**

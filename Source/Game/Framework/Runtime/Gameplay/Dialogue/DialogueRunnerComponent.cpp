@@ -800,11 +800,6 @@ namespace sw
         return _pFlags != nullptr ? _pFlags : IGameFlagsOwner::findOpen( findManager() );
     }
 
-    void DialogueRunnerComponent::setGameplayContext( const GameplayContext& context )
-    {
-        _world = context;
-    }
-
     DialogueRunnerState DialogueRunnerComponent::getState() const
     {
         return _state;

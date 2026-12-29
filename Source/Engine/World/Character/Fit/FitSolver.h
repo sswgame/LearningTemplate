@@ -161,8 +161,6 @@ namespace sw
         FitOperatorRegistry& getOperatorRegistry() { return _operatorRegistry; }
         /** @brief 연산 레지스트리입니다(읽기). */
         const FitOperatorRegistry& getOperatorRegistry() const { return _operatorRegistry; }
-        /** @brief 변형 단계의 야코비 반복 수입니다(기본 3). */
-        void setIterationCount( uint32 iterationCount ) { _iterationCount = iterationCount == 0 ? 1 : iterationCount; }
 
         /**
          * @brief 피팅을 풉니다.
@@ -176,6 +174,5 @@ namespace sw
 
     private:
         FitOperatorRegistry _operatorRegistry;
-        uint32              _iterationCount;
     };
 } // namespace sw

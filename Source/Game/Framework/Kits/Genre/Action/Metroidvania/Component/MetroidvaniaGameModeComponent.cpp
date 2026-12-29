@@ -48,6 +48,27 @@ namespace sw
             /** @brief 던지는 도구와 적의 맞음 반지름(m)입니다. */
             static constexpr float32 kToolRadius  = 0.1f;
             static constexpr float32 kEnemyRadius = 0.45f;
+
+            /**
+             * @brief 카탈로그 둘과 빌려 쓸 방 그래프 · 지갑 · 전리품 표로 다섯 상태를 만듭니다. 적이 전리품 표를 적으면 @p pLoot 가 있어야 한다(없으면 만들지 않는다).
+             * @return 어느 상태든 만들지 못하면(까닭은 그 상태가 오류로 남긴다) 빈 값입니다.
+             */
+            static optional<MetroidvaniaGameState> make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot )
+            {
+                // 하나라도 못 만들면 아무것도 돌려주지 않는다 — 까닭은 그 상태가 오류로 남겼다.
+                optional<MetroidvaniaCombatant> player = MetroidvaniaCombatant::make( catalog );
+                if ( player.has_value() == false )
+                    return nullopt;
+                optional<MetroidvaniaRespawnState> deathRest = MetroidvaniaRespawnState::make( catalog, wallet, pLoot ); // 적이 표를 적었는데 @p pLoot 가 없거나 표가 없으면 여기서 멈춘다
+                if ( deathRest.has_value() == false )
+                    return nullopt;
+                optional<MetroidvaniaCharmLoadout> loadout = MetroidvaniaCharmLoadout::make( catalog, items );
+                if ( loadout.has_value() == false )
+                    return nullopt;
+                return optional<MetroidvaniaGameState>{
+                    MetroidvaniaGameState{ MetroidvaniaAbilitySet{ catalog }, MetroidvaniaMapState{ catalog, graph }, std::move( *deathRest ), std::move( *loadout ), std::move( *player ) }
+                };
+            }
         };
 
         /** @brief 날아가는 도구가 맞힐 수 있는 적 하나입니다. */
@@ -134,23 +155,6 @@ namespace sw
         , _loadout{ std::move( loadout ) }
         , _player{ std::move( player ) }
     {
-    }
-
-    optional<MetroidvaniaGameState> MetroidvaniaGameState::make( const MetroidvaniaCatalog& catalog, const ItemCatalog& items, AreaGraph& graph, Wallet& wallet, const LootCatalog* pLoot )
-    {
-        // 하나라도 못 만들면 아무것도 돌려주지 않는다 — 까닭은 그 상태가 오류로 남겼다.
-        optional<MetroidvaniaCombatant> player = MetroidvaniaCombatant::make( catalog );
-        if ( player.has_value() == false )
-            return nullopt;
-        optional<MetroidvaniaRespawnState> deathRest = MetroidvaniaRespawnState::make( catalog, wallet, pLoot ); // 적이 표를 적었는데 @p pLoot 가 없거나 표가 없으면 여기서 멈춘다
-        if ( deathRest.has_value() == false )
-            return nullopt;
-        optional<MetroidvaniaCharmLoadout> loadout = MetroidvaniaCharmLoadout::make( catalog, items );
-        if ( loadout.has_value() == false )
-            return nullopt;
-        return optional<MetroidvaniaGameState>{
-            MetroidvaniaGameState{ MetroidvaniaAbilitySet{ catalog }, MetroidvaniaMapState{ catalog, graph }, std::move( *deathRest ), std::move( *loadout ), std::move( *player ) }
-        };
     }
 
     void MetroidvaniaGameState::serializeState( StateIO& io )
@@ -322,7 +326,7 @@ namespace sw
         _graph = *_pAreas;
         _graph.resetState();
         _flags.clear();
-        optional<MetroidvaniaGameState> run = MetroidvaniaGameState::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
+        optional<MetroidvaniaGameState> run = MetroidvaniaGameModeComponentInternal::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
         if ( run.has_value() == false )
             return false;
         _run.emplace( std::move( *run ) );
@@ -1272,7 +1276,7 @@ namespace sw
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
         AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
         if ( io.optionalValue( _run, [this]
-        { return MetroidvaniaGameState::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() ); } ) == false )
+        { return MetroidvaniaGameModeComponentInternal::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() ); } ) == false )
             return;
         if ( io.isReading() && io.validate( populateEnemies( _enemies ) ) == false )
             return;

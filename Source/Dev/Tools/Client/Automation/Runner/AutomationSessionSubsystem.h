@@ -68,8 +68,6 @@ namespace sw
          * @return 돌릴 시나리오가 하나라도 있으면 true 입니다(없으면 아무것도 하지 않고 체인도 남기지 않는다).
          */
         [[nodiscard]] bool begin( string_view scenarioArgument, const AbsolutePath& reportPath, ScenarioFailurePolicy failurePolicy );
-        /** @brief 지금 시나리오가 그린 프레임을 화면에 내보낼지 정합니다 — 무인 실행은 시나리오가 `present="true"` 일 때만 내보낸다. 렌더 스레드가 없으면(헤드리스) 할 일이 없다. */
-        void applyPresentPolicy();
         /**
          * @brief 이번 단계의 프레임을 화면에 내보내지 않아도 되면 true 입니다(`applyPresentPolicy` 의 판정).
          * @details 무인 실행이고 시나리오가 표시 경로를 보지 않으며(`present="true"` 아님) 프레임 캡처 도구가 붙지 않았을 때다. RenderDoc 은 Present 사이를
@@ -80,37 +78,12 @@ namespace sw
             return bUnattended && bPresents == false && bFrameCaptureAttached == false;
         }
         /**
-         * @brief 플레이를 시나리오로 녹화합니다(`-scenario-record=<Automation/...scenario.xml>`). 활성 씬이 플레이를 시작한 첫 프레임부터 입력을 적고,
-         *        시나리오가 끝나거나 창이 닫힐 때 파일을 씁니다.
-         * @param watchList `-scenario-record-watches=` 값 — 쉼표로 가른 검사점(`감시 값`, `감시 값@대상`, `감시 값@대상@키`). 끝 프레임의 값이 `<Expect>` 로 실려 녹화가 스스로를 검증한다.
-         * @details 시나리오와 함께 돌리면(`-scenario`) 시나리오가 낸 가상 입력도 적는다 — 시나리오 → 녹화 → 재생의 왕복으로 결정적 재생을 확인한다. 시작 조건은 시나리오의 `ScenePlaying` 과 같은 프레임이다.
-         * @return 경로가 `Automation/` 아래의 `.scenario.xml` 이 아니면 false 입니다.
-         */
-        [[nodiscard]] bool beginRecording( string_view outputPath, string_view watchList );
-        /**
          * @brief 지금 단계 시나리오의 로그 선언 · 허용(`<ExpectLog>` · `<AllowLog>`)입니다. 세션 수명이고 안에서 잠가 아무 스레드에서나 읽는다 — 에디터 콘솔이 받는 순간
          *        `classify` 로 묻고 선언한 줄을 흐리게 그린다. 단계의 판정(`AutomationEvaluator`)은 같은 객체를 빌려 게이트를 판정한다. 받는 쪽은 이 세션보다 오래 들어도 된다.
          */
         shared_ptr<const AutomationLogPolicy> getLogPolicy() const { return _pLogPolicy; }
         /** @brief 시나리오나 녹화가 돌고 있으면 true 입니다(무인 실행 페이싱 · 재생기의 겹침 거절이 본다). */
         bool isBusy() const { return _pRunner != nullptr || _recordPath.empty() == false; }
-
-        /** @brief 이 세션의 네 훅을 묶습니다(`EngineFrameHookList::add` 에 넘긴다). */
-        EngineFrameHooks makeFrameHooks();
-        /** @brief 프레임 시작(입력 `beginFrame` 전)입니다. 지금 단계의 시작 조건 · 가상 입력 붙이기 · 입력 전 단계를 돌리고, 시작한 프레임이면 렌더러의 뷰 대상을 버립니다. 입력이 없으면 아무것도 하지 않습니다. */
-        void onFrameBegin( const EngineFrameContext& context );
-        /**
-         * @brief 프레임 끝(씬 틱과 렌더 제출 뒤, 입력 프레임을 닫기 전)입니다. 문맥의 스크린샷 수(프로세스 전체)에서 단계 기준선을 빼 실행기에 넘깁니다.
-         * @return 체인이 끝났으면 프로세스 종료 코드, 아니면 `kEngineFrameRunning` 입니다(입력이 없어도 `kEngineFrameRunning`).
-         */
-        [[nodiscard]] EngineFrameExit onFrameEnd( const EngineFrameContext& context );
-        /** @brief 씬 틱 뒤 — `<Screenshot>` 이 요청한 경로를 이번 프레임의 패킷에 맡깁니다(`ScreenshotRequestQueueSubsystem::requestForNextPacket`, 앞 것이 남았으면 다음 프레임). */
-        void onAfterSceneTick( const EngineFrameContext& context );
-        /**
-         * @brief 창이 닫혀 루프가 끝났습니다. 지금 단계를 그 결과로 끝맺고, 돌릴 단계가 남았으면 실패로 봅니다(`CloseWindow` 는 마지막 단계에만 둔다).
-         * @return 프로세스 종료 코드, 시작한 단계가 없으면 `kEngineFrameRunning` 입니다.
-         */
-        [[nodiscard]] EngineFrameExit onWindowClosed( const EngineFrameContext& context );
 
     private:
         /**
@@ -178,6 +151,32 @@ namespace sw
         static AutomationLoadRequest readLoadRequest( const CommandLine& commandLine );
         /** @brief 처리한 패킷 사진 수입니다(우편함이 없는 호스트는 0). */
         static uint32 findCompletedScreenshotCount();
+        /** @brief 지금 시나리오가 그린 프레임을 화면에 내보낼지 정합니다 — 무인 실행은 시나리오가 `present="true"` 일 때만 내보낸다. 렌더 스레드가 없으면(헤드리스) 할 일이 없다. */
+        void applyPresentPolicy();
+        /**
+         * @brief 플레이를 시나리오로 녹화합니다(`-scenario-record=<Automation/...scenario.xml>`). 활성 씬이 플레이를 시작한 첫 프레임부터 입력을 적고,
+         *        시나리오가 끝나거나 창이 닫힐 때 파일을 씁니다.
+         * @param watchList `-scenario-record-watches=` 값 — 쉼표로 가른 검사점(`감시 값`, `감시 값@대상`, `감시 값@대상@키`). 끝 프레임의 값이 `<Expect>` 로 실려 녹화가 스스로를 검증한다.
+         * @details 시나리오와 함께 돌리면(`-scenario`) 시나리오가 낸 가상 입력도 적는다 — 시나리오 → 녹화 → 재생의 왕복으로 결정적 재생을 확인한다. 시작 조건은 시나리오의 `ScenePlaying` 과 같은 프레임이다.
+         * @return 경로가 `Automation/` 아래의 `.scenario.xml` 이 아니면 false 입니다.
+         */
+        [[nodiscard]] bool beginRecording( string_view outputPath, string_view watchList );
+        /** @brief 이 세션의 네 훅을 묶습니다(`EngineFrameHookList::add` 에 넘긴다). */
+        EngineFrameHooks makeFrameHooks();
+        /** @brief 프레임 시작(입력 `beginFrame` 전)입니다. 지금 단계의 시작 조건 · 가상 입력 붙이기 · 입력 전 단계를 돌리고, 시작한 프레임이면 렌더러의 뷰 대상을 버립니다. 입력이 없으면 아무것도 하지 않습니다. */
+        void onFrameBegin( const EngineFrameContext& context );
+        /**
+         * @brief 프레임 끝(씬 틱과 렌더 제출 뒤, 입력 프레임을 닫기 전)입니다. 문맥의 스크린샷 수(프로세스 전체)에서 단계 기준선을 빼 실행기에 넘깁니다.
+         * @return 체인이 끝났으면 프로세스 종료 코드, 아니면 `kEngineFrameRunning` 입니다(입력이 없어도 `kEngineFrameRunning`).
+         */
+        [[nodiscard]] EngineFrameExit onFrameEnd( const EngineFrameContext& context );
+        /** @brief 씬 틱 뒤 — `<Screenshot>` 이 요청한 경로를 이번 프레임의 패킷에 맡깁니다(`ScreenshotRequestQueueSubsystem::requestForNextPacket`, 앞 것이 남았으면 다음 프레임). */
+        void onAfterSceneTick( const EngineFrameContext& context );
+        /**
+         * @brief 창이 닫혀 루프가 끝났습니다. 지금 단계를 그 결과로 끝맺고, 돌릴 단계가 남았으면 실패로 봅니다(`CloseWindow` 는 마지막 단계에만 둔다).
+         * @return 프로세스 종료 코드, 시작한 단계가 없으면 `kEngineFrameRunning` 입니다.
+         */
+        [[nodiscard]] EngineFrameExit onWindowClosed( const EngineFrameContext& context );
 
     private:
         shared_ptr<AutomationLogPolicy>     _pLogPolicy; ///< 지금 단계의 로그 선언 · 허용(단계 실행기 · 재생기 · 에디터 콘솔이 나눠 든다)

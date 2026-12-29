@@ -27,6 +27,21 @@ namespace sw
             {
                 return static_cast<uint64>( MathUtil::roundToInt<int64>( value * kIDQuantumPerMeter ) );
             }
+
+            /** @brief 두 끝(절대 자리, 센티미터로 자름)과 종류 이름으로 정한 링크 번호입니다. 0 이 아닙니다. */
+            static uint32 computeLinkID( const float3& start, const float3& end, const hashed_string& linkType )
+            {
+                using Internal = NavMeshLinkComponentInternal;
+                Hasher hasher;
+                for ( const float32 value : { start._x, start._y, start._z, end._x, end._y, end._z } )
+                {
+                    hasher.add( Internal::quantize( value ) );
+                }
+                const uint64 hash = hasher.add( static_cast<uint64>( linkType.getHash() ) ).finish();
+                const uint32 fold = static_cast<uint32>( hash ^ ( hash >> 32 ) );
+                // 0 은 번호 없는 링크다.
+                return fold != 0 ? fold : 1u;
+            }
         };
     } // namespace
 
@@ -98,27 +113,13 @@ namespace sw
         return true;
     }
 
-    uint32 NavMeshLinkComponent::computeLinkID( const float3& start, const float3& end, const hashed_string& linkType )
-    {
-        using Internal = NavMeshLinkComponentInternal;
-        Hasher hasher;
-        for ( const float32 value : { start._x, start._y, start._z, end._x, end._y, end._z } )
-        {
-            hasher.add( Internal::quantize( value ) );
-        }
-        const uint64 hash = hasher.add( static_cast<uint64>( linkType.getHash() ) ).finish();
-        const uint32 fold = static_cast<uint32>( hash ^ ( hash >> 32 ) );
-        // 0 은 번호 없는 링크다.
-        return fold != 0 ? fold : 1u;
-    }
-
     uint32 NavMeshLinkComponent::computeCurrentLinkID() const
     {
         float3 start{};
         float3 end{};
         if ( tryComputeWorldEndpoints( start, end ) == false )
             return 0;
-        return computeLinkID( toAbsolute( start ), toAbsolute( end ), _linkType );
+        return NavMeshLinkComponentInternal::computeLinkID( toAbsolute( start ), toAbsolute( end ), _linkType );
     }
 
     float3 NavMeshLinkComponent::toAbsolute( const float3& local ) const
@@ -155,37 +156,6 @@ namespace sw
     void NavMeshLinkComponent::setStartOffset( const float3& offset )
     {
         _startOffset = offset;
-        invalidateLinkArea();
-    }
-
-    void NavMeshLinkComponent::setEndOffset( const float3& offset )
-    {
-        _endOffset = offset;
-        invalidateLinkArea();
-    }
-
-    void NavMeshLinkComponent::setWidth( float32 width )
-    {
-        _width = width;
-        invalidateLinkArea();
-    }
-
-    void NavMeshLinkComponent::setBidirectional( bool bBidirectional )
-    {
-        _bBidirectional = bBidirectional;
-        invalidateLinkArea();
-    }
-
-    void NavMeshLinkComponent::setAreaName( const hashed_string& areaName )
-    {
-        _areaName = areaName;
-        invalidateLinkArea();
-    }
-
-    void NavMeshLinkComponent::setLinkType( const hashed_string& linkType )
-    {
-        // 종류 이름은 번호에 포함된다 — 다시 베이크해야 새 번호로 알린다.
-        _linkType = linkType;
         invalidateLinkArea();
     }
 

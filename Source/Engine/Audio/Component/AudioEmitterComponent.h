@@ -58,8 +58,6 @@ namespace sw
 
         /** @brief 엔진의 에미터 id 입니다(컴포넌트 id). */
         AudioEmitterID getEmitterID() const { return AudioEmitterID{ getComponentID() }; }
-        /** @brief 시작할 때 내는 이벤트입니다. */
-        const hashed_string& getEvent() const { return _event; }
         /** @brief 시작할 때 낼 이벤트를 정합니다. */
         void setEvent( const hashed_string& eventName ) { _event = eventName; }
         /** @brief 레이캐스트 가림을 측정하는지입니다. */

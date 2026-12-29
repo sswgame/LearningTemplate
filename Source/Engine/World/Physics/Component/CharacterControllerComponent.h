@@ -132,11 +132,6 @@ namespace sw
          */
         void launch( const float3& velocity );
         /**
-         * @brief 이어받은 운동을 다음 스텝에 모두 지웁니다 — 수직 속도 · 걷는 속도 · 필드 속도 · 공중 관성, 그리고 그 전에 쌓인 점프 · 발사 · 루트 모션 대기(언리얼 CharacterMovement `StopMovementImmediately`).
-         * @details 요청 속도(`setMoveVelocity`)는 조종 입력이라 남긴다. 순간이동(`teleportTo`)과 함께 부르면 "그 자리에 멈춰 놓기" 다(언리얼 `ETeleportType::ResetPhysics`). 아무 스레드에서 불러도 됩니다.
-         */
-        void stopMovementImmediately();
-        /**
          * @brief 돌려준 구독을 쥔 동안 캐릭터를 시뮬레이션에서 뺍니다(탑승 · 래그돌 · 연출). 쥔 쪽이 여럿이면 마지막 하나가 놓을 때 돌아옵니다.
          * @details 멈춘 동안 들어온 충격(점프 · 발사 · 루트 모션 · 필드)은 쌓지 않고 버린다 — 돌아온 첫 걸음에 몰아 나가지 않는다(언리얼 `MOVE_None` 이 대기 충격 · 루트 모션을 비우는 것과 같다).
          *          `setActive` 로 끄고 켜면 먼저 끈 쪽의 뜻을 나중에 켠 쪽이 지운다(래그돌이 일어나며 좌석에 앉은 몸의 캡슐을 켰다) — 까닭마다 자기 구독을 쥔다. 게임 스레드, 틱 밖에서 부른다.
@@ -214,9 +209,7 @@ namespace sw
         float32 getRadius() const { return _radius; }
         void    setRadius( float32 radius );
         float32 getHalfHeight() const { return _halfHeight; }
-        void    setHalfHeight( float32 halfHeight );
         float32 getStepHeight() const { return _stepHeight; }
-        void    setStepHeight( float32 stepHeight );
 
         /**
          * @brief 이 캐릭터의 걸음을 물리 고정 스텝 대신 부른 쪽이 `simulateMotion` 으로 돌립니다(유니티 `Physics.simulationMode = Script`, Godot 의 손 `move_and_slide` 자리). 게임 스레드, 틱 밖에서 부릅니다.
@@ -306,6 +299,11 @@ namespace sw
         float3 toGravityWorld( const float3& local ) const { return _gravityFrame == quaternion{} ? local : float3::transform( local, _gravityFrame ); }
         /** @brief 트랜스폼에서 읽은 회전이 지난번에 쓴 중력 좌표를 얹은 것이면 벗깁니다(두 번 얹히지 않게). */
         void stripGravityFrame( quaternion& inoutRotation ) const;
+        /**
+         * @brief 이어받은 운동을 다음 스텝에 모두 지웁니다 — 수직 속도 · 걷는 속도 · 필드 속도 · 공중 관성, 그리고 그 전에 쌓인 점프 · 발사 · 루트 모션 대기(언리얼 CharacterMovement `StopMovementImmediately`).
+         * @details 요청 속도(`setMoveVelocity`)는 조종 입력이라 남긴다. 순간이동(`teleportTo`)과 함께 부르면 "그 자리에 멈춰 놓기" 다(언리얼 `ETeleportType::ResetPhysics`). 아무 스레드에서 불러도 됩니다.
+         */
+        void stopMovementImmediately();
 
     private:
         /** @brief `isSpotFree` 의 몸통입니다. 겹침 결과를 받는 그릇 @p scratchList 를 부르는 쪽이 쥐어 `findFreeSpot` 의 고리 탐색이 자리마다 할당하지 않는다. */

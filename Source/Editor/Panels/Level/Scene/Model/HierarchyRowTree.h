@@ -98,8 +98,6 @@ namespace sw::editor
          *          틱마다 묶어 한다). 매니저 · 필터 글 · 숨길 루트 · 펼침이 바뀌면 사용자가 방금 한 일이라 예산과 무관하게 바로 짓는다.
          */
         void refresh( GameObjectManager& manager, string_view filterText, uint64 hiddenRootID, FrameTimeBudget& rebuildBudget );
-        /** @brief 필터가 꺼져 있거나, 이 오브젝트나 후손이 필터에 걸렸으면 true 입니다. */
-        bool isRowVisible( const GameObject* pObject ) const;
         /** @brief 편 행입니다(위에서 아래 순서). */
         const vector<HierarchyTreeRow>& getRows() const { return _rows; }
         /** @brief 필터를 지난 루트 수입니다(숨길 루트 제외). */
@@ -142,6 +140,8 @@ namespace sw::editor
         void appendSceneComponentRows( GameObject* pObject, Component* pSceneComponent, uint32 parentRow, uint16 depth );
         /** @brief 행 하나를 더하고 그 번호를 돌려줍니다. */
         uint32 addRow( HierarchyTreeRow row );
+        /** @brief 필터가 꺼져 있거나, 이 오브젝트나 후손이 필터에 걸렸으면 true 입니다. */
+        bool isRowVisible( const GameObject* pObject ) const;
 
     private:
         // 루트 · 필터

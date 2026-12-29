@@ -86,18 +86,6 @@ namespace sw
         return true;
     }
 
-    bool NeedCatalog::addAction( const NeedActionDef& def )
-    {
-        const utf8* pProblem = findProblem( def );
-        if ( pProblem != nullptr )
-        {
-            SW_LOG_ERROR_ID( "NeedCatalog.RefusedAction", "욕구 행동 '%#' 를 받지 않는다: %#", def._id.c_str(), pProblem );
-            return false;
-        }
-        _actions.push_back( def );
-        return true;
-    }
-
     XMLElementReadResult NeedCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         using Element                        = XMLCatalogElement<NeedCatalog>;

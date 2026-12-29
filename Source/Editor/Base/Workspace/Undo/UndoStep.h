@@ -278,6 +278,22 @@ namespace sw::editor
     template <auto TFunction, bool TTakesContext, typename... TArgs>
     struct UndoStepFunctionBody
     {
+
+        /** @brief 인자를 바이트로 적은 단계를 만듭니다. */
+        template <typename... TValues>
+        static UndoStep make( const TValues&... values )
+        {
+            static_assert( sizeof...( TValues ) == sizeof...( TArgs ), "UndoStepFunction::make: argument count differs from the function" );
+            (void)s_autoRegister; // 처음 쓰일 때 표에 오른다(정적 멤버 정의가 이 줄로 인스턴스화된다)
+            Archive archive;
+            ( writeUndoArgument( archive, static_cast<const std::remove_cv_t<std::remove_reference_t<TArgs>>&>( values ) ), ... );
+            UndoStep result;
+            result._functionHash = getHash();
+            archive.writeData( result._arguments );
+            return result;
+        }
+
+    private:
         /** @brief 이 함수의 처리기 열쇠입니다. 이 틀의 형식 키라 함수의 정규 이름(`TFunction`)과 문맥을 받는 판인지가 든다. */
         static constexpr uint64 getHash() noexcept { return Hash::computeTypeKey<UndoStepFunctionBody>(); }
 
@@ -299,20 +315,6 @@ namespace sw::editor
                 std::apply( TFunction, tupleArgument );
             }
             return true;
-        }
-
-        /** @brief 인자를 바이트로 적은 단계를 만듭니다. */
-        template <typename... TValues>
-        static UndoStep make( const TValues&... values )
-        {
-            static_assert( sizeof...( TValues ) == sizeof...( TArgs ), "UndoStepFunction::make: argument count differs from the function" );
-            (void)s_autoRegister; // 처음 쓰일 때 표에 오른다(정적 멤버 정의가 이 줄로 인스턴스화된다)
-            Archive archive;
-            ( writeUndoArgument( archive, static_cast<const std::remove_cv_t<std::remove_reference_t<TArgs>>&>( values ) ), ... );
-            UndoStep result;
-            result._functionHash = getHash();
-            archive.writeData( result._arguments );
-            return result;
         }
 
     private:

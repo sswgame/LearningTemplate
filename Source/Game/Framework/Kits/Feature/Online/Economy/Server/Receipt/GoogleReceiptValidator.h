@@ -63,15 +63,6 @@ namespace sw
         const utf8* getStoreName() const override { return PlatformStoreName::kGoogle; }
         bool        usesDeliveryConfirmation() const override { return true; }
 
-        /** @brief 영수증 `<상품 id>|<구매 토큰>` 을 나눕니다. 두 부분이 `[A-Za-z0-9._-]`(토큰은 `_` · `-` 포함, 1~512 자)가 아니면 false 입니다. */
-        static bool splitPayload( string_view payload, string& outProductID, string& outPurchaseToken );
-        /** @brief `purchaseState` 를 영수증 상태로 바꿉니다. */
-        static ReceiptStatus mapPurchaseState( int32 purchaseState );
-
-        string makeProductURL( string_view productID, string_view purchaseToken ) const;
-        string makeAcknowledgeURL( string_view productID, string_view purchaseToken ) const;
-        string makeVoidedURL( UnixMilliseconds since, string_view pageToken ) const;
-
     protected:
         [[nodiscard]] expected<void>              readPayload( string_view payload, ReceiptQuery& outQuery ) const override;
         [[nodiscard]] expected<HTTPClientRequest> makeHTTPRequest( const ReceiptCall& call, UnixMilliseconds now ) override;
@@ -80,6 +71,11 @@ namespace sw
         void                                      onCredentialRejected( const HTTPClientResponse& response ) override;
         AuthState                                 prepareAuth( UnixMilliseconds now ) override;
         bool                                      consumeAuthResponse( const HTTPClientResponse& response, UnixMilliseconds now ) override;
+
+    private:
+        string makeProductURL( string_view productID, string_view purchaseToken ) const;
+        string makeAcknowledgeURL( string_view productID, string_view purchaseToken ) const;
+        string makeVoidedURL( UnixMilliseconds since, string_view pageToken ) const;
 
     private:
         GoogleReceiptSettings     _settings;

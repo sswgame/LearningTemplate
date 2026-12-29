@@ -129,25 +129,8 @@ namespace sw
         /** @brief @p completedSerial 이하로 끝난 구간을 모두 돌려받습니다. 기다리지 않습니다. */
         void freeCompleted( uint64 completedSerial );
 
-        /** @brief 링에 쓸 수 있는 용량입니다(정렬 단위의 배수로 내린 값). 이보다 큰 할당은 단독 구간이거나 `TooLarge` 입니다. */
-        [[nodiscard]] uint64 getCapacityBytes() const;
-        /** @brief 단독 구간 한 장의 상한입니다. 0 이면 단독 구간을 받지 않습니다. */
-        [[nodiscard]] uint64 getDedicatedMaxBytes() const;
         /** @brief 단독 구간을 아직 돌려받지 않았는지 묻습니다. 거짓이면 백엔드가 단독 구간의 버퍼를 지워도 됩니다(먼저 `freeCompleted` 로 끝난 구간을 돌려받는다). */
         [[nodiscard]] bool hasLiveDedicated() const;
-
-        /**
-         * @brief 할당 결과 @p result 를 제출 결과로 옮기고, 받지 못했으면 잡은 구간을 놓고 이유를 로그로 남깁니다. DX12 · Vulkan · GL 의 `allocateStagingSpan` 이 같이 쓰는 뒷마무리다.
-         * @details 세 백엔드는 할당기에 구간을 달라고 하고, 차 있으면 끝난 전송을 걷어 한 번 더 부르는 데까지는 자기 몫(걷는 방법이 백엔드마다 다르다)이다. 결과를 옮기고 구간을 놓고 이유를 남기는 일은 어느 백엔드에서나 같아 여기 한 곳에 둬서 로그 문구와 놓는 규칙이 어긋나지 않게 한다.
-         *          옮기는 규칙은 `RHITransferSerials::classifyStagingAllocation` 하나다(잃은 장치면 무엇이든 `Rejected`).
-         *          `Accepted` 면 @p span 이 유효하다 — 단독 구간(`isDedicated`)이면 부르는 쪽이 그 크기의 일회성 버퍼를 만들어 붙이고, 못 만들면 `rejectDedicatedBufferFailure` 로 마무리한다.
-         *          `Busy` 면 구간도 로그도 없다(앞선 전송이 끝나면 비므로 호출자가 다시 제출한다). `Rejected` 면 `Allocated` 였던 구간은 이미 놓았고 이유는 로그에 있다.
-         *          단독 구간의 일회성 버퍼를 만드는 일(`vkCreateBuffer`, D3D12 업로드 힙, GL 영속 매핑 PBO)은 백엔드 고유라 여기 없다.
-         * @param pBackend 로그에 넣는 백엔드 이름입니다("D3D12", "Vulkan", "GL").
-         * @param pCaller 로그에 넣는 제출 함수 이름입니다.
-         */
-        [[nodiscard]] static RHISubmitResult completeAllocation( RHIStagingAllocator& tracker, const RHITransferSerials& serials, RHIStagingAllocateResult result, uint64 sizeBytes,
-                                                                 const utf8* pBackend, const utf8* pCaller, RHIStagingSpan& span );
 
         /**
          * @brief 단독 구간의 일회성 버퍼를 만들지 못했을 때의 마무리입니다. 잡은 구간을 놓고 이유를 로그로 남기고 `Rejected` 를 돌려줍니다.
@@ -179,6 +162,23 @@ namespace sw
         void releaseDedicatedLocked() SW_REQUIRES_LOCK( _mutex );
         /** @brief @p span 이 이 할당기의 지금 세대 구간인지 봅니다(아니면 돌려줄 곳이 없다). `_mutex` 를 쥔 채 부릅니다. */
         [[nodiscard]] bool isCurrentLocked( const RHIStagingSpan& span ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 링에 쓸 수 있는 용량입니다(정렬 단위의 배수로 내린 값). 이보다 큰 할당은 단독 구간이거나 `TooLarge` 입니다. */
+        [[nodiscard]] uint64 getCapacityBytes() const;
+        /** @brief 단독 구간 한 장의 상한입니다. 0 이면 단독 구간을 받지 않습니다. */
+        [[nodiscard]] uint64 getDedicatedMaxBytes() const;
+
+        /**
+         * @brief 할당 결과 @p result 를 제출 결과로 옮기고, 받지 못했으면 잡은 구간을 놓고 이유를 로그로 남깁니다. DX12 · Vulkan · GL 의 `allocateStagingSpan` 이 같이 쓰는 뒷마무리다.
+         * @details 세 백엔드는 할당기에 구간을 달라고 하고, 차 있으면 끝난 전송을 걷어 한 번 더 부르는 데까지는 자기 몫(걷는 방법이 백엔드마다 다르다)이다. 결과를 옮기고 구간을 놓고 이유를 남기는 일은 어느 백엔드에서나 같아 여기 한 곳에 둬서 로그 문구와 놓는 규칙이 어긋나지 않게 한다.
+         *          옮기는 규칙은 `RHITransferSerials::classifyStagingAllocation` 하나다(잃은 장치면 무엇이든 `Rejected`).
+         *          `Accepted` 면 @p span 이 유효하다 — 단독 구간(`isDedicated`)이면 부르는 쪽이 그 크기의 일회성 버퍼를 만들어 붙이고, 못 만들면 `rejectDedicatedBufferFailure` 로 마무리한다.
+         *          `Busy` 면 구간도 로그도 없다(앞선 전송이 끝나면 비므로 호출자가 다시 제출한다). `Rejected` 면 `Allocated` 였던 구간은 이미 놓았고 이유는 로그에 있다.
+         *          단독 구간의 일회성 버퍼를 만드는 일(`vkCreateBuffer`, D3D12 업로드 힙, GL 영속 매핑 PBO)은 백엔드 고유라 여기 없다.
+         * @param pBackend 로그에 넣는 백엔드 이름입니다("D3D12", "Vulkan", "GL").
+         * @param pCaller 로그에 넣는 제출 함수 이름입니다.
+         */
+        [[nodiscard]] static RHISubmitResult completeAllocation( RHIStagingAllocator& tracker, const RHITransferSerials& serials, RHIStagingAllocateResult result, uint64 sizeBytes,
+                                                                 const utf8* pBackend, const utf8* pCaller, RHIStagingSpan& span );
 
     private:
         mutable mutex                      _mutex;

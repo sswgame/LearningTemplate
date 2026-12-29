@@ -46,11 +46,6 @@ namespace sw
         PROPERTY()
         float32 _toYaw{ 0.0f };
 
-        /** @brief @p feet 가 걸음 뒤의 바닥 위에 서 있으면 true 입니다. */
-        bool isStandingAfter( const float3& feet ) const;
-        /** @brief 걸음 앞의 발 @p feet 가 바닥에 실려 간 자리입니다. */
-        float3 carry( const float3& feet ) const;
-
         /** @brief 땅에 선 몸 @p feet 가 딛은 바닥에 실려 간 자리입니다. 딛은 바닥이 없으면 그대로입니다. */
         static float3 carryStanding( const vector<ShooterFloorStep>& floors, const float3& feet, bool bOnGround );
         /** @brief @p feet 아래의 받쳐 주는 높이입니다(없으면 아레나 바닥 0). @p startHeight 는 걸음을 시작한 발 높이다 — 그보다 걸어 오를 수 없게 높은 윗면은 받치지 않는다. */
@@ -63,6 +58,10 @@ namespace sw
 
     private:
         bool isOver( const float3& position, float32 yaw, const float3& feet ) const;
+        /** @brief @p feet 가 걸음 뒤의 바닥 위에 서 있으면 true 입니다. */
+        bool isStandingAfter( const float3& feet ) const;
+        /** @brief 걸음 앞의 발 @p feet 가 바닥에 실려 간 자리입니다. */
+        float3 carry( const float3& feet ) const;
     };
 
     struct ControlIntent;
@@ -164,7 +163,6 @@ namespace sw
         float32 computeBodySpeed() const { return float3{ _moveVelocity._x, _verticalSpeed, _moveVelocity._z }.getLength(); }
         bool    isOnGround() const { return _bOnGround == SW_TRUE; }
         float32 getRadius() const { return _radius; }
-        float32 getWalkSpeed() const { return _walkSpeed; }
         /** @brief 걷기 빠르기를 바꿉니다(웨이브마다 빨라지는 적). */
         void setWalkSpeed( float32 speed ) { _walkSpeed = speed; }
         /** @brief 풀 반환: 속도 · 낙하 · 그리기 오프셋을 비우고 땅에 선 채 멈춘 몸으로 돌립니다. 멈춤(`suspend`)은 건 쪽이 푼다. 자리 · 걷기 빠르기는 꺼낸 쪽(`teleport` · `setWalkSpeed`)이 정합니다. */

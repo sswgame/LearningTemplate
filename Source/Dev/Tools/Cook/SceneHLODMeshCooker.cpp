@@ -64,19 +64,20 @@ namespace sw
                 inoutData._sections.push_back( section );
                 return true;
             }
+
+            /** @brief 대리 @p proxyFileID 의 컴포넌트 @p localID 가 그리는 구간 이름입니다(파일 안에서 하나뿐이다). */
+            static hashed_string makeSectionName( uint64 proxyFileID, uint64 localID )
+            {
+                StringBuilder<constant::buffer::kMax128> builder;
+                builder.appendFormat( "HLOD_%#_%#", proxyFileID, localID );
+                return hashed_string( builder.view() );
+            }
         };
     } // namespace
 
     string SceneHLODMeshCooker::makeMeshPath( string_view cookedScenePath )
     {
         return SceneDocument::kAssetType.makeCompanionPath( cookedScenePath, { AssetSuffixRole::Cooked }, SceneHLODMeshCookerInternal::kMeshSuffix );
-    }
-
-    hashed_string SceneHLODMeshCooker::makeSectionName( uint64 proxyFileID, uint64 localID )
-    {
-        StringBuilder<constant::buffer::kMax128> builder;
-        builder.appendFormat( "HLOD_%#_%#", proxyFileID, localID );
-        return hashed_string( builder.view() );
     }
 
     optional<uint32> SceneHLODMeshCooker::replaceMergedProxies( SceneDocument& inoutDoc, string_view meshID )
@@ -110,7 +111,7 @@ namespace sw
                     return nullopt;
                 }
                 component.setAttribute( SceneMeshKeys::kMeshID, meshID );
-                component.setAttribute( SceneMeshKeys::kSectionName, makeSectionName( node._fileID, *localID ).view() );
+                component.setAttribute( SceneMeshKeys::kSectionName, SceneHLODMeshCookerInternal::makeSectionName( node._fileID, *localID ).view() );
                 (void)component.removeChild( parts );
                 ++replacedCount;
             }
@@ -159,7 +160,7 @@ namespace sw
                 const InstancedMeshComponent* pMerged = castTo<InstancedMeshComponent>( pComponent );
                 if ( pMerged == nullptr || pMerged->isMerged() == false )
                     continue;
-                const hashed_string sectionName = makeSectionName( node._fileID, pComponent->getStoredLocalID() );
+                const hashed_string sectionName = SceneHLODMeshCookerInternal::makeSectionName( node._fileID, pComponent->getStoredLocalID() );
                 if ( Internal::appendSection( *pMerged, sectionName, scenePath, outData ) == false )
                     return false;
             }

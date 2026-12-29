@@ -28,8 +28,6 @@ namespace sw
         DurableRecordType( const DurableRecordType& )            = delete;
         DurableRecordType& operator=( const DurableRecordType& ) = delete;
 
-        const TypeInfo* getType() const { return _pfnStaticType(); }
-
         /** @brief 올라온 형식마다 @p visitor( `const TypeInfo&` ) 를 부릅니다(올린 차례). */
         template <typename TVisitor>
         static void forEach( TVisitor&& visitor )
@@ -40,6 +38,9 @@ namespace sw
                     visitor( *pType );
             }
         }
+
+    private:
+        const TypeInfo* getType() const { return _pfnStaticType(); }
 
     private:
         static uint32                   getCount();

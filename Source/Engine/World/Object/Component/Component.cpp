@@ -470,25 +470,6 @@ namespace sw
         return false;
     }
 
-    void Component::setSubTickActive( uint32 subTickID, bool bActive )
-    {
-        if ( subTickID == 0 )
-            return;
-
-        // 실행 여부는 바로 바꾼다 — 틱 중에 끄면 이번 틱의 남은 항목이 곧바로 건너뛴다(원자라 틱 중에 바꿔도 된다). 목록의 값은 틱 뒤로 미루고,
-        // 미룬 호출이 실행 여부도 다시 적어 틱 안에서 여러 번 바꾼 순서가 그대로 남는다.
-        setSubTickRunnable( subTickID, bActive );
-        if ( deferIfStructureFrozen( Delegate<void( Component& )>( [subTickID, bActive]( Component& self )
-        { self.setSubTickActive( subTickID, bActive ); } ) ) )
-            return;
-
-        if ( SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID ) )
-        {
-            pInfo->_bActive = bActive ? SW_TRUE : SW_FALSE;
-            markOwnerTickOrderDirty();
-        }
-    }
-
     const vector<SubTickPrerequisite>* Component::findTickPrerequisites( uint32 subTickID ) const
     {
         const SubTickRecord* pInfo = VectorUtil::findBy<&SubTickRecord::_subTickID>( _subTicks, subTickID );

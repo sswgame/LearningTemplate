@@ -125,13 +125,6 @@ namespace sw
         requestRebuild();
     }
 
-    void ClothComponent::setPinBones( const vector<hashed_string>& boneNames )
-    {
-        _pinBones              = boneNames;
-        _bPinBoneErrorReported = SW_FALSE;
-        requestRebuild();
-    }
-
     bool ClothComponent::tryGetBoneWorld( const hashed_string& boneName, float4x4& outBoneWorld ) const
     {
         // 조상 스켈레탈 메시가 마지막으로 구한 모델 공간 본 행렬 × 그 컴포넌트의 월드 행렬(망토 오브젝트를 캐릭터의 자식으로 두면 목 · 등 본을 따른다).

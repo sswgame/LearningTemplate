@@ -69,13 +69,6 @@ namespace sw
 
         /** @brief 문서 @p doc 를 지은 씬 @p scene 에서 쿠킹이 상태를 굽는 씬 오브젝트(상태 글이 있는 씬 오브젝트)의 오브젝트를 파일 id 키로 모읍니다. */
         static void collectGameObjects( Scene& scene, const SceneDocument& doc, vector<SceneCookObject>& outObjects );
-        /**
-         * @brief 펼친 프리팹 @p asset 을 실행 때 스폰과 같은 길로 @p scene 에 통째로 짓고(루트 상태, 중첩 노드는 부모 부품의 붙는 자리에 스폰) 부품을 부품 번호 키로 모읍니다.
-         * @details `collectGameObjects` 의 짝이다. 변환(`applyToObjects`)과 곁 출력(`_pWrite`)은 씬과 프리팹이 같은 함수를 쓰고 모으기만 다르다.
-         *          부품끼리의 자리가 실행 때와 같아 한 부품의 변환이 다른 부품을 본다(길이 덮는 지형).
-         * @return 루트를 짓지 못했거나 스폰한 부품 수가 노드 수와 다르면 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] static bool collectPrefabObjects( Scene& scene, const PrefabAsset& asset, vector<SceneCookObject>& outObjects );
         /** @brief 올라온 변환을 이름 순으로 @p objects 에 겁니다. 곁 출력 id 는 쿠킹본 @p cookedPath 옆이다. 변환이 실패하면 false 입니다. 씬 · 프리팹 쿠킹이 같이 쓴다. */
         [[nodiscard]] static bool applyToObjects( const vector<SceneCookObject>& objects, string_view cookedPath );
         /**

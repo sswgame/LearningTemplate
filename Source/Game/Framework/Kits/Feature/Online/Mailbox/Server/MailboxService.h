@@ -86,12 +86,8 @@ namespace sw
         template <typename TMethod>
         void handleCall( OnlineServerCall<TMethod> call, const OnlineCallContext& context, const typename TMethod::Request& request );
 
-        /** @brief 주기가 되면 만료 정리와 캠페인 다시 읽기 작업을 맡깁니다. 앞의 작업이 끝나지 않았으면 건너뜁니다. */
-        void update( UnixMilliseconds now );
         // IOnlineServerService
         void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now ) override;
-        // 예약 작업 — 만료 정리 회차를 차지했다
-        void onScheduledRun( const ScheduledRun& run );
 
     private:
         /** @brief 만료 정리의 완료입니다. 지표 `mailbox_expired_total{action}` 을 갱신하며 바퀴가 남았으면 다음 틱에 바로 잇습니다. */
@@ -105,6 +101,10 @@ namespace sw
         void sendOfflinePush( AccountID accountID );
         /** @brief 수령 · 소포 보내기로 바뀐 잔액을 그 계정에 알립니다(경제 키트의 `BalanceChanged`). 경제 키트가 없으면 하지 않는다. */
         void notifyAccountBalances( AccountID accountID, const MailboxServiceResult& serviceResult, const vector<LedgerBalance>& balances ) const;
+        /** @brief 주기가 되면 만료 정리와 캠페인 다시 읽기 작업을 맡깁니다. 앞의 작업이 끝나지 않았으면 건너뜁니다. */
+        void update( UnixMilliseconds now );
+        // 예약 작업 — 만료 정리 회차를 차지했다
+        void onScheduledRun( const ScheduledRun& run );
 
     private:
         vector<ServiceMailCampaign> _campaigns;

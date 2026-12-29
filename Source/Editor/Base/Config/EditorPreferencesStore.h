@@ -87,8 +87,6 @@ namespace sw::editor
         EditorPreferencesAutoRegister( const EditorPreferencesAutoRegister& )            = delete;
         EditorPreferencesAutoRegister& operator=( const EditorPreferencesAutoRegister& ) = delete;
 
-        const EditorPreferencesRegistration& getRegistration() const { return _autoRegister.getRegistration(); }
-
     private:
         TSettings                                                  _instance;
         const TSettings                                            _default;

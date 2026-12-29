@@ -65,22 +65,10 @@ namespace sw
         return _bUseTemperature == SW_TRUE ? float3::multiply( color, Color::fromTemperature( _temperature ) ) : color;
     }
 
-    void LightComponent::setTemperature( float32 kelvin )
-    {
-        _temperature = MathUtil::clamp( kelvin, LightComponentInternal::kMinTemperature, LightComponentInternal::kMaxTemperature );
-        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _temperature ) );
-    }
-
     void LightComponent::setUseTemperature( bool bUseTemperature )
     {
         _bUseTemperature = bUseTemperature ? SW_TRUE : SW_FALSE;
         onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _bUseTemperature ) );
-    }
-
-    void LightComponent::setIESProfilePath( string_view path )
-    {
-        _iesProfile = path;
-        onPropertyChanged( SW_PROPERTY_NAME( LightComponent, _iesProfile ) );
     }
 
     void LightComponent::setIntensity( float32 intensity )

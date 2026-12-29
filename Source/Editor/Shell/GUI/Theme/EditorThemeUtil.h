@@ -124,9 +124,6 @@ namespace sw::editor
         /** @brief 테마를 실시간으로 조정하는 모달 대화상자를 그립니다. */
         static void drawThemePreferencesDialog( bool* pOpen );
 
-        /** @brief 액센트 색을 바꾸고 테마를 다시 적용합니다. 저장은 하지 않는다 — 피커를 끄는 동안 프레임마다 부르므로 놓을 때 `saveToConfig` 를 한 번 부른다. */
-        static void setAccentColor( const Color& accentColor );
-
         // ----------------------------------------------------------------------
         // 1) 테마 토큰 조회 — 키로 찾는다(`SW_THEME_COLOR` · `SW_THEME_METRIC`)
         // ----------------------------------------------------------------------
@@ -185,9 +182,6 @@ namespace sw::editor
 
         /** @brief 경로(확장자)에 맞는 애셋 아이콘을 반환합니다. */
         static const utf8* getAssetIconForPath( string_view path, bool bIsFolder = false );
-
-        /** @brief 경로(확장자)에 맞는 테마 색을 반환합니다. */
-        static Color getAssetColorForPath( string_view path, bool bIsFolder = false );
 
         /**
          * @brief "아이콘 + 공백 두 개 + 라벨" 문자열을 만듭니다. ImGui 라벨 앞에 아이콘을 붙일 때 씁니다.

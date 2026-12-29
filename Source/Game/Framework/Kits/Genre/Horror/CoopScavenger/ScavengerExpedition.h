@@ -232,12 +232,8 @@ namespace sw
         const ScavengerCrewMember*    findCrewMember( int32 player ) const;
         int32                         getCrewCount() const { return static_cast<int32>( _crews.size() ); }
         int32                         countAlive() const;
-        /** @brief 빌린 시계의 날을 반환합니다. 그날의 배치, 위협, 날씨 시드로 씁니다. */
-        int32 getDayIndex() const;
         /** @brief 내린 뒤 흐른 게임 시간(시)을 반환합니다. */
         float32 getHoursOnMoon() const { return _hoursOnMoon; }
-        /** @brief 위협 예산 배율(위성 위험도 x 날씨)을 반환합니다. */
-        float32 computeThreatScale() const;
         /** @brief 날씨 값을 배율로 바꿉니다. 0 이하(그 값을 정하지 않은 날씨)는 1 입니다. 원정과 HUD 가 같은 규칙을 쓴다. */
         static float32 toWeatherScale( float32 value ) { return value > 0.0f ? value : 1.0f; }
 
@@ -256,6 +252,10 @@ namespace sw
         void resetCrew();
         void collectThreatEvents( SpawnDirector& director, bool bIndoor );
         void pushEvent( ScavengerEvent::Type type, optional<int32> player, int32 value, const hashed_string& id = hashed_string{} );
+        /** @brief 빌린 시계의 날을 반환합니다. 그날의 배치, 위협, 날씨 시드로 씁니다. */
+        int32 getDayIndex() const;
+        /** @brief 위협 예산 배율(위성 위험도 x 날씨)을 반환합니다. */
+        float32 computeThreatScale() const;
 
     private:
         PROPERTY( CustomState )

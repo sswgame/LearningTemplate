@@ -11,28 +11,35 @@
 
 namespace sw::editor
 {
-    vector<EditorComponentTypeItem> EditorComponentTypeItem::collectVisible()
+    namespace
     {
-        const vector<hashed_string>     types = GameObjectManager::getRegisteredComponentTypeNames();
-        vector<EditorComponentTypeItem> items;
-        if ( types.empty() )
-            return items;
-        const TypeRegistry& registry = editor::EditorSubsystem::getSubsystem<TypeRegistry>();
-        items.reserve( types.size() );
-        for ( const hashed_string& typeName : types )
+        /**
+         * @brief 메뉴에 올릴 종류를 등록 순서대로 모읍니다(`GameObjectManager::getRegisteredComponentTypeNames` 에서 `HideInMenu` 종류를 뺀다).
+         * @return 엔진 서브시스템이 없으면(테스트 호스트) 빈 목록입니다.
+         */
+        vector<EditorComponentTypeItem> collectVisible()
         {
-            const TypeInfo* pTypeInfo = registry.findType( typeName );
-            if ( pTypeInfo == nullptr )
+            const vector<hashed_string>     types = GameObjectManager::getRegisteredComponentTypeNames();
+            vector<EditorComponentTypeItem> items;
+            if ( types.empty() )
+                return items;
+            const TypeRegistry& registry = editor::EditorSubsystem::getSubsystem<TypeRegistry>();
+            items.reserve( types.size() );
+            for ( const hashed_string& typeName : types )
             {
-                items.push_back( EditorComponentTypeItem{ typeName, typeName.c_str(), {}, {} } );
-                continue;
+                const TypeInfo* pTypeInfo = registry.findType( typeName );
+                if ( pTypeInfo == nullptr )
+                {
+                    items.push_back( EditorComponentTypeItem{ typeName, typeName.c_str(), {}, {} } );
+                    continue;
+                }
+                if ( pTypeInfo->isHiddenInMenu() )
+                    continue;
+                items.push_back( EditorComponentTypeItem{ typeName, pTypeInfo->getDisplayName(), pTypeInfo->getTooltip(), pTypeInfo->getCategory() } );
             }
-            if ( pTypeInfo->isHiddenInMenu() )
-                continue;
-            items.push_back( EditorComponentTypeItem{ typeName, pTypeInfo->getDisplayName(), pTypeInfo->getTooltip(), pTypeInfo->getCategory() } );
+            return items;
         }
-        return items;
-    }
+    } // namespace
 
     void EditorComponentTypeMenu::refresh()
     {
@@ -42,7 +49,7 @@ namespace sw::editor
         if ( generation == _generation )
             return;
         _generation = generation;
-        _items      = EditorComponentTypeItem::collectVisible();
+        _items      = collectVisible();
         _categorizedMap.clear();
         for ( size_t index = 0; index < _items.size(); ++index )
         {

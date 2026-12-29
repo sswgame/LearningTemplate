@@ -142,7 +142,6 @@ namespace sw
         static const ServiceRecordTable<ServiceMailSentRecord>&         getSentTable();
         static const ServiceIndexTable&                                 getExpiryTable();
         static const ServiceRecordTable<ServiceMailNotificationRecord>& getNotificationTable(); ///< "mail_notice"
-        static const ServiceIndexTable&                                 getSentExpiryTable();   ///< "mail_sent_expiry" — 보낸 기록의 TTL 색인(`<만든 시각>/<보낸 키>`)
         /** @brief 보낸 기록의 TTL 규칙입니다(TTL 색인 + 색인 없는 옛 기록의 백필). 기간은 운영 설정 `_mailSentTTL` 이 정한다. */
         static ServiceTTLRule makeSentTTLRule( Duration expireAfter );
 
@@ -197,5 +196,8 @@ namespace sw
          */
         [[nodiscard]] static bool isValidContent( string_view titleKey, string_view body, string_view senderName, const vector<LedgerAssetAmount>& attachments,
                                                   const LedgerHolder& fundingHolder );
+
+    private:
+        static const ServiceIndexTable& getSentExpiryTable(); ///< "mail_sent_expiry" — 보낸 기록의 TTL 색인(`<만든 시각>/<보낸 키>`)
     };
 } // namespace sw

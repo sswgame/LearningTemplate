@@ -36,13 +36,6 @@ namespace sw
         _state = _stateTimer.isActive() ? LocomotionState::Walk : LocomotionState::Idle;
     }
 
-    void TileStepLocomotion::notifyStepFinished()
-    {
-        if ( _state == LocomotionState::Walk )
-            _state = LocomotionState::Idle;
-        _stateTimer.clear();
-    }
-
     void TileStepLocomotion::beginInteract( Duration durationSeconds )
     {
         _stateTimer.start( durationSeconds );
@@ -72,5 +65,4 @@ namespace sw
             return;
         context.addError( "TileStepLocomotion.BusyWithoutTimer", "locomotion state %# has no time left - it would never go back to Idle", static_cast<int32>( _state ) );
     }
-
 } // namespace sw

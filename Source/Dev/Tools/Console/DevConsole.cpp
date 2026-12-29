@@ -166,6 +166,21 @@ namespace sw
                 }
                 return help;
             }
+
+            /**
+             * @brief 로그로 내보낼 줄 `> <명령> : <답>` 을 만듭니다. 머리(`> <명령> : `)까지 포함해 `DebugReplyLine::kMaxBytes` 를 넘지 않으며,
+             *        넘으면 답을 자르고 끝에 ` truncated=<원래 길이>` 를 붙입니다(명령이 길어도 같다).
+             */
+            static string makeLogLine( string_view command, string_view reply )
+            {
+                string head{ "> " };
+                head += command;
+                head += " : ";
+                return DebugReplyLine::makeCapped( std::move( head ), [reply]( string& inoutText, size_t maxBytes )
+                {
+                    DebugReplyLine::appendWithinBytes( inoutText, reply, maxBytes );
+                } );
+            }
         };
     } // namespace
 
@@ -269,23 +284,12 @@ namespace sw
         if ( reply.empty() == false )
             appendOutput( reply, bError );
         // 로그로 나가는 줄은 머리까지 포함해 한 줄 답의 상한을 넘지 않는다 - 개별 명령이 상한을 기억하지 않아도 되고 새 명령도 우회하지 못한다. 오버레이에는 전체가 남는다.
-        const string logLine = makeLogLine( maskedLine, reply );
+        const string logLine = DevConsoleInternal::makeLogLine( maskedLine, reply );
         if ( bError )
             SW_LOG_WARNING_ID( "DevCommand.Failed", "%#", logLine.c_str() ); // 시나리오 `<DevCommand>` 단계와 같은 사건 id 다(개발 명령의 답)
         else
             SW_LOG_INFO_ID( "DevCommand.Reply", "%#", logLine.c_str() );
         return result;
-    }
-
-    string DevConsole::makeLogLine( string_view command, string_view reply )
-    {
-        string head{ "> " };
-        head += command;
-        head += " : ";
-        return DebugReplyLine::makeCapped( std::move( head ), [reply]( string& inoutText, size_t maxBytes )
-        {
-            DebugReplyLine::appendWithinBytes( inoutText, reply, maxBytes );
-        } );
     }
 
     void DevConsole::appendOutput( string_view text, bool bError )

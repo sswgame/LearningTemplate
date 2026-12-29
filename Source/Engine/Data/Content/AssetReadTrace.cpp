@@ -24,6 +24,18 @@ namespace sw
                 const AssetPaths* const pAssetPaths = engine::EngineScopeUtil::findSubsystem<AssetPaths>();
                 return pAssetPaths != nullptr ? optional<uint64>{ pAssetPaths->getReadContextRevision() } : nullopt;
             }
+
+            /** @brief 나열 결과의 해시입니다(기록과 대조가 같은 함수를 쓴다). */
+            static uint64 computeListingHash( AssetFolderListing listing, const vector<AssetID>& ids )
+            {
+                Hasher hasher;
+                hasher.add( listing ).add( static_cast<uint32>( ids.size() ) );
+                for ( const AssetID& id : ids )
+                {
+                    hasher.add( id.str(), TextCase::Exact );
+                }
+                return hasher.finish();
+            }
         };
     } // namespace
 
@@ -79,7 +91,7 @@ namespace sw
                 {
                     vector<AssetID>          ids;
                     const AssetFolderListing listing = AssetIO::collectAssets( id, entry._extension, ids );
-                    if ( AssetReadTrace::computeListingHash( listing, ids ) != entry._hash )
+                    if ( AssetReadTraceInternal::computeListingHash( listing, ids ) != entry._hash )
                         return false;
                     break;
                 }
@@ -142,7 +154,7 @@ namespace sw
         AssetReadDigest::Entry entry;
         entry._source    = folderID.str();
         entry._extension = string( extension );
-        entry._hash      = computeListingHash( listing, ids );
+        entry._hash      = AssetReadTraceInternal::computeListingHash( listing, ids );
         entry._type      = AssetReadType::Listing;
         pTrace->addEntry( entry );
     }
@@ -178,17 +190,6 @@ namespace sw
         {
             pTrace->addEntry( entry );
         }
-    }
-
-    uint64 AssetReadTrace::computeListingHash( AssetFolderListing listing, const vector<AssetID>& ids )
-    {
-        Hasher hasher;
-        hasher.add( listing ).add( static_cast<uint32>( ids.size() ) );
-        for ( const AssetID& id : ids )
-        {
-            hasher.add( id.str(), TextCase::Exact );
-        }
-        return hasher.finish();
     }
 
     void AssetReadTrace::addEntry( const AssetReadDigest::Entry& entry )

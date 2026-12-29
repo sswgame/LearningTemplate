@@ -353,16 +353,6 @@ namespace sw
         return pClient != nullptr ? pClient->_input.findOldestTick() : nullopt;
     }
 
-    bool ReplicationServer::popInput( int32 connectionID, uint32 tick, vector<uint8>& outInputBuffer, bool& bOutExact )
-    {
-        bOutExact                  = false;
-        ClientState* const pClient = _clientTable.find( connectionID );
-        if ( pClient == nullptr || takeInput( *pClient, tick, bOutExact ) == false )
-            return false;
-        outInputBuffer = pClient->_lastInput;
-        return true;
-    }
-
     bool ReplicationServer::takeInput( ClientState& client, uint32 tick, bool& bOutExact )
     {
         bOutExact = false;

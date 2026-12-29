@@ -88,8 +88,6 @@ namespace sw
 
         /** @brief 알림 테이블 경로를 바꾸고 다시 받습니다. */
         void setNotifyTablePath( string_view path );
-        /** @brief 테이블을 직접 정합니다(테스트와 절차 생성용이며 저장되지 않습니다). */
-        void setNotifyTable( shared_ptr<const AnimationNotifyCatalog> table );
 
         /** @brief 한 프레임의 알림을 처리합니다(게임 스레드). 애니메이터가 받는 쪽으로 부르고, 테스트가 직접 부를 수도 있습니다. */
         void processFrame( const AnimationNotifyFrame& frame );
@@ -99,10 +97,6 @@ namespace sw
          * @return 표에 그 이름의 항목이 있어 처리기를 불렀으면 true, 표가 없거나 항목이 없으면 false 입니다(부르는 쪽이 시작 때 미리 검사한다).
          */
         bool processExternalNotify( const AnimationFiredNotify& fired );
-        /** @brief 열린 구간을 모두 닫습니다(끝 처리기를 부릅니다). */
-        void closeAllStates();
-        /** @brief 열린 구간 수입니다. */
-        uint32 getActiveStateCount() const { return static_cast<uint32>( _activeStates.size() ); }
         /** @brief 마지막 처리에서 처리기가 한 일을 반환합니다(진단과 테스트용). */
         const vector<AnimationNotifyAction>& getActions() const { return _actions; }
 
@@ -153,6 +147,8 @@ namespace sw
         void registerFootBones();
         /** @brief 테이블에 소켓으로 맞히는 처리기(`needsBonesWhenNotRendered`, `HitWindow`)가 있으면 유닛이 화면 밖에서도 본을 갱신하는지 봅니다(아니면 로드 오류). */
         void validateBonesForHitDetection() const;
+        /** @brief 열린 구간을 모두 닫습니다(끝 처리기를 부릅니다). */
+        void closeAllStates();
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Notify Table", Tooltip = "Notify name to handler table (*.notifies.xml)" )

@@ -237,11 +237,5 @@ namespace sw::editor
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
     }
 
-    Component* EditorSceneUtil::findComponent( ComponentHandle handle )
-    {
-        GameObjectManager* pManager = EditorSceneUtil::getActiveObjectManager();
-        return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveComponent( handle ) : nullptr;
-    }
-
     SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 10 );
 } // namespace sw::editor

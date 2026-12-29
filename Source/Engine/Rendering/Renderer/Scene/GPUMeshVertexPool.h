@@ -103,8 +103,6 @@ namespace sw
         RHIBufferHandle getVertexBuffer() const { return _vertexBuffer._buffer; }
         /** @brief 풀 정점 버퍼에서 속성 구간이 시작하는 바이트입니다(용량 × 12 B). 슬롯 2 를 여기서 건다. */
         uint32 getAttributeOffset() const;
-        /** @brief 이 풀이 담는 정점 형식입니다. */
-        MeshVertexFormat getFormat() const { return _format; }
         /** @brief 풀 인덱스 버퍼(uint32)를 반환합니다. 정점 버퍼와 함께 만들고 함께 놓습니다. */
         RHIBufferHandle getIndexBuffer() const { return _indexBuffer._buffer; }
         /** @brief 풀에 든(구간을 받은) 메시의 정점 수 합을 반환합니다. */

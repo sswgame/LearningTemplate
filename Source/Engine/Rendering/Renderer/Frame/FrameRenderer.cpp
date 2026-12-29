@@ -1244,11 +1244,6 @@ namespace sw
         _state._frameContext._passCbIndex = kInvalidDescriptorIndex;
     }
 
-    RHIPipelineStateHandle FrameRenderer::getEnginePSO( const hashed_string& passType ) const
-    {
-        return _psoManager.getEnginePSO( passType );
-    }
-
     Subscription FrameRenderer::subscribePSOKeptPrevious( RenderPSOCache::KeptPreviousDelegate observer )
     {
         return _psoManager.getCache().subscribeKeptPrevious( std::move( observer ) );

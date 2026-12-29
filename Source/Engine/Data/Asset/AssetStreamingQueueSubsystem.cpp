@@ -336,32 +336,11 @@ namespace sw
         }
     }
 
-    bool AssetStreamingQueueSubsystem::isStreaming( string_view assetPath ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        itState = ContainerUtil::find( _pathMap, assetPath );
-        return itState != _pathMap.end() && itState->second._bActive;
-    }
-
-    bool AssetStreamingQueueSubsystem::isLoaded( string_view assetPath ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        itState = ContainerUtil::find( _pathMap, assetPath );
-        return itState != _pathMap.end() && itState->second._bHasResult && itState->second._bSucceeded;
-    }
-
     size_t AssetStreamingQueueSubsystem::getPendingCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
         return static_cast<size_t>( ContainerUtil::countIf( _pathMap, []( const auto& entry )
         { return entry.second._bActive; } ) );
-    }
-
-    size_t AssetStreamingQueueSubsystem::getCompletedCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return static_cast<size_t>( ContainerUtil::countIf( _pathMap, []( const auto& entry )
-        { return entry.second._bHasResult; } ) );
     }
 
     void AssetStreamingQueueSubsystem::update( const FrameCountLimit maxCompletions )

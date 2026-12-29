@@ -10,7 +10,6 @@
 
 namespace sw
 {
-
     struct IMapContainerWrapper;
     struct ISequenceContainerWrapper;
 
@@ -753,13 +752,6 @@ namespace sw
         static constexpr const IContainerWrapper* getChecked() noexcept
         {
             static_assert( matchesTable( category, bState, bFixed ), "ReflectBuiltins.xxx: CONTAINER row (category, State, Fixed) disagrees with the container wrapper type" );
-            return &kInstance;
-        }
-        /** @brief 표 밖 컨테이너(`REFLECT_CONTAINER( Type, Stem )`)의 정적 래퍼 주소입니다 — 역할 칸이 없어 종류만 대조한다. */
-        template <ContainerCategory category>
-        static constexpr const IContainerWrapper* getOfCategory() noexcept
-        {
-            static_assert( category == kCategory, "REFLECT_CONTAINER category disagrees with the container wrapper type" );
             return &kInstance;
         }
     };

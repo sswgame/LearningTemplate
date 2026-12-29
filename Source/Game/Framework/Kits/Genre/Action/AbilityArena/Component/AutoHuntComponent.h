@@ -50,8 +50,6 @@ namespace sw
 
         /** @brief 켜거나 끕니다. 끄면 까닭은 `Manual` 입니다. 권한 없는 월드(접속한 클라이언트)에서는 켜지 않습니다. */
         void setOn( bool bOn );
-        /** @brief 켜져 있으면 까닭 @p reason 으로 멈춥니다. */
-        void stop( AutoHuntStopReason reason );
         /** @brief 플레이어의 이번 입력을 적용합니다. @p bToggle 이면 켬을 뒤집고, 켜져 있는 동안의 조작(@p bAction 버튼, @p moveAmount 이동 축 크기)은 수동으로 돌립니다. */
         void applyPlayerInput( bool bToggle, bool bAction, float32 moveAmount );
 
@@ -72,6 +70,10 @@ namespace sw
         void onWorldOriginShifted( const float3& delta ) override;
 
         SW_DECLARE_STATE_IO_OR_REVERT() { io.reflected( *this ); }
+
+    private:
+        /** @brief 켜져 있으면 까닭 @p reason 으로 멈춥니다. */
+        void stop( AutoHuntStopReason reason );
 
     private:
         PROPERTY( Required, Category = "Auto Hunt", DisplayName = "Toggle Action", Tooltip = "Input action that switches auto hunt on and off" )

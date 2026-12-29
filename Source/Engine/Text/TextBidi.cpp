@@ -84,6 +84,101 @@ namespace sw
                 }
                 return paragraphLevel;
             }
+
+            /**
+             * @brief 단순 버전의 수준입니다(위 머리말의 지원 범위). 복합 문자 빌드(`SW_ENABLE_COMPLEX_TEXT`)가 아니면 `resolveLevels` 가 이것입니다.
+             * @details 복합 문자 빌드는 `Text/Backend/ComplexBidiUtil` 의 전체 UAX #9 가 수준을 정한다. 재배열(`reorderVisually`) · 거울 문자는 두 빌드가 같은 코드다.
+             */
+            static void resolveSimpleLevels( const vector<uint32>& codepoints, TextDirection paragraphDirection, vector<uint8>& outLevels )
+            {
+                using Internal          = TextBidiInternal;
+                using BidiClass         = Internal::BidiClass;
+                const size_t count      = codepoints.size();
+                const uint8  paragraph  = TextBidi::getParagraphLevel( paragraphDirection );
+                const bool   bRightPara = TextBidi::isRightToLeftLevel( paragraph );
+                outLevels.assign( count, paragraph );
+
+                // 1) 분류 + 덮어쓰기 한 겹(X4, X5 의 단순 버전) + W7(앞 강한 문자가 L 인 숫자는 L). 단락 구분에서 상태를 되돌린다.
+                vector<BidiClass> classes( count, BidiClass::Neutral );
+                BidiClass         overrideClass = BidiClass::Neutral; // Neutral 이면 덮어쓰기 없음
+                bool              bPreviousLeft = bRightPara == false;
+                for ( size_t index = 0; index < count; ++index )
+                {
+                    const uint32 codepoint = codepoints[index];
+                    BidiClass    bidiClass = Internal::classify( codepoint );
+                    if ( codepoint == PseudoLocalizer::kRightToLeftOverride )
+                        overrideClass = BidiClass::Right;
+                    else if ( codepoint == Internal::kLeftToRightOverride )
+                        overrideClass = BidiClass::Left;
+                    else if ( codepoint == PseudoLocalizer::kPopDirectionalFormat )
+                        overrideClass = BidiClass::Neutral;
+
+                    if ( bidiClass == BidiClass::Separator )
+                    {
+                        overrideClass = BidiClass::Neutral;
+                        bPreviousLeft = bRightPara == false;
+                    }
+                    else if ( bidiClass != BidiClass::Boundary && overrideClass != BidiClass::Neutral )
+                    {
+                        bidiClass = overrideClass;
+                    }
+
+                    if ( bidiClass == BidiClass::Left || bidiClass == BidiClass::Right )
+                        bPreviousLeft = bidiClass == BidiClass::Left;
+                    else if ( bidiClass == BidiClass::Number && bPreviousLeft )
+                        bidiClass = BidiClass::Left;
+                    classes[index] = bidiClass;
+                }
+
+                // 2) 중립 구간(N1, N2): 앞뒤 강한 방향(숫자는 R, 단락 끝과 텍스트 끝은 문단 방향)이 같으면 그 방향, 다르면 문단 방향이다. 폭 없는 문자는 구간을 끊지 않는다.
+                size_t index = 0;
+                while ( index < count )
+                {
+                    if ( classes[index] != BidiClass::Neutral )
+                    {
+                        ++index;
+                        continue;
+                    }
+                    const size_t runStart = index;
+                    while ( index < count )
+                    {
+                        const bool bNeutral = classes[index] == BidiClass::Neutral || classes[index] == BidiClass::Boundary;
+                        if ( bNeutral == false )
+                            break;
+                        ++index;
+                    }
+                    bool bBeforeRight = bRightPara;
+                    for ( size_t before = runStart; before > 0; --before )
+                    {
+                        const BidiClass previous = classes[before - 1];
+                        if ( previous == BidiClass::Separator )
+                            break;
+                        if ( Internal::isStrongOrNumber( previous ) )
+                        {
+                            bBeforeRight = Internal::isRightForNeutrals( previous );
+                            break;
+                        }
+                    }
+                    const bool      bAfterRight = index < count && Internal::isStrongOrNumber( classes[index] ) ? Internal::isRightForNeutrals( classes[index] ) : bRightPara;
+                    const BidiClass resolved    = bBeforeRight == bAfterRight ? ( bBeforeRight ? BidiClass::Right : BidiClass::Left )
+                                                                              : ( bRightPara ? BidiClass::Right : BidiClass::Left );
+                    for ( size_t neutral = runStart; neutral < index; ++neutral )
+                    {
+                        if ( classes[neutral] == BidiClass::Neutral )
+                            classes[neutral] = resolved;
+                    }
+                }
+
+                // 3) 수준(I1, I2). 폭 없는 문자는 앞 글자의 수준이다(X9 로 지운 것과 같은 효과).
+                for ( size_t position = 0; position < count; ++position )
+                {
+                    const BidiClass bidiClass = classes[position];
+                    if ( bidiClass == BidiClass::Boundary )
+                        outLevels[position] = position > 0 && classes[position - 1] != BidiClass::Separator ? outLevels[position - 1] : paragraph;
+                    else
+                        outLevels[position] = Internal::computeLevel( bidiClass, paragraph );
+                }
+            }
         };
     } // namespace
 
@@ -93,99 +188,8 @@ namespace sw
         // 복합 문자 빌드는 전체 UAX #9 가 수준을 정한다(빌드가 고른다 — 실행 중에 바뀌지 않는다).
         ComplexBidiUtil::resolveLevels( codepoints, paragraphDirection, outLevels );
 #else
-        resolveSimpleLevels( codepoints, paragraphDirection, outLevels );
+        TextBidiInternal::resolveSimpleLevels( codepoints, paragraphDirection, outLevels );
 #endif
-    }
-
-    void TextBidi::resolveSimpleLevels( const vector<uint32>& codepoints, TextDirection paragraphDirection, vector<uint8>& outLevels )
-    {
-        using Internal          = TextBidiInternal;
-        using BidiClass         = Internal::BidiClass;
-        const size_t count      = codepoints.size();
-        const uint8  paragraph  = getParagraphLevel( paragraphDirection );
-        const bool   bRightPara = isRightToLeftLevel( paragraph );
-        outLevels.assign( count, paragraph );
-
-        // 1) 분류 + 덮어쓰기 한 겹(X4, X5 의 단순 버전) + W7(앞 강한 문자가 L 인 숫자는 L). 단락 구분에서 상태를 되돌린다.
-        vector<BidiClass> classes( count, BidiClass::Neutral );
-        BidiClass         overrideClass = BidiClass::Neutral; // Neutral 이면 덮어쓰기 없음
-        bool              bPreviousLeft = bRightPara == false;
-        for ( size_t index = 0; index < count; ++index )
-        {
-            const uint32 codepoint = codepoints[index];
-            BidiClass    bidiClass = Internal::classify( codepoint );
-            if ( codepoint == PseudoLocalizer::kRightToLeftOverride )
-                overrideClass = BidiClass::Right;
-            else if ( codepoint == Internal::kLeftToRightOverride )
-                overrideClass = BidiClass::Left;
-            else if ( codepoint == PseudoLocalizer::kPopDirectionalFormat )
-                overrideClass = BidiClass::Neutral;
-
-            if ( bidiClass == BidiClass::Separator )
-            {
-                overrideClass = BidiClass::Neutral;
-                bPreviousLeft = bRightPara == false;
-            }
-            else if ( bidiClass != BidiClass::Boundary && overrideClass != BidiClass::Neutral )
-            {
-                bidiClass = overrideClass;
-            }
-
-            if ( bidiClass == BidiClass::Left || bidiClass == BidiClass::Right )
-                bPreviousLeft = bidiClass == BidiClass::Left;
-            else if ( bidiClass == BidiClass::Number && bPreviousLeft )
-                bidiClass = BidiClass::Left;
-            classes[index] = bidiClass;
-        }
-
-        // 2) 중립 구간(N1, N2): 앞뒤 강한 방향(숫자는 R, 단락 끝과 텍스트 끝은 문단 방향)이 같으면 그 방향, 다르면 문단 방향이다. 폭 없는 문자는 구간을 끊지 않는다.
-        size_t index = 0;
-        while ( index < count )
-        {
-            if ( classes[index] != BidiClass::Neutral )
-            {
-                ++index;
-                continue;
-            }
-            const size_t runStart = index;
-            while ( index < count )
-            {
-                const bool bNeutral = classes[index] == BidiClass::Neutral || classes[index] == BidiClass::Boundary;
-                if ( bNeutral == false )
-                    break;
-                ++index;
-            }
-            bool bBeforeRight = bRightPara;
-            for ( size_t before = runStart; before > 0; --before )
-            {
-                const BidiClass previous = classes[before - 1];
-                if ( previous == BidiClass::Separator )
-                    break;
-                if ( Internal::isStrongOrNumber( previous ) )
-                {
-                    bBeforeRight = Internal::isRightForNeutrals( previous );
-                    break;
-                }
-            }
-            const bool      bAfterRight = index < count && Internal::isStrongOrNumber( classes[index] ) ? Internal::isRightForNeutrals( classes[index] ) : bRightPara;
-            const BidiClass resolved    = bBeforeRight == bAfterRight ? ( bBeforeRight ? BidiClass::Right : BidiClass::Left )
-                                                                      : ( bRightPara ? BidiClass::Right : BidiClass::Left );
-            for ( size_t neutral = runStart; neutral < index; ++neutral )
-            {
-                if ( classes[neutral] == BidiClass::Neutral )
-                    classes[neutral] = resolved;
-            }
-        }
-
-        // 3) 수준(I1, I2). 폭 없는 문자는 앞 글자의 수준이다(X9 로 지운 것과 같은 효과).
-        for ( size_t position = 0; position < count; ++position )
-        {
-            const BidiClass bidiClass = classes[position];
-            if ( bidiClass == BidiClass::Boundary )
-                outLevels[position] = position > 0 && classes[position - 1] != BidiClass::Separator ? outLevels[position - 1] : paragraph;
-            else
-                outLevels[position] = Internal::computeLevel( bidiClass, paragraph );
-        }
     }
 
     void TextBidi::reorderVisually( const vector<uint8>& levels, vector<uint32>& outIndices )

@@ -4,7 +4,7 @@
  * @details 채널은 데이터 테이블(`SurfaceChannelTable`, `*.surfacechannels.xml`)의 항목 하나씩이며, 이름, 초당 감쇠, 최댓값, UV 마스크 해상도,
  *          알파 잘라 내기(찢김)를 가진다. 영역 값은 머티리얼 파라미터로 올리고(영역마다 채널 순서의 벡터), UV 마스크는 텍스처로 올린다(통합 쪽 일이다).
  *          찢김 채널은 머티리얼이 알파로 잘라 구멍을 내고, 다 찢긴 삼각형은 잘라 내기와 같은 보임 마스크 경로(`FitPartResult::hideTriangles`)로
- *          조립된 메시에서 뺀다(`SurfaceMask::markTornTriangles`).
+ *          조립된 메시에서 뺀다.
  *
  *          XML 예:
  *          @code
@@ -77,10 +77,6 @@ namespace sw
 
         /** @brief XML 텍스트에서 읽습니다(기존 내용은 비웁니다). 모르는 속성이나 원소, 겹친 이름은 오류입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
-        /** @brief 채널을 더합니다(같은 이름은 바꿈). */
-        void addChannel( const SurfaceChannelDef& channel );
-        /** @brief 이름의 채널 번호입니다. 없으면 없음입니다. */
-        optional<uint32> findChannelIndex( const hashed_string& name ) const;
         /** @brief 채널들입니다. */
         const vector<SurfaceChannelDef>& getChannels() const { return _channels; }
 
@@ -88,6 +84,8 @@ namespace sw
         /** @brief 에셋 파일에서 읽습니다. 종류의 로더(공유 캐시)만 부른다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         void               readRoot( const XMLNode& root, CharacterDataReader& reader );
+        /** @brief 이름의 채널 번호입니다. 없으면 없음입니다. */
+        optional<uint32> findChannelIndex( const hashed_string& name ) const;
 
     private:
         vector<SurfaceChannelDef> _channels;
@@ -130,11 +128,6 @@ namespace sw
         float32 getPeakValue() const { return _peakValue; }
         /** @brief 값이 @p threshold 이상인 셀의 비율(0..1)입니다. 찢긴 면적 상한이 이것으로 가른다. */
         float32 computeCoverage( float32 threshold ) const;
-        /**
-         * @brief @p geometry 에서 다 찢긴 삼각형(세 정점 UV 와 무게중심 UV 의 마스크 값이 모두 @p threshold 이상)을 표시합니다(비우고 채움).
-         * @return 표시한 수입니다. 형상에 UV 가 없으면 0 입니다.
-         */
-        uint32 markTornTriangles( const AppearanceGeometry& geometry, float32 threshold, vector<uint8>& outTornList ) const;
 
     private:
         static constexpr float32 kTriangleCornerCount = 3.0f; ///< 무게중심은 세 꼭짓점의 평균이다
@@ -157,8 +150,6 @@ namespace sw
 
         /** @brief 영역의 채널 값을 정합니다(0..최댓값으로 제한합니다). 모르는 채널이나 영역이면 false 를 반환합니다. */
         bool setRegionValue( uint32 region, const hashed_string& channel, float32 value );
-        /** @brief 영역의 채널 값에 더합니다. 모르는 채널이나 영역이면 false 를 반환합니다. */
-        bool addRegionValue( uint32 region, const hashed_string& channel, float32 amount );
         /** @brief 모든 영역의 채널 값에 더합니다(채널은 한 번만 찾는다). 모르는 채널이면 false 를 반환합니다. */
         bool addAllRegionsValue( const hashed_string& channel, float32 amount );
         /** @brief 영역의 채널 값입니다. 모르면 0 입니다. */
@@ -203,6 +194,8 @@ namespace sw
         void addToSlot( uint32 region, size_t channelIndex, float32 amount );
         /** @brief 채널마다 빠르기 칸 @p pRatePerSecond × @p seconds 만큼 영역 값과 마스크를 내립니다(감쇠 · 씻김). */
         void decayChannels( float32 seconds, float32 SurfaceChannelDef::* pRatePerSecond );
+        /** @brief 영역의 채널 값에 더합니다. 모르는 채널이나 영역이면 false 를 반환합니다. */
+        bool addRegionValue( uint32 region, const hashed_string& channel, float32 amount );
 
     private:
         vector<SurfaceChannelDef> _channels;

@@ -35,9 +35,6 @@ namespace sw
         /** @brief @p pData 를 제자리에서 시간 영역으로 되돌립니다(1/N 로 나눕니다). */
         void inverse( AudioComplex* pData ) const;
 
-        /** @brief 크기입니다. 만들기 전에는 0 입니다. */
-        uint32 getSize() const { return _size; }
-
     private:
         /** @brief 비트 뒤집기 뒤 나비 연산을 합니다. @p bInverse 면 회전 인자의 켤레를 씁니다. */
         void transform( AudioComplex* pData, bool bInverse ) const;

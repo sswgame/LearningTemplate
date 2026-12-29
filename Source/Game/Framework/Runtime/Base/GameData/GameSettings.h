@@ -197,10 +197,12 @@ namespace sw
         [[nodiscard]] expected<void> makeRequiredDataPath( string_view typeLabel, string& outPath ) const;
         /** @brief `makeRequiredDataPath` 와 같되, 이 게임의 팩 목록에서는 소유 @p owner(미니게임) 전용 줄을 먼저 봅니다(`GamePackDataUtil::tryMakeOwnedTypePath`). */
         [[nodiscard]] expected<void> makeOwnedDataPath( string_view owner, string_view typeLabel, string& outPath ) const;
-        /** @brief 이 팩 매니페스트가 적은 gamesettings 의 에셋 id 를 @p outPath 에 만듭니다. */
-        [[nodiscard]] expected<void> makeSettingsPath( string& outPath ) const;
 
         /** @brief 이 팩의 gamesettings(`makeSettingsPath`)를 읽습니다. 매니페스트에 없으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool load();
+
+    private:
+        /** @brief 이 팩 매니페스트가 적은 gamesettings 의 에셋 id 를 @p outPath 에 만듭니다. */
+        [[nodiscard]] expected<void> makeSettingsPath( string& outPath ) const;
     };
 } // namespace sw

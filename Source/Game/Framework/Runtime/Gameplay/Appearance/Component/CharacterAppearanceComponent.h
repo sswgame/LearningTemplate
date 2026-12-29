@@ -206,21 +206,9 @@ namespace sw
         [[nodiscard]] bool tryComputeSpec( ExpandedAppearance& outSpec );
         /** @brief 몸과 부품을 보이거나 숨깁니다. 1인칭에서 몸을 숨길 때 씁니다. */
         void setPartsVisible( bool bVisible );
-        bool isPartsVisible() const { return _bPartsVisible; }
-        /**
-         * @brief 이 칸(부품 주인 — 슬롯 또는 꾸미기 매개변수)들의 부품을 숨깁니다. 몸과 다른 칸은 `setPartsVisible` 을 따릅니다. 빈 목록이면 숨기는 칸이 없습니다.
-         * @details 1인칭에서 몸은 보이고 머리 칸 · 손 무기 칸만 숨길 때 쓴다. 다시 조립해도(장비 바꿈) 목록을 지킨다.
-         */
-        void setHiddenSlots( const vector<hashed_string>& slots );
         /** @brief 칸 하나를 숨기거나 다시 보입니다(`setHiddenSlots` 목록의 한 칸만 바꾼다). */
         FUNCTION( Category = "Appearance", Exec )
-        void                         setSlotHidden( const hashed_string& slot, bool bHidden );
-        const vector<hashed_string>& getHiddenSlots() const { return _hiddenSlots; }
-        /**
-         * @brief 1인칭으로 보이는 동안 `_firstPersonHiddenSlots` 주인의 부품(투구 · 머리카락 · 얼굴 장식)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다. `_viewModelSlots` 주인(손 무기)은 그림자도 뺍니다.
-         * @details 카메라 모드가 `MeshComponent::setFirstPersonViewOnObject` 로 알리고 `GameObjectEvents::_firstPersonViewChanged` 로 받는다. 다시 조립한 부품도 지금 시점을 따른다.
-         */
-        void handleFirstPersonViewChanged( const bool& bFirstPerson );
+        void setSlotHidden( const hashed_string& slot, bool bHidden );
         /** @brief 주 화면에서 감춘 부품 수입니다(1인칭의 머리 부품). 진단과 감시 값에 씁니다. */
         FUNCTION( Watch = "Appearance.FirstPersonHiddenParts", Tooltip = "Parts hidden from the main view while the object is seen in first person" )
         uint32 countPartsHiddenFromMainView() const;
@@ -252,8 +240,6 @@ namespace sw
         /** @brief 마지막으로 조립한 프리셋 id 입니다(`getPresetID` 는 입히려는 값이라 조립 전에도 바뀐다). 조립 전이면 빈 글입니다. */
         FUNCTION( Watch = "Appearance.Preset", Tooltip = "Preset id the object's CharacterAppearanceComponent last assembled" )
         string getAssembledPresetID() const;
-        /** @brief 소켓 테이블입니다. */
-        const AppearanceSocketRig& getSocketRig() const { return _rig; }
         /**
          * @brief 몸 표면 상태입니다(젖음 · 흙 · 피 · 찢김). 게임플레이가 영역 값을 정하고 맞은 위치에 스탬프를 찍는다(`CharacterSurfaceState`) — 틱이 감쇠시키고 바뀐 프레임에 머티리얼로 올린다.
          *        `_surfaceChannelsPath` 가 비어 있으면 채널이 없는 빈 상태입니다(`hasSurfaceState` 가 false).
@@ -347,6 +333,16 @@ namespace sw
 
         /** @brief 꾸미기 값 하나를 스키마에 맞춰 지금 선택에 넣고 입힙니다. 매개변수의 값 꼴이 @p valueType 가 아니면 알리고 false 입니다. */
         [[nodiscard]] bool applyCustomization( const CustomizationValue& value, CustomizationValueType valueType );
+        /**
+         * @brief 이 칸(부품 주인 — 슬롯 또는 꾸미기 매개변수)들의 부품을 숨깁니다. 몸과 다른 칸은 `setPartsVisible` 을 따릅니다. 빈 목록이면 숨기는 칸이 없습니다.
+         * @details 1인칭에서 몸은 보이고 머리 칸 · 손 무기 칸만 숨길 때 쓴다. 다시 조립해도(장비 바꿈) 목록을 지킨다.
+         */
+        void setHiddenSlots( const vector<hashed_string>& slots );
+        /**
+         * @brief 1인칭으로 보이는 동안 `_firstPersonHiddenSlots` 주인의 부품(투구 · 머리카락 · 얼굴 장식)을 주 화면에서만 감춥니다 — 그림자 · 캡처에는 남습니다. `_viewModelSlots` 주인(손 무기)은 그림자도 뺍니다.
+         * @details 카메라 모드가 `MeshComponent::setFirstPersonViewOnObject` 로 알리고 `GameObjectEvents::_firstPersonViewChanged` 로 받는다. 다시 조립한 부품도 지금 시점을 따른다.
+         */
+        void handleFirstPersonViewChanged( const bool& bFirstPerson );
 
     private:
         /** @brief 스폰한 부품 하나입니다. */

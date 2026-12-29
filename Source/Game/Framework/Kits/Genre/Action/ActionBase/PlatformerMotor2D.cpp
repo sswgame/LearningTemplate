@@ -81,20 +81,6 @@ namespace sw
             _revision = IdentityToken::make();
     }
 
-    void PlatformTileMap::fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile )
-    {
-        bool bChanged = false;
-        for ( int32 y = minY; y <= maxY; ++y )
-        {
-            for ( int32 x = minX; x <= maxX; ++x )
-            {
-                bChanged |= writeTile( x, y, tile );
-            }
-        }
-        if ( bChanged )
-            _revision = IdentityToken::make();
-    }
-
     bool PlatformTileMap::writeTile( int32 x, int32 y, PlatformTile tile )
     {
         const optional<size_t> cellIndex = _topology.findOffset( x, y );
@@ -238,13 +224,6 @@ namespace sw
         _position = position;
         _velocity = float2{ 0.0f, 0.0f };
         _dash.clear();
-    }
-
-    void PlatformerMotor2D::addImpulse( const float2& impulse )
-    {
-        _velocity = _velocity + impulse;
-        _dash.clear();
-        _bRising = SW_FALSE;
     }
 
     float32 PlatformerMotor2D::getGravity() const

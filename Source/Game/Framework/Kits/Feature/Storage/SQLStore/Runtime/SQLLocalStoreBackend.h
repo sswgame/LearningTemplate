@@ -43,9 +43,6 @@ namespace sw
         LocalStoreResult eraseSlot( const string& slot ) override;
         LocalStoreResult listSlots( const string& groupPrefix, vector<LocalSlotEntry>& outSlotInfos ) override;
 
-        /** @brief 팩토리가 부르는 생성 함수입니다. 디스크 자리면 `<자리>/localstore.db`, 메모리 자리면 SQLite 메모리 데이터베이스를 엽니다. */
-        static expected<unique_ptr<ILocalStoreBackend>> createForLocation( const LocalStoreLocation& location, string_view gameName );
-
     private:
         /** @brief 슬롯의 봉투 열 하나를 읽습니다. @p query 의 인자는 크기 상한 · 슬롯이고, 열은 (NULL 인가, 상한을 넘으면 NULL 인 바이트)다. */
         LocalStoreResult readEnvelopeColumn( string_view query, const string& slot, vector<uint8>& outEnvelopeBytes );

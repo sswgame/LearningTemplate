@@ -52,10 +52,12 @@ namespace sw
          */
         virtual void serializeState( StateIO& io ) = 0;
 
-        /** @brief 이 작업을 끝냅니다. 이미 끝났으면 아무것도 하지 않습니다. */
-        void endTask();
         /** @brief 끝났으면 true 입니다. 아직 지워지지 않고 대기 중일 수 있습니다. */
         bool isFinished() const { return _bFinished == SW_TRUE; }
+
+    protected:
+        /** @brief 이 작업을 끝냅니다. 이미 끝났으면 아무것도 하지 않습니다. */
+        void endTask();
         /** @brief 이 작업이 붙은 어빌리티입니다. */
         Ability* getAbility() const { return _pAbility; }
 
@@ -99,9 +101,6 @@ namespace sw
         void onActivate() override;
         void onDestroy( bool bAbilityEnded ) override;
         void serializeState( StateIO& io ) override;
-
-        /** @brief 받은 이벤트 수입니다. */
-        uint32 getReceivedCount() const { return _receivedCount; }
 
     private:
         /** @brief 컴포넌트가 이벤트를 넘겨 주는 함수입니다. */

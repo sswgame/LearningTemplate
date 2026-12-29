@@ -92,11 +92,7 @@ namespace sw
 
         /** @brief 정렬 레이어 이름입니다(그리는 차례, 앞이 먼저). */
         const vector<hashed_string>& getSortingLayers() const { return _sortingLayers; }
-        /** @brief 이름에 해당하는 레이어 순번입니다(대소문자 무시). 없으면 비어 있습니다. */
-        optional<uint32> findSortingLayer( const hashed_string& layerName ) const;
 
-        /** @brief 레이어 순번과 레이어 안 순서로 정렬 키를 만듭니다. 순서는 [kMinOrderInLayer, kMaxOrderInLayer] 로 제한합니다. */
-        static uint32 makeSortKey( uint32 layerIndex, int32 orderInLayer );
         /** @brief `Default` 레이어, 순서 0 의 키입니다. 빌더가 플레이스홀더 키(0)를 이 값으로 바꿉니다. */
         uint32 getDefaultSortKey() const { return makeSortKey( _defaultLayerIndex, 0 ); }
         /**
@@ -119,6 +115,10 @@ namespace sw
         [[nodiscard]] bool readTransparencySort( const XMLNode& node, ValidationContext& context );
         /** @brief `<SortingLayers>` 의 `<Layer name>` 들을 차례로 붙입니다. 모르는 요소 · 이름 없음 · 같은 이름 둘이면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool readSortingLayers( const XMLNode& node, ValidationContext& context );
+        /** @brief 이름에 해당하는 레이어 순번입니다(대소문자 무시). 없으면 비어 있습니다. */
+        optional<uint32> findSortingLayer( const hashed_string& layerName ) const;
+        /** @brief 레이어 순번과 레이어 안 순서로 정렬 키를 만듭니다. 순서는 [kMinOrderInLayer, kMaxOrderInLayer] 로 제한합니다. */
+        static uint32 makeSortKey( uint32 layerIndex, int32 orderInLayer );
 
     private:
         vector<hashed_string> _sortingLayers;     ///< 앞 항목이 먼저(뒤에) 그려집니다

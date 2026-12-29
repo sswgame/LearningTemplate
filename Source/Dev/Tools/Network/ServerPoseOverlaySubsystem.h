@@ -106,8 +106,6 @@ namespace sw
 
         /** @brief 게임 스레드의 프레임 한 번입니다. 켜져 있지 않으면(`gv_serverPoseOverlayPort` 0) 아무 일도 하지 않습니다. */
         void update( Scene* pScene, DebugDrawQueueSubsystem& queue );
-        /** @brief 도는 읽기 태스크를 기다리고 연결을 닫습니다. 두 번 불러도 됩니다. */
-        void shutdown();
         /** @brief 마지막 `update` 의 차이를 @p outText 에 씁니다. 서버 포즈를 한 번도 못 받았으면 false 입니다. */
         [[nodiscard]] bool describe( string& outText ) const;
 
@@ -116,6 +114,8 @@ namespace sw
         void schedulePoll();
         /** @brief 읽기 태스크 본문입니다 — 붙어 있지 않으면 붙고, `scene.poses` 를 한 번 읽고, 다음 읽기 때를 적습니다. 한 번에 하나만 돈다(`schedulePoll`). */
         void pollOnce();
+        /** @brief 도는 읽기 태스크를 기다리고 연결을 닫습니다. 두 번 불러도 됩니다. */
+        void shutdown();
 
     private:
         mutable mutex                      _mutex;

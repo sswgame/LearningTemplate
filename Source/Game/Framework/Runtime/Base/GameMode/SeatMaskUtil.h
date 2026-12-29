@@ -15,8 +15,6 @@ namespace sw
     {
         static constexpr int32 kMaxSeats = 32;
 
-        /** @brief 자리 @p seat 의 비트입니다. 범위 밖이면 0 이라 어느 표에도 들지 않는다. */
-        static constexpr uint32 makeBit( int32 seat ) { return 0 <= seat && seat < kMaxSeats ? 1u << static_cast<uint32>( seat ) : 0u; }
         /** @brief 표 @p mask 에 자리 @p seat 가 들었으면 true 입니다. */
         static constexpr bool has( uint32 mask, int32 seat ) { return ( mask & makeBit( seat ) ) != 0; }
         /** @brief 자리 @p seat 를 표에 넣습니다(사람이 잡았다). */
@@ -40,5 +38,9 @@ namespace sw
             inoutLocalMask &= ~( inoutRemoteMask & ~mask );
             inoutRemoteMask = mask;
         }
+
+    private:
+        /** @brief 자리 @p seat 의 비트입니다. 범위 밖이면 0 이라 어느 표에도 들지 않는다. */
+        static constexpr uint32 makeBit( int32 seat ) { return 0 <= seat && seat < kMaxSeats ? 1u << static_cast<uint32>( seat ) : 0u; }
     };
 } // namespace sw

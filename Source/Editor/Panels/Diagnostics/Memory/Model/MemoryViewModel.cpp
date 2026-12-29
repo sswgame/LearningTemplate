@@ -97,6 +97,17 @@ namespace sw::editor
 
             /** @brief 내보내기 잡의 워커 본문입니다(`EditorBackgroundJob::start`). 종료 신호를 보지 않고 늘 싣는다 — 시나리오의 정지 대기가 끝난 수를 센다. */
             static optional<MemoryPanelExportResult> writeExport( const MemoryExportRequest& input, const StopToken& /*stopToken*/ );
+
+            /** @brief 부호 있는 바이트(비교의 차이)를 `+` · `-` 를 붙인 글로 씁니다. */
+            static string formatSignedBytes( int64 bytes )
+            {
+                if ( bytes == 0 )
+                    return string{ "0 B" };
+                const uint64                            magnitude = bytes < 0 ? static_cast<uint64>( -bytes ) : static_cast<uint64>( bytes );
+                StringBuilder<constant::buffer::kMax32> deltaBuilder;
+                deltaBuilder.appendFormat( "%#%#", bytes < 0 ? '-' : '+', StringUtil::formatByteSize( magnitude ) );
+                return deltaBuilder.toString();
+            }
         };
     } // namespace
 
@@ -139,16 +150,6 @@ namespace sw::editor
         , _sortOrder{ SortOrder::Descending }
         , _mutationGeneration{ 1 }
     {
-    }
-
-    string MemoryViewModel::formatSignedBytes( int64 bytes )
-    {
-        if ( bytes == 0 )
-            return string{ "0 B" };
-        const uint64                            magnitude = bytes < 0 ? static_cast<uint64>( -bytes ) : static_cast<uint64>( bytes );
-        StringBuilder<constant::buffer::kMax32> deltaBuilder;
-        deltaBuilder.appendFormat( "%#%#", bytes < 0 ? '-' : '+', StringUtil::formatByteSize( magnitude ) );
-        return deltaBuilder.toString();
     }
 
     void MemoryViewModel::populateSheetTable( const MemorySnapshot& snapshot, MemorySheetType sheet, uint32 sortColumn, SortOrder order, string_view nameFilter, string_view filterText,
@@ -234,7 +235,7 @@ namespace sw::editor
             }
             row._cells.push_back( Internal::SortCell{ Internal::formatValue( type, source._before ), static_cast<int64>( source._before ) } );
             row._cells.push_back( Internal::SortCell{ Internal::formatValue( type, source._after ), static_cast<int64>( source._after ) } );
-            string deltaText = type == MemoryColumnType::Bytes ? formatSignedBytes( source._delta ) : string{};
+            string deltaText = type == MemoryColumnType::Bytes ? MemoryViewModelInternal::formatSignedBytes( source._delta ) : string{};
             if ( type != MemoryColumnType::Bytes )
             {
                 if ( source._delta > 0 )

@@ -54,11 +54,6 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
-        /** @brief 호버 경로로 커서 모양을 정하고, 머문 시간을 세어 툴팁을 열고 닫고 옮깁니다. UI 갱신의 화면 틱 앞 칸이 부릅니다(화면 그리기를 막은 동안은 건너뛴다). */
-        void update( RealSeconds unscaledDeltaTime );
-        /** @brief 툴팁을 닫고 머문 시간을 지웁니다(종료 `shutdownSubsystem`). */
-        void clear();
-
         /**
          * @brief 툴팁 왼쪽 위 자리를 구합니다. 포인터 오른쪽 아래(`kPointerOffsetX` · `kPointerOffsetY`)가 기본이고, 화면 오른쪽 · 아래를 넘으면 포인터 왼쪽 · 위로 뒤집으며, 그래도 화면 밖이면 화면 안으로 민다.
          * @param pointer     UI 단위 포인터 자리
@@ -71,14 +66,15 @@ namespace sw
         /** @brief 호버 경로 @p path 에서 설명 글을 가진 가장 가까운 위젯입니다(잎부터). 없으면 nullptr 입니다. */
         static const Widget* findTooltipOwner( const WidgetTree& tree, const UIWidgetPath& path );
 
-        /** @brief 툴팁 화면입니다(열려 있지 않으면 무효 핸들). */
-        UIScreenHandle getScreen() const { return _screen.getHandle(); }
-
     private:
         /** @brief 툴팁 화면을 열고 글을 넣고 포인터 옆으로 옮깁니다. 문서를 열지 못하면 오류를 한 번 남기고 다시 시도하지 않습니다. */
         void show( const Widget& owner );
         /** @brief 툴팁 화면을 닫습니다. */
         void hide();
+        /** @brief 호버 경로로 커서 모양을 정하고, 머문 시간을 세어 툴팁을 열고 닫고 옮깁니다. UI 갱신의 화면 틱 앞 칸이 부릅니다(화면 그리기를 막은 동안은 건너뛴다). */
+        void update( RealSeconds unscaledDeltaTime );
+        /** @brief 툴팁을 닫고 머문 시간을 지웁니다(종료 `shutdownSubsystem`). */
+        void clear();
 
     private:
         UISubsystem*    _pUI;                ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr)

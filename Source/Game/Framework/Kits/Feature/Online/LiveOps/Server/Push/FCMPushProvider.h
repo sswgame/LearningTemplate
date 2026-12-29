@@ -59,8 +59,6 @@ namespace sw
 
         /** @brief 보낼 주소(`<기반>/v1/projects/<id>/messages:send`)입니다. 프로젝트 id 가 출처를 바꾸면 오류입니다. 기동(`PushProviderConfig`)이 불러 오류면 멈추고, 값은 `FCMPushSettings::_sendURL` 로 넘깁니다. */
         [[nodiscard]] static expected<SecureURL> makeSendURL( const SecureURL& sendBaseURL, string_view projectID );
-        /** @brief 메시지 본문(JSON)입니다. @p token 과 @p topic 중 하나만 채웁니다. 테스트가 봅니다. */
-        static string makeMessageJSON( string_view token, string_view topic, const PushNotificationMessage& message );
         /** @brief 토픽 이름 규칙(`[A-Za-z0-9-_.~%]+`)입니다. */
         static bool isValidTopic( string_view topic );
         /** @brief 응답을 배달 결과로 바꿉니다(`Retry-After` 는 따로 읽는다). */

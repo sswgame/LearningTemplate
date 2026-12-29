@@ -72,8 +72,6 @@ namespace sw::editor
         /** @brief @p folder(하위까지)에서 파일은 없고 서술이 저장소 주소를 적은 원본의 디스크 경로를 @p inoutSourcePaths(그 폴더에서 찾은 파일들) 끝에 더합니다 — 원본을 훑는 쪽이 파일 목록에 더한다. */
         static void collectStoredSources( const AbsolutePath& folder, vector<AbsolutePath>& inoutSourcePaths );
 
-        /** @brief 저장소 안의 파일 자리입니다(`<뿌리>/<앞 두 자>/<다음 두 자>/<SHA-256>`). */
-        [[nodiscard]] static AbsolutePath makeStorePath( const AbsolutePath& storeRoot, const AssetSourceAddress& address );
         /** @brief 설정(`AssetSourceStoreConfig`)의 저장소 뿌리입니다. 설정이 없거나 틀렸거나 환경 변수가 비었으면 까닭입니다. */
         [[nodiscard]] static expected<AbsolutePath> loadStoreRoot();
     };

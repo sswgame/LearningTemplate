@@ -245,7 +245,6 @@ namespace sw
 
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
-        void               clear();
 
         /** @brief 이름의 번호입니다. 없으면 비어 있습니다. */
         optional<int32> findFlag( const hashed_string& id ) const;

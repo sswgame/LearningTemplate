@@ -932,11 +932,6 @@ namespace sw
         return _pState->_tickScheduler.getTickRegistry();
     }
 
-    const TickRegistry& GameObjectManager::getTickRegistry() const
-    {
-        return _pState->_tickScheduler.getTickRegistry();
-    }
-
     uint32 GameObjectManager::tickFixedStepGroup( FixedStepGroup group, const FixedStepContext& context, const ScopedStructuralFreeze& freeze )
     {
         return _pState->_tickScheduler.tickFixedStepGroup( group, context, freeze );

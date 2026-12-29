@@ -80,7 +80,7 @@ namespace sw
                 // 플래그가 아닌 열거형의 등록 값(`Count` · 겹친 값 제외)입니다. 읽은 값이 이 안에 없으면 OutOfRange 입니다.
                 for ( const ParsedLayoutEnum* pEnum : tables._enums )
                 {
-                    const string tableName = LayoutSchemaEmitState::makeEnumValueTableName( *pEnum );
+                    const string tableName = LayoutSchemaGeneratorInternal::makeEnumValueTableName( *pEnum );
                     if ( VectorUtil::addUnique( emittedEnums, tableName ) == false )
                         continue;
                     emit.linef( "static constexpr int64 %#[] =", tableName );
@@ -480,7 +480,7 @@ namespace sw
                 else
                     maxExpr.appendFormat( "static_cast<int64>( %#::%# ) - 1", enumType, enumInfo._countEnumerator );
                 call.appendFormat( "::sw::LayoutFieldDesc::makeEnum( %#, ::sw::getLayoutScalarType< %# >(), static_cast<int64>( %#::%# ), %#, %#, %#u", site._offsetExpr, enumType, enumType,
-                                   pMin->_name, maxExpr.view(), LayoutSchemaEmitState::makeEnumValueTableName( enumInfo ), valueCount );
+                                   pMin->_name, maxExpr.view(), LayoutSchemaGeneratorInternal::makeEnumValueTableName( enumInfo ), valueCount );
                 outNodes.emplace_back( call.toString(), LayoutSchemaNode::ChildArgs::None );
                 return true;
             }
@@ -782,6 +782,14 @@ namespace sw
                 emitValue( state, site, type, outCanonical, outNodes );
                 outCanonical.append( '|' );
             }
+
+            /** @brief 플래그가 아닌 열거형의 등록 값 표 이름입니다(`static constexpr int64 …[]`). */
+            static string makeEnumValueTableName( const ParsedLayoutEnum& enumInfo )
+            {
+                StringBuilder<constant::buffer::kMax256> b;
+                b.appendFormat( "s_layoutValues_%#", CodeGenerator::sanitizeIdentifier( enumInfo._fullyQualifiedName ) );
+                return b.toString();
+            }
         };
     } // namespace
 
@@ -995,13 +1003,6 @@ namespace sw
         , _unresolvedLine{ 0 }
         , _bError{ SW_FALSE }
     {
-    }
-
-    string LayoutSchemaEmitState::makeEnumValueTableName( const ParsedLayoutEnum& enumInfo )
-    {
-        StringBuilder<constant::buffer::kMax256> b;
-        b.appendFormat( "s_layoutValues_%#", CodeGenerator::sanitizeIdentifier( enumInfo._fullyQualifiedName ) );
-        return b.toString();
     }
 
     void LayoutSchemaEmitState::reportError( const ParsedPropertyInfo& prop, const string_view message )

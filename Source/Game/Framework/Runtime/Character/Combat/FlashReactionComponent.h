@@ -58,7 +58,6 @@ namespace sw
         FUNCTION( Watch = "Flash.ScreenWeight", Tooltip = "White-out weight on the screen of the target object after the photosensitivity setting (0..1)" )
         float32 getScreenWeight() const { return _screenWeight; }
         bool    isBlinded() const { return _blindness >= kSenseBlockThreshold; }
-        bool    isDeafened() const { return _deafness >= kSenseBlockThreshold; }
         /** @brief 눈 자리(오브젝트 자리 + `_eyeHeight`)입니다. */
         float3 computeEyePosition() const;
         /** @brief 수평 시선 방향입니다 — 폰이면 조종 요, 아니면 오브젝트의 +Z. */
@@ -70,6 +69,7 @@ namespace sw
     private:
         void refreshValues();
         void present( GameObjectManager& manager );
+        bool isDeafened() const { return _deafness >= kSenseBlockThreshold; }
 
     private:
         PROPERTY( Category = "Flash", DisplayName = "Eye Height", Min = 0.0, Units = m )

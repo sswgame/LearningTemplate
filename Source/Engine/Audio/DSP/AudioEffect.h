@@ -76,8 +76,6 @@ namespace sw
         void setParameter( uint32 parameterIndex, float32 value );
         /** @brief 파라미터 값입니다. */
         float32 getParameter( uint32 parameterIndex ) const { return _parameters[parameterIndex]; }
-        /** @brief 만들 때 받은 레이아웃입니다. */
-        AudioChannelLayout getChannelLayout() const { return _layout; }
 
     protected:
         /** @brief 파라미터가 바뀐 뒤 불립니다(만들 때도 한 번). */
@@ -103,7 +101,5 @@ namespace sw
          * @return 모르는 종류 · 모르는 파라미터 · 지원하지 않는 레이아웃 · 읽지 못한 자원(컨볼루션 리버브의 임펄스 응답)이면 오류를 남기고 nullptr 입니다.
          */
         static unique_ptr<AudioEffect> createEffect( const AudioEffectDef& desc, AudioChannelLayout layout );
-        /** @brief 번호의 종류입니다. */
-        static const AudioEffectTypeInfo& getType( uint32 typeIndex );
     };
 } // namespace sw

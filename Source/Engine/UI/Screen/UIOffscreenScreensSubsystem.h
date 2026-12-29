@@ -92,7 +92,6 @@ namespace sw
         void setTargetPath( UIScreenHandle handle, const hashed_string& targetPath );
         /** @brief 화면 @p handle 의 입력 방식을 정합니다(탐색이면 `:focus-visible` 상태가 켜진다). 방식이 바뀌면 스타일을 다시 맞춥니다. */
         void setNavigationMode( UIScreenHandle handle, bool bNavigationMode );
-        bool isEmpty() const { return _offscreenList.empty(); }
         /** @brief 뷰포트가 있는 화면마다 렌더 텍스처 대상 그리기 목록을 덧붙입니다(불투명 바탕으로 지웁니다). 렌더 패킷이 캔버스 대상 목록에 넣습니다. */
         void appendCanvases( vector<CanvasTargetDrawList>& inoutTargets ) const;
 

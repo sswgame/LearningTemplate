@@ -31,8 +31,6 @@ namespace sw
         [[nodiscard]] bool isBodyDevOnly() const noexcept { return _bBodyDevOnly == SW_TRUE; }
 
         static bool isDerivedFromComponent( CXCursor cursor, const ParserConfig& config );
-        /** @brief @p cursor 가 @p baseTypes(정규 이름 · 짧은 이름 목록) 가운데 하나이거나 그 파생이면 true 입니다(컴포넌트 · 물리 훅 기반 판정이 같은 탐색을 쓴다). */
-        static bool isDerivedFromAny( CXCursor cursor, const vector<string>& baseTypes );
 
         /**
          * @brief 생성자를 하나도 선언하지 않은 타입(집합체 등)에 `$ctor()` 를 더합니다.

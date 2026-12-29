@@ -66,8 +66,6 @@ namespace sw::editor
         const string&   syncText();
         const DiskPath& getDiskPath() const { return _diskPath; }
         const string&   getError() const { return _error; }
-        /** @brief 편집 · 되돌리기마다 오르는 번호입니다(화면이 다시 읽을지 가른다). */
-        uint32 getRevision() const { return _revision; }
         /** @brief 마지막으로 문서를 글로 굳히는 데 든 시간(마이크로초)입니다. 글 전체를 다시 쓰므로 감시 값(`Editor.CharacterEditorBodyDataSerializeMicros`)으로 본다. */
         uint32 getLastSerializeMicros() const { return _lastSerializeMicros; }
 

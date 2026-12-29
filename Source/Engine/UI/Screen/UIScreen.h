@@ -70,8 +70,6 @@ namespace sw
         const UIScreenDef& getDesc() const { return _desc; }
         UIScreenHandle     getHandle() const { return _handle; }
         UISubsystem*       getUISubsystem() const { return _pUISubsystem; }
-        /** @brief 이 화면 트리에서 포커스를 가진 위젯입니다. 포커스가 다른 화면에 있거나 UI 시스템에 묶이지 않았으면 nullptr 입니다. */
-        const Widget* findFocusedWidget() const;
         /** @brief 포커스와 UI 액션을 받는 화면이면 true 입니다. 성질이 그렇고 HUD 나 오버레이 레이어가 아니어야 합니다. */
         bool canTakeFocus() const;
         /** @brief 포인터 이벤트를 받는 화면이면 true 입니다. 오버레이 레이어(알림)와 레이어 가시성 요청으로 숨긴 화면은 받지 않습니다. */
@@ -93,28 +91,16 @@ namespace sw
         const vector<UIBindingDef>& getBindings() const { return _bindings; }
         /** @brief 문서 · 조각 · 스타일 시트를 찾을 변형의 태그입니다(엔진 태그에서 바꿔 끼울 축 — `UIScreenDocuments::setAssetTagOverride`). 게임 화면은 빈 집합(엔진 판)입니다. */
         const AssetTagSet& getAssetTagOverride() const { return _assetTagOverride; }
-        /** @brief 이 화면만 쓰는 테마입니다(`UIScreenDocuments::setThemeOverride`). 빈 이름이면 지금 테마를 따릅니다. */
-        const hashed_string& getThemeOverride() const { return _themeOverride; }
-        /** @brief 문서(와 그 조각)가 지정한 스타일 시트 경로입니다(테마 시트 뒤에 붙습니다). */
-        const vector<string>& getStyleSheets() const { return _styleSheets; }
         /** @brief 이 화면의 스타일 세트(테마, 문서 시트 순서)입니다. 올리기 전이면 nullptr 입니다. */
         UIStyleResolver* findStyleResolver() const { return _styleResolver.get(); }
         /** @brief 바인딩 식 하나를 추가합니다(코드로 만든 화면용이며, 문서 화면은 `UISubsystem::openScreen` 이 넣습니다). 다음 바인딩 단계가 다시 연결합니다. */
         void addBinding( const UIBindingDef& binding );
-        /** @brief 트리에 없는 위젯(코드가 지운 행)에 붙은 바인딩 식을 제거합니다. 제거했으면 다음 바인딩 단계가 다시 연결합니다. */
-        void removeOrphanBindings();
         /**
          * @brief 뷰모델을 연결합니다(nullptr 이면 해제). 다음 바인딩 단계가 식을 다시 연결하고 모든 필드를 씁니다.
          * @details 소유는 게임이 한다. 화면보다 먼저 지우면 바인딩이 그 뷰모델을 놓는다(위젯 값은 마지막 값으로 남는다).
          */
-        void         setViewModel( UIViewModel* pViewModel );
-        UIViewModel* getViewModel() const;
-        /** @brief 문서의 가상 목록 @p pName 을 찾습니다. 없으면 오류를 남기고 nullptr 입니다(문서가 틀렸다). 판 번호를 적는 화면은 못 찾았을 때 그 판을 그린 것으로 적어 프레임마다 같은 오류를 되풀이하지 않게 한다. */
-        [[nodiscard]] ListViewWidget* findListView( const utf8* pName );
-        /** @brief 지금 도는 명령을 낸 위젯(`getCommandSource`)이 목록 @p pListName 의 몇 번째 항목인지입니다. 목록이 없거나 그 줄이 낸 명령이 아니면 nullopt 입니다. */
-        [[nodiscard]] optional<uint32> findCommandRow( const utf8* pListName ) const;
-        UIBindingManager&              getBindingManager() { return *_bindingManager; }
-        const UIBindingManager&        getBindingManager() const { return *_bindingManager; }
+        void              setViewModel( UIViewModel* pViewModel );
+        UIBindingManager& getBindingManager() { return *_bindingManager; }
         /** @brief 트리의 위젯 @p widget 의 필드 @p propertyName 을 사용자 입력이 바꿨을 때 부릅니다(`Widget::notifyValueEdited`). 양방향 바인딩이 소스에 값을 되씁니다. */
         void onWidgetValueEdited( Widget& widget, const hashed_string& propertyName );
         /** @brief 이 화면의 애니메이션과 트윈 재생기입니다(`UISubsystem::update` 의 애니메이션 단계가 진행합니다). */
@@ -180,6 +166,14 @@ namespace sw
         void refuseCommand() { _bCommandRefused = SW_TRUE; }
         /** @brief 문서가 정한 기본 포커스 위젯을 바꿉니다(여는 값에 따라 다른 화면 — 위험한 확인 창). 화면 스택에 올리기 전에 부른다. */
         void setDefaultFocus( const hashed_string& widgetName ) { _desc._defaultFocus = widgetName; }
+        /** @brief 이 화면 트리에서 포커스를 가진 위젯입니다. 포커스가 다른 화면에 있거나 UI 시스템에 묶이지 않았으면 nullptr 입니다. */
+        const Widget* findFocusedWidget() const;
+        /** @brief 트리에 없는 위젯(코드가 지운 행)에 붙은 바인딩 식을 제거합니다. 제거했으면 다음 바인딩 단계가 다시 연결합니다. */
+        void removeOrphanBindings();
+        /** @brief 문서의 가상 목록 @p pName 을 찾습니다. 없으면 오류를 남기고 nullptr 입니다(문서가 틀렸다). 판 번호를 적는 화면은 못 찾았을 때 그 판을 그린 것으로 적어 프레임마다 같은 오류를 되풀이하지 않게 한다. */
+        [[nodiscard]] ListViewWidget* findListView( const utf8* pName );
+        /** @brief 지금 도는 명령을 낸 위젯(`getCommandSource`)이 목록 @p pListName 의 몇 번째 항목인지입니다. 목록이 없거나 그 줄이 낸 명령이 아니면 nullopt 입니다. */
+        [[nodiscard]] optional<uint32> findCommandRow( const utf8* pListName ) const;
 
     private:
         /** @brief 닫는 중으로 적고 처음이면 `onClosing` 을 부릅니다. `_bClosing` 을 세우는 길은 모두 여기를 지납니다. */

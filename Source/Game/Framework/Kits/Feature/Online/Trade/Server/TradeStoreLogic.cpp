@@ -131,6 +131,13 @@ namespace sw
                 }
                 return text;
             }
+
+            static bool isIdleExpired( const TradeSnapshot& trade, const TradeSessionSettings& settings, UnixMilliseconds now )
+            {
+                if ( trade.isClosed() )
+                    return false;
+                return now >= settings.computeIdleDeadline( trade );
+            }
         };
     } // namespace
 
@@ -174,13 +181,6 @@ namespace sw
         return s_table;
     }
 
-    bool TradeStoreLogic::isIdleExpired( const TradeSnapshot& trade, const TradeSessionSettings& settings, UnixMilliseconds now )
-    {
-        if ( trade.isClosed() )
-            return false;
-        return now >= settings.computeIdleDeadline( trade );
-    }
-
     TradeServiceResult TradeStoreLogic::invite( AccountID fromID, AccountID toID, uint64 seed, UnixMilliseconds now, const IAccountBlockList* pBlockList, TradeSnapshot& outSnapshot )
     {
         using Internal                       = TradeStoreLogicInternal;
@@ -208,7 +208,7 @@ namespace sw
                 SessionRead              stale;
                 const TradeServiceResult staleRead = readSession( attempt, linkedTradeID, stale );
                 const bool               bOrphan   = staleRead.hasError( OnlineError::kNotFound );
-                const bool               bExpired  = staleRead == TradeResult::Ok && ( stale._snapshot.isClosed() || isIdleExpired( stale._snapshot, _settings, now ) );
+                const bool               bExpired  = staleRead == TradeResult::Ok && ( stale._snapshot.isClosed() || TradeStoreLogicInternal::isIdleExpired( stale._snapshot, _settings, now ) );
                 if ( bOrphan == false && bExpired == false )
                 {
                     if ( staleRead != TradeResult::Ok )
@@ -288,7 +288,7 @@ namespace sw
             if ( session._snapshot.isClosed() )
                 return command._type == TradeCommandType::Confirm ? session._snapshot.getConfirmResult() : TradeResult::WrongState; // 재시도이거나 다른 서버가 먼저 처리한 경우이다
 
-            if ( isIdleExpired( session._snapshot, _settings, now ) )
+            if ( TradeStoreLogicInternal::isIdleExpired( session._snapshot, _settings, now ) )
             {
                 optional<TradeServiceResult> serviceResult = closeSession( attempt, session, TradeCloseReason::Timeout, now, outSnapshot );
                 if ( serviceResult.has_value() == false || *serviceResult != TradeResult::Ok )
@@ -359,7 +359,7 @@ namespace sw
             if ( read != TradeResult::Ok )
                 return read;
             outSnapshot = session._snapshot;
-            if ( isIdleExpired( session._snapshot, _settings, now ) == false )
+            if ( TradeStoreLogicInternal::isIdleExpired( session._snapshot, _settings, now ) == false )
                 return TradeResult::WrongState;
             return closeSession( attempt, session, TradeCloseReason::Timeout, now, outSnapshot );
         } );

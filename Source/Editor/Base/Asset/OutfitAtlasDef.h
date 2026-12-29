@@ -125,15 +125,6 @@ namespace sw::editor
         /** @brief 병합 메시 @p meshFile 옆 폴더의 맵 @p mapName 아틀라스 자리입니다(`<x>/outfit_atlases/<y>.mesh` + BaseColor → `<x>/outfit_atlases/<y>/basecolor.dds`). */
         [[nodiscard]] static AbsolutePath makeMapTexturePath( const AbsolutePath& meshFile, const hashed_string& mapName );
         /**
-         * @brief 정의대로 굽습니다 — 메시와 이미지를 읽고, 배치하고, 병합 메시를 @p meshFile 에, 맵마다 아틀라스를 맵 규칙의 DDS 와 @p cookFamilies 의 곁 변형으로 옆 폴더(`makeMapTexturePath`)에 씁니다.
-         * @details 옆 폴더의 앞 판은 먼저 지운다 — 정의에서 빠진 맵의 DDS 가 남지 않게.
-         * @param key 임포터가 판을 섞은 값에서만 나온다(`OutfitAtlasDef::importAllAtlases`).
-         * @param cookFamilies 쿠킹 묶음(`TextureFormatFamily::tryResolveCookFamilies`)입니다.
-         * @return 읽을 수 없거나, 아틀라스에 다 앉지 않거나, 이미지 크기가 맞지 않거나, 0..1 밖 UV 가 있거나, 맵 규칙이 없거나, 쓸 수 없으면 오류를 남기고 false 입니다.
-         */
-        [[nodiscard]] static bool bake( const BakeStepKey<OutfitAtlasDef>& key, const AssetPaths& assetPaths, const TextureImportConfig& textureConfig, const vector<TextureFormatFamily>& cookFamilies,
-                                        const OutfitAtlasDef& def, const AbsolutePath& meshFile, OutfitAtlasBakeResult& outResult );
-        /**
          * @brief 콘텐츠 루트 아래 모든 정의를 스탬프와 대조하고, @p mode 가 Apply 이면 어긋난 것을 굽습니다. 모델 임포트(`--import-models` · `--check-models`)가 모델 다음에 부른다.
          * @details 부품 메시가 모델 임포트 결과라 모델 대조가 끝난 뒤에 돈다.
          *          shortcut: 정의가 몇 개뿐이라 이 스레드에서 직렬로 돈다. 수십 개를 넘어 느려지면 작업 시스템을 넘긴다.

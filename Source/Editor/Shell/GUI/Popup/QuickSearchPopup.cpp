@@ -191,6 +191,11 @@ namespace sw::editor
             {
                 return QuickSearchPopup::isIndexing() ? AutomationReadiness::waiting( 0, "Quick Open is indexing files" ) : AutomationReadiness::ready();
             }
+
+            static void close()
+            {
+                EditorSubsystem::getInEditorScope<EditorPopupSubsystem>().closePopup( QuickSearchPopup::kPopupID );
+            }
         };
     } // namespace
 
@@ -227,11 +232,6 @@ namespace sw::editor
             pPopup->EditorPopup::close();
         pPopup->_mode = mode;
         pPopup->EditorPopup::open();
-    }
-
-    void QuickSearchPopup::close()
-    {
-        EditorSubsystem::getInEditorScope<EditorPopupSubsystem>().closePopup( kPopupID );
     }
 
     void QuickSearchPopup::toggle( QuickSearchMode mode )
@@ -432,7 +432,7 @@ namespace sw::editor
         }
         if ( bVisible == false )
         {
-            close();
+            QuickSearchPopupInternal::close();
             return;
         }
 
@@ -444,11 +444,11 @@ namespace sw::editor
             if ( pTarget != nullptr )
             {
                 const EditorSearchItem item = *pTarget; // 실행이 목록을 다시 만들 수 있다 — 사본으로 부른다
-                close();
+                QuickSearchPopupInternal::close();
                 EditorSearchItem::execute( item );
                 return;
             }
-            close();
+            QuickSearchPopupInternal::close();
         }
     }
 } // namespace sw::editor

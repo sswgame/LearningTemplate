@@ -113,8 +113,6 @@ namespace sw
         /** @brief 타입 사슬에서 이름으로 함수를 찾아 부릅니다. 없으면 `NotBound` 입니다. */
         [[nodiscard]] static ReflectCallResult callByName( const TypeInfo& type, void* pInstance, const hashed_string& functionName, const vector<ReflectedValue>& arguments,
                                                            ReflectedValue* pOutResult = nullptr );
-        /** @brief 인자를 그 함수의 C++ 타입대로 바꿔 묶습니다(`call` 의 앞 절반). 호출기를 직접 부를 때 씁니다. */
-        [[nodiscard]] static ReflectCallResult makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& arguments, TaskArgs& outArgs );
 
         /** @brief 이벤트에 받는 쪽을 붙이고 그 구독을 돌려줍니다(구독이 사라지면 뗀다. 이벤트를 가진 객체가 먼저 사라지면 무효). 표가 없으면 빈 구독입니다. */
         [[nodiscard]] static Subscription registerEventHandler( const EventInfo& event, void* pInstance, const ReflectEventHandler& handler );

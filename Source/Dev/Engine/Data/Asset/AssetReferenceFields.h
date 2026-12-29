@@ -238,8 +238,6 @@ namespace sw
         const vector<string>& getCMakeFiles() const { return _cMakeFiles; }
         /** @brief @p projectRelativePath(프로젝트 루트 기준, `/`)가 경로 칸을 훑는 설정 파일(`_configFiles`)이면 true 입니다. */
         bool isConfigReferrer( string_view projectRelativePath ) const;
-        /** @brief @p projectRelativePath 가 패턴 칸을 선언한 설정 파일(`_configPatterns` 의 `_filePattern`)이면 true 입니다. */
-        bool hasConfigPatterns( string_view projectRelativePath ) const;
         /**
          * @brief @p projectRoot 의 설정 폴더(`config::kDirConfig`)에서 경로 칸을 훑거나 패턴 칸을 선언한 파일(프로젝트 루트 기준, 이름 순)입니다. 검사와 옮기기가 함께 쓴다.
          * @return 폴더를 훑지 못하면 오류를 남기고 비어 있습니다.
@@ -291,6 +289,8 @@ namespace sw
         void extractXML( string_view text, const vector<size_t>& lineStarts, vector<AssetReference>& outReferences ) const;
         void extractJSON( string_view text, const vector<size_t>& lineStarts, vector<AssetReference>& outReferences ) const;
         void extractCMake( string_view text, const vector<size_t>& lineStarts, vector<AssetReference>& outReferences ) const;
+        /** @brief @p projectRelativePath 가 패턴 칸을 선언한 설정 파일(`_configPatterns` 의 `_filePattern`)이면 true 입니다. */
+        bool hasConfigPatterns( string_view projectRelativePath ) const;
 
     private:
         vector<string>                      _domains;

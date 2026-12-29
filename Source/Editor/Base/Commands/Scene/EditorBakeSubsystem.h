@@ -26,7 +26,6 @@ namespace sw
 
 namespace sw::editor
 {
-
     /**
      * @class EditorBakeSubsystem
      * @brief 오브젝트 하나씩 굽는 베이크의 요청 · 시작 · 멈춤 · 끝 알림을 맡습니다. 무엇을 어떻게 굽는가는 파생이 `bakeSlice` 에서 정한다.
@@ -59,11 +58,6 @@ namespace sw::editor
         uint32 getTargetCount() const { return static_cast<uint32>( _objectIDs.size() ); }
         /** @brief 지금까지 꺼내 간(굽기 시작했거나 실패한) 대상 수입니다. */
         uint32 getStartedTargetCount() const { return _nextTargetIndex; }
-        /**
-         * @brief 씬 세대 @p sceneGeneration 에서 끝난(취소 포함) 베이크 횟수입니다. 다른 세대의 베이크는 세지 않는다.
-         * @details 서브시스템은 에디터와 함께 살아 시나리오 체인(`-scenario=a,b`)을 넘어 남는다 — 앞 시나리오의 베이크가 뒤 시나리오의 수에 섞이지 않게 씬마다 센다.
-         */
-        uint32 getFinishedRunCount( uint64 sceneGeneration ) const { return sceneGeneration == _finishedRunSceneGeneration ? _finishedRunCount : 0u; }
         /** @brief 활성 씬 세대에서 끝난(취소 포함) 베이크 횟수입니다(`getFinishedRunCount`). */
         uint32 getActiveSceneFinishedRunCount() const;
 
@@ -99,13 +93,6 @@ namespace sw::editor
         /** @brief 감시 값 "활성 씬에서 구운 데이터를 가진 TComponent 수" 입니다(정의 · 명시적 인스턴스화는 .cpp — 대상 컴포넌트를 더하면 거기에 한 줄 더한다). */
         template <class TComponent>
         [[nodiscard]] static bool tryGetBakedTargetCount( const GameObjectManager* pManager, float64& outValue );
-
-        /**
-         * @brief 오브젝트 하나의 베이크 결과 에셋 id 입니다 — `<씬 id 에서 .scene.xml 을 뗀 것>.<오브젝트 이름 소문자><extension>`. 디스크 자리는 부르는 쪽이 `AssetPaths::toDiskPath` 로 푼다.
-         * @details 씬 id 와 이름만 보는 순수 함수다. 에셋 경로는 소문자만 받는다. 이름의 영숫자 밖 글자는 `_` 로 바꾼다.
-         * @return @p sceneAssetID 가 `.scene.xml` 로 끝나지 않거나 @p ownerName 이 비었으면 빈 문자열입니다 — 다른 글을 씬 id 로 보고 옆에 붙이지 않는다.
-         */
-        [[nodiscard]] static string makeSceneBakeAssetPath( string_view sceneAssetID, string_view ownerName, string_view extension );
 
     protected:
         /** @brief 알림 · 로그에 쓰는 글입니다(정적 문자열). */
@@ -160,6 +147,11 @@ namespace sw::editor
          * @details 활성 씬이 없거나 세대가 바뀌었다 / 플레이가 시작됐다 / 잠금을 지나친 편집이 있었다.
          */
         [[nodiscard]] const utf8* findStopReason() const;
+        /**
+         * @brief 씬 세대 @p sceneGeneration 에서 끝난(취소 포함) 베이크 횟수입니다. 다른 세대의 베이크는 세지 않는다.
+         * @details 서브시스템은 에디터와 함께 살아 시나리오 체인(`-scenario=a,b`)을 넘어 남는다 — 앞 시나리오의 베이크가 뒤 시나리오의 수에 섞이지 않게 씬마다 센다.
+         */
+        uint32 getFinishedRunCount( uint64 sceneGeneration ) const { return sceneGeneration == _finishedRunSceneGeneration ? _finishedRunCount : 0u; }
 
     private:
         BakeText            _text;

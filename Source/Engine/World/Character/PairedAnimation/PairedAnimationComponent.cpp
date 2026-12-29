@@ -196,12 +196,6 @@ namespace sw
             loadDef();
     }
 
-    void PairedAnimationComponent::setPairedAnimationPath( string_view path )
-    {
-        _pairedAnimationPath = string{ path };
-        loadDef();
-    }
-
     void PairedAnimationComponent::loadDef()
     {
         if ( _pairedAnimationPath.empty() )

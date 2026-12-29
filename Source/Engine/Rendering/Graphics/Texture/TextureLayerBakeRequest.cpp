@@ -9,6 +9,15 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 두 성분을 `encodeUnorm16` 으로 바꿔 x 가 낮은 16 비트에 오게 묶습니다(Offset · Scale · Region 칸). */
+        uint32 encodeUnorm16x2( const float2& value, float32 minValue, float32 maxValue )
+        {
+            return TextureLayerBakeConstants::encodeUnorm16( value._x, minValue, maxValue ) | ( TextureLayerBakeConstants::encodeUnorm16( value._y, minValue, maxValue ) << 16 );
+        }
+    } // namespace
+
     RHIPipelineStateDesc TextureLayerBakeRequest::makePSODesc( const string& shaderPath, RHIFormat targetFormat )
     {
         return RHIPipelineStateDesc::makeFullScreen( shaderPath, targetFormat, 2 );
@@ -24,11 +33,6 @@ namespace sw
     float32 TextureLayerBakeConstants::decodeUnorm16( uint32 step, float32 minValue, float32 maxValue )
     {
         return minValue + static_cast<float32>( step & kUnorm16Max ) / static_cast<float32>( kUnorm16Max ) * ( maxValue - minValue );
-    }
-
-    uint32 TextureLayerBakeConstants::encodeUnorm16x2( const float2& value, float32 minValue, float32 maxValue )
-    {
-        return encodeUnorm16( value._x, minValue, maxValue ) | ( encodeUnorm16( value._y, minValue, maxValue ) << 16 );
     }
 
     void TextureLayerBakeConstants::packLayer( const TextureLayerBakeLayer& layer )

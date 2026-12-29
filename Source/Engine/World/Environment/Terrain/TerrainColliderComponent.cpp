@@ -68,20 +68,27 @@ namespace sw
             }
             return true;
         }
-    } // namespace
 
-    bool TerrainColliderComponent::tryMakeChunkCollisionMesh( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ,
-                                                              PhysicsShapeDesc3D& outShape )
-    {
-        const bool bInside = chunkX < layout._chunkCountX && chunkZ < layout._chunkCountZ;
-        if ( bInside == false )
+        // 지형 높이장을 물리 셰이프로 옮기는 어댑터입니다. 렌더 메시(LOD 0)와 높이 질의(`tryGetHeightAt`)와 같은 삼각형을 냅니다.
+        /**
+         * @brief 청크 (x, z) 의 셀을 삼각형 메시 셰이프(`PhysicsShapeType3D::TriangleMesh`)로 만듭니다.
+         * @details 점은 그 청크의 샘플만이고 샘플 (0, 0) 기준의 로컬 위치다(바디는 `getOrigin()` 에 둔다). 셀은 대각선 (x, z)–(x+1, z+1) 로 나눈
+         *          삼각형 둘이며, 구멍 셀은 삼각형을 내지 않는다. 감김은 `(b−a)×(c−a)` 가 위(+Y)를 향한다(Jolt · Recast 가 같은 식으로 앞면을 정한다).
+         *          Jolt `HeightFieldShape` 는 구멍을 샘플 단위로만 받아 이웃 셀까지 뚫리므로, 셀 단위 구멍을 정확히 옮기는 이 메시를 쓴다.
+         * @return 청크가 범위 밖이거나 모두 구멍이면 false 이고 @p outShape 는 비어 있습니다.
+         */
+        bool tryMakeChunkCollisionMesh( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ, PhysicsShapeDesc3D& outShape )
         {
-            outShape = PhysicsShapeDesc3D{};
-            return false;
+            const bool bInside = chunkX < layout._chunkCountX && chunkZ < layout._chunkCountZ;
+            if ( bInside == false )
+            {
+                outShape = PhysicsShapeDesc3D{};
+                return false;
+            }
+            const uint32 cells = layout._chunkCells;
+            return tryMakeCellMesh( heightfield, chunkX * cells, chunkZ * cells, ( chunkX + 1 ) * cells, ( chunkZ + 1 ) * cells, outShape );
         }
-        const uint32 cells = layout._chunkCells;
-        return tryMakeCellMesh( heightfield, chunkX * cells, chunkZ * cells, ( chunkX + 1 ) * cells, ( chunkZ + 1 ) * cells, outShape );
-    }
+    } // namespace
 
     TerrainColliderComponent::TerrainColliderComponent( GameObject& owner )
         : PhysicsComponent{ owner, PhysicsComponentPhase::Body }
@@ -101,18 +108,6 @@ namespace sw
             count += body.isValid() ? 1u : 0u;
         }
         return count;
-    }
-
-    void TerrainColliderComponent::setLayer( const hashed_string& layer )
-    {
-        _layer = layer;
-        requestRebuild();
-    }
-
-    void TerrainColliderComponent::setMaterial( const hashed_string& material )
-    {
-        _material = material;
-        requestRebuild();
     }
 
     void TerrainColliderComponent::onRegister( GameObjectManager& manager )
@@ -174,7 +169,7 @@ namespace sw
             _builtGenerations[chunkIndex] = generations[chunkIndex];
             _chunkBuildCount.add();
             // 모두 구멍인 청크는 바디가 없다(무효 핸들로 남는다).
-            const bool bSolid = TerrainColliderComponent::tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] );
+            const bool bSolid = tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] );
             // 높이를 고친 청크는 바디를 두고 셰이프만 간다 — 다시 만들면 그 청크에 서 있던 쌍마다 끝 → 시작이 난다(감사 S-4). 레이어 · 재질이 바뀌면
             // 속성 변경(`consumeRebuild`)이 바디를 먼저 놓아 이 길에 오지 않는다.
             const bool bReshaped = bSolid && body.isValid() && pScene->isBodyValid( body ) &&
@@ -234,7 +229,7 @@ namespace sw
         PhysicsBodyDesc3D desc = makeChunkBodyDesc( *layer, heightfield.getOrigin() );
         for ( uint32 chunkIndex = 0; chunkIndex < chunkCount; ++chunkIndex )
         {
-            if ( TerrainColliderComponent::tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] ) )
+            if ( tryMakeChunkCollisionMesh( heightfield, layout, layout.getChunkX( chunkIndex ), layout.getChunkZ( chunkIndex ), desc._shapes[0] ) )
                 outBodies.push_back( desc );
         }
     }

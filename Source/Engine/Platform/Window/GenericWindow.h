@@ -393,11 +393,6 @@ namespace sw
         void setTitle( const utf8* pTitle );
 
     public:
-        /**
-         * @brief 다음 `initializeWindow` 가 창 틀의 왼쪽 위를 놓을 화면 좌표를 정합니다. 부르지 않으면 플랫폼이 놓습니다(Win32 `CW_USEDEFAULT`).
-         * @details 다시 만들기(`recreate`)는 그때의 창 위치를 다시 잡으므로 이 값은 처음 만들 때만 뜻이 있다.
-         */
-        void setInitialPosition( int32 x, int32 y ) { _restorePosition = int2{ x, y }; }
         /** @brief 지금 제목입니다(UTF-8, 널 종료). 창이 직접 들고 있어 힙을 쓰지 않습니다. */
         const utf8* getTitle() const { return _titles; }
         /** @brief 제목이 담기는 최대 바이트(널 포함)입니다. 넘는 제목은 `setTitle` · `initializeWindow` 가 오류로 거절합니다. */
@@ -482,9 +477,6 @@ namespace sw
         /** @brief 닫기 쿼리를 거쳐 종료를 시도합니다. 허용되면 true 입니다. */
         [[nodiscard]] bool tryBeginClose();
 
-        /** @brief 현재 플랫폼에 맞는 GenericWindow 인스턴스를 만들어 반환합니다. */
-        static unique_ptr<GenericWindow> createPlatformWindow();
-
     protected:
         /**
          * @brief 네이티브 윈도우 핸들을 반환합니다. 어느 창 시스템의 것인지는 `getSurfaceType` 가 말한다(Win32 `HWND` · X11 창 ID · Wayland `wl_surface*`).
@@ -561,6 +553,13 @@ namespace sw
         void syncPlatformFocus( bool bPlatformFocused );
         /** @brief 플랫폼 메시지 처리가 모니터 변화를 받으면 부릅니다(`getMonitorGeneration`). */
         void notifyMonitorsChanged() { ++_monitorGeneration; }
+
+    private:
+        /**
+         * @brief 다음 `initializeWindow` 가 창 틀의 왼쪽 위를 놓을 화면 좌표를 정합니다. 부르지 않으면 플랫폼이 놓습니다(Win32 `CW_USEDEFAULT`).
+         * @details 다시 만들기(`recreate`)는 그때의 창 위치를 다시 잡으므로 이 값은 처음 만들 때만 뜻이 있다.
+         */
+        void setInitialPosition( int32 x, int32 y ) { _restorePosition = int2{ x, y }; }
 
     protected:
         /**

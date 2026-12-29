@@ -34,7 +34,6 @@ namespace sw
 
     GamepadDevice::GamepadDevice( uint32 deviceIndex, unique_ptr<IGamepadBackend> pBackend )
         : _pBackend{ std::move( pBackend ) }
-        , _onConnectionChanged{}
         , _deviceIndex{ deviceIndex }
         , _buttonMask{ 0 }
         , _previousButtonMask{ 0 }
@@ -166,8 +165,6 @@ namespace sw
         const bool bNewlyConnected = bConnected && bWasConnected == false;
         if ( bNewlyConnected )
             sendHeldOutput( false ); // 패드는 꺼졌다 켜지면 진동 · 방아쇠 효과를 잊는다
-        if ( bWasConnected != bConnected && _onConnectionChanged.isBound() )
-            _onConnectionChanged( _deviceIndex, bConnected );
     }
 
     void GamepadDevice::setVirtualSession( bool bVirtual )

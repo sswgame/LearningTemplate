@@ -78,13 +78,11 @@ namespace sw
         void onBeginPlay() override;
         void onEndPlay() override;
         void onTick( TickContext& context ) override;
-        void stepOnce();
 
         /** @brief 지금 자리에서 차오르기를 시작합니다. 이미 차오르는 중이면 처음부터 다시 합니다. */
         FUNCTION( Category = "Area", CallInEditor )
         void activate();
 
-        AreaShape makeShape() const;
         /**
          * @brief 피해 · 차오름 없이 @p shape 를 바닥에 보입니다(조준 미리보기). 틱 뒤 게임 스레드에서 부릅니다.
          * @details 모양이나 오브젝트 자리 · 방향이 바뀐 때만 바닥을 다시 찾습니다. 차오르는 중(`activate`)이면 아무것도 하지 않습니다.
@@ -105,9 +103,11 @@ namespace sw
         /** @brief @p from 에서 @p to 로 쏘아 대상이 아닌 첫 바닥의 높이를 구합니다. */
         bool tryGetGround( const GameObjectManager& manager, const IRaycastQuery& query, const float3& from, const float3& to, float32& outHeight ) const;
         /** @brief 띠 메시를 쓰고, 다 찼으면 범위 안 대상에 피해를 줍니다(틱 뒤 게임 스레드). */
-        void applyProgress( GameObjectManager& manager );
-        void applyHits( GameObjectManager& manager );
-        void showLayer( GameObjectManager& manager, GameObjectHandle handle, uint32 rowCount, float32 alphaScale );
+        void      applyProgress( GameObjectManager& manager );
+        void      applyHits( GameObjectManager& manager );
+        void      showLayer( GameObjectManager& manager, GameObjectHandle handle, uint32 rowCount, float32 alphaScale );
+        void      stepOnce();
+        AreaShape makeShape() const;
 
     private:
         PROPERTY( Category = "Area", DisplayName = "Material", Required, Tooltip = "Translucent material that reads instance custom data 0 as its colour" )

@@ -106,9 +106,6 @@ namespace sw
         /** @brief 읽지 않고 내준 결과의 지문 @p digest 를 이 스레드의 기록에 다시 적습니다. */
         static void replay( const AssetReadDigest& digest );
 
-        /** @brief 나열 결과의 해시입니다(기록과 대조가 같은 함수를 쓴다). */
-        [[nodiscard]] static uint64 computeListingHash( AssetFolderListing listing, const vector<AssetID>& ids );
-
     private:
         /** @brief 줄 하나를 이 기록과 바깥 기록에 적습니다. 같은 것을 다르게 본 줄이 겹치면(읽는 사이 바뀌었다) 대조할 수 없는 기록이 된다. */
         void addEntry( const AssetReadDigest::Entry& entry );

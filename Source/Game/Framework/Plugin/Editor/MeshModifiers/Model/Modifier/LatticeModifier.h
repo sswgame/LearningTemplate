@@ -31,9 +31,6 @@ namespace sw::editor
         /** @brief 해상도 매개변수(Int)의 선언 범위입니다(`FFD2DModifier` 도 쓴다). */
         static constexpr MeshModifierParamRange kResolutionRange{ static_cast<float32>( kMinResolution ), static_cast<float32>( kMaxResolution ) };
 
-        /** @brief 축 하나의 해상도를 [`kMinResolution`, `kMaxResolution`] 로 자릅니다(`FFD2DModifier` 도 쓴다). */
-        static constexpr int32 clampResolution( int32 count ) { return LatticeDeform::clampResolution( count ); }
-
         explicit LatticeModifier( int32 resolution );
         LatticeModifier();
 
@@ -49,36 +46,16 @@ namespace sw::editor
         [[nodiscard]] bool readExtraJSON( const JSONValue& object ) override;
         void               onParamsChanged() override;
 
-        /**
-         * @brief 해상도를 바꿉니다. 모든 축이 같거나 커지면 차수 올리기로 변형을 정확히 보존하고, 하나라도 줄면 옛 변형을 새 격자점에서 다시 표본합니다.
-         * @details 각 축은 [`kMinResolution`, `kMaxResolution`] 로 자른다. 매개변수 값도 맞춘다.
-         */
-        void setResolution( int32 countX, int32 countY, int32 countZ );
         /** @brief 모든 제어점을 항등 격자로 되돌립니다. */
         void resetToIdentity();
-        /** @brief 정규 좌표 하나를 변형합니다(상자 밖도 다항식 그대로 이어집니다). */
-        float3 deformNormalized( const float3& normalizedPoint ) const;
-        /** @brief 제어점 하나를 정규 좌표 @p delta 만큼 옮깁니다. 범위 밖 번호는 무시합니다. */
-        void moveControlPoint( int32 index, const float3& delta );
         /**
          * @brief 고른 제어점들을 옮깁니다. @p bMirror 면 @p mirrorAxisIndex 축으로 마주 보는 점을 그 성분만 뒤집은 delta 로 함께 옮깁니다.
          * @details 마주 보는 점이 고른 목록에 이미 있거나 자기 자신(가운데 줄)이면 두 번 옮기지 않는다.
          */
         void moveControlPoints( const vector<int32>& indices, const float3& delta, bool bMirror, uint32 mirrorAxisIndex );
 
-        int32         getControlPointIndex( int32 indexX, int32 indexY, int32 indexZ ) const;
-        int32         getResolutionX() const { return _countX; }
-        int32         getResolutionY() const { return _countY; }
-        int32         getResolutionZ() const { return _countZ; }
         int32         getControlPointCount() const { return static_cast<int32>( _controlPoints.size() ); }
         const float3& getControlPoint( int32 index ) const { return _controlPoints[static_cast<size_t>( index )]; }
-        void          setControlPoint( int32 index, const float3& normalizedPosition );
-        /** @brief 항등 격자에서 이 제어점이 있을 정규 좌표입니다. */
-        float3 getIdentityControlPoint( int32 index ) const;
-        /** @brief 쓰는 격자 상자입니다. 저장된 상자가 무효면 @p fallback 입니다. */
-        AABB        getEffectiveBox( const AABB& fallback ) const;
-        const AABB& getBox() const { return _box; }
-        void        setBox( const AABB& box ) { _box = box; }
 
     protected:
         void onFitToBounds( const AABB& modifierBounds ) override;
@@ -86,6 +63,19 @@ namespace sw::editor
     private:
         void elevateAxis( uint32 axisIndex );
         void syncResolutionParams();
+        /**
+         * @brief 해상도를 바꿉니다. 모든 축이 같거나 커지면 차수 올리기로 변형을 정확히 보존하고, 하나라도 줄면 옛 변형을 새 격자점에서 다시 표본합니다.
+         * @details 각 축은 [`kMinResolution`, `kMaxResolution`] 로 자른다. 매개변수 값도 맞춘다.
+         */
+        void setResolution( int32 countX, int32 countY, int32 countZ );
+        /** @brief 정규 좌표 하나를 변형합니다(상자 밖도 다항식 그대로 이어집니다). */
+        float3 deformNormalized( const float3& normalizedPoint ) const;
+        /** @brief 제어점 하나를 정규 좌표 @p delta 만큼 옮깁니다. 범위 밖 번호는 무시합니다. */
+        void moveControlPoint( int32 index, const float3& delta );
+        /** @brief 항등 격자에서 이 제어점이 있을 정규 좌표입니다. */
+        float3 getIdentityControlPoint( int32 index ) const;
+        /** @brief 쓰는 격자 상자입니다. 저장된 상자가 무효면 @p fallback 입니다. */
+        AABB getEffectiveBox( const AABB& fallback ) const;
 
     private:
         AABB           _box;           ///< 모디파이어 공간의 격자 상자. 무효면 입력 정점의 상자

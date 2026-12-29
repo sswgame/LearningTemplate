@@ -24,20 +24,6 @@ namespace sw
     /** @brief 컴포넌트 감시 값의 몸통입니다. 매크로(`SW_AUTOMATION_COMPONENT_WATCH`)가 씁니다. */
     struct AutomationComponentWatch
     {
-        /** @brief 씬의 첫 @p TComponent(파생 포함)입니다. 없거나 씬이 없으면 nullptr 입니다. 도는 것은 그 형식의 컴포넌트뿐입니다(타입별 버킷) — 열쇠는 감시 값 레지스트리가 넘긴다. */
-        template <typename TComponent>
-        static const TComponent* findFirst( const SceneIterationKey& key, const GameObjectManager* pManager )
-        {
-            const TComponent* pFound = nullptr;
-            if ( pManager == nullptr )
-                return nullptr;
-            pManager->forEachComponentOfType<TComponent>( key, [&pFound]( const TComponent* pComponent )
-            {
-                if ( pFound == nullptr )
-                    pFound = pComponent;
-            } );
-            return pFound;
-        }
 
         /** @brief 첫 @p TComponent 에서 @p TRead(`bool( const TComponent&, float64& )`, 열거를 내면 `AutomationWatchValue&`)로 읽습니다. 컴포넌트가 없거나 @p TRead 가 false 면 값이 없습니다. */
         template <typename TComponent, auto TRead>
@@ -56,6 +42,22 @@ namespace sw
                 return false;
             outValue.setValue( ( pComponent->*TGetter )() );
             return true;
+        }
+
+    private:
+        /** @brief 씬의 첫 @p TComponent(파생 포함)입니다. 없거나 씬이 없으면 nullptr 입니다. 도는 것은 그 형식의 컴포넌트뿐입니다(타입별 버킷) — 열쇠는 감시 값 레지스트리가 넘긴다. */
+        template <typename TComponent>
+        static const TComponent* findFirst( const SceneIterationKey& key, const GameObjectManager* pManager )
+        {
+            const TComponent* pFound = nullptr;
+            if ( pManager == nullptr )
+                return nullptr;
+            pManager->forEachComponentOfType<TComponent>( key, [&pFound]( const TComponent* pComponent )
+            {
+                if ( pFound == nullptr )
+                    pFound = pComponent;
+            } );
+            return pFound;
         }
     };
 

@@ -96,10 +96,6 @@ namespace sw
         // 이름 · 위치 규칙. 게임과 에디터 모듈(`GameHostLoop`), RHI 백엔드 모듈(`RHIBackendRegistrySubsystem`), 핫 리로드(`ModuleHotReloadManager`), DXC 로더가 모두 이 규칙으로 경로를 찾는다.
         // 라이브러리의 코드를 가리키는 등록은 여기서 주소로 훑어 떼지 않는다 — 등록은 구독(`Subscription`)이나 모듈 등록자(`ModuleObjectAutoRegister`)가 소유한다.
         // ------------------------------------------------------------------------------
-        /** @brief 플랫폼의 공유 라이브러리 접두어(예: lib)를 반환합니다. */
-        static string_view getSharedLibraryPrefix();
-        /** @brief 플랫폼의 공유 라이브러리 확장자(예: .dll)를 반환합니다. */
-        static string_view getSharedLibraryExtension();
         /** @brief baseName 에 접두어와 확장자를 붙여 공유 라이브러리 이름을 만듭니다. */
         static string formatSharedLibraryName( string_view baseName );
 

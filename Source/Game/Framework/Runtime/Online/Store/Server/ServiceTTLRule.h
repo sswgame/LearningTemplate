@@ -117,8 +117,6 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult sweep( IServiceStoreConnection& connection, ServiceTTLRule& inoutRule, UnixMilliseconds now, int32 maxScanCount, int32 maxDeleteCount,
                                                        ServiceTTLSweepReport& outReport );
 
-        /** @brief 규칙이 쓸 수 있는 모양인지입니다. 기간이 양수이고, 커서 규칙이면 시각 읽기가 있어야 합니다. */
-        bool isValid() const;
         /** @brief 예약 쓸기(`ServiceTTLMonitor`)에 올릴 수 있는지입니다. 모양이 맞고 쓸기 상한 둘이 양수여야 합니다 — 상한은 표마다 크기가 달라 설정이 정한다. */
         bool isSchedulable() const;
 
@@ -166,6 +164,9 @@ namespace sw
         /** @brief 색인 줄 하나가 가리키는 대상을 지우는 트랜잭션을 짜 커밋합니다. 지운 레코드 수를 @p inoutReport 에 더하고, 묶음이 남았으면 @p bOutEntryDone 이 false 입니다. */
         [[nodiscard]] static ServiceStoreResult expireTTLIndexEntry( IServiceStoreConnection& connection, const ServiceTTLRule& rule, const ServiceRecord& entry,
                                                                      string_view target, UnixMilliseconds cutoff, ServiceTTLSweepReport& inoutReport, bool& bOutEntryDone );
+
+        /** @brief 규칙이 쓸 수 있는 모양인지입니다. 기간이 양수이고, 커서 규칙이면 시각 읽기가 있어야 합니다. */
+        bool isValid() const;
     };
 
     /** @brief 쓸기 한 번의 결과입니다. */

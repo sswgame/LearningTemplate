@@ -46,6 +46,12 @@ namespace sw::editor
                     return categoryOrder < 0;
                 return string_view( pLeft->_pDisplayName ).compare( string_view( pRight->_pDisplayName ) ) < 0;
             }
+
+            /** @brief id 의 등록을 찾습니다. 없으면 nullptr 입니다. */
+            static const MeshModifierRegistration* findRegistration( string_view id )
+            {
+                return MeshModifierRegistryInternal::getList().findByName( id );
+            }
         };
     } // namespace
 
@@ -83,14 +89,9 @@ namespace sw::editor
         VectorUtil::sort<SortStability::Stable>( outRegistrations, &MeshModifierRegistryInternal::isBefore );
     }
 
-    const MeshModifierRegistration* MeshModifierRegistry::findRegistration( string_view id )
-    {
-        return MeshModifierRegistryInternal::getList().findByName( id );
-    }
-
     unique_ptr<MeshModifier> MeshModifierRegistry::create( string_view id )
     {
-        const MeshModifierRegistration* pRegistration = findRegistration( id );
+        const MeshModifierRegistration* pRegistration = MeshModifierRegistryInternal::findRegistration( id );
         if ( pRegistration == nullptr || pRegistration->_pCreateFn == nullptr )
             return nullptr;
         unique_ptr<MeshModifier> modifier = pRegistration->_pCreateFn();

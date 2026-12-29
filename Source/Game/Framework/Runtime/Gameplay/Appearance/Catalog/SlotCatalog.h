@@ -54,7 +54,6 @@ namespace sw
     public:
         /** @brief @p source 는 그 파일의 경로와 원문이다. 표가 원소 이름 오류에 `경로:줄:` 을 단다. */
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
-        void               clear();
 
         [[nodiscard]] optional<int32>    findSlotIndex( const hashed_string& slot ) const { return _slotCatalog.findIndex( slot ); }
         bool                             hasSlot( const hashed_string& slot ) const { return findSlotIndex( slot ).has_value(); }
@@ -62,6 +61,9 @@ namespace sw
         const vector<AppearanceSlotDef>& getSlots() const { return _slotCatalog.getAll(); }
         /** @brief `"Head,Body,MainHand:Weapon"` 형식의 문자열입니다. `Equipment::initialize` 에 그대로 넘깁니다. */
         string makeEquipmentLayout() const;
+
+    private:
+        void clear();
 
     private:
         GameCatalog<AppearanceSlotDef, GameCatalogNoBase, &AppearanceSlotDef::_name> _slotCatalog{}; ///< 읽은 순서가 해석 순서이고 인덱스가 슬롯 번호다

@@ -46,10 +46,9 @@ namespace sw
         /** @brief 맡긴 일이 끝나기를 기다린 뒤 비웁니다. */
         void shutdown();
 
-        void onScheduledRun( const ScheduledRun& run );
-
     private:
         void onSweepCompleted( vector<ServiceTTLRule> rules, ServiceStoreResult result, int64 deletedCount );
+        void onScheduledRun( const ScheduledRun& run );
 
     private:
         vector<ServiceTTLRule> _rules;

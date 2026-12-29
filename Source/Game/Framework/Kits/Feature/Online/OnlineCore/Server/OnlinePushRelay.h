@@ -133,9 +133,6 @@ namespace sw
         OnlinePushRelayEntry( const OnlinePushRelayEntry& )            = delete;
         OnlinePushRelayEntry& operator=( const OnlinePushRelayEntry& ) = delete;
 
-        /** @brief @p relay 가 이 알림(열거형 정규 이름, 열거자 이름)이면 true 입니다. */
-        bool matches( const OnlinePushRelay& relay ) const;
-
         const utf8* getEntryName() const { return _pName; }
         int32       getEntryOrder() const { return static_cast<int32>( _type ); }
         /** @brief 등록 표입니다(`NamedEntryRegistry<OnlinePushRelayEntry>` 가 올리고 내린다). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
@@ -170,6 +167,8 @@ namespace sw
 
         /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
         [[nodiscard]] static Subscription subscribeOrStop( const OnlinePushRelayEntry* pEntry );
+        /** @brief @p relay 가 이 알림(열거형 정규 이름, 열거자 이름)이면 true 입니다. */
+        bool matches( const OnlinePushRelay& relay ) const;
 
     private:
         const utf8*                                     _pName;

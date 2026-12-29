@@ -165,13 +165,6 @@ namespace sw
          *          파이프라인이 두 패스 중 하나도 선언하지 않으면 백엔드가 못 하는 때와 같이 풀을 만들지 않는다(결과 버퍼를 채울 쪽이 없다).
          */
         void prepareMeshMorphPool( const RHIUploadPhase& phase );
-        /**
-         * @brief 이번 프레임 스킨 인스턴스(칸 · 메시)를 팔레트에서 모읍니다 — 인스턴스가 그리는 칸만(숨은 유닛은 스키닝하지 않는다). 순서는 팔레트 순서 그대로다.
-         * @details 스킨 결과는 메시가 아니라 칸마다라 배치의 메시로는 모을 수 없다(같은 메시를 캐릭터 여럿이 그린다). 팔레트가 메시 소유권을 싣는다.
-         */
-        void collectSkinInstances();
-        /** @brief 진단 SkipDispatch 의 결과 버퍼 채우기입니다 — 모프 메시의 레스트를 결과 배치로 올립니다(준비 단계). */
-        void uploadRestAsMorphResult( const RHIUploadPhase& phase );
         /** @brief GPU 입자 시뮬레이션의 이번 프레임 입력(PSO · 주 시점 깊이 히스토리 · 인스턴스 버퍼)입니다. GPUScene 을 올린 뒤 부릅니다. */
         VFXSimulationFrameInput makeVFXSimulationInput() const;
 
@@ -289,6 +282,13 @@ namespace sw
          * @details 행의 패스 · 레이어(`GPUCullView::_visibility`, scene_compute_params.hlsli)는 슬롯을 나눌 때 정한 값(`GPUScene::getCullSlotVisibility`)이고, 컬링이 없는 길도 같은 값으로 거른다.
          */
         void fillCullParams( uint32 cullViewIndex, const RenderView& renderView, const FrameViewTarget* pView, bool bResetLODState, GPUCullView& outParams ) const;
+        /**
+         * @brief 이번 프레임 스킨 인스턴스(칸 · 메시)를 팔레트에서 모읍니다 — 인스턴스가 그리는 칸만(숨은 유닛은 스키닝하지 않는다). 순서는 팔레트 순서 그대로다.
+         * @details 스킨 결과는 메시가 아니라 칸마다라 배치의 메시로는 모을 수 없다(같은 메시를 캐릭터 여럿이 그린다). 팔레트가 메시 소유권을 싣는다.
+         */
+        void collectSkinInstances();
+        /** @brief 진단 SkipDispatch 의 결과 버퍼 채우기입니다 — 모프 메시의 레스트를 결과 배치로 올립니다(준비 단계). */
+        void uploadRestAsMorphResult( const RHIUploadPhase& phase );
 
     private:
         IRHIDevice* const&         _pDevice;          ///< 렌더러의 `_pDevice` 변수를 참조합니다

@@ -269,8 +269,6 @@ namespace sw
 
         /** @brief `<Screenshot>` 이 요청한 경로를 하나 다음 렌더 패킷에 넘깁니다(그 패킷이 그린 이미지가 찍힙니다). 패킷 하나에 사진 하나라 앞 것이 아직 실리지 않았으면 다음 프레임에 맡깁니다. */
         void forwardPendingScreenshot();
-        /** @brief 요청한 스크린샷이 아직 다 써지지 않았으면 true 입니다(패킷에 싣기 전이거나 렌더 스레드 · 워커가 덜 썼다). */
-        [[nodiscard]] bool hasPendingScreenshot() const { return _run.hasPendingScreenshot(); }
         /**
          * @brief 이번 프레임 끝 단계가 방금 제출한 패킷의 렌더 결과를 읽어야 하면 true 입니다 — 사진이 남았거나, 차례를 묻는 단계(대기 · 사진 · 렌더 정착)가 이 프레임에 돌 차례다.
          * @details 세션이 단계 앞에서 패킷을 비운다(`AutomationSessionSubsystem::onFrameEnd`). 비우지 않으면 렌더 스레드가 몇 패킷 뒤처졌는지(0 ~ 큐 깊이 − 1)에 따라 정착 조건이
@@ -526,6 +524,8 @@ namespace sw
         void finishAppearDither() const;
         /** @brief 감시 스레드가 읽을 스냅샷을 갱신합니다(@p position 은 `describeRunPosition`). 감시가 돌고 있지 않으면 아무것도 하지 않습니다. */
         void publishHangSnapshot( string_view position );
+        /** @brief 요청한 스크린샷이 아직 다 써지지 않았으면 true 입니다(패킷에 싣기 전이거나 렌더 스레드 · 워커가 덜 썼다). */
+        [[nodiscard]] bool hasPendingScreenshot() const { return _run.hasPendingScreenshot(); }
 
     private:
         AutomationScenario                       _scenario;

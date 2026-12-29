@@ -214,11 +214,6 @@ namespace sw::editor
         /** @brief 게임 스레드 쪽 — `request` · `requestSceneEdit` 가 넘긴 씬 편집을 요청한 순서대로 실행합니다(게임 단계가 부른다). */
         void runRequestedSceneCommands();
         /**
-         * @brief @p type 맥락 메뉴에 놓인 커맨드를 `_contextMenuOrder` 순서로 @p outItems 에 담습니다. 구분선 규칙은 메뉴바와 같습니다.
-         * @details 항목은 커맨드 인덱스만 가리킨다 — 라벨 · 켜짐 · 단축키 글자는 커맨드가 정한다(R4). 패널이 메뉴 글자를 적지 않는다.
-         */
-        void collectContextMenuItems( EditorCommandTargetType type, vector<EditorMenuItem>& outItems ) const;
-        /**
          * @brief Model 쪽: @p target 의 종류 맥락 메뉴 항목과 그 대상에 대한 켜짐을 @p outState 에 모읍니다(`isEnabled( desc, target )` 는 씬 · 선택 · 세션을 읽는다).
          * @details 대상은 메뉴를 여는 순간에야 정해지므로 프레임 앞 값 묶음(`publishEnabledState`)에 담을 수 없다 — 같은 스레드의 ViewModel gather 처럼 여는 순간과 열린 프레임마다 그 자리에서 모은다.
          *          View(`EditorInputGUI::drawContextMenu`)는 이 값만 읽는다.
@@ -251,16 +246,6 @@ namespace sw::editor
         // 전역 명령마다 대상을 버리는 감싸개를 손으로 쓰면 이름만 늘어난다. 등록 줄이 함수의 형식을 보고 고른다 —
         // 대상을 받는 함수는 그대로, 인자 없는 함수는 대상을 버리는 감싸개로, nullptr 은 nullptr 로.
         template <auto TFunction>
-        static void ignoreTargetAction( const EditorCommandTarget& /*target*/ )
-        {
-            TFunction();
-        }
-        template <auto TFunction>
-        static bool ignoreTargetEnabled( const EditorCommandTarget& /*target*/ )
-        {
-            return TFunction();
-        }
-        template <auto TFunction>
         static constexpr EditorCommandActionFunction toAction()
         {
             if constexpr ( std::is_null_pointer_v<decltype( TFunction )> )
@@ -281,30 +266,8 @@ namespace sw::editor
                 return &ignoreTargetEnabled<TFunction>;
         }
 
-        template <auto TFunction>
-        static void ignoreTargetSceneAction( const EditorCommandTarget& /*target*/, EditorTransaction& transaction )
-        {
-            TFunction( transaction );
-        }
-        /** @brief 씬 명령의 동작입니다 — 대상과 거래를 받는 함수는 그대로, 거래만 받는 함수는 대상을 버리는 감싸개로. 거래를 받지 않는 함수는 컴파일되지 않는다. */
-        template <auto TFunction>
-        static constexpr EditorSceneCommandActionFunction toSceneAction()
-        {
-            if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorSceneCommandActionFunction> )
-                return TFunction;
-            else
-                return &ignoreTargetSceneAction<TFunction>;
-        }
-
         /** @brief @p edit 명령을 레지스트리가 거래 구간 안에서 부르면(동작이 `EditorSceneCommandActionFunction`) true 입니다. */
         static constexpr bool isTransacted( EditorCommandEdit edit ) { return edit == EditorCommandEdit::Scene || edit == EditorCommandEdit::SceneDuringPlay; }
-        /** @brief @p edit 명령이 편집 허용 답(플레이 중 · 베이크 중이면 꺼짐)을 물으면 true 입니다. */
-        static constexpr bool isBlockedByEditLock( EditorCommandEdit edit )
-        {
-            return edit == EditorCommandEdit::Scene || edit == EditorCommandEdit::SceneUnrecorded || edit == EditorCommandEdit::History;
-        }
-        /** @brief @p edit 명령을 UI 입구(`EditorCommandSubsystem::request`)가 게임 단계로 넘기면 true 입니다 — 씬을 바꾸는 거래 명령과 되돌리기 스택 움직임. */
-        static constexpr bool isDeferredToGameStep( EditorCommandEdit edit ) { return isTransacted( edit ) || edit == EditorCommandEdit::History; }
 
         /** @brief 등록 줄의 동작 칸입니다. 거래를 받는 명령(`isTransacted`)은 씬 동작 칸(`getSceneActionFor`)에 들고 이 칸은 비운다. */
         template <auto TFunction, EditorCommandEdit TEdit>
@@ -343,6 +306,39 @@ namespace sw::editor
         static bool isEnabledWithSceneEdits( const EditorCommandDesc& desc, const EditorCommandTarget& target, bool bSceneEditsAllowed );
         /** @brief `-gv_editorCommandTimes=N` 이 모은 켜짐 조건의 시간을 큰 순서로 한 번 로그에 남깁니다(`EditorCommandTime|<id>|avg … ns`). */
         void reportEnabledTimes() const;
+        /**
+         * @brief @p type 맥락 메뉴에 놓인 커맨드를 `_contextMenuOrder` 순서로 @p outItems 에 담습니다. 구분선 규칙은 메뉴바와 같습니다.
+         * @details 항목은 커맨드 인덱스만 가리킨다 — 라벨 · 켜짐 · 단축키 글자는 커맨드가 정한다(R4). 패널이 메뉴 글자를 적지 않는다.
+         */
+        void collectContextMenuItems( EditorCommandTargetType type, vector<EditorMenuItem>& outItems ) const;
+
+        template <auto TFunction>
+        static void ignoreTargetAction( const EditorCommandTarget& /*target*/ )
+        {
+            TFunction();
+        }
+
+        template <auto TFunction>
+        static bool ignoreTargetEnabled( const EditorCommandTarget& /*target*/ )
+        {
+            return TFunction();
+        }
+
+        template <auto TFunction>
+        static void ignoreTargetSceneAction( const EditorCommandTarget& /*target*/, EditorTransaction& transaction )
+        {
+            TFunction( transaction );
+        }
+
+        /** @brief 씬 명령의 동작입니다 — 대상과 거래를 받는 함수는 그대로, 거래만 받는 함수는 대상을 버리는 감싸개로. 거래를 받지 않는 함수는 컴파일되지 않는다. */
+        template <auto TFunction>
+        static constexpr EditorSceneCommandActionFunction toSceneAction()
+        {
+            if constexpr ( std::is_convertible_v<decltype( TFunction ), EditorSceneCommandActionFunction> )
+                return TFunction;
+            else
+                return &ignoreTargetSceneAction<TFunction>;
+        }
 
     private:
         /** @brief `request` 가 게임 스레드에 넘긴 명령 하나입니다. */

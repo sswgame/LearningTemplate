@@ -17,25 +17,9 @@ namespace sw
         _floatMap[key] = value;
     }
 
-    float32 DebugOverlaySubsystem::getFloat( const hashed_string& key, float32 defaultValue ) const
-    {
-        const auto it = _floatMap.find( key );
-        if ( it == _floatMap.end() )
-            return defaultValue;
-        return it->second;
-    }
-
     void DebugOverlaySubsystem::setString( const hashed_string& key, string_view value )
     {
         _stringMap[key] = string( value );
-    }
-
-    string DebugOverlaySubsystem::getString( const hashed_string& key ) const
-    {
-        const auto it = _stringMap.find( key );
-        if ( it == _stringMap.end() )
-            return {};
-        return it->second;
     }
 
     void DebugOverlaySubsystem::remove( const hashed_string& key )

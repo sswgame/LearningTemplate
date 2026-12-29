@@ -65,8 +65,6 @@ namespace sw
         void shutdown();
         /** @brief 서서 그리는 렌더러 수입니다(자동화 감시 값 `Editor.ScenePreviewRenderers` — 미리보기 창 하나에 하나). 어느 스레드에서 읽어도 된다. */
         uint32 getLiveCount() const { return _liveCount.load(); }
-        /** @brief 서지 못해 오류 상태로 멈춘 항목 수입니다(그 씬이 사라지거나 파이프라인이 바뀔 때까지 남는다). 어느 스레드에서 읽어도 된다. */
-        uint32 getFailedCount() const { return _failedCount.load(); }
 
     private:
         /** @brief 화면 밖 씬 하나를 그리는 렌더러입니다. */

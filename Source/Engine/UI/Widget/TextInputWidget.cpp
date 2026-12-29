@@ -115,12 +115,6 @@ namespace sw
         refreshDisplay();
     }
 
-    void TextInputWidget::setHintText( string_view hintText )
-    {
-        _hintText = string{ hintText };
-        refreshDisplay();
-    }
-
     string TextInputWidget::getSelectedText() const
     {
         if ( hasSelection() == false )
@@ -187,11 +181,6 @@ namespace sw
         }
         _pDisplay->setColor( bHint ? _hintColor : _textColor );
         invalidate( WidgetDirty::Paint ); // 커서 위치가 바뀐다
-    }
-
-    void TextInputWidget::setMaxLength( uint32 maxLength )
-    {
-        _maxLength = MathUtil::clamp( maxLength, 1u, kMaxLengthLimit );
     }
 
     bool TextInputWidget::replaceSelection( string_view insert )

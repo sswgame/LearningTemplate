@@ -60,8 +60,6 @@ namespace sw
         void setFloat( const hashed_string& name, float32 value );
         /** @brief uint 값을 이름으로 설정합니다. */
         void setUint( const hashed_string& name, uint32 value );
-        /** @brief 원시 바이트 값을 이름으로 설정합니다. */
-        void setBytes( const hashed_string& name, const void* pData, uint32 byteSize );
 
         /** @brief 이름으로 값을 찾습니다(없으면 nullptr). */
         const uint8* find( const hashed_string& name, uint32& outSize ) const;
@@ -86,6 +84,8 @@ namespace sw
         void insertIndex( uint32 entryIndex );
         /** @brief 표를 @p capacity 칸(2 의 거듭제곱)으로 다시 짓습니다. */
         void rebuildIndex( size_t capacity );
+        /** @brief 원시 바이트 값을 이름으로 설정합니다. */
+        void setBytes( const hashed_string& name, const void* pData, uint32 byteSize );
 
     private:
         vector<Entry>                           _entries;

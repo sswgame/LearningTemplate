@@ -33,9 +33,6 @@ namespace sw
 
         ChatScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
 
-        /** @brief 문서 @p documentPath 로 @p channelID 의 채팅 화면을 열고 모델을 연결합니다. 문서를 열지 못하면 무효 핸들입니다. */
-        [[nodiscard]] static UIScreenHandle open( UISubsystem& ui, string_view documentPath, ChatLog& model, string_view channelID );
-
         /** @brief 화면 명령(`UIScreen::runCommand`)입니다. 입력 줄의 글을 모델로 보냅니다. */
         FUNCTION( Category = "Chat Command", Tooltip = "Send the input line to the channel" )
         void send();

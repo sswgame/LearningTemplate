@@ -153,7 +153,6 @@ namespace sw
             const TDef current = inoutDef; // 지금 값을 기본값으로 넘기면 적지 않은 칸이 그대로 남는다
             return readProperties( node, &inoutDef, &current, *TDef::StaticType() );
         }
-        bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
         /** @brief 속성이 하나라도 있으면 오류를 남깁니다(속성이 없어야 하는 원소, 예를 들어 루트). */
         void reportUnexpectedAttributes( const XMLNode& node );
         /** @brief 모르는 자식 원소 하나를 오류로 남깁니다. */
@@ -189,6 +188,7 @@ namespace sw
         [[nodiscard]] bool openRoot( XMLDocument& outDocument, const CharacterDataSource& source, const utf8* pRootName, XMLNode& outRoot );
         /** @brief 루트 찾기 결과가 실패면 이유를 오류로 남깁니다. 찾았으면 true 입니다. */
         bool reportRootStatus( const XMLDocument& document, XMLRootStatus status, const utf8* pRootName );
+        bool readProperties( const XMLNode& node, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo );
 
     private:
         ValidationContext _issues; ///< 모은 오류. 출처 이름(읽는 파일)을 들고 `report` 가 줄마다 붙인다

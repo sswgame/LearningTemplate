@@ -200,6 +200,16 @@ namespace sw
                 outEnd   = low;
                 return true;
             }
+
+            /** @brief 위젯 기하(로컬에서 화면 UI 단위)를 칠하기 변환으로 바꿉니다. */
+            static CanvasTransform makeWidgetTransform( const WidgetGeometry& geometry )
+            {
+                CanvasTransform transform{};
+                transform._axisX       = geometry._axisX;
+                transform._axisY       = geometry._axisY;
+                transform._translation = geometry._translation;
+                return transform;
+            }
         };
     } // namespace
 
@@ -355,18 +365,9 @@ namespace sw
         ring._borderColor             = pStyle != nullptr && pStyle->has( UIStyleField::FocusRingColor ) ? pStyle->_value._focusRingColor : skin._color;
         ring._borderWidth             = skin._width;
         ring._cornerRadius            = skin._cornerRadius;
-        painter.pushTransform( makeWidgetTransform( geometry ) );
+        painter.pushTransform( UIPaintContextInternal::makeWidgetTransform( geometry ) );
         painter.fillRect( float2{ -skin._outset, -skin._outset }, float2{ geometry._size._x + 2.0f * skin._outset, geometry._size._y + 2.0f * skin._outset }, ring );
         painter.popTransform();
-    }
-
-    CanvasTransform UIPaintContext::makeWidgetTransform( const WidgetGeometry& geometry )
-    {
-        CanvasTransform transform{};
-        transform._axisX       = geometry._axisX;
-        transform._axisY       = geometry._axisY;
-        transform._translation = geometry._translation;
-        return transform;
     }
 
     void UIPaintContext::collectWidget( Widget& widget, const UIPaintContext& context, CanvasPainter& painter, UIPaintPass& pass, float32 parentOpacity, bool bForce,
@@ -403,7 +404,7 @@ namespace sw
             SW_ASSERT( bClip == false || painter.getAnchor() == constant::invalid_index::kUint32 );
             if ( bClip )
             {
-                painter.pushTransform( makeWidgetTransform( widget.getGeometry() ) );
+                painter.pushTransform( UIPaintContextInternal::makeWidgetTransform( widget.getGeometry() ) );
                 painter.pushClip( float2{}, widget.getGeometry()._size, 0.0f );
                 painter.popTransform();
             }
@@ -461,7 +462,7 @@ namespace sw
         // 자르는 조상 밖에 통째로 있는 자식은 순회하지 않는다. 더티 비트와 강제 칠하기는 위젯에 남아 다시 보일 때 칠한다(스크롤 목록 1 만 칸 중 보이는 칸만큼만 처리한다).
         // 강제(배율이나 아틀라스가 바뀜)는 순회하지 않은 위젯에 비트로 남긴다. 다음에 보일 때 그 그리기 캐시는 옛 배율이므로 다시 칠해야 한다.
         const WidgetGeometry& geometry = widget.getGeometry();
-        const bool            bOutside = painter.isOutsideClip( makeWidgetTransform( geometry ), geometry._size );
+        const bool            bOutside = painter.isOutsideClip( UIPaintContextInternal::makeWidgetTransform( geometry ), geometry._size );
         if ( bOutside )
         {
             if ( bForce || bAtlasChanged )
@@ -477,7 +478,7 @@ namespace sw
         outCache.clear();
         outCache._targetSize = targetSize;
         painter.setDrawList( outCache );
-        painter.pushTransform( makeWidgetTransform( widget.getGeometry() ) );
+        painter.pushTransform( UIPaintContextInternal::makeWidgetTransform( widget.getGeometry() ) );
         if ( bOver )
             widget.paintOverChildren( painter, context );
         else

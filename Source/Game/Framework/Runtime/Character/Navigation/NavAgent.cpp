@@ -13,48 +13,63 @@ namespace sw
     namespace
     {
         constexpr float32 kNavStuckSpeedRatio = 0.1f; ///< 낼 수 있는 속도의 이 비율보다 덜 움직이면 막힌 것으로 센다
+
+        /** @struct NavAgentInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct NavAgentInternal
+        {
+            /** @brief 목표 쪽으로 최고 속도로 가는 속도를 반환합니다. */
+            // ------------------------------------------------------------------------------
+            // Steering
+            // ------------------------------------------------------------------------------
+            static float3 seek( const float3& position, const float3& target, float32 maxSpeed )
+            {
+                const float3  toTarget = ( target - position ).getHorizontal();
+                const float32 distance = toTarget.getLength();
+                return distance > MathUtil::kEpsilon ? toTarget * ( maxSpeed / distance ) : float3{ 0.0f, 0.0f, 0.0f };
+            }
+
+            /** @brief 목표 쪽으로 가되 @p slowDistance 안에서는 거리에 비례해 속도를 줄입니다. */
+            static float3 arrive( const float3& position, const float3& target, float32 maxSpeed, float32 slowDistance )
+            {
+                const float3  toTarget = ( target - position ).getHorizontal();
+                const float32 distance = toTarget.getLength();
+                if ( distance < MathUtil::kEpsilon )
+                    return float3{ 0.0f, 0.0f, 0.0f };
+                const float32 speed = slowDistance > 0.0f ? maxSpeed * MathUtil::min( 1.0f, distance / slowDistance ) : maxSpeed;
+                return toTarget * ( speed / distance );
+            }
+
+            /**
+             * @brief 이웃과 겹치지 않게 미는 속도를 반환합니다. 가까울수록 세며, 두 반지름 합 안에서만 밀어냅니다.
+             * @param neighbors 이웃 위치이다. 자기 자신은 빼고 넘겨야 하며, 같은 위치는 무시한다.
+             */
+            static float3 separate( const float3& position, float32 radius, const vector<float3>& neighbors, float32 neighborRadius )
+            {
+                float3        push{ 0.0f, 0.0f, 0.0f };
+                const float32 reach = radius + neighborRadius;
+                for ( const float3& neighbor : neighbors )
+                {
+                    const float3  away     = ( position - neighbor ).getHorizontal();
+                    const float32 distance = away.getLength();
+                    if ( distance < MathUtil::kLooseEpsilon || distance >= reach )
+                        continue;
+                    push = push + away * ( ( reach - distance ) / ( reach * distance ) ); // 겹칠수록 1 에 가까운 세기 × 방향
+                }
+                return push;
+            }
+
+            /** @brief 속도를 원하는 속도로 바꿉니다. 가속 한계 안에서만 바꿉니다. */
+            static float3 accelerate( const float3& velocity, const float3& desiredVelocity, float32 maxAcceleration, float32 deltaTime )
+            {
+                const float3 change = ( desiredVelocity - velocity ).clampedToLength( maxAcceleration * deltaTime );
+                return velocity + change;
+            }
+        };
     } // namespace
 
     // ------------------------------------------------------------------------------
     // Steering
     // ------------------------------------------------------------------------------
-    float3 Steering::seek( const float3& position, const float3& target, float32 maxSpeed )
-    {
-        const float3  toTarget = ( target - position ).getHorizontal();
-        const float32 distance = toTarget.getLength();
-        return distance > MathUtil::kEpsilon ? toTarget * ( maxSpeed / distance ) : float3{ 0.0f, 0.0f, 0.0f };
-    }
-
-    float3 Steering::arrive( const float3& position, const float3& target, float32 maxSpeed, float32 slowDistance )
-    {
-        const float3  toTarget = ( target - position ).getHorizontal();
-        const float32 distance = toTarget.getLength();
-        if ( distance < MathUtil::kEpsilon )
-            return float3{ 0.0f, 0.0f, 0.0f };
-        const float32 speed = slowDistance > 0.0f ? maxSpeed * MathUtil::min( 1.0f, distance / slowDistance ) : maxSpeed;
-        return toTarget * ( speed / distance );
-    }
-
-    float3 Steering::separate( const float3& position, float32 radius, const vector<float3>& neighbors, float32 neighborRadius )
-    {
-        float3        push{ 0.0f, 0.0f, 0.0f };
-        const float32 reach = radius + neighborRadius;
-        for ( const float3& neighbor : neighbors )
-        {
-            const float3  away     = ( position - neighbor ).getHorizontal();
-            const float32 distance = away.getLength();
-            if ( distance < MathUtil::kLooseEpsilon || distance >= reach )
-                continue;
-            push = push + away * ( ( reach - distance ) / ( reach * distance ) ); // 겹칠수록 1 에 가까운 세기 × 방향
-        }
-        return push;
-    }
-
-    float3 Steering::accelerate( const float3& velocity, const float3& desiredVelocity, float32 maxAcceleration, float32 deltaTime )
-    {
-        const float3 change = ( desiredVelocity - velocity ).clampedToLength( maxAcceleration * deltaTime );
-        return velocity + change;
-    }
 
     // ------------------------------------------------------------------------------
     // NavAgent
@@ -171,17 +186,17 @@ namespace sw
         {
             const float3& waypoint = _pathPoints[_waypointIndex];
             const bool    bLast    = _waypointIndex + 1 == _pathPoints.size();
-            return bLast ? Steering::arrive( _position, waypoint, _settings._maxSpeed, _settings._slowDistance )
-                         : Steering::seek( _position, waypoint, _settings._maxSpeed );
+            return bLast ? NavAgentInternal::arrive( _position, waypoint, _settings._maxSpeed, _settings._slowDistance )
+                         : NavAgentInternal::seek( _position, waypoint, _settings._maxSpeed );
         }
         if ( _state == NavAgentState::FollowingFlow && _pFlowField != nullptr )
         {
             // 목표 칸 근처면 흐름장 대신 목표로 바로 — 흐름장은 목적지 칸 안에서 방향이 없다.
             if ( float3::getHorizontalDistance( _position, _target ) < _settings._slowDistance + grid.getCellSize() )
-                return Steering::arrive( _position, _target, _settings._maxSpeed, _settings._slowDistance );
+                return NavAgentInternal::arrive( _position, _target, _settings._maxSpeed, _settings._slowDistance );
             const float3 direction = _pFlowField->sampleDirection( grid, _position );
             if ( direction.getLengthSquared() < MathUtil::kEpsilon )
-                return Steering::arrive( _position, _target, _settings._maxSpeed, _settings._slowDistance );
+                return NavAgentInternal::arrive( _position, _target, _settings._maxSpeed, _settings._slowDistance );
             return direction * _settings._maxSpeed;
         }
         return float3{ 0.0f, 0.0f, 0.0f };
@@ -220,9 +235,9 @@ namespace sw
         advanceWaypointIndex();
         float3 desired = computeDesiredVelocity( grid );
         if ( _settings._separationWeight > 0.0f && neighbors.empty() == false )
-            desired = desired + Steering::separate( _position, _settings._radius, neighbors, _settings._radius ) * ( _settings._separationWeight * _settings._maxSpeed );
+            desired = desired + NavAgentInternal::separate( _position, _settings._radius, neighbors, _settings._radius ) * ( _settings._separationWeight * _settings._maxSpeed );
         desired   = desired.getHorizontal().clampedToLength( _settings._maxSpeed );
-        _velocity = Steering::accelerate( _velocity, desired, _settings._maxAcceleration, deltaTime );
+        _velocity = NavAgentInternal::accelerate( _velocity, desired, _settings._maxAcceleration, deltaTime );
 
         const float3 before = _position;
         moveWithCollision( grid, _velocity * deltaTime );

@@ -81,58 +81,23 @@ namespace sw
         /** @brief 텍스처를 바꾸고 인스턴스를 다시 맞춥니다. */
         void setTextureName( string_view texture );
 
-        /** @brief 노멀 맵을 바꾸고 텍스처 인스턴스를 다시 맞춥니다. */
-        void setNormalMapName( string_view normalMap );
-
         /** @brief 클립을 바꾸고 읽습니다(같은 클립은 스프라이트끼리 공유합니다. `SharedAssetCache<SpriteClipAsset>::load` 참고). */
         void setClipPath( string_view path );
         /** @brief 읽은 클립입니다. 경로가 비었거나 읽지 못했으면 nullptr 입니다. */
         const SpriteClipAsset* getClip() const { return _clip.get(); }
 
-        /** @brief 라이브러리를 바꾸고 읽습니다. 같은 클립이 다른 그림이 됩니다. 재생 중에 불러도 됩니다. */
-        void setSpriteLibraryPath( string_view path );
-
-        /** @brief 보여 줄 클립 프레임 번호입니다. */
-        int32 getClipFrame() const { return _clipFrame; }
         /** @brief 보여 줄 클립 프레임을 정합니다(0 미만은 0). 클립보다 크면 마지막 프레임을 보여 줍니다. */
         void setClipFrame( int32 frame );
-
-        /** @brief 클립이 없을 때 보여 줄 UV 사각형 (u, v, 폭, 높이)입니다. 기본은 텍스처 전체입니다. */
-        const float4& getUVRect() const { return _uvRect; }
-        /** @brief 클립이 없을 때 보여 줄 UV 사각형을 정합니다. 폭이 음수이면 좌우가 뒤집힙니다. */
-        void setUVRect( const float4& uvRect );
 
         /** @brief 색(곱)입니다. 알파는 불투명도입니다. 기본은 흰색 불투명입니다. */
         const SRGBColor& getTint() const { return _tint; }
         /** @brief 색을 정합니다(머티리얼 색과 텍스처에 곱합니다). 페이드와 피격 색은 여기서 정합니다. 머티리얼 인스턴스를 만들지 않습니다. */
         void setTint( const SRGBColor& tint );
 
-        /** @brief 정렬 레이어 이름입니다(`*.render2d.xml` 의 테이블). 기본은 `Default` 입니다. */
-        const hashed_string& getSortingLayer() const { return _sortingLayer; }
-        /** @brief 정렬 레이어를 정합니다. 모르는 이름은 오류를 남기고 `Default` 로 그립니다. */
-        void setSortingLayer( const hashed_string& layerName );
         /** @brief 레이어 안 순서입니다. 클수록 위에 그려집니다. */
         int32 getOrderInLayer() const { return _orderInLayer; }
         /** @brief 레이어 안 순서를 정합니다([-32767, 32767] 로 제한합니다). */
         void setOrderInLayer( int32 order );
-
-        /** @brief 그리기 방식입니다(Simple, Sliced, Tiled). */
-        SpriteDrawMode getDrawMode() const { return _drawMode; }
-        /** @brief 그리기 방식을 바꾸고 메시를 다시 고릅니다. */
-        void setDrawMode( SpriteDrawMode mode );
-        /** @brief Sliced 와 Tiled 의 로컬 크기(폭, 높이)입니다. Simple 은 이 값을 보지 않습니다(트랜스폼 스케일이 크기입니다). */
-        const float2& getSize() const { return _size; }
-        /** @brief Sliced 와 Tiled 의 크기를 정합니다(음수는 0). */
-        void setSize( const float2& size );
-        /** @brief 클립 프레임에 테두리가 없을 때 쓰는 9-슬라이스 테두리 (왼쪽, 아래, 오른쪽, 위, 프레임 비율)입니다. */
-        const float4& getSliceBorder() const { return _sliceBorder; }
-        /** @brief 클립 프레임에 테두리가 없을 때 쓰는 테두리를 정합니다. */
-        void setSliceBorder( const float4& border );
-        /** @brief 현재 쓰는 테두리입니다. 보이는 클립 프레임에 테두리가 있으면 그것(에셋), 없으면 `_sliceBorder` 입니다. */
-        float4 getEffectiveSliceBorder() const;
-
-        /** @brief 현재 보이는 UV 사각형입니다. 클립이 있으면 그 프레임의 것, 없으면 `_uvRect` 입니다. */
-        float4 getDisplayedUVRect() const;
 
         /** @brief 머티리얼 칸(`_materialPath`)이 비었으면 오류를 적습니다(`REFLECT( ReadValidate )`). 스프라이트에는 기본 머티리얼이 없다. */
         void validateMaterial( ValidationContext& context ) const;
@@ -168,6 +133,10 @@ namespace sw
         void refreshSortKey();
         /** @brief 텍스처 경로가 비었으면 클립의 아틀라스, 아니면 텍스처 경로를 반환합니다. */
         string_view getEffectiveTexture() const;
+        /** @brief 현재 쓰는 테두리입니다. 보이는 클립 프레임에 테두리가 있으면 그것(에셋), 없으면 `_sliceBorder` 입니다. */
+        float4 getEffectiveSliceBorder() const;
+        /** @brief 현재 보이는 UV 사각형입니다. 클립이 있으면 그 프레임의 것, 없으면 `_uvRect` 입니다. */
+        float4 getDisplayedUVRect() const;
 
     private:
         PROPERTY( Category = "Rendering", DisplayName = "Texture", Tooltip = "Texture asset name; empty uses the clip atlas" )

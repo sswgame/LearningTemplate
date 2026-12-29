@@ -67,8 +67,6 @@ namespace sw
         [[nodiscard]] optional<AssetTagSet> makeScreenTags( const UIViewport& viewport ) const;
         /** @brief 에셋 경로의 XML 을 읽습니다. 실패하면(파일이 없거나 모르는 키) 오류를 남기고 false 를 반환하며, 값은 부르기 전 그대로입니다(`ReflectedXMLFile::loadDesc`). */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 규칙만 적용한 배율입니다(사용자 배율과 창 배율을 적용하기 전이며, 최소와 최대로 제한합니다). */
-        float32 computeResolutionScale( const float2& physicalSize ) const;
 
         /** @brief 글자 배율을 줄여도 글이 이 크기(UI 단위) 밑으로 내려가지 않게 하는 하한입니다. Xbox 접근성 지침(XAG 101)의 최소 글 크기입니다. */
         static constexpr float32 kMinScaledFontSize = 12.0f;
@@ -89,5 +87,9 @@ namespace sw
          */
         static UIViewport makeViewport( const UIScaleSettings& settings, const float2& physicalSize, float32 userScale, float32 contentScale, const float4& platformSafeInsets,
                                         float32 safeZoneRatio );
+
+    private:
+        /** @brief 규칙만 적용한 배율입니다(사용자 배율과 창 배율을 적용하기 전이며, 최소와 최대로 제한합니다). */
+        float32 computeResolutionScale( const float2& physicalSize ) const;
     };
 } // namespace sw

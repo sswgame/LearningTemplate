@@ -118,7 +118,6 @@ namespace sw
         const hashed_string& getStateName() const { return _stateName; }
         uint32               getSampleCount() const { return static_cast<uint32>( _clips.size() ); }
         const AnimationClip& getSampleClip( uint32 sampleIndex ) const { return *_clips[sampleIndex]; }
-        float32              getSampleWeight( uint32 sampleIndex ) const { return _weights[sampleIndex]; }
         /** @brief 가중치가 0 보다 커서 샘플하는 표본 수입니다(삼각분할 2D 는 많아야 셋). */
         uint32 countActiveSamples() const;
         /** @brief 상태 시각 @p time(한 바퀴 위의 초)을 표본 클립의 시각으로 옮깁니다(같은 위상). */
@@ -256,13 +255,6 @@ namespace sw
          * @return 재생 중인 것이 없거나, @p seconds 가 유한하지 않거나 음수이거나 클립 길이를 넘으면 오류를 남기고 false 입니다(자르지 않으며 시각은 그대로입니다).
          */
         [[nodiscard]] bool seekCurrentTime( float32 seconds );
-        /** @brief 그래프 경로를 바꾸고 다시 읽습니다. */
-        void setAnimationGraphPath( string_view path );
-        /**
-         * @brief 연결 레이어 슬롯을 그래프로 채웁니다(무기를 바꾸면 상체 그래프를 바꾼다). @p graphPath 가 비면 슬롯을 비웁니다.
-         * @details 주 상태 기계는 그대로 돌고, 그래프 레이어를 다시 만듭니다(`setGraphLayerWeight` 로 정한 가중치는 그래프 값으로 돌아갑니다). 그래프를 그 자리에서 읽습니다(동기 API).
-         */
-        void setLinkedLayer( string_view slot, string_view graphPath );
         /** @brief 셋의 클립 @p clipName 을 미리 읽어 둡니다(게임 스레드). 워커의 전이는 읽어 둔 클립만 찾습니다. 클립 이름은 셋의 이름뿐이다(경로는 `preloadClipFile`). */
         bool preloadClip( const hashed_string& clipName );
         /**
@@ -283,8 +275,7 @@ namespace sw
         void waitForAnimationAssets();
 
         /** @brief 상태 기계 파라미터입니다. 키는 그래프가 선언하고(시작 때 그래프를 읽으며 정한다) 게임 코드가 틱에서 형식 키로 씁니다. */
-        AnimationParameterSet&       getParameters() { return _parameters; }
-        const AnimationParameterSet& getParameters() const { return _parameters; }
+        AnimationParameterSet& getParameters() { return _parameters; }
         /** @brief 그래프 플레이어(현재 상태, 재생)를 반환합니다. */
         const AnimationGraphPlayer& getGraphPlayer() const { return _graphPlayer; }
         /** @brief 주 그래프에서 지금 재생 중인 슬롯(현재 · 페이드 중인 다음)의 블렌드 스페이스가 샘플하는 표본 수의 합입니다(감시 값 `Animation.BlendSpaceActiveSamples`). 재생하지 않는 상태는 세지 않습니다. */
@@ -298,15 +289,6 @@ namespace sw
         void setLayerWeight( uint32 layerIndex, float32 weight );
         /** @brief 레이어 클립을 처음부터 다시 재생합니다(맞음 움찔처럼 한 번 도는 가산 레이어). */
         void restartLayer( uint32 layerIndex );
-        /** @brief 코드가 더한 레이어를 모두 제거합니다(그래프의 레이어는 그래프 데이터라 남습니다). */
-        void clearLayers();
-        /**
-         * @brief 그래프 레이어(그래프 "layers")의 가중치를 바꿉니다.
-         * @return 그 이름의 레이어가 없거나, 가중치를 파라미터("weight_param")가 정하는 레이어면 오류를 남기고 false 입니다(값의 출처는 하나다).
-         */
-        bool setGraphLayerWeight( const hashed_string& layerName, float32 weight );
-        /** @brief 그래프 레이어 수입니다(읽은 그래프의 "layers"). 클립을 못 찾은 레이어가 있으면 그래프를 쓰지 않으므로 0 입니다. */
-        uint32 getGraphLayerCount() const { return static_cast<uint32>( _graphLayers.size() ); }
 
         /**
          * @brief 시퀀서 덮어쓰기 자리를 하나 엽니다. 돌려준 구독을 쥔 동안 산다 — 놓으면 그 자리만 사라지고 다른 시퀀스 · 겹친 구간의 자리는 그대로다.
@@ -333,34 +315,19 @@ namespace sw
          * @details 고치는 쪽이 구독을 들고, 놓으면 빠집니다. 애니메이터가 먼저 사라지면 구독은 무효가 됩니다. nullptr 이면 빈 구독입니다.
          */
         [[nodiscard]] Subscription registerRootMotionModifier( IRootMotionModifier* pModifier );
-        /** @brief 루트 모션을 같은 오브젝트의 캐릭터 컨트롤러로 옮길지 정합니다(컨트롤러가 있을 때만 적용되며, 벽에 막히고 턱을 오릅니다). */
-        void setRootMotionThroughController( bool bThrough ) { _bRootMotionThroughController = bThrough ? SW_TRUE : SW_FALSE; }
         /** @brief 재생 속도 배율을 반환합니다. */
         float32 getPlayRate() const { return _playRate; }
         /** @brief 지금 상태의 재생 시각(초)입니다(에디터 미리보기의 문지르기 막대가 읽는다). */
         float32 getStateTime() const { return _graphPlayer.getPlayer().getCurrentTime(); }
-        /** @brief 지금 재생 중인 항목(현재와 다음 슬롯, 레이어)을 @p outPlayableList 에 채웁니다(비우고 채웁니다). */
-        void collectActivePlayables( vector<const IAnimationPlayable*>& outPlayableList ) const;
         /** @brief 이번 프레임의 커브 값입니다. 없는 커브는 0 입니다. */
         float32 getCurveValue( const hashed_string& curveName ) const;
-        /** @brief 마지막 프레임의 루트 모션(부모 공간의 이동과 회전 차이)입니다. */
-        const BoneTransform& getLastRootMotion() const { return _rootMotionDelta; }
-        /** @brief 루트 모션을 뽑을지 정합니다. */
-        void setExtractRootMotion( bool bExtract ) { _bExtractRootMotion = bExtract ? SW_TRUE : SW_FALSE; }
         /** @brief 재생 속도 배율을 정합니다. */
         void setPlayRate( float32 rate ) { _playRate = rate > 0.0f ? rate : 0.0f; }
-        /** @brief 동기 그룹 이름과 가중치(리더 판정)를 정합니다. */
-        void setSyncGroup( const hashed_string& groupName, float32 weight );
 
         /** @brief 지금 할 일이 있으면(재생 중, 레이어, 시퀀서 덮어쓰기) true 입니다. */
         bool isAnimationActive() const;
         /** @brief 이름이 일치하는 클립을 반환합니다(미리 읽어 둔 것만). 없으면 nullptr 입니다. */
         const AnimationClip* findClip( const hashed_string& name ) const;
-        /**
-         * @brief 이번 프레임 포즈를 군중 묶음과 나눌 수 있으면 요청을 채웁니다. 반복 클립 하나를 블렌드, 레이어, 시퀀서 덮어쓰기 없이 재생 중일 때입니다.
-         * @details 시간, 상태 기계, 알림, 루트 모션, 커브는 나눠도 이 애니메이터가 계속 처리한다(시간 단계). 나누는 것은 포즈뿐이다.
-         */
-        bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const;
 
     private:
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 상태 기계의 클립 해석은 `SkeletalAnimatorClipSource` 가 따로 맡는다.
@@ -637,6 +604,15 @@ namespace sw
         void dispatchNotifies();
         /** @brief 루트 모션을 오브젝트에 옮깁니다(게임 스레드). */
         void applyRootMotion( SkeletalMeshComponent& skeletalMesh );
+        /** @brief 코드가 더한 레이어를 모두 제거합니다(그래프의 레이어는 그래프 데이터라 남습니다). */
+        void clearLayers();
+        /** @brief 지금 재생 중인 항목(현재와 다음 슬롯, 레이어)을 @p outPlayableList 에 채웁니다(비우고 채웁니다). */
+        void collectActivePlayables( vector<const IAnimationPlayable*>& outPlayableList ) const;
+        /**
+         * @brief 이번 프레임 포즈를 군중 묶음과 나눌 수 있으면 요청을 채웁니다. 반복 클립 하나를 블렌드, 레이어, 시퀀서 덮어쓰기 없이 재생 중일 때입니다.
+         * @details 시간, 상태 기계, 알림, 루트 모션, 커브는 나눠도 이 애니메이터가 계속 처리한다(시간 단계). 나누는 것은 포즈뿐이다.
+         */
+        bool describeSharedPose( AnimationSharedPoseRequest& outRequest ) const;
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "State machine graph; nodes name clips" )

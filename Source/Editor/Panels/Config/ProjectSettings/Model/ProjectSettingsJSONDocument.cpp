@@ -151,6 +151,15 @@ namespace sw::editor
                 }
                 return count;
             }
+
+            /** @brief 편집이 새로 더한 노드입니다 — 원문 범위 · 열 때의 값이 없다. 부분 집합 초기화(빠진 필드 경고)를 쓰지 않게 한 곳에서 만든다. */
+            static ProjectSettingsJSONNode makeAdded( JSONType type, string key )
+            {
+                ProjectSettingsJSONNode node{};
+                node._type = type;
+                node._key  = std::move( key );
+                return node;
+            }
         };
     } // namespace
 
@@ -391,7 +400,7 @@ namespace sw::editor
             if ( _nodes[arrayNode]._children.empty() )
             {
                 item = static_cast<uint32>( _nodes.size() );
-                _nodes.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string{} ) );
+                _nodes.push_back( ProjectSettingsJSONDocumentInternal::makeAdded( JSONType::String, string{} ) );
             }
             else
             {
@@ -416,7 +425,7 @@ namespace sw::editor
         return _state.getEditRecorder().edit( "Add Member", [&]
         {
             const uint32 member = static_cast<uint32>( _nodes.size() );
-            _nodes.push_back( ProjectSettingsJSONNode::makeAdded( JSONType::String, string( key ) ) );
+            _nodes.push_back( ProjectSettingsJSONDocumentInternal::makeAdded( JSONType::String, string( key ) ) );
             _nodes[objectNode]._children.push_back( member );
             return true;
         } );
@@ -438,7 +447,7 @@ namespace sw::editor
     uint32 ProjectSettingsJSONDocument::appendNode( const JSONValue& value, string_view key )
     {
         const uint32 node = static_cast<uint32>( _nodes.size() );
-        _nodes.push_back( ProjectSettingsJSONNode::makeAdded( value.getType(), string( key ) ) );
+        _nodes.push_back( ProjectSettingsJSONDocumentInternal::makeAdded( value.getType(), string( key ) ) );
         switch ( value.getType() )
         {
             case JSONType::Null:
@@ -646,7 +655,7 @@ namespace sw::editor
     {
         const ProjectSettingsJSONNode sample = _nodes[sampleNode]; // 복사 — 아래 push_back 이 배열을 옮긴다
         const uint32                  node   = static_cast<uint32>( _nodes.size() );
-        _nodes.push_back( ProjectSettingsJSONNode::makeAdded( sample._type, string( key ) ) );
+        _nodes.push_back( ProjectSettingsJSONDocumentInternal::makeAdded( sample._type, string( key ) ) );
         switch ( sample._type )
         {
             case JSONType::Number:

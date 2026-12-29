@@ -50,9 +50,6 @@ namespace sw
         /** @brief @p text 를 @p capacity 바이트 배열 @p pDestination 에 복사합니다(넘으면 자르고, 늘 0 으로 끝낸다). */
         static void assign( utf8* pDestination, uint32 capacity, string_view text );
 
-        // 행 보고 글을 만드는 순수 함수 묶음입니다(스레드 · 파일 없이 글자만 다룬다).
-        /** @brief 시작부터 @p elapsed 가 지났을 때 행으로 볼지입니다. 상한 @p limit 와 유예 @p grace 를 모두 넘겨야 합니다. */
-        [[nodiscard]] static bool isDeadlineExceeded( Duration elapsed, Duration limit, Duration grace );
         /**
          * @brief 행 보고 JSON 을 @p pOutText(@p capacity 바이트)에 씁니다. 할당하지 않습니다. 쓴 길이를 돌려주고 늘 0 으로 끝납니다.
          *        버퍼가 모자라 JSON 을 다 쓰지 못했으면 0 입니다 — 잘린 JSON 은 부모가 "JSON 아님" 으로 읽으므로 쓰지 않는다.

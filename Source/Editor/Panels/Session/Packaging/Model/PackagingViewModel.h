@@ -45,15 +45,6 @@ namespace sw::editor
 
         /** @brief 진행 막대 값(0..1)입니다. 끝났으면 1 입니다. */
         float32 computeFraction() const;
-
-        // `[package] step k/n <단계>` · `[package] done <폴더> <바이트>` · `[package] FAILED <단계> <이유>` 줄을 읽습니다. 다른 줄은 지나칩니다.
-        /** @brief 줄 하나를 @p inoutProgress 에 반영합니다. 진입점의 줄이면 true 입니다. */
-        [[nodiscard]] static bool parseLine( string_view line, PackagingProgress& inoutProgress );
-        /**
-         * @brief 끝난 실행의 출력 전부를 읽습니다.
-         * @details 끝 줄 없이 끝났으면(파이썬을 못 띄움 · 예외) 종료 코드로 실패를 정하고 이유에 마지막 줄을 둔다. @p exitCode 가 없으면(띄우지 못함 · 기다리지 못함) 0 이 아닌 것과 같다.
-         */
-        static PackagingProgress parseOutput( const vector<string>& lines, const optional<int32>& exitCode );
     };
 
     class EditorExternalToolJob;

@@ -157,8 +157,7 @@ namespace sw
          * @brief 로컬 플레이어가 지금 보는 시각을 알립니다 — 복제된 월드를 보간해 그리는 쪽(복제 클라이언트)이 프레임마다 그린 값을 부릅니다. 다음 프레임의 입력이 이 화면을 보고 낸 것이다.
          * @details 아무도 알리지 않으면 지금(`makePresent`)이다. 게임 스레드의 틱 밖(틱 뒤 작업)에서만 부른다.
          */
-        void                   publishViewTick( ControlViewTick viewTick ) { _viewTick = viewTick; }
-        const ControlViewTick& getViewTick() const { return _viewTick; }
+        void publishViewTick( ControlViewTick viewTick ) { _viewTick = viewTick; }
 
         /**
          * @brief 의도 기록을 켜거나 끕니다. 켤 때 기록을 비우고 폰마다 @p capacityTicks 틱 크기의 고리를 잡습니다.

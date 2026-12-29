@@ -107,9 +107,8 @@ namespace sw
         ServiceStoreTracker& operator=( const ServiceStoreTracker& ) = delete;
 
         /** @brief 맡길 저장소를 정합니다. 내릴 때는 null 을 줍니다. */
-        void          linkStore( ServiceStore* pStore ) { _pStore = pStore; }
-        ServiceStore* getStore() const { return _pStore; }
-        bool          hasStore() const { return _pStore != nullptr; }
+        void linkStore( ServiceStore* pStore ) { _pStore = pStore; }
+        bool hasStore() const { return _pStore != nullptr; }
 
         /**
          * @brief @p run 을 저장소 스레드에 맡기고, 끝나면 @p complete 를 이 스레드에서 부릅니다. 저장소가 없으면 조립 실수이므로 어서션을 냅니다(호출부가 `hasStore` 로 먼저 가른다).

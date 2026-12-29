@@ -61,7 +61,6 @@ namespace sw
             const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _entries, name );
             return pEntry != nullptr ? &pEntry->_text : nullptr;
         }
-        void clear() { _entries.clear(); }
 
     private:
         struct Entry

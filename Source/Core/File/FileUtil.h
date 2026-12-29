@@ -418,8 +418,6 @@ namespace sw
                                                 const StopToken& stopToken = {} );
         /** @brief 디렉터리 아래의 폴더를 모읍니다(경로 규칙 · 반환은 collectFiles 와 같습니다). */
         [[nodiscard]] static bool collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outFolders, ScanDepth depth );
-        /** @brief 읽기 경로 아래의 폴더는 읽기 경로입니다. */
-        [[nodiscard]] static bool collectFolders( const DiskPath& folder, vector<DiskPath>& outFolders, ScanDepth depth );
 
     private:
         template <typename PathType>

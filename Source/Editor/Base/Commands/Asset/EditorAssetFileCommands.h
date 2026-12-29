@@ -44,21 +44,12 @@ namespace sw::editor
      */
     struct EditorAssetFileCommands
     {
-        /** @brief 에셋 이름 규칙에 맞는 이름이면 true 입니다(비어 있지 않고 `[a-z0-9_.-]` 만, `.` 로 시작하지 않는다). */
-        static bool isValidAssetName( string_view name );
         /** @brief 파일 이름을 줄기와 붙은 확장자로 나눕니다. 확장자는 첫 `.` 부터입니다(`a.scene.xml` → `a`, `.scene.xml`). */
         static void splitAssetName( string_view fileName, string& outStem, string& outSuffix );
         /** @brief 에셋 id 가 가리키는 있는 파일 · 폴더의 자리입니다 — 옮기기 · 지우기 · 복제 · 가져오기의 대상(내용을 쓰는 자리는 `AssetWriter` 다). 없으면 빈 값입니다. */
         [[nodiscard]] static optional<AbsolutePath> findOperationPath( string_view assetID );
         /** @brief 에셋 id 의 새 자리입니다(옮길 곳 · 가져올 폴더 — 아직 없어도 된다). 풀지 못하면 빈 값입니다. */
         [[nodiscard]] static optional<AbsolutePath> makeOperationPath( string_view assetID );
-        /** @brief @p folderAbs 안에 `<stem><suffix>`(있으면 `<stem>_2<suffix>` 부터)를 만들어 자리를 잡고 그 경로를 돌려줍니다(`FileUtil::reserveUniquePath`, 접미사가 비면 폴더). 못 잡으면 빈 글입니다. */
-        static AbsolutePath makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix );
-        /**
-         * @brief 글 안의 @p oldID 를 @p newID 로 바꿉니다. 경로 글자(`[a-z0-9_./-]`)가 바로 앞뒤에 붙은 곳은 바꾸지 않습니다(`a.material` 이 `aa.material` 안에서 바뀌지 않게).
-         * @return 바꾼 수입니다. 대소문자는 가리지 않고 찾는다.
-         */
-        static uint32 replaceReference( string& inoutText, string_view oldID, string_view newID );
 
         /** @brief @p parentAbs 안에 `new_folder` 폴더를 만듭니다. @p parentAbs 가 비었으면(고른 폴더 없음) 알리지 않고 false 입니다. */
         [[nodiscard]] static bool createFolder( const AbsolutePath& parentAbs, AbsolutePath& outFolderAbs );
@@ -81,11 +72,6 @@ namespace sw::editor
          * @return 그대로 적용할 수 있으면 true. false 면 `_failure` 에 이유가 있다(고칠 수 없는 참조가 하나라도 있으면 false — 반쯤 고친 상태를 만들지 않는다).
          */
         [[nodiscard]] static bool planAssetMoves( const vector<EditorAssetMove>& moves, const EditorAssetIndex& index, EditorAssetMovePlan& outPlan );
-        /**
-         * @brief 지금 열린 문서를 모읍니다 — 에셋 파일을 연 문서 패널(`IEditorPanelSubsystem::collectOpenDocuments`)과 소스 파일이 있는 활성 씬(미저장은 `EditorWorkspaceSubsystem::isSceneUnsaved`).
-         * @details 패널 서비스가 없는 호스트(셸 없는 테스트)는 연 패널이 없다 — 씬만 본다.
-         */
-        static void collectOpenDocuments( vector<EditorOpenDocument>& outList );
         /**
          * @brief 미저장 문서 중 옮기는 에셋을 적은 참조 파일(@p plan 의 `_referrerIDs` · `_unfixedReferrers`)이 있으면 그 id 입니다.
          * @details 옮기기는 디스크의 참조 글을 고친다. 메모리의 미저장 문서는 옛 id 를 들고 있어 다음 저장이 고친 글을 덮는다 — 계획에서 "먼저 저장" 으로 거절한다(감사 P0-4).
@@ -136,7 +122,5 @@ namespace sw::editor
          *          한 번 깜빡인다.
          */
         static bool showInFileExplorer( string_view absolutePath );
-        /** @brief `showInFileExplorer` 가 실행할 명령줄입니다(경로가 비면 빈 문자열). 실행 없이 인자를 단언할 수 있게 따로 둔다. */
-        [[nodiscard]] static string makeFileExplorerCommand( string_view absolutePath );
     };
 } // namespace sw::editor

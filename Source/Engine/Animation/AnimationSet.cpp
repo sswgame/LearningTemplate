@@ -42,6 +42,14 @@ namespace sw
                 schema._keptAttributes.emplace_back( AssetXMLFormat::kXMLAttributeName );
                 return schema;
             }
+
+            /** @brief 원본 클립을 프로필로 구운 클립의 자원 경로입니다(`EngineConfig::_retargetedClipFolder/<프로필 이름>/<원본 클립 파일 이름>`). 가져오기가 쓰고 셋이 읽는다 — 두 쪽이 이 하나로 맞춘다. */
+            static string makeRetargetedClipPath( string_view profilePath, string_view sourceClipPath )
+            {
+                string profileName{ PathUtil::getFileNamePart( profilePath ) };
+                profileName = profileName.substr( 0, profileName.find( '.' ) ); // `knight_to_minion.retarget.xml` → `knight_to_minion`
+                return PathUtil::joinPath( PathUtil::joinPath( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), PathUtil::getFileNamePart( sourceClipPath ) );
+            }
         };
         SW_DATA_INHERITANCE_SCHEMA( AnimationSet, &AnimationSetInternal::makeInheritanceSchema ); // 팩 쿠커가 루트 이름으로 찾는다
     } // namespace
@@ -214,16 +222,9 @@ namespace sw
                 insertEntry( AnimationSetEntry{ name, *pClipPath } );
                 continue;
             }
-            insertEntry( AnimationSetEntry{ name, makeRetargetedClipPath( params._retarget, *pClipPath ), string( params._retarget.path() ), *pClipPath } );
+            insertEntry( AnimationSetEntry{ name, AnimationSetInternal::makeRetargetedClipPath( params._retarget, *pClipPath ), string( params._retarget.path() ), *pClipPath } );
         }
         return true;
-    }
-
-    string AnimationSet::makeRetargetedClipPath( string_view profilePath, string_view sourceClipPath )
-    {
-        string profileName{ PathUtil::getFileNamePart( profilePath ) };
-        profileName = profileName.substr( 0, profileName.find( '.' ) ); // `knight_to_minion.retarget.xml` → `knight_to_minion`
-        return PathUtil::joinPath( PathUtil::joinPath( engine::EngineScopeUtil::getSubsystem<EngineConfig>()._retargetedClipFolder.get(), profileName ), PathUtil::getFileNamePart( sourceClipPath ) );
     }
 
     SW_SHARED_ASSET_CACHE( AnimationSet, AnimationSet, AnimationSet::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<AnimationSet>( MemoryTag::Animation ) ) );

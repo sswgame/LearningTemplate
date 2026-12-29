@@ -192,12 +192,8 @@ namespace sw
         [[nodiscard]] bool resizeInternal( RHILogicalExtent extent ) override;
         [[nodiscard]] bool setBackBufferColorSpaceInternal( RHIColorSpace colorSpace, const RHIDisplayMetadata& metadata ) override;
         [[nodiscard]] bool setDisplayMetadataInternal( const RHIDisplayMetadata& metadata ) override;
-        /** @brief 주 스왑체인이 HDR10 이면 마지막 마스터링 값(`_displayMetadata`)을 `vkSetHdrMetadataEXT` 로 알립니다 — 색 공간을 바꿀 때와 스왑체인을 다시 만들 때마다. */
-        void applyHDRMetadata();
         /** @brief present 모드를 새 VSync 값으로 바꾸도록 스왑체인을 다음 `beginFrame` 에서 다시 만들게 표시합니다. */
-        void applyVSyncInternal() override;
-        /** @brief 주 창의 SDR 포맷이 바뀌었으면 다른 창의 스왑체인을 그 포맷으로 다시 짓습니다. 주 창을 다시 만든 뒤(GPU 가 쉴 때) 부른다. */
-        void               syncWindowSwapChainFormats();
+        void               applyVSyncInternal() override;
         uint32             getTimestampSlotCount() const override;
         [[nodiscard]] bool readGPUClockNanos( int64& outGPUNanos ) override;
         bool               isGPUClockReadCheap() const override { return false; }
@@ -287,25 +283,6 @@ namespace sw
         RHIFormat     getBackBufferFormat() const override { return _swapChain.getActualBackBufferFormat(); }
         RHIColorSpace getBackBufferColorSpace() const override { return _swapChain.getColorSpace(); }
         void          refreshDisplayOutputSupport() override;
-        /**
-         * @brief 큐 호출(`vkQueueSubmit` · `vkWaitForFences`)의 결과를 봅니다. 성공이면 아무것도 하지 않습니다.
-         * @details 실패면 어디서(@p pWhere) · 무슨 `VkResult` 인지와 마지막으로 제출 순서에 넣은 패스(이벤트 마커)를 오류 로그로 남긴다.
-         *          `VK_ERROR_DEVICE_LOST` 면 처음 한 번만 VK_EXT_device_fault 의 결함 정보(설명 · 주소 · 공급사 코드)를 덧붙인다(확장이 켜졌을 때).
-         *          어느 스레드에서 불러도 된다(일회성 업로드는 로더 스레드에서 온다).
-         * @param result `VkResult` 값(이 헤더는 vulkan.h 를 들이지 않아 정수로 받는다)
-         */
-        void reportQueueResult( int32 result, const utf8* pWhere );
-        /**
-         * @brief @p fence 가 신호할 때까지 기다립니다. 공통 GPU 대기(`IRHIDevice::waitForGPU`)를 쓴다 — 시한을 넘기거나 장치를 잃으면 장치 소실로 보고하고 false 다.
-         * @param pWhat 무엇을 기다리는지(로그 · 장치 소실 원인 글)
-         */
-        [[nodiscard]] bool waitForFence( VkFence fence, const utf8* pWhat );
-        /**
-         * @brief 모든 큐(그래픽스 · 비동기 컴퓨트 · 복사)가 앞서 받은 일을 끝낼 때까지 기다립니다. `vkDeviceWaitIdle` 자리이고 시한은 `waitForFence` 와 같다.
-         * @details `vkDeviceWaitIdle` 은 시한을 받지 않는다. 큐마다 빈 제출에 펜스를 달면 그 펜스는 제출 순서에서 앞선 모든 명령 뒤에 신호한다(사양 동기화 장 Fences).
-         *          빈 제출도 `vkQueueSubmit` 이라 큐를 외부 동기화해야 한다(https://docs.vulkan.org/spec/latest/chapters/fundamentals.html#fundamentals-threadingbehavior).
-         */
-        [[nodiscard]] bool waitForQueuesIdle( const utf8* pWhat ) SW_REQUIRES_LOCK( _queueMutex );
 
     private:
         struct VulkanBufferRecord;
@@ -401,20 +378,6 @@ namespace sw
             {
             }
 
-            /** @brief (밉 `mip`, 면 `slice`) 의 뷰 · 프레임버퍼 칸입니다. 면 · 밉이 하나뿐이면 (0, 0) 만 칸 0 이고, 없는 서브리소스는 비어 있습니다. */
-            optional<size_t> findViewSlot( uint32 slice, uint32 mip ) const
-            {
-                if ( _views._sliceViews.empty() )
-                {
-                    if ( slice == 0 && mip == 0 )
-                        return size_t{ 0 };
-                    return nullopt;
-                }
-                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
-                if ( slice < _arrayLayers && viewIndex < _views._sliceViews.size() )
-                    return viewIndex;
-                return nullopt;
-            }
             /** @brief (밉 `mip`, 면 `slice`) 를 렌더 패스 첨부로 쓸 뷰입니다. 없으면 nullptr 입니다. */
             VkImageView findAttachmentView( uint32 slice, uint32 mip ) const
             {
@@ -429,6 +392,22 @@ namespace sw
                 // 렌더 타깃이 아닌 텍스처는 뷰가 있어도 프레임버퍼 목록이 비어 있다.
                 const optional<size_t> viewSlot = findViewSlot( slice, mip );
                 return ( viewSlot.has_value() && *viewSlot < _views._framebuffers.size() ) ? _views._framebuffers[*viewSlot].get() : nullptr;
+            }
+
+        private:
+            /** @brief (밉 `mip`, 면 `slice`) 의 뷰 · 프레임버퍼 칸입니다. 면 · 밉이 하나뿐이면 (0, 0) 만 칸 0 이고, 없는 서브리소스는 비어 있습니다. */
+            optional<size_t> findViewSlot( uint32 slice, uint32 mip ) const
+            {
+                if ( _views._sliceViews.empty() )
+                {
+                    if ( slice == 0 && mip == 0 )
+                        return size_t{ 0 };
+                    return nullopt;
+                }
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
+                if ( slice < _arrayLayers && viewIndex < _views._sliceViews.size() )
+                    return viewIndex;
+                return nullopt;
             }
         };
 
@@ -929,8 +908,6 @@ namespace sw
         // 자원: 생성 · 전송 · bindless(공통 입구는 `IRHIDevice`, 여기는 백엔드 몸)
         // ------------------------------------------------------------------------------
     public:
-        /** @brief 기기 로컬 버퍼 @p handle 에 첫 내용 @p pData 를 스테이징 복사로 올립니다(기다리지 않는다 — 렌더 스레드가 그 버퍼를 읽는 리스트보다 앞에 기록한다). 실패하면 버퍼를 놓고 0 입니다. */
-        RHIBufferHandle              uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes );
         [[nodiscard]] AsyncLoadState pollTransfer( RHITransferTicket ticket ) override;
         [[nodiscard]] bool           takeTextureReadback( RHITransferTicket ticket, vector<uint8>& outBytes ) override;
         void                         discardTextureReadback( RHITransferTicket ticket ) override;
@@ -1014,6 +991,31 @@ namespace sw
         void deferFreeBufferIndex( RHIDescriptorIndex index, bool bUAV );
         /** @brief 현재 프레임 슬롯의 스테이징에서 sizeBytes 를 bump 할당합니다(부족하면 키우고 이전 버퍼는 펜스 뒤 해제). */
         bool allocateStructuredUploadStaging( uint64 sizeBytes, uint64& outOffset, VkBuffer& outBuffer );
+        /** @brief 주 스왑체인이 HDR10 이면 마지막 마스터링 값(`_displayMetadata`)을 `vkSetHdrMetadataEXT` 로 알립니다 — 색 공간을 바꿀 때와 스왑체인을 다시 만들 때마다. */
+        void applyHDRMetadata();
+        /** @brief 주 창의 SDR 포맷이 바뀌었으면 다른 창의 스왑체인을 그 포맷으로 다시 짓습니다. 주 창을 다시 만든 뒤(GPU 가 쉴 때) 부른다. */
+        void syncWindowSwapChainFormats();
+        /**
+         * @brief 큐 호출(`vkQueueSubmit` · `vkWaitForFences`)의 결과를 봅니다. 성공이면 아무것도 하지 않습니다.
+         * @details 실패면 어디서(@p pWhere) · 무슨 `VkResult` 인지와 마지막으로 제출 순서에 넣은 패스(이벤트 마커)를 오류 로그로 남긴다.
+         *          `VK_ERROR_DEVICE_LOST` 면 처음 한 번만 VK_EXT_device_fault 의 결함 정보(설명 · 주소 · 공급사 코드)를 덧붙인다(확장이 켜졌을 때).
+         *          어느 스레드에서 불러도 된다(일회성 업로드는 로더 스레드에서 온다).
+         * @param result `VkResult` 값(이 헤더는 vulkan.h 를 들이지 않아 정수로 받는다)
+         */
+        void reportQueueResult( int32 result, const utf8* pWhere );
+        /**
+         * @brief @p fence 가 신호할 때까지 기다립니다. 공통 GPU 대기(`IRHIDevice::waitForGPU`)를 쓴다 — 시한을 넘기거나 장치를 잃으면 장치 소실로 보고하고 false 다.
+         * @param pWhat 무엇을 기다리는지(로그 · 장치 소실 원인 글)
+         */
+        [[nodiscard]] bool waitForFence( VkFence fence, const utf8* pWhat );
+        /**
+         * @brief 모든 큐(그래픽스 · 비동기 컴퓨트 · 복사)가 앞서 받은 일을 끝낼 때까지 기다립니다. `vkDeviceWaitIdle` 자리이고 시한은 `waitForFence` 와 같다.
+         * @details `vkDeviceWaitIdle` 은 시한을 받지 않는다. 큐마다 빈 제출에 펜스를 달면 그 펜스는 제출 순서에서 앞선 모든 명령 뒤에 신호한다(사양 동기화 장 Fences).
+         *          빈 제출도 `vkQueueSubmit` 이라 큐를 외부 동기화해야 한다(https://docs.vulkan.org/spec/latest/chapters/fundamentals.html#fundamentals-threadingbehavior).
+         */
+        [[nodiscard]] bool waitForQueuesIdle( const utf8* pWhat ) SW_REQUIRES_LOCK( _queueMutex );
+        /** @brief 기기 로컬 버퍼 @p handle 에 첫 내용 @p pData 를 스테이징 복사로 올립니다(기다리지 않는다 — 렌더 스레드가 그 버퍼를 읽는 리스트보다 앞에 기록한다). 실패하면 버퍼를 놓고 0 입니다. */
+        RHIBufferHandle uploadDeviceLocal( RHIBufferHandle handle, const void* pData, uint32 sizeBytes );
 
     private:
         // 꼭대기 셋은 부모를 위에 적는다. 종료(`shutdownInternal`)가 장치 → 메신저 → 서피스 → 인스턴스 차례로 놓는다. 종료를 거치지 않아도 소멸은 선언의 역순이라 자식이 부모보다 먼저 놓인다.

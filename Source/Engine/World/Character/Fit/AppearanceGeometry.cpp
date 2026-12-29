@@ -132,12 +132,6 @@ namespace sw
         return VectorUtil::findBy<&GeometryMorphTarget::_name>( _morphs, name );
     }
 
-    void AppearanceGeometry::computeVertexNormals()
-    {
-        CharacterGeometryUtil::computeVertexNormals( _positions,
-                                                     _indices, _normals );
-    }
-
     void AppearanceGeometry::clear()
     {
         _positions.clear();
@@ -334,42 +328,6 @@ namespace sw
         for ( float3& normal : _normals )
         {
             normal = CharacterGeometryUtil::makeUnitOr( normal, float3::UnitY );
-        }
-    }
-
-    void AppearanceGeometry::skinToPose( const CharacterBoneArray& bindBones, const CharacterBoneArray& poseBones, AppearanceGeometry& outGeometry ) const
-    {
-        outGeometry = *this;
-        if ( isSkinned() == false || bindBones.getBoneCount() != poseBones.getBoneCount() )
-            return;
-        vector<float4x4> skinMatrices( bindBones.getBoneCount() );
-        for ( uint32 boneIndex = 0; boneIndex < bindBones.getBoneCount(); ++boneIndex )
-        {
-            skinMatrices[boneIndex] = bindBones._models[boneIndex].inverse() * poseBones._models[boneIndex];
-        }
-        const bool bHasNormal = _normals.size() == _positions.size();
-        for ( uint32 vertex = 0; vertex < getVertexCount(); ++vertex )
-        {
-            const SkinInfluence& influence = _skins[vertex];
-            float3               position  = float3::Zero;
-            float3               normal    = float3::Zero;
-            float32              total     = 0.0f;
-            for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
-            {
-                const float32 weight = influence._weights[slot];
-                const uint16  joint  = influence._joints[slot];
-                if ( weight <= 0.0f || joint >= skinMatrices.size() )
-                    continue;
-                position += float3::transform( _positions[vertex], skinMatrices[joint] ) * weight;
-                if ( bHasNormal )
-                    normal += float3::transformVector( _normals[vertex], skinMatrices[joint] ) * weight;
-                total += weight;
-            }
-            if ( total <= 0.0f )
-                continue;
-            outGeometry._positions[vertex] = position * ( 1.0f / total );
-            if ( bHasNormal )
-                outGeometry._normals[vertex] = CharacterGeometryUtil::makeUnitOr( normal, _normals[vertex] );
         }
     }
 

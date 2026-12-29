@@ -146,8 +146,6 @@ namespace sw
          * @details 렌더 타깃 크기 변경 · 핫 리로드가 쓴다 — 번호가 그대로라 그 번호를 쥔 머티리얼을 다시 묶지 않는다(감사 R-6). 번호는 그동안 옛 텍스처를 가리키고, 옛 텍스처는 해제 줄이 펜스 뒤에 지운다.
          */
         void detachRHIKeepingSRV( IRHIDevice* pDevice, RHIBindlessTexture& outRetired );
-        /** @brief `releaseRHI` 와 같지만 지키던 번호는 남깁니다(올리다 실패 — 부르는 쪽이 그 번호를 누락 체커로 다시 묶는다). 산 번호는 놓는다. */
-        void releaseRHIKeepingSRV( IRHIDevice* pDevice );
         /** @brief 품질 설정이 남긴 밉 사슬이 모두 GPU 에 있으면 true 입니다(스트리밍이 아직 위쪽 밉을 올리지 않았으면 false). */
         bool isFullyResident() const { return _streamedMipCount == 0; }
         /** @brief 아직 GPU 에 없는 위쪽 밉 수입니다(품질 설정이 버린 밉은 세지 않는다). */
@@ -237,7 +235,6 @@ namespace sw
         uint32             getWidth() const { return _width; }
         uint32             getHeight() const { return _height; }
         RHIFormat          getFormat() const { return _format; }
-        const string&      getPath() const { return _path; }
         /** @brief 렌더 타깃(`createRenderTarget`)으로 만든 텍스처이면 true 입니다. */
         bool isRenderTarget() const { return _bRenderTarget == SW_TRUE; }
         /** @brief 렌더 타깃이 담는 색 공간입니다(파일 · CPU 텍스처는 `Undeclared`). 게임 스레드의 알림(`IRenderTargetDeclarationSink::declareRenderTarget`)이 바꾸고 렌더 스레드가 읽어 원자값이다. */
@@ -323,6 +320,8 @@ namespace sw
          *          (장치 교체의 `initRHI` 가 먼저 올린 텍스처에 읽던 로드가 다시 올리던 길, `RHI.BindlessIndexDead`). 언리얼 `FTexture2DResource` 도 산 RHI 텍스처를 업데이트로만 바꾼다.
          */
         [[nodiscard]] bool clearForNewUpload( IRHIDevice* pDevice );
+        /** @brief `releaseRHI` 와 같지만 지키던 번호는 남깁니다(올리다 실패 — 부르는 쪽이 그 번호를 누락 체커로 다시 묶는다). 산 번호는 놓는다. */
+        void releaseRHIKeepingSRV( IRHIDevice* pDevice );
 
         /** @brief 제출했고 끝나지 않은 위쪽 밉 업로드입니다(`beginUploadMips`). 새 텍스처는 `finishStreamIn` 가 등록해 바꿔 끼운다. */
         struct PendingStreamIn

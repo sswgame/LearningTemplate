@@ -180,8 +180,6 @@ namespace sw
          *          @p fieldWrite 가 `WriteAll` 면 뺄 수 있는 값도 모두 쓴다 — 저장 입구에 넘기는 빼지 않은 짝(`AssetSaveText`)이다.
          */
         [[nodiscard]] static string makeXMLText( const PairedAnimationContentDef& content, AssetFieldWrite fieldWrite );
-        /** @brief 지금 내용을 파일 형식으로 씁니다(`makeXMLText`). */
-        string saveToString() const { return makeXMLText( _content, AssetFieldWrite::OmitDefaults ); }
         /** @brief 파일 한 장의 내용입니다. */
         const PairedAnimationContentDef& getContent() const { return _content; }
 
@@ -221,8 +219,6 @@ namespace sw
         void               readSelect( const XMLNode& node, CharacterDataReader& reader );
         /** @brief 역할 사이 · 알림의 규칙을 검사합니다(앵커 하나, 겹친 이름, 알림 시각과 역할). */
         void validate( CharacterDataReader& reader );
-        /** @brief 내용을 비웁니다. */
-        void clear();
 
     private:
         PairedAnimationContentDef _content;

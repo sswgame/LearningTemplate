@@ -127,6 +127,12 @@ namespace sw
                     return nullopt;
                 return std::move( answer._value._response );
             }
+
+            /** @brief 부분 환불 주문에서 돌려준 품목의 상태(`itemstatus` 의 `Refunded` · `Chargedback`)면 true 입니다. */
+            static bool isRefundedItemStatus( string_view itemStatus )
+            {
+                return itemStatus == "Refunded" || itemStatus == "Chargedback";
+            }
         };
     } // namespace
 
@@ -160,11 +166,6 @@ namespace sw
     bool SteamReceiptValidator::isPartialRefundStatus( string_view status )
     {
         return status == "PartialRefund" || status == "PartialRefundSuspected";
-    }
-
-    bool SteamReceiptValidator::isRefundedItemStatus( string_view itemStatus )
-    {
-        return itemStatus == "Refunded" || itemStatus == "Chargedback";
     }
 
     bool SteamReceiptValidator::parseTime( string_view text, UnixMilliseconds& outTime )
@@ -344,7 +345,7 @@ namespace sw
             // 부분 환불: 스팀은 환불 수량 칸이 없고 품목마다 상태가 있다. 돌려준 품목 줄을 그 품목 id 로 알린다(보고서는 지금 상태를 다시 보내므로 id 가 같으면 한 번만 거둔다).
             for ( const SteamOrderItem& item : order._items )
             {
-                if ( isRefundedItemStatus( item._itemStatus ) )
+                if ( SteamReceiptValidatorInternal::isRefundedItemStatus( item._itemStatus ) )
                     addRefund( ReceiptRefundNotification::makeUnits( getStoreName(), order._orderID, item._itemID, item._itemID, item._quantity, refunded ) );
             }
         }

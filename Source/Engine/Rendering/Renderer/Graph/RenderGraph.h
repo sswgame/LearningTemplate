@@ -499,8 +499,6 @@ namespace sw
         bool hasPendingAsync() const;
         /** @brief 남은 비동기 묶음이 자원 @p name 을 쓰거나 읽는지입니다. */
         bool isPendingResource( const hashed_string& name ) const;
-        /** @brief 접근 @p accesses 가 남은 비동기 묶음과 부딪치는지입니다(같은 자원이고 둘 다 같은 읽기가 아니면). */
-        bool hasPendingAsyncConflict( const vector<RenderGraphResourceAccess>& accesses ) const;
         /**
          * @brief 남은 비동기 묶음을 그래픽스 큐가 기다리게 하고, 미뤄 둔 들인 자원의 되돌림 전이를 냅니다. 남은 것이 없으면 아무것도 하지 않습니다.
          * @param pOpenList 지금 기록 중인 그래픽스 리스트입니다(닫아 내고 다시 연다). nullptr 이면 그래프의 리스트로 낸다 — 앞서 기록한 리스트를 모두 `executeCommandList` 한 뒤에 부른다.
@@ -617,8 +615,6 @@ namespace sw
         vector<hashed_string> getExecutionOrder() const;
         /** @brief 컴파일된 패스 수입니다(`getExecutionOrder().size()` 와 같고 사본을 만들지 않는다). 컴파일 전이면 0 입니다. */
         uint32 getCompiledPassCount() const;
-        /** @brief 컴파일해 둔 순서가 있으면 true 입니다(컴파일하지 않았거나 마지막 컴파일이 실패하면 false). */
-        bool isCompiled() const { return _compiledLevels.empty() == false; }
 
         /**
          * @brief 컴파일된 실행 순서를 의존성 레벨 단위로 묶어 반환합니다.
@@ -654,6 +650,12 @@ namespace sw
 
         /** @brief 모든 패스와 컴파일 상태를 초기화합니다. */
         void clear();
+
+    private:
+        /** @brief 접근 @p accesses 가 남은 비동기 묶음과 부딪치는지입니다(같은 자원이고 둘 다 같은 읽기가 아니면). */
+        bool hasPendingAsyncConflict( const vector<RenderGraphResourceAccess>& accesses ) const;
+        /** @brief 컴파일해 둔 순서가 있으면 true 입니다(컴파일하지 않았거나 마지막 컴파일이 실패하면 false). */
+        bool isCompiled() const { return _compiledLevels.empty() == false; }
 
     private:
         /** @brief 병렬 기록이 프레임마다 다시 쓰는 데이터입니다(패스 엔트리 목록과 노드별 커맨드 리스트). 완전한 타입은 cpp 에만 있습니다. */

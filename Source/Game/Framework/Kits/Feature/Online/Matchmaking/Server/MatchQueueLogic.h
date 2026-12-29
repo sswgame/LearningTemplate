@@ -186,8 +186,6 @@ namespace sw
         using MatchRecordKey = ServiceKey<MatchRecordKeyLayout>;
         using MatchListKey   = ServiceKey<MatchListKeyLayout>;
 
-        static string makeResultTopic( uint64 serverID );
-        static string makeOriginCancelTopic( uint64 serverID );
         static string makeAssignTopic( uint64 serverID );
 
     private:

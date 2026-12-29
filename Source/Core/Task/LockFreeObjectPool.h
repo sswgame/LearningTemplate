@@ -137,14 +137,15 @@ namespace sw
             pPointer = nullptr; // 호출한 쪽이 실수로 다시 쓰지 못하게 바로 무효화한다
         }
 
+        /** @brief 지금 allocate 된 객체 수를 반환합니다. */
+        SW_INLINE uint32 getActiveCount() const { return _activeCount.load( std::memory_order_relaxed ); }
+
+    private:
         /** @brief 이 풀의 블록 포인터가 몇 번째 슬롯인지입니다(`isOwnerOf` 를 먼저 거친 포인터만). */
         SW_INLINE uint32 getSlotIndex( const T* pPointer ) const
         {
             return static_cast<uint32>( ( reinterpret_cast<uintptr_t>( pPointer ) - reinterpret_cast<uintptr_t>( _storages ) ) / sizeof( T ) );
         }
-
-        /** @brief 지금 allocate 된 객체 수를 반환합니다. */
-        SW_INLINE uint32 getActiveCount() const { return _activeCount.load( std::memory_order_relaxed ); }
 
     private:
         static constexpr uint32 kEmptyIndex = 0xFFFFFFFFu; ///< 스택 끝 표시

@@ -73,17 +73,12 @@ namespace sw
 
         /** @brief 칸 수가 1 미만이거나 `kMaxSide` 를 넘으면 오류를 남기고 false 입니다(조용히 1 로 맞추지 않습니다). */
         [[nodiscard]] bool initialize( const ShapeDelegate& shapeLookup, int32 width, int32 height );
-        void               clear();
         /**
          * @brief 격자 크기를 바꿉니다(가방 장착 · 구매). 새 격자 밖에 걸친 것은 빈 자리로 옮깁니다. 크기가 범위 밖이거나 다 옮길 자리가 없으면 아무것도 바꾸지 않고 false 입니다.
          * @details 타르코프 · 바이오하자드 4 의 가방 교체처럼 아이템을 버리지 않는다.
          */
         [[nodiscard]] bool resize( int32 width, int32 height );
 
-        /** @brief 이 아이템을 이 위치와 방향으로 놓을 수 있는지 판정합니다. @p ignoreInstanceID 의 셀은 빈 것으로 취급합니다(옮기기에 씁니다). */
-        bool canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID = kNoInstance ) const;
-        /** @brief 빈 위치를 찾습니다. 회전하지 않은 쪽을 먼저, 위에서 아래로, 왼쪽에서 오른쪽으로 찾습니다. */
-        [[nodiscard]] bool tryGetFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& bOutRotated ) const;
         /** @brief 이 위치에 새로 놓습니다. 겹치지 않으며, 받은 번호를 반환합니다. 못 놓으면(품질이 음수인 것도) 없음입니다. */
         optional<uint32> placeItem( const hashed_string& itemID, int32 count, int32 x, int32 y, bool bRotated, int32 quality = 0 );
         /** @brief 넣고 넣은 개수를 반환합니다. 품질이 같은 덜 찬 위치를 먼저 채우고, 남으면 빈 위치에 둡니다. 위치가 모자라면 일부만 넣습니다. */
@@ -92,8 +87,6 @@ namespace sw
         [[nodiscard]] bool removeItem( const hashed_string& itemID, int32 count );
         /** @brief 한 위치에서 @p count 개까지 빼고 뺀 개수를 반환합니다. 개수가 0 이 되면 그 위치가 비워집니다. */
         int32 takeFromInstance( uint32 instanceID, int32 count );
-        /** @brief 옮깁니다. 방향도 바꿀 수 있습니다. 목적지가 막혀 있으면 그대로 두고 false 를 반환합니다. */
-        [[nodiscard]] bool moveItem( uint32 instanceID, int32 x, int32 y, bool bRotated );
 
         /** @brief 셀을 차지한 아이템 번호입니다. 셀이 비었거나 격자 밖이면 비어 있습니다. */
         optional<uint32>        findInstanceAt( int32 x, int32 y ) const;
@@ -119,6 +112,10 @@ namespace sw
         [[nodiscard]] bool isAreaFree( int32 x, int32 y, int32 width, int32 height, uint32 ignoreInstanceID ) const;
         void               fillItemCells( const GridItem& item, uint32 value );
         void               removeItemAt( size_t itemIndex );
+        /** @brief 이 아이템을 이 위치와 방향으로 놓을 수 있는지 판정합니다. @p ignoreInstanceID 의 셀은 빈 것으로 취급합니다(옮기기에 씁니다). */
+        bool canPlace( const hashed_string& itemID, int32 x, int32 y, bool bRotated, uint32 ignoreInstanceID = kNoInstance ) const;
+        /** @brief 빈 위치를 찾습니다. 회전하지 않은 쪽을 먼저, 위에서 아래로, 왼쪽에서 오른쪽으로 찾습니다. */
+        [[nodiscard]] bool tryGetFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& bOutRotated ) const;
 
     private:
         PROPERTY( RuntimeState )

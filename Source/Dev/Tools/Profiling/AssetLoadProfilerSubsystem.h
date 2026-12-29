@@ -68,8 +68,6 @@ namespace sw
         bool isEnabled() const;
         /** @brief 사본을 지금 변수 값으로 다시 뜹니다. 게임 스레드 전용(Debug 단언) — 기동 때와 프레임마다 개발 도구가 부른다(`DevToolsHostSubsystem::onFrameBegin`). */
         void refreshEnabled();
-        /** @brief 로드 한 번을 더합니다. 꺼져 있으면 버립니다. */
-        void submit( const AssetLoadRecord& record );
         /**
          * @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 정합니다(게임 스레드 — `Engine::Frame::tickActiveScene`).
          * @details 그동안의 동기 로드는 그 프레임을 로드 시간만큼 멈춘다. 씬을 짓는 로드(로딩 화면 · 에디터 명령)는 이 밖이라 세지 않는다.
@@ -88,15 +86,19 @@ namespace sw
             uint64 _nanoseconds{ 0 };
         };
         SyncLoadTotal getSceneUpdateSyncLoads() const;
-        /** @brief 종류별 누적을 총 시간이 긴 것부터 담습니다. */
-        void collectSummaries( vector<AssetLoadTypeSummary>& outSummaries ) const;
-        /** @brief 가장 느린 로드를 느린 것부터 담습니다. */
-        void collectSlowest( vector<AssetLoadRecord>& outRecords ) const;
         /** @brief 종류별 표와 가장 느린 로드를 로그로 남깁니다. 받은 것이 없으면 한 줄입니다. */
         void report( const utf8* pTitle ) const;
         void reset();
         /** @brief 엔진 창구(`IAssetLoadListener`)로 이 기록부를 봅니다. 등록이 이것을 그 칸에 건다. */
         IAssetLoadListener& getAssetLoadListener() { return _assetLoadListener; }
+
+    private:
+        /** @brief 로드 한 번을 더합니다. 꺼져 있으면 버립니다. */
+        void submit( const AssetLoadRecord& record );
+        /** @brief 종류별 누적을 총 시간이 긴 것부터 담습니다. */
+        void collectSummaries( vector<AssetLoadTypeSummary>& outSummaries ) const;
+        /** @brief 가장 느린 로드를 느린 것부터 담습니다. */
+        void collectSlowest( vector<AssetLoadRecord>& outRecords ) const;
 
     private:
         /** @brief 종류 하나의 누적과 프레임 프로파일러 구간 번호(단계마다)입니다. */

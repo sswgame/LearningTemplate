@@ -474,11 +474,6 @@ namespace sw
         return _bHandleMapPending == SW_TRUE ? ( _nodes.size() + 1 ) / 2 : _handleToNode.size();
     }
 
-    size_t BVHTree3D::getNodeCount() const
-    {
-        return _nodes.size() - _freeNode.size();
-    }
-
     int32 BVHTree3D::getTreeHeight() const
     {
         if ( _rootIndex == constant::invalid_index::kInt32 )

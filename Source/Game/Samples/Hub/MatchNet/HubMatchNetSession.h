@@ -124,9 +124,6 @@ namespace sw
         [[nodiscard]] bool open();
         void               close();
 
-        bool isActive() const { return _handlerSubscription.isActive(); }
-        /** @brief 서버이고 월드에 들어온 클라이언트가 있으면 true 입니다(받을 쪽이 없는 메시지는 보내지 않는다). */
-        bool canSend() const;
         /**
          * @brief 보낼 차례이면 true 이고 간격을 다시 셉니다. 보낼 수 있고(`canSend`) 마지막으로 보낸 뒤 @p interval 이 지났거나 @p bFinal(판의 마지막 상태)일 때입니다.
          * @details 상태 간격은 판 디렉터의 칸이다. 받을 쪽이 없는 동안에도 시간은 쌓으므로, 그렇게 간격이 지난 뒤 클라이언트가 붙으면 첫 걸음에 바로 보낸다.
@@ -182,6 +179,10 @@ namespace sw
         void onWorldOpened( uint32 generation ) override;
         /** @brief 서버 — 클라이언트가 이 월드를 떠났습니다(로그 하나를 남긴다. 두 프로세스 시나리오가 호스트를 끝내는 신호다). */
         void onPeerLeftWorld( int32 connectionID ) override;
+
+    private:
+        /** @brief 서버이고 월드에 들어온 클라이언트가 있으면 true 입니다(받을 쪽이 없는 메시지는 보내지 않는다). */
+        bool canSend() const;
 
     private:
         /** @brief 서버가 보는 원격 공격대원 하나입니다. */

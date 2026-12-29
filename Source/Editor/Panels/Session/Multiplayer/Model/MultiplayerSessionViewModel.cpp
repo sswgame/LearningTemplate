@@ -265,9 +265,4 @@ namespace sw::editor
     {
         return getSession().sendServerCommand( command );
     }
-
-    bool MultiplayerSessionViewModel::sendProcessCommand( int32 processIndex, string_view command )
-    {
-        return getSession().sendProcessCommand( processIndex, command );
-    }
 } // namespace sw::editor

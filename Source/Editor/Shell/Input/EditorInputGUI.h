@@ -196,8 +196,6 @@ namespace sw::editor
          *          대상이 id 로 풀리는 메뉴(오브젝트 · 컴포넌트 · 에셋 · 뷰포트)는 명령 등록부를 쓰는 `drawContextMenu` 다.
          */
         [[nodiscard]] static ScopedEditorPopup beginItemContextMenu( const utf8* pPopupID );
-        /** @brief 창의 빈 곳(어느 항목 밖) 우클릭에 @p pPopupID 팝업을 엽니다. 나머지는 `beginItemContextMenu` 와 같습니다. */
-        [[nodiscard]] static ScopedEditorPopup beginWindowContextMenu( const utf8* pPopupID );
 
         // ------------------------------------------------------------------------------
         // 2) 끌어 놓기 — {종류, id} 한 형식. 이름(에셋 경로 · 위젯 타입)은 id 표로 바꾼다
@@ -270,11 +268,6 @@ namespace sw::editor
         [[nodiscard]] static ScopedEditorPopup beginSizedPopup( const utf8* pPopupID, int32 windowFlags );
         /** @brief 모달 팝업입니다(`ImGui::BeginPopupModal` 자리). @p pOpen 이 nullptr 가 아니면 제목줄에 닫기 단추가 붙고, 닫으면 false 가 된다. */
         [[nodiscard]] static ScopedEditorPopup beginModal( const utf8* pPopupID, bool* pOpen, int32 windowFlags );
-        /**
-         * @brief 직전 항목에 포인터가 머물면(막힌 항목 포함, 짧은 지연) 툴팁 창을 엽니다. 글 한 줄이면 `EditorWidgets::drawTooltip` 을 쓴다.
-         * @details 호버 판정은 `EditorWidgets::drawTooltip` · 단추 툴팁과 같다. 막혔을 때 까닭이 가장 필요한 글이라 막힌 항목도 띄운다.
-         */
-        [[nodiscard]] static ScopedEditorPopup beginItemTooltip();
         /** @brief 호버 판정 없이 이번 프레임에 툴팁 창을 엽니다. 캔버스처럼 부르는 쪽이 자리를 직접 판정할 때 쓴다. */
         [[nodiscard]] static ScopedEditorPopup beginTooltip();
 

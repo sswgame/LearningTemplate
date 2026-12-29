@@ -29,12 +29,6 @@ namespace sw::editor
         static constexpr const utf8* kLinePlaceholder = "{line}";
 
         /**
-         * @brief 문자열 안에서 첫 소스 위치를 찾습니다. `경로(줄)` 와 `경로(줄,열)`(MSVC, clang-cl), `경로:줄` 과 `경로:줄:열`(clang, gcc) 형식을 읽습니다.
-         * @details 경로는 확장자(`.cpp`, `.hlsl`, `.xml` 등)로 끝나야 한다. 드라이브 문자(`D:\`)의 콜론은 숫자가 뒤따르지 않으므로 위치로 보지 않는다.
-         * @return 찾으면 true 입니다.
-         */
-        [[nodiscard]] static bool parseSourceLocation( string_view text, EditorSourceLocation& outLocation );
-        /**
          * @brief 로그 행 하나가 가리키는 위치를 구합니다. 메시지 안의 위치(컴파일 오류나 셰이더 오류가 남긴 것)를 먼저 쓰고, 없으면 로그를 쓴 위치를 씁니다.
          * @return 둘 다 없으면 false 입니다.
          */
@@ -45,11 +39,6 @@ namespace sw::editor
          *          `%` 는 인용으로 막지 못한다. cmd 가 따옴표 안에서도 환경 변수를 펼쳐 로그 본문이 명령 줄을 바꾼다.
          */
         [[nodiscard]] static expected<ProcessCommand> makeOpenCommand( string_view commandTemplate, const EditorSourceLocation& location );
-        /**
-         * @brief 쓸 IDE 명령 템플릿을 반환합니다. 환경설정 General 의 `_ideOpenCommand` 이고, 비어 있으면 플랫폼 기본값(VS Code)입니다.
-         * @details Windows 의 `code` 는 `code.cmd` 이므로 `CreateProcess` 가 바로 실행하지 못한다. 그래서 `cmd /c` 를 붙인다.
-         */
-        static string getOpenCommandTemplate();
         /**
          * @brief 위치를 IDE 로 엽니다. 명령 템플릿은 환경설정 General 의 `_ideOpenCommand` 입니다.
          * @return 프로세스를 실행했으면 true 입니다.

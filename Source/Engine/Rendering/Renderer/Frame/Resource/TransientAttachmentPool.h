@@ -65,16 +65,6 @@ namespace sw
          */
         static constexpr uint32 kIdleFramesBeforeRelease = 120;
 
-        /**
-         * @brief 첨부 하나의 쉰 프레임 수를 한 프레임 나아가게 합니다. 놓을 때가 되면 true 입니다(그 프레임에 한 번).
-         * @param inoutIdleFrames 쉰 프레임 수입니다. 이번 프레임에 쓰였으면 0 으로 돌아간다.
-         */
-        static constexpr bool advanceIdleFrames( uint32& inoutIdleFrames, bool bUsedThisFrame )
-        {
-            inoutIdleFrames = bUsedThisFrame ? 0u : inoutIdleFrames + 1u;
-            return inoutIdleFrames == kIdleFramesBeforeRelease;
-        }
-
         /** @brief 프레임 크기 하나를 나눗수로 줄인 크기입니다(올림, 최소 1). 나눗수 0 은 1 로 봅니다. */
         static constexpr uint32 computeScaledExtent( uint32 extent, uint32 divisor )
         {

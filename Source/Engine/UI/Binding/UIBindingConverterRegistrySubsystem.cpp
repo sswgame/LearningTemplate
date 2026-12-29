@@ -85,11 +85,6 @@ namespace sw
         }
     }
 
-    Subscription UIBindingConverterRegistrySubsystem::registerConverter( const UIBindingConverter& converter )
-    {
-        return _registry.addOverride( make_unique<UIBindingConverter>( converter ), "UI binding converter", converter._name.view() );
-    }
-
     const UIBindingConverter* UIBindingConverterRegistrySubsystem::findConverter( const hashed_string& name ) const
     {
         const UIBindingConverter* pConverter = _registry.findByName( name.view() );

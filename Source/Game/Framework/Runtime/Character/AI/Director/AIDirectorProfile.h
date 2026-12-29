@@ -259,7 +259,6 @@ namespace sw
         AIDirectorProfile();
 
         [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName = {} );
-        void               clear();
 
         [[nodiscard]] optional<int32> findPhaseIndex( const hashed_string& phaseID ) const;
 

@@ -72,6 +72,31 @@ namespace sw
                 const float32 distance = static_cast<float32>( inoutLastRows[rightList.size()] );
                 return 1.0f - distance / static_cast<float32>( longer );
             }
+
+            /** @brief 비교용으로 정규화합니다. ASCII 소문자로 바꾸고, 공백 묶음을 하나로 줄이고, 앞뒤 공백과 끝 문장부호(. ! ? : …)를 뗍니다. */
+            static string normalizeSource( string_view source )
+            {
+                string normalized;
+                bool   bPendingSpace{ false };
+                for ( const utf8 character : StringUtil::trim( source ) )
+                {
+                    const bool bSpace = character == ' ' || character == '\t' || character == '\n' || character == '\r';
+                    if ( bSpace )
+                    {
+                        bPendingSpace = normalized.empty() == false;
+                        continue;
+                    }
+                    if ( bPendingSpace )
+                        normalized.push_back( ' ' );
+                    bPendingSpace = false;
+                    normalized.push_back( CharUtil::toLower( character ) );
+                }
+                while ( normalized.empty() == false && TranslationMemoryInternal::isTrailingPunctuation( normalized.back() ) )
+                {
+                    normalized.pop_back();
+                }
+                return normalized;
+            }
         };
     } // namespace
 
@@ -93,7 +118,7 @@ namespace sw
         map<string, Entry> pairMap;
         for ( const TranslationMemoryEntryData& entry : rootRead._value._entries )
         {
-            pairMap[entry._source] = Entry{ entry._text, normalizeSource( entry._source ) };
+            pairMap[entry._source] = Entry{ entry._text, TranslationMemoryInternal::normalizeSource( entry._source ) };
         }
         _culture      = CultureTable::normalizeCode( rootRead._value._culture );
         _sourceToText = std::move( pairMap );
@@ -135,7 +160,7 @@ namespace sw
         const auto it = _sourceToText.find( source );
         if ( it != _sourceToText.end() && string_view( it->second._text ) == text )
             return false;
-        _sourceToText[string( source )] = Entry{ string( text ), normalizeSource( source ) };
+        _sourceToText[string( source )] = Entry{ string( text ), TranslationMemoryInternal::normalizeSource( source ) };
         return true;
     }
 
@@ -151,7 +176,7 @@ namespace sw
             outMatch._bExact        = true;
             return true;
         }
-        const string normalized = normalizeSource( source );
+        const string normalized = TranslationMemoryInternal::normalizeSource( source );
         // 질의는 한 번만 풀고 후보마다 같은 버퍼를 다시 쓴다 — 후보 수 × (풀기 2 + 표 2 할당)을 없앤다.
         vector<uint32> queries;
         vector<uint32> candidates;
@@ -193,30 +218,6 @@ namespace sw
                 return source;
         }
         return {};
-    }
-
-    string TranslationMemory::normalizeSource( string_view source )
-    {
-        string normalized;
-        bool   bPendingSpace{ false };
-        for ( const utf8 character : StringUtil::trim( source ) )
-        {
-            const bool bSpace = character == ' ' || character == '\t' || character == '\n' || character == '\r';
-            if ( bSpace )
-            {
-                bPendingSpace = normalized.empty() == false;
-                continue;
-            }
-            if ( bPendingSpace )
-                normalized.push_back( ' ' );
-            bPendingSpace = false;
-            normalized.push_back( CharUtil::toLower( character ) );
-        }
-        while ( normalized.empty() == false && TranslationMemoryInternal::isTrailingPunctuation( normalized.back() ) )
-        {
-            normalized.pop_back();
-        }
-        return normalized;
     }
 
     float32 TranslationMemory::computeSimilarity( string_view lhs, string_view rhs )

@@ -117,17 +117,10 @@ namespace sw
         ShaderCacheSubsystem& operator=( const ShaderCacheSubsystem& ) = delete;
 
         /**
-         * @brief 셰이더 캐시를 초기화합니다. 바이트코드 공급자는 콘텐츠 정책(쿠킹본 · 소스)으로 고릅니다.
-         * @details 엔진 설정 중 셰이더에 들어가는 값의 사본(`ShaderEnginePolicy`)을 뜨고, 설정 다시 읽기 알림(게임 스레드)마다 다시 뜬다 — 요청이 그 사본을 싣고 워커로 간다.
-         */
-        [[nodiscard]] bool initialize();
-        /**
          * @brief 공급자 @p pProvider 를 걸고 캐시를 초기화합니다. `initialize` 가 정책으로 고른 공급자를 이것으로 겁니다.
          * @details 테스트가 디스크 · 팩 없이 공급자 규칙(쿠킹본의 상수 지문 등)만 시험할 때 바로 부른다. 비어 있으면 오류로 false 입니다.
          */
         [[nodiscard]] bool initializeWithProvider( unique_ptr<IShaderBytecodeProvider> pProvider );
-        /** @brief 셰이더 캐시를 정리하고 종료합니다. 리플렉션 매니페스트 캐시(`ShaderReflectionLibrary`)도 비웁니다. */
-        void shutdown();
 
         // Subsystem: 기동 단계 `ShaderCacheSubsystem`.
         SubsystemInitResult initializeSubsystem() override { return initialize() ? SubsystemInitResult::Succeeded : SubsystemInitResult::Failed; }
@@ -207,8 +200,7 @@ namespace sw
          * @details 자동화의 모든 벽시계 시한(전체 · `WaitUntil timeoutWall`)과 행 감시가 이만큼을 뺀다 — 빈 캐시의 첫 실행이 컴파일하는 동안 시한에 지지 않게.
          *          파이프라인 생성은 `IRHIDevice::createPipelineState` 한 입구가 센다(GL 은 링크가 프레임 하나에 수십 초 걸렸다). 시계가 스스로 잠근다.
          */
-        [[nodiscard]] BusyTimeAccumulator&       getCompileBusyTimeAccumulator() { return _compileBusy; }
-        [[nodiscard]] const BusyTimeAccumulator& getCompileBusyTimeAccumulator() const { return _compileBusy; }
+        [[nodiscard]] BusyTimeAccumulator& getCompileBusyTimeAccumulator() { return _compileBusy; }
 
         /** @brief 읽은 리플렉션 매니페스트입니다. `ShaderReflectionLibrary` 의 조회 · 비우기가 서브시스템 칸으로 찾아 씁니다. */
         ShaderReflectionManifestCache& getReflectionManifests() { return _reflectionManifests; }
@@ -229,6 +221,15 @@ namespace sw
          *          묻지 않고 그 판으로 그린다. 창은 한 번에 하나만 뜬다. 언리얼 `r.ShaderDevelopmentMode` 의 글로벌 셰이더 컴파일 오류 "Retry" 창 자리다.
          */
         [[nodiscard]] ShaderCompileRetrySubscription subscribeCompileRetryDialog( ShaderCompileRetryDelegate* pfnDialog ) { return _compileRetryDialog.bind( pfnDialog ); }
+
+    private:
+        /**
+         * @brief 셰이더 캐시를 초기화합니다. 바이트코드 공급자는 콘텐츠 정책(쿠킹본 · 소스)으로 고릅니다.
+         * @details 엔진 설정 중 셰이더에 들어가는 값의 사본(`ShaderEnginePolicy`)을 뜨고, 설정 다시 읽기 알림(게임 스레드)마다 다시 뜬다 — 요청이 그 사본을 싣고 워커로 간다.
+         */
+        [[nodiscard]] bool initialize();
+        /** @brief 셰이더 캐시를 정리하고 종료합니다. 리플렉션 매니페스트 캐시(`ShaderReflectionLibrary`)도 비웁니다. */
+        void shutdown();
 
     private:
         friend class ShaderLoadOperation;

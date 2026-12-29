@@ -113,12 +113,6 @@ namespace sw
         void initialize( const AbsolutePath& spoolFolder, const TelemetryContext& context );
         /** @brief 동의가 켜져 있으면 장면 요약 · `session.end` 를 남기고 쓰고, 지금 파일을 닫아 올립니다. 스풀 워커가 그 일을 마칠 때까지 기다립니다. 설정 구독을 뗍니다. */
         void shutdown();
-        /**
-         * @brief 문맥 줄의 `buildID` 를 지금 올라온 모듈까지 접은 값(`ModuleRegistrationHostSubsystem::findThisBuildIDText`)으로 다시 적습니다.
-         * @details 기동과 모듈 등록 · 내림(`engine::ModuleRegistrationUtil::registerModuleTypes` · `ModuleRegistrationUtil::unregisterModuleTypes`)이 부른다. 크래시 문맥(`CrashHandlerSubsystem::refreshBuildID`)과 같은 때라
-         *          두 값과 리플레이 머리가 같다. 이미 연 스풀 파일의 문맥 줄은 그대로이고, 새로 여는 파일부터 새 값이다.
-         */
-        void refreshBuildID();
 
         SubsystemInitResult initializeSubsystem() override;
         void                shutdownSubsystem() override;
@@ -127,7 +121,6 @@ namespace sw
         /** @brief 서버 크래시 묶기 · 텔레메트리는 후속이다(동의가 플레이어 설정이다). */
         SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
-        [[nodiscard]] bool loadSchema( const AssetID& assetID );
         [[nodiscard]] bool loadSchemaText( string_view xmlText, string_view sourceName );
 
         /**
@@ -135,8 +128,6 @@ namespace sw
          *        (이미 꺼져 있어도 남은 파일을 지운다 — 동의 없이 보낼 것이 남지 않는다). 앞서 넘긴 쓰기가 먼저 끝나고 지우기가 그 뒤에 온다.
          */
         void setConsent( bool bEnabled );
-        /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
-        void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentSettingListener.link( settings ); }
         /**
          * @brief 업로더(빌림)를 바꿉니다. 처음에는 서비스가 값으로 든 `NullTelemetryUploader`(보내지 않는다)가 꽂혀 있어 포인터가 비는 때가 없습니다.
          * @details 참조로 받아 "없음" 을 넘길 수 없습니다 — 업로더는 항상 하나이고, 호출부는 따로 널 검사 · 기본값 처리를 하지 않습니다.
@@ -164,10 +155,8 @@ namespace sw
         /** @brief 스풀 폴더의 파일(닫힌 것 · 지금 것)입니다. 스풀 워커가 아직 처리하지 않은 일은 반영되지 않습니다(`flush`). */
         void collectSpoolFiles( vector<AbsolutePath>& outFilePaths ) const;
 
-        bool                    isInitialized() const;
-        TelemetryStats          getStats() const;
-        const TelemetrySchema&  getSchema() const { return _schema; }
-        const TelemetryContext& getContext() const { return _context.get(); }
+        bool           isInitialized() const;
+        TelemetryStats getStats() const;
 
     private:
         TelemetryRecordResult recordLocked( const TelemetryEvent& event ) SW_REQUIRES_LOCK( _mutex );
@@ -177,6 +166,15 @@ namespace sw
         /** @brief 묶음을 담은 일을 스풀 워커에 넘깁니다. 넘긴 일의 id 입니다. */
         uint64 submitSpoolJobLocked( TelemetrySpoolJobType type ) SW_REQUIRES_LOCK( _mutex );
         void   emitSceneSummaryLocked() SW_REQUIRES_LOCK( _mutex );
+        /**
+         * @brief 문맥 줄의 `buildID` 를 지금 올라온 모듈까지 접은 값(`ModuleRegistrationHostSubsystem::findThisBuildIDText`)으로 다시 적습니다.
+         * @details 기동과 모듈 등록 · 내림(`engine::ModuleRegistrationUtil::registerModuleTypes` · `ModuleRegistrationUtil::unregisterModuleTypes`)이 부른다. 크래시 문맥(`CrashHandlerSubsystem::refreshBuildID`)과 같은 때라
+         *          두 값과 리플레이 머리가 같다. 이미 연 스풀 파일의 문맥 줄은 그대로이고, 새로 여는 파일부터 새 값이다.
+         */
+        void               refreshBuildID();
+        [[nodiscard]] bool loadSchema( const AssetID& assetID );
+        /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
+        void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentSettingListener.link( settings ); }
 
     private:
         /** @brief 모듈 이미지가 오르내렸다는 알림(`ModulePhase::ImagesChanged`)을 받아 `refreshBuildID` 를 부릅니다. 빌드 id 는 모든 모듈을 접어 모듈 이름은 쓰지 않는다. */

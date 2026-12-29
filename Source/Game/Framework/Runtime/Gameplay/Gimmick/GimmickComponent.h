@@ -138,8 +138,6 @@ namespace sw
         void addWire( string_view from, string_view to, bool bInvert = false );
         void clearCircuit();
 
-        /** @brief 저장된 목록으로 정의를 만듭니다. 매개변수 문자열이 깨졌으면 그 이유를 @p context 에 적습니다. */
-        void makeDef( GimmickDef& outDef, ValidationContext& context ) const;
         /** @brief 정의를 다시 검증하고 회로를 만든 뒤 오류를 로그로 냅니다. 회로를 만들었으면 true 입니다. 회로 상태는 처음으로 돌아갑니다. */
         bool rebuild();
         /** @brief 트리거를 읽고, 한 스텝 진행하고, 액추에이터를 적용합니다. 테스트와 일시정지 중 한 스텝 진행에 씁니다. */
@@ -167,7 +165,6 @@ namespace sw
         Gimmick&       getCircuit() { return _circuit; }
         /** @brief 지난 `rebuild` · 노드 연결 · 저장 상태 적용의 문제입니다. 노드의 문제는 출처 id 가 그 노드 id 의 해시입니다(`Gimmick::populate`). */
         const vector<ValidationIssue>& getIssues() const { return _issues.getIssues(); }
-        const GimmickState&            getState() const { return _state; }
         const GimmickState&            getCheckpoint() const { return _checkpoint; }
         optional<int32>                findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
         /**
@@ -244,6 +241,8 @@ namespace sw
         [[nodiscard]] bool      linkParams();
         const GimmickParamSlot& getBoundParam( int32 node, uint32 index ) const { return _boundParams[static_cast<size_t>( node )]._slots[index]; }
         int32                   getBoundOutput( int32 node ) const { return _boundParams[static_cast<size_t>( node )]._outputPort; }
+        /** @brief 저장된 목록으로 정의를 만듭니다. 매개변수 문자열이 깨졌으면 그 이유를 @p context 에 적습니다. */
+        void makeDef( GimmickDef& outDef, ValidationContext& context ) const;
 
     private:
         PROPERTY( Category = "Circuit", DisplayName = "Nodes" )

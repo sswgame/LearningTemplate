@@ -15,6 +15,29 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /**
+         * @brief 경로가 가리키는 모디파이어를 담은 스택입니다(추가 · 삭제 · 위아래 · 켜고 끄기를 거는 스택). 길이 1 이면 @p inoutRoot 입니다.
+         * @return `findByPath` 가 nullptr 을 줄 경로면 nullptr 입니다.
+         */
+        MeshModifierStack* findOwningStack( MeshModifierStack& inoutRoot, const vector<int32>& paths )
+        {
+            if ( paths.empty() )
+                return nullptr;
+            MeshModifierStack* pStack = &inoutRoot;
+            for ( size_t depth = 0; depth + 1 < paths.size(); ++depth )
+            {
+                MeshModifier*  pModifier   = pStack->findModifier( paths[depth] );
+                GroupModifier* pDeformable = pModifier != nullptr ? pModifier->asGroup() : nullptr;
+                if ( pDeformable == nullptr )
+                    return nullptr;
+                pStack = &pDeformable->getStack();
+            }
+            return pStack->findModifier( paths.back() ) != nullptr ? pStack : nullptr;
+        }
+    } // namespace
+
     /** @brief 묶음 모디파이어의 추가 상태(`extra`)입니다. 비면 하위 스택이 없는 묶음입니다. */
     REFLECT()
     struct DeformableExtraParams
@@ -35,22 +58,6 @@ namespace sw::editor
     {
         MeshModifierStack* pOwning = findOwningStack( inoutRoot, paths );
         return pOwning != nullptr ? pOwning->findModifier( paths.back() ) : nullptr;
-    }
-
-    MeshModifierStack* GroupModifier::findOwningStack( MeshModifierStack& inoutRoot, const vector<int32>& paths )
-    {
-        if ( paths.empty() )
-            return nullptr;
-        MeshModifierStack* pStack = &inoutRoot;
-        for ( size_t depth = 0; depth + 1 < paths.size(); ++depth )
-        {
-            MeshModifier*  pModifier   = pStack->findModifier( paths[depth] );
-            GroupModifier* pDeformable = pModifier != nullptr ? pModifier->asGroup() : nullptr;
-            if ( pDeformable == nullptr )
-                return nullptr;
-            pStack = &pDeformable->getStack();
-        }
-        return pStack->findModifier( paths.back() ) != nullptr ? pStack : nullptr;
     }
 
     void GroupModifier::applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context ) const

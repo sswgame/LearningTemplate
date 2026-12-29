@@ -42,10 +42,6 @@ namespace sw
         /** @brief 퀘스트 id · 종류 · 대상 하나가 있는지 보고(아니면 오류) 마커를 시작합니다. */
         void onBeginPlay() override;
 
-        /** @brief 퀘스트 · 종류 · 이름 대상을 정합니다. 코드로 만든 오브젝트와 테스트가 씁니다. */
-        void configure( const hashed_string& quest, const hashed_string& type, const hashed_string& target );
-        /** @brief 퀘스트 · 종류 · 태그 대상을 정합니다(`Defeat` 목표). */
-        void configureTag( const hashed_string& quest, const hashed_string& type, TagID tag );
         /** @brief 퀘스트 id · 종류가 있고 대상이 정확히 하나(이름이나 태그)면 true 입니다. */
         bool isConfigured() const;
         /** @brief 이 목표가 @p log 에서 지금 열려 있으면 true 입니다(`isConfigured` 여야 한다). */
@@ -88,22 +84,6 @@ namespace sw
                              _quest.c_str(), _type.c_str(), _target.c_str(), _tag.isValid() ? _tag.getString() : "" );
         }
         ObjectiveMarkerComponent::onBeginPlay();
-    }
-
-    void QuestObjectiveMarkerComponent::configure( const hashed_string& quest, const hashed_string& type, const hashed_string& target )
-    {
-        _quest  = CatalogKey<QuestDef>( quest );
-        _type   = type;
-        _target = target;
-        _tag    = TagID{};
-    }
-
-    void QuestObjectiveMarkerComponent::configureTag( const hashed_string& quest, const hashed_string& type, TagID tag )
-    {
-        _quest  = CatalogKey<QuestDef>( quest );
-        _type   = type;
-        _target = hashed_string{};
-        _tag    = tag;
     }
 
     bool QuestObjectiveMarkerComponent::isConfigured() const

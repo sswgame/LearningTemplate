@@ -99,8 +99,6 @@ namespace sw
         static constexpr ReflectUnitType getTypeOf( string_view name ) noexcept;
         /** @brief 철자의 종류입니다. 상수 문맥에서만 부른다 — 표에 없는 철자는 상수 식이 아니라 컴파일이 멈춘다(생성 코드의 메타데이터 표). */
         static constexpr ReflectUnitType getRequiredTypeOf( string_view name ) noexcept;
-        /** @brief `getRequiredTypeOf` 가 모르는 철자에서 부르는 상수가 아닌 함수입니다 — 컴파일 오류에 이 이름이 보인다. */
-        static void failUnknownUnitInConstant() noexcept {}
         /**
          * @brief 시간 단위 @p type 한 단위의 나노초입니다. 시간 단위가 아니면 0 입니다.
          * @details `Duration` 칸은 데이터 글(JSON · XML) · 인스펙터 · Min · Max 의 수를 이 단위로 센다(`PropertyInfo::getDurationKeyUnit`). 정수 상수로 바꿔 `_toBase` 실수 곱의 반올림을 거치지 않는다.
@@ -119,6 +117,10 @@ namespace sw
          * @details 언리얼 수치 입력 칸이 단위 글을 저장 단위로 읽는 자리(`TNumericUnitTypeInterface`)다.
          */
         [[nodiscard]] static bool parseValueInUnit( const string_view text, const string_view storedUnit, float64& outValue );
+
+    private:
+        /** @brief `getRequiredTypeOf` 가 모르는 철자에서 부르는 상수가 아닌 함수입니다 — 컴파일 오류에 이 이름이 보인다. */
+        static void failUnknownUnitInConstant() noexcept {}
     };
 
     /** @brief 리플렉션 프로퍼티에서 사용할 수 있는 단위입니다(`SW_REFLECT_UNIT_LIST` 의 행, `findUnit( type )` 가 `type - 1` 로 짚는다). */

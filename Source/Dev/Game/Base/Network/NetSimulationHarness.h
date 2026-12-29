@@ -123,10 +123,6 @@ namespace sw
         void               wake() override;
         void               markHandshakeComplete( const NetAddress& remote ) override;
 
-        const NetSimulationTraffic& getTraffic() const { return _traffic; }
-        /** @brief @p to 로 보낸 바이트입니다. 서버 엔드포인트에서 클라이언트 하나로 내려간 양입니다. */
-        uint64 getSentBytesTo( const NetAddress& to ) const;
-
     private:
         struct Destination
         {
@@ -228,8 +224,7 @@ namespace sw
         NetSimulationWorld( const NetSimulationWorld& )            = delete;
         NetSimulationWorld& operator=( const NetSimulationWorld& ) = delete;
 
-        NetPeerRole getRole() const { return _role; }
-        bool        isServer() const { return _role == NetPeerRole::Server; }
+        bool isServer() const { return _role == NetPeerRole::Server; }
         /** @brief 하니스 안의 월드 번호입니다. 서버는 0이고, 클라이언트는 들어온 순서대로 1부터 매기며 떠나도 번호를 다시 쓰지 않습니다. 호스트의 연결 id 와는 다릅니다. */
         int32 getWorldIndex() const { return _worldIndex; }
         /** @brief 이 월드가 진행한 틱 수입니다. 늦게 들어온 클라이언트는 하니스의 틱 수보다 작습니다. */
@@ -255,11 +250,7 @@ namespace sw
         INetPeers&             getPeers() { return _host; }
         NetMessageRouter&      getRouter() { return _router; }
         INetSimulationSession* getSession() const { return _pSession.get(); }
-        /** @brief 이 월드의 엔드포인트가 보내고 받은 양입니다. */
-        const NetSimulationTraffic& getTraffic() const { return _counter.getTraffic(); }
-        /** @brief 서버가 @p to(클라이언트 엔드포인트)로 보낸 바이트입니다. */
-        uint64     getSentBytesTo( const NetAddress& to ) const { return _counter.getSentBytesTo( to ); }
-        NetAddress getAddress() const { return _counter.getLocalAddress(); }
+        NetAddress             getAddress() const { return _counter.getLocalAddress(); }
 
     private:
         friend class NetSimulationHarness;
@@ -338,8 +329,7 @@ namespace sw
         /** @brief 입력을 받는 월드 번호입니다. 없으면 −1 입니다. */
         int32 getInputFocus() const;
 
-        NetSimulationWorld&       getServer() { return *_pServer; }
-        const NetSimulationWorld& getServer() const { return *_pServer; }
+        NetSimulationWorld& getServer() { return *_pServer; }
         /** @brief 살아 있는 클라이언트 월드입니다. 없으면 nullptr 입니다. */
         NetSimulationWorld* findClient( int32 worldIndex ) const;
         /** @brief 월드 번호의 월드입니다(0 = 서버, N = 클라이언트). 없으면 nullptr 입니다. */
@@ -352,9 +342,8 @@ namespace sw
         /** @brief 살아 있는 클라이언트가 모두 서버에 연결됐으면 true 입니다. */
         bool isEveryClientConnected() const;
 
-        uint32               getTick() const { return _tick; }
-        MonotonicNanoseconds getTime() const { return _time; }
-        Duration             getTickInterval() const { return _settings._tickInterval; }
+        uint32   getTick() const { return _tick; }
+        Duration getTickInterval() const { return _settings._tickInterval; }
 
     private:
         /** @brief 엔드포인트 하나의 흉내 전송입니다. 월드가 떠나도 남아서 큐에 있는 패킷(끊김 알림)을 마저 내보냅니다. */

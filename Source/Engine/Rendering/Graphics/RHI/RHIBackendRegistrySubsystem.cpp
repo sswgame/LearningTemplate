@@ -61,6 +61,12 @@ namespace sw
                 return tryLoadBackendModule( backend, pInfo->_pModuleName );
             }
 #endif
+
+            /** @brief 이어 붙은 등록자 목록의 머리입니다. */
+            static const RHIStaticBackendAutoRegister* getHead()
+            {
+                return RHIBackendRegistrySubsystemInternal::getStaticChain().getHead();
+            }
         };
     } // namespace
 
@@ -71,17 +77,12 @@ namespace sw
     {
     }
 
-    const RHIStaticBackendAutoRegister* RHIStaticBackendAutoRegister::getHead()
-    {
-        return RHIBackendRegistrySubsystemInternal::getStaticChain().getHead();
-    }
-
     RHIBackendRegistrySubsystem::RHIBackendRegistrySubsystem()
         : _entries{}
         , _lastDeviceGeneration{ 0 }
     {
         // 정적으로 링크한 백엔드(배포)는 스스로 올랐다 — 동적 모듈 구성은 비어 있고 `createDevice` 가 필요할 때 모듈을 올린다.
-        for ( const RHIStaticBackendAutoRegister* pAutoRegister = RHIStaticBackendAutoRegister::getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
+        for ( const RHIStaticBackendAutoRegister* pAutoRegister = RHIBackendRegistrySubsystemInternal::getHead(); pAutoRegister != nullptr; pAutoRegister = pAutoRegister->_pNext )
         {
             registerBackend( pAutoRegister->_backend, RHIBackendRegistrySubsystemInternal::makeFactory( pAutoRegister->_pCreate ), DynamicLibrary{} );
         }

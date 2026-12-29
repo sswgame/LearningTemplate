@@ -69,7 +69,6 @@ namespace sw
         const float3&             getOrigin() const { return _origin; }
         const float3&             getDirection() const { return _direction; }
         const float3&             getEnd() const { return _end; }
-        float64                   getTime() const { return _time; }
         const vector<KillcamHit>& getHits() const { return _hits; }
         /** @brief 쓰러뜨린 명중이 하나라도 있으면 true 입니다. */
         bool hasKill() const;
@@ -132,5 +131,4 @@ namespace sw
         int32        _hitIndex{}; ///< 멈춘(또는 다음) 명중 번호. 자세를 만들 때 채운다(`KillcamShot::sample`)
         KillcamPhase _phase{ KillcamPhase::Follow };
     };
-
 } // namespace sw

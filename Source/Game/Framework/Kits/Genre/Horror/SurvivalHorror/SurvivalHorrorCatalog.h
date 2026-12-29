@@ -223,8 +223,6 @@ namespace sw
 
         SurvivalHorrorCatalog();
 
-        /** @brief 조합 작업대 이름(`Combine`)을 반환합니다. */
-        static hashed_string getRecipeStation() { return hashed_string( "Combine" ); }
         /** @brief 두 아이템(순서 무관)을 섞는 레시피를 반환합니다. 없으면 nullptr 입니다. */
         const RecipeDef* findRecipe( const hashed_string& firstItem, const hashed_string& secondItem ) const;
 

@@ -76,11 +76,6 @@ namespace sw
 
         void drawLine( const float3& from, const float3& to, const float4& color ) override { _lines.push_back( PhysicsDebugLine{ from, to, color } ); }
 
-        /** @brief 모은 선입니다. */
-        const vector<PhysicsDebugLine>& getLines() const { return _lines; }
-        /** @brief 선을 비웁니다(용량은 남긴다). */
-        void clear() { _lines.clear(); }
-
     private:
         vector<PhysicsDebugLine> _lines;
     };

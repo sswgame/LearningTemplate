@@ -138,9 +138,6 @@ namespace sw
         void  takeCompletions( vector<LiveOpsCompletion>& outCompletions ) { _writeQueue.takeCompletions( outCompletions ); }
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
-        /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
-        void applyReload( vector<LiveEventDef>&& events, bool bReadOk, UnixMilliseconds now );
-
     private:
         /** @brief 지난번에 열려 있던 이벤트 창 하나입니다. 이벤트 id 는 해시로 둔다 — 매 틱 이 목록을 새로 쌓으므로 글을 복사하지 않는다(64 비트 해시, 이벤트는 256 개 이하). */
         struct OpenEventSpan
@@ -157,6 +154,8 @@ namespace sw
         bool                isKillSwitchOff() const;
         const LiveEventDef* findEvent( string_view eventID ) const;
         void                submitWrite( ServiceAuditedWrite&& job, uint64 requestTag );
+        /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
+        void applyReload( vector<LiveEventDef>&& events, bool bReadOk, UnixMilliseconds now );
 
     private:
         vector<LiveEventDef>                    _events;

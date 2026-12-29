@@ -115,10 +115,6 @@ namespace sw
          * @details 네트 세션에 묶인 씬은 접지 않는다 — 클라이언트의 디렉터는 판을 돌리지 않아 서버와 바이트가 다르다.
          */
         void hashCombineState( Hasher& inoutBuilder ) const override;
-        /** @brief 다른 오브젝트의 디렉터 뒤에 규칙을 돌게 합니다. 플레이를 시작하기 전에 불러야 하며, 씬 데이터는 PROPERTY `_tickAfter` 로 적습니다. */
-        void setTickAfter( GameObjectHandle gameMode ) { _tickAfter = gameMode; }
-        /** @brief 이 디렉터의 규칙이 도는 틱입니다. `_tickAfter` 를 걸었으면 규칙 서브틱이고, 아니면 주 틱입니다. 다른 디렉터가 선행 조건으로 겁니다. */
-        SubTickHandle getRuleTickHandle() const;
 
         /**
          * @brief 디렉터 상태의 입구입니다 — 리플렉션 상태 칸(`PROPERTY( RuntimeState )`, 동적 형식 기준 `StateIO::reflectedAs`)을 먼저 놓고 파생의 `serializeGameState` 를 잇습니다.
@@ -130,8 +126,6 @@ namespace sw
         SW_DEFERRED_STATE_RESTORE( _restore );
         /** @brief 복원했으면 로그를 남기고, 결과를 파생에 알리고(`onStateRestored`), 뷰 오브젝트를 다시 세웁니다. */
         void onStateApplied( bool bRestored ) override;
-        /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
-        void despawnViews();
 
         /** @brief 판의 지금 상태를 로그로 남깁니다. 씬 칸 `_statusLogInterval` 의 주기마다 불리고, 입력 뷰도 현황 키로 부릅니다(`ParkViewComponent` · `CityBuildInputComponent`). */
         virtual void logStatus() const {}
@@ -363,6 +357,10 @@ namespace sw
         void compactSpawned( const GameObjectManager& manager );
         /** @brief 프리팹 경로 @p prefabPath 의 풀입니다. 그 경로로 풀 스폰한 적이 없으면 nullptr 입니다. */
         PrefabPool* findPool( string_view prefabPath );
+        /** @brief 이 디렉터의 규칙이 도는 틱입니다. `_tickAfter` 를 걸었으면 규칙 서브틱이고, 아니면 주 틱입니다. 다른 디렉터가 선행 조건으로 겁니다. */
+        SubTickHandle getRuleTickHandle() const;
+        /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
+        void despawnViews();
 
     private:
         PROPERTY( Category = "Game Mode", DisplayName = "Tick After",

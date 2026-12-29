@@ -111,9 +111,6 @@ namespace sw::editor
         bool          isComparisonCurrent() const { return _bComparisonCurrent; }
         const string& getLastError() const { return _lastError; }
 
-        /** @brief 틱 순으로 정렬된 두 목록에서 둘 다 있는 틱 수를 셉니다. */
-        static uint32 countCommonTicks( const vector<StateHashSample>& leftList, const vector<StateHashSample>& rightList );
-
     private:
         /** @brief 칸을 채널에서 읽었을 때의 주소와 토큰입니다(`compareObjectsFromChannels` 가 같은 서버에 다시 묻는다). */
         struct ChannelOrigin

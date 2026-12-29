@@ -91,19 +91,20 @@ namespace sw
 
         bool isInput( uint32 port ) const { return ( _inputBits & ( 1u << port ) ) != 0; }
         bool wasInput( uint32 port ) const { return ( _previousInputBits & ( 1u << port ) ) != 0; }
-        bool isConnected( uint32 port ) const { return ( _connectedInputBits & ( 1u << port ) ) != 0; }
         bool isRising( uint32 port ) const { return isInput( port ) && wasInput( port ) == false; }
         bool wasOutput( uint32 port ) const { return ( _outputBits & ( 1u << port ) ) != 0; }
         /** @brief 연결됐으면 그 수준이고, 아니면 @p bUnconnected 입니다. 자동 시작이나 처음부터 켜짐 같은 매개변수가 기본값을 정합니다. */
         bool            isInputHigh( uint32 port, bool bUnconnected ) const { return isConnected( port ) ? isInput( port ) : bUnconnected; }
         float32         getNumber( uint32 param ) const { return _pParam[param]._vector._x; }
-        float3          getVector( uint32 param ) const { return float3{ _pParam[param]._vector._x, _pParam[param]._vector._y, _pParam[param]._vector._z }; }
         const string&   getText( uint32 param ) const { return _pParam[param]._text; }
         const FlagName& getFlag( uint32 param ) const { return _pParam[param]._flag; }
         /** @brief 초를 스텝 수로 바꿉니다. 반올림하며 최소 @p minSteps 입니다. 시간 규칙은 모두 스텝 수로 세므로 누적 오차가 없습니다. */
         int32 toSteps( float32 seconds, int32 minSteps ) const;
         /** @brief 출력 비트 하나를 켜거나 끕니다. */
         void setOutput( uint32 port, bool bValue );
+
+    private:
+        bool isConnected( uint32 port ) const { return ( _connectedInputBits & ( 1u << port ) ) != 0; }
     };
 
     /**

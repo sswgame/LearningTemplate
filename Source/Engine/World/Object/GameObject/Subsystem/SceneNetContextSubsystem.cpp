@@ -93,11 +93,6 @@ namespace sw
         return MathUtil::max( 0.0f, static_cast<float32>( elapsed ) + ( bClient ? stats._rtt * 0.5f : 0.0f ) );
     }
 
-    uint8 SceneNetContextSubsystem::getWorldGeneration() const
-    {
-        return isBound() ? _value._pRouter->getWorldGeneration() : uint8{ 0 };
-    }
-
     const SceneNetContext* SceneNetContextSubsystem::findBoundFor( const Component& component )
     {
         const SceneNetContextSubsystem* pLink = ISceneSubsystem::findSceneSubsystem<SceneNetContextSubsystem>( component.findManager() );

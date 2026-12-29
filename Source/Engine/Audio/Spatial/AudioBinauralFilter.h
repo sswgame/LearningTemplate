@@ -60,7 +60,5 @@ namespace sw
 
         /** @brief 귀 축과 소리 방향 사이 각(라디안, 0 ~ π)의 지연(프레임)입니다. */
         static float32 computeDelayFrames( float32 incidenceRadians );
-        /** @brief 같은 각의 머리 그림자 필터 계수를 @p outEar 에 적습니다(상태는 그대로). */
-        static void computeShadow( float32 incidenceRadians, Ear& outEar );
     };
 } // namespace sw

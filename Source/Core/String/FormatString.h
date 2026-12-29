@@ -16,7 +16,6 @@
 
 namespace sw
 {
-
     // ------------------------------------------------------------------------------
     // 1) Format. 정밀도, 너비, 기수, 정렬을 정한다. Fmt(value, Format) 으로 인자마다 지정한다.
     // ------------------------------------------------------------------------------
@@ -191,13 +190,6 @@ namespace sw
             return *this;
         }
 
-        /** @brief 10진수로 표시합니다. */
-        constexpr Format& decimal() noexcept
-        {
-            _data._base = Base::Decimal;
-            return *this;
-        }
-
         /** @brief 정밀도를 지정했는지 반환합니다. */
         constexpr bool hasPrecision() const noexcept { return _data.hasFlag( FormatData::Flags::Precision ); }
         /** @brief 너비를 지정했는지 반환합니다. */
@@ -329,13 +321,6 @@ namespace sw
             return FormatResult{ sink._length, sink._requiredLength };
         }
 
-        /** @brief 플레이스홀더 수와 인자 수가 어긋난 호출을 Debug 에서 멈춥니다. 어느 포맷인지 stderr 에 출력하고(로거는 재귀가 되므로 쓸 수 없습니다) 디버그 브레이크를 겁니다. */
-        static void reportArgumentMismatch( string_view format, const utf8* pReason ) noexcept
-        {
-            internal::LowLevelReportUtil::writeStandardError( "[formatInto] argument/placeholder mismatch (%s): \"%.*s\"\n", pReason, static_cast<int32>( format.size() ), format.data() );
-            SW_ASSERT( false && "formatInto: argument/placeholder mismatch" );
-        }
-
         /** @brief 포맷이 소비할 인자 수입니다. `%#` 과 유효한 printf 서식은 각각 1개, `%%` 와 알 수 없는 `%…` 는 0개입니다. 실행 경로에서는 쓰지 않고 테스트의 static_assert 용입니다. */
         static constexpr uint32 countPlaceholders( string_view format ) noexcept
         {
@@ -431,6 +416,14 @@ namespace sw
             if ( bMarker )
                 result.append( kEllipsis.data(), kEllipsis.size() );
             return result;
+        }
+
+    private:
+        /** @brief 플레이스홀더 수와 인자 수가 어긋난 호출을 Debug 에서 멈춥니다. 어느 포맷인지 stderr 에 출력하고(로거는 재귀가 되므로 쓸 수 없습니다) 디버그 브레이크를 겁니다. */
+        static void reportArgumentMismatch( string_view format, const utf8* pReason ) noexcept
+        {
+            internal::LowLevelReportUtil::writeStandardError( "[formatInto] argument/placeholder mismatch (%s): \"%.*s\"\n", pReason, static_cast<int32>( format.size() ), format.data() );
+            SW_ASSERT( false && "formatInto: argument/placeholder mismatch" );
         }
 
     private:

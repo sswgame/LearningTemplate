@@ -42,6 +42,48 @@ namespace sw
                 };
                 return float3::transform( offsets[vertexIndex], model );
             }
+
+            /**
+             * @brief 원본과 블롭을 같은 시각들(샘플마다, 그리고 샘플 사이 가운데)에서 샘플해, 모델 공간 가상 정점(본 원점과 세 축 방향 shell 거리)의 최대 거리를 측정합니다.
+             * @details 코덱과 무관한 하나의 기준이라 Raw 와 ACL 을 같은 측정값으로 비교한다.
+             */
+            static float32 measureMaxError( const IAnimationCodec& codec, const AnimationRawClip& rawClip, const uint8* pBytes, size_t byteCount, float32 shellDistance )
+            {
+                if ( rawClip._sampleCount == 0 || rawClip.getTrackCount() == 0 )
+                    return 0.0f;
+
+                // 블롭은 16 바이트 정렬이어야 한다. 정렬된 사본에서 측정한다.
+                vector<AnimationCodecBlock> blocks;
+                AnimationCodecBlock::copyAligned( pBytes, byteCount, blocks );
+                const uint8* pAligned = reinterpret_cast<const uint8*>( blocks.data() );
+
+                Pose             rawPose;
+                Pose             codecPose;
+                vector<float4x4> rawModels;
+                vector<float4x4> codecModels;
+                float32          maxError   = 0.0f;
+                const uint32     probeCount = rawClip._sampleCount > 1 ? ( rawClip._sampleCount - 1 ) * 2 + 1 : 1;
+                const float32    probeSpan  = 0.5f / MathUtil::max( rawClip._sampleRate, 1.0f );
+                for ( uint32 probeIndex = 0; probeIndex < probeCount; ++probeIndex )
+                {
+                    const float32 time = MathUtil::min( static_cast<float32>( probeIndex ) * probeSpan, rawClip.getDuration().toSecondsFloat32() );
+                    rawClip.sample( time, rawPose );
+                    if ( codec.decompressPose( pAligned, byteCount, time, codecPose, nullptr ) == false )
+                        return MathUtil::kMaxFloat;
+                    rawPose.computeModelSpace( rawClip._trackParents, rawModels );
+                    codecPose.computeModelSpace( rawClip._trackParents, codecModels );
+                    for ( size_t trackIndex = 0; trackIndex < rawModels.size() && trackIndex < codecModels.size(); ++trackIndex )
+                    {
+                        for ( uint32 vertexIndex = 0; vertexIndex < IAnimationCodecInternal::kVirtualVertexCount; ++vertexIndex )
+                        {
+                            const float3 rawVertex   = IAnimationCodecInternal::transformVirtualVertex( rawModels[trackIndex], vertexIndex, shellDistance );
+                            const float3 codecVertex = IAnimationCodecInternal::transformVirtualVertex( codecModels[trackIndex], vertexIndex, shellDistance );
+                            maxError                 = MathUtil::max( maxError, float3::getDistance( rawVertex, codecVertex ) );
+                        }
+                    }
+                }
+                return maxError;
+            }
         };
     } // namespace
 
@@ -101,45 +143,7 @@ namespace sw
             return false;
         outStats._rawByteCount        = rawClip._sampleCount * rawClip.getTrackCount() * AnimationRawClip::kFloatPerSample * static_cast<uint32>( sizeof( float32 ) );
         outStats._compressedByteCount = static_cast<uint32>( outBytes.size() );
-        outStats._maxError            = measureMaxError( codec, rawClip, outBytes.data(), outBytes.size(), settings._shellDistance );
+        outStats._maxError            = IAnimationCodecInternal::measureMaxError( codec, rawClip, outBytes.data(), outBytes.size(), settings._shellDistance );
         return true;
-    }
-
-    float32 AnimationCodecRegistry::measureMaxError( const IAnimationCodec& codec, const AnimationRawClip& rawClip, const uint8* pBytes, size_t byteCount, float32 shellDistance )
-    {
-        if ( rawClip._sampleCount == 0 || rawClip.getTrackCount() == 0 )
-            return 0.0f;
-
-        // 블롭은 16 바이트 정렬이어야 한다. 정렬된 사본에서 측정한다.
-        vector<AnimationCodecBlock> blocks;
-        AnimationCodecBlock::copyAligned( pBytes, byteCount, blocks );
-        const uint8* pAligned = reinterpret_cast<const uint8*>( blocks.data() );
-
-        Pose             rawPose;
-        Pose             codecPose;
-        vector<float4x4> rawModels;
-        vector<float4x4> codecModels;
-        float32          maxError   = 0.0f;
-        const uint32     probeCount = rawClip._sampleCount > 1 ? ( rawClip._sampleCount - 1 ) * 2 + 1 : 1;
-        const float32    probeSpan  = 0.5f / MathUtil::max( rawClip._sampleRate, 1.0f );
-        for ( uint32 probeIndex = 0; probeIndex < probeCount; ++probeIndex )
-        {
-            const float32 time = MathUtil::min( static_cast<float32>( probeIndex ) * probeSpan, rawClip.getDuration().toSecondsFloat32() );
-            rawClip.sample( time, rawPose );
-            if ( codec.decompressPose( pAligned, byteCount, time, codecPose, nullptr ) == false )
-                return MathUtil::kMaxFloat;
-            rawPose.computeModelSpace( rawClip._trackParents, rawModels );
-            codecPose.computeModelSpace( rawClip._trackParents, codecModels );
-            for ( size_t trackIndex = 0; trackIndex < rawModels.size() && trackIndex < codecModels.size(); ++trackIndex )
-            {
-                for ( uint32 vertexIndex = 0; vertexIndex < IAnimationCodecInternal::kVirtualVertexCount; ++vertexIndex )
-                {
-                    const float3 rawVertex   = IAnimationCodecInternal::transformVirtualVertex( rawModels[trackIndex], vertexIndex, shellDistance );
-                    const float3 codecVertex = IAnimationCodecInternal::transformVirtualVertex( codecModels[trackIndex], vertexIndex, shellDistance );
-                    maxError                 = MathUtil::max( maxError, float3::getDistance( rawVertex, codecVertex ) );
-                }
-            }
-        }
-        return maxError;
     }
 } // namespace sw

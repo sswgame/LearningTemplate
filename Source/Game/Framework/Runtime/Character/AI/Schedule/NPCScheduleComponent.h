@@ -37,8 +37,7 @@ namespace sw
         }
         ~NPCScheduleComponent() override = default;
 
-        const hashed_string& getNPCID() const { return _npcID.key(); }
-        void                 setNPCID( const hashed_string& npcID ) { _npcID = CatalogKey<NPCScheduleDef>( npcID ); }
+        void setNPCID( const hashed_string& npcID ) { _npcID = CatalogKey<NPCScheduleDef>( npcID ); }
 
         /** @brief @p object 가 @p schedule 의 몇 번째 NPC 인지 이 컴포넌트로 찾습니다. 컴포넌트가 없거나 그 일정에 없는 id 면 비어 있습니다(이름으로 맞추지 않는다). */
         [[nodiscard]] static optional<int32> findNPCIndex( const ScheduleSimulation& schedule, const GameObject& object );

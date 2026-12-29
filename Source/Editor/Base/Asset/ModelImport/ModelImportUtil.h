@@ -88,10 +88,6 @@ namespace sw::editor
 
         static bool isSourceModel( string_view path );
 
-        static void* allocate( void* pUser, cgltf_size size );
-
-        static void free( void* pUser, void* pAddress );
-
         /** @brief cgltf 가 sw 할당자를 쓰게 하는 옵션을 만듭니다. 할당량이 메모리 태그에 잡힙니다. */
         static cgltf_options makeParams();
 
@@ -104,11 +100,6 @@ namespace sw::editor
          *          가두지 않으면 `../../.ssh/id_rsa` · 절대 경로를 가리킨 glTF 한 벌이 그 파일을 텍스처 원본으로 꺼내 커밋하게 한다.
          */
         [[nodiscard]] static AbsolutePath resolveURI( const AbsolutePath& sourcePath, const utf8* pURI );
-        /**
-         * @brief 원본 @p sourcePath 가 든 원본 트리입니다 — 가장 가까운 `models`(`ModelImporter::kImportFolder`) 조상의 부모(`Content/common/raw`).
-         *        그런 조상이 없으면 원본의 폴더다(`../` 를 받지 않는다).
-         */
-        [[nodiscard]] static AbsolutePath findSourceTreeRoot( const AbsolutePath& sourcePath );
         /**
          * @brief 바깥 파일을 가리키는 버퍼 URI 가 모두 `resolveURI` 로 풀리면 true 입니다. `cgltf_load_buffers` 는 버퍼 파일을 스스로 열어 앞에서 거른다.
          * @return 하나라도 뿌리 밖이면 오류를 남기고 false 입니다.
@@ -132,9 +123,6 @@ namespace sw::editor
          *          거울상은 감김도 뒤집으므로 삼각형마다 두 정점을 맞바꾼다(`appendPrimitive`). UV 는 둘 다 왼쪽 위가 원점이라 그대로 둔다.
          */
         static float3 convertToEngineSpace( const float3& value );
-
-        /** @brief 회전을 엔진 공간으로 바꿉니다. X 거울상에서는 회전축의 Y, Z 성분이 뒤집히므로 q = (x, -y, -z, w) 입니다. */
-        static quaternion convertRotationToEngineSpace( const quaternion& value );
 
         /**
          * @brief 행렬을 엔진 공간으로 바꿉니다. S · M · S (S = diag(-1, 1, 1, 1)) 이므로 0 행과 0 열을 뒤집습니다(대각 [0][0] 은 그대로).

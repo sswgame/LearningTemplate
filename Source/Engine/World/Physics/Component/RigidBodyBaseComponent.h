@@ -191,21 +191,16 @@ namespace sw
         /** @brief 바디 종류를 바꿉니다. 시작했으면 다음 물리 프레임에 바디에도 듭니다. */
         void setBodyType( PhysicsBodyType type ) { _bodyType = type; }
 
-        const hashed_string& getLayer() const { return _layer; }
         /** @brief 충돌 레이어 이름을 바꿉니다(물리 설정 표의 이름). */
-        void                 setLayer( const hashed_string& layer );
-        const hashed_string& getMaterial() const { return _material; }
-        void                 setMaterial( const hashed_string& material );
+        void setLayer( const hashed_string& layer );
+        void setMaterial( const hashed_string& material );
         /** @brief 무기 판정이 이 바디를 맞혔을 때의 히트 존(이름 · 피해 배율)입니다(`CharacterHitResult::resolveHitZone`). */
         const PhysicsHitZoneDef& getHitZone() const { return _hitZone; }
-        void                     setHitZone( const PhysicsHitZoneDef& hitZone ) { _hitZone = hitZone; }
         float32                  getMass() const { return _mass; }
         /** @brief 질량(kg)입니다. 0 이면 셰이프 부피 × 재질 밀도입니다. */
         void    setMass( float32 mass );
         bool    isTrigger() const { return _bTrigger; }
         void    setTrigger( bool bTrigger );
-        bool    isContinuous() const { return _bContinuous; }
-        void    setContinuous( bool bContinuous );
         float32 getGravityFactor() const { return _gravityFactor; }
         void    setGravityFactor( float32 factor );
 
@@ -213,7 +208,9 @@ namespace sw
         /** @brief 유지 사건을 켰으면(`_bNotifyContactStay`) 물리 씬에 이 오브젝트의 유지 듣기를 겁니다. */
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 유지 듣기 구독을 놓습니다. */
-        void onUnregister( GameObjectManager& manager ) override;
+        void                 onUnregister( GameObjectManager& manager ) override;
+        const hashed_string& getLayer() const { return _layer; }
+        const hashed_string& getMaterial() const { return _material; }
 
     private:
         /** @brief 유지 사건을 켰고 등록됐으면 유지 듣기를 걸고, 아니면 놓습니다. */

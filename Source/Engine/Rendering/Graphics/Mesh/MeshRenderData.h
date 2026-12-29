@@ -34,8 +34,6 @@ namespace sw
 
         /** @brief 초기화되어 있으면 true 입니다. 디바이스가 죽으면 통보(`RHIRenderResource`)가 먼저 와서 여기를 비웁니다. */
         bool isResident() const { return _buffer != nullptr; }
-        /** @brief 이 버퍼를 만들어 준 디바이스입니다. 통보 덕에 여기 남아 있다면 아직 살아 있습니다. */
-        IRHIDevice* getLiveDevice() const { return isResident() ? _pDevice : nullptr; }
         /** @brief 방금 만든 핸들을 만들어 준 디바이스와 함께 보관합니다. */
         void attach( IRHIDevice* pDevice, RHIBufferHandle buffer )
         {
@@ -46,6 +44,10 @@ namespace sw
         void clear() { attach( nullptr, RHIBufferHandle{ 0 } ); }
         /** @brief 살아 있는 디바이스면 핸들을 반환하고(`IRHIDevice::releaseHandle`), 아니면 버린 뒤 비웁니다. */
         void release();
+
+    private:
+        /** @brief 이 버퍼를 만들어 준 디바이스입니다. 통보 덕에 여기 남아 있다면 아직 살아 있습니다. */
+        IRHIDevice* getLiveDevice() const { return isResident() ? _pDevice : nullptr; }
     };
 
     class Mesh;

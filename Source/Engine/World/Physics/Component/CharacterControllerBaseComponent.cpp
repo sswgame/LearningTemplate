@@ -12,10 +12,4 @@ namespace sw
         , _character{}
     {
     }
-
-    void CharacterControllerBaseComponent::setMaxSlopeAngle( float32 angle )
-    {
-        _maxSlopeAngle = Radians::fromRadians( angle );
-        requestRebuild();
-    }
 } // namespace sw

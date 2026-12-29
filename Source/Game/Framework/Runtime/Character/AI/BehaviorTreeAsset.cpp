@@ -249,14 +249,6 @@ namespace sw
         return value.has_value();
     }
 
-    bool BehaviorTreeNames::parse( string_view text, BehaviorAbortMode& outValue )
-    {
-        const optional<BehaviorAbortMode> value = tryParseEnum<BehaviorAbortMode>( text );
-        if ( value.has_value() )
-            outValue = *value;
-        return value.has_value();
-    }
-
     string BehaviorTreeNames::joinNodeTypeNames()
     {
         string          text;

@@ -21,6 +21,20 @@
 
 namespace sw
 {
+    namespace
+    {
+        // ------------------------------------------------------------------------------
+        // 시간 길이 칸(`Duration`): 바깥 글(JSON · XML · 콘솔)의 수는 칸의 `PROPERTY( Units = … )` 로 읽고 쓴다(`PropertyInfo::getDurationKeyUnit`).
+        // 언리얼 `FTimespan` 이 틱 하나를 들듯 메모리는 나노초 하나이고, 단위는 선언이 정한다(언리얼 `ForceUnits`). 파서가 시간 단위 없는 칸을 멈추므로 여기서 단위가 없는 칸은 없다.
+        // ------------------------------------------------------------------------------
+        /** @brief 칸 하나(컨테이너 아님)가 시간 길이면 true 입니다. */
+        bool isKeyUnitDuration( const PropertyInfo& prop )
+        {
+            // 단위는 칸 메타데이터의 `Units` 다(`PropertyInfo::getDurationKeyUnit`).
+            return prop._bIsContainer == SW_FALSE && prop.getDurationKeyUnit() != 0;
+        }
+    } // namespace
+
     PropertyValueComparer::PropertyValueComparer( const PropertyInfo& prop, const SerializeContext& context )
         : _prop{ prop }
         , _context{ context }
@@ -301,12 +315,6 @@ namespace sw
         if ( isKeyUnitDuration( prop ) )
             return PropertyFieldCategory::KeyUnitDuration;
         return PropertyFieldCategory::Value;
-    }
-
-    bool PropertySerializer::isKeyUnitDuration( const PropertyInfo& prop )
-    {
-        // 단위는 칸 메타데이터의 `Units` 다(`PropertyInfo::getDurationKeyUnit`).
-        return prop._bIsContainer == SW_FALSE && prop.getDurationKeyUnit() != 0;
     }
 
     bool PropertySerializer::readKeyUnitDuration( const PropertyInfo& prop, MutableObjectAddress instance, string_view numberText )

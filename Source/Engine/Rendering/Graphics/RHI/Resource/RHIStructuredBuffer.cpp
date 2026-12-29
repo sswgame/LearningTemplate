@@ -24,6 +24,18 @@ namespace sw
                 static IDAllocator<uint64, IDPolicy::AtomicMonotonic> s_generations{};
                 return s_generations.allocate();
             }
+
+            /** @brief 원본 · 목적 오프셋이 같은 두 조각 사이가 @p gapBytes 이하면 @p inoutLast 를 @p region 끝까지 늘리고 true 입니다. @p region 은 @p inoutLast 보다 앞서 시작하지 않는다. */
+            static bool mergeDirtyRegion( RHIBufferCopyRegion& inoutLast, const RHIBufferCopyRegion& region, uint64 gapBytes )
+            {
+                // 사이 바이트는 사본에서 그대로 읽어야 맞다. 임시 배열에 모은 원본(오프셋이 다르다)의 사이 내용은 다른 자리의 것이다.
+                const bool   bBothMirrored = inoutLast._sourceOffset == inoutLast._destinationOffset && region._sourceOffset == region._destinationOffset;
+                const uint32 lastEnd       = inoutLast._destinationOffset + inoutLast._sizeBytes;
+                if ( bBothMirrored == false || region._destinationOffset > lastEnd + gapBytes )
+                    return false;
+                inoutLast._sizeBytes = MathUtil::max( lastEnd, region._destinationOffset + region._sizeBytes ) - inoutLast._destinationOffset;
+                return true;
+            }
         };
     } // namespace
 
@@ -155,7 +167,7 @@ namespace sw
             for ( size_t readIndex = 0; readIndex < inoutRegions.size(); ++readIndex )
             {
                 const RHIBufferCopyRegion region = inoutRegions[readIndex];
-                if ( writeCount > 0 && mergeDirtyRegion( inoutRegions[writeCount - 1], region, gapBytes ) )
+                if ( writeCount > 0 && RHIStructuredBufferInternal::mergeDirtyRegion( inoutRegions[writeCount - 1], region, gapBytes ) )
                     continue;
                 inoutRegions[writeCount++] = region;
             }
@@ -170,20 +182,9 @@ namespace sw
         }
     }
 
-    bool RHIStructuredBuffer::mergeDirtyRegion( RHIBufferCopyRegion& inoutLast, const RHIBufferCopyRegion& region, uint64 gapBytes )
-    {
-        // 사이 바이트는 사본에서 그대로 읽어야 맞다. 임시 배열에 모은 원본(오프셋이 다르다)의 사이 내용은 다른 자리의 것이다.
-        const bool   bBothMirrored = inoutLast._sourceOffset == inoutLast._destinationOffset && region._sourceOffset == region._destinationOffset;
-        const uint32 lastEnd       = inoutLast._destinationOffset + inoutLast._sizeBytes;
-        if ( bBothMirrored == false || region._destinationOffset > lastEnd + gapBytes )
-            return false;
-        inoutLast._sizeBytes = MathUtil::max( lastEnd, region._destinationOffset + region._sizeBytes ) - inoutLast._destinationOffset;
-        return true;
-    }
-
     void RHIStructuredBuffer::appendDirtyRegion( vector<RHIBufferCopyRegion>& inoutRegions, const RHIBufferCopyRegion& region )
     {
-        if ( inoutRegions.empty() || mergeDirtyRegion( inoutRegions.back(), region, kDirtyMergeGapBytes ) == false )
+        if ( inoutRegions.empty() || RHIStructuredBufferInternal::mergeDirtyRegion( inoutRegions.back(), region, kDirtyMergeGapBytes ) == false )
             inoutRegions.push_back( region );
     }
 

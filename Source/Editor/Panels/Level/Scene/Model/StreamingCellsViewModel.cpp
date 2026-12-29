@@ -18,6 +18,20 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 게임 카메라 @p pCamera 에서 본 셀 @p cell 의 상태입니다. 카메라가 없으면 `NoCamera` 입니다. */
+        StreamingCellPreviewState computeState( const StreamingCellGrid& grid, const SceneSettings& sceneSettings, const StreamingCellCoord& cell, const CameraComponent* pCamera )
+        {
+            if ( pCamera == nullptr )
+                return StreamingCellPreviewState::NoCamera;
+            const float32 distanceSquared = grid.computeCellDistanceSquared( cell, pCamera->getWorldPosition() );
+            if ( StreamingCellGrid::isWithinRadius( distanceSquared, grid.getLoadingRadius() ) )
+                return StreamingCellPreviewState::Load;
+            return StreamingCellGrid::isWithinRadius( distanceSquared, grid.getLoadingRadius(), sceneSettings._unloadMargin ) ? StreamingCellPreviewState::Keep : StreamingCellPreviewState::Unload;
+        }
+    } // namespace
+
     StreamingCellsViewModel::StreamingCellsViewModel()
         : _pPreview{ sw::make_unique<StreamingCellPreview>() }
         , _previewSceneGeneration{ 0 }
@@ -168,16 +182,6 @@ namespace sw::editor
         if ( _bHasPreview == SW_FALSE )
             return;
         selectObjects( _pPreview->_alwaysLoadedIDs );
-    }
-
-    StreamingCellPreviewState StreamingCellsViewModel::computeState( const StreamingCellGrid& grid, const SceneSettings& sceneSettings, const StreamingCellCoord& cell, const CameraComponent* pCamera )
-    {
-        if ( pCamera == nullptr )
-            return StreamingCellPreviewState::NoCamera;
-        const float32 distanceSquared = grid.computeCellDistanceSquared( cell, pCamera->getWorldPosition() );
-        if ( StreamingCellGrid::isWithinRadius( distanceSquared, grid.getLoadingRadius() ) )
-            return StreamingCellPreviewState::Load;
-        return StreamingCellGrid::isWithinRadius( distanceSquared, grid.getLoadingRadius(), sceneSettings._unloadMargin ) ? StreamingCellPreviewState::Keep : StreamingCellPreviewState::Unload;
     }
 
     void StreamingCellsViewModel::selectObjects( const vector<uint64>& objectIDs )

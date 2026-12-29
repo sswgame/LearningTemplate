@@ -32,9 +32,6 @@ namespace sw
         explicit PairedAnimationNetSessionComponent( GameObject& owner );
         ~PairedAnimationNetSessionComponent() override = default;
 
-        const PairedAnimationReplicationServer& getServer() const { return _server; }
-        const PairedAnimationReplicationClient& getClient() const { return _client; }
-
         FUNCTION( Watch = "PairedAnimationNet.Restored", Tooltip = "Server session states this client restored (a late join and a correction count too)" )
         uint32 getRestoredCount() const { return _client.getStats()._appliedCount; }
         FUNCTION( Watch = "PairedAnimationNet.Rejected", Tooltip = "Server session states this client could not restore (asset, role count or participant mismatch)" )

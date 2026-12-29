@@ -10,6 +10,7 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/FormatString.h"
@@ -653,6 +654,25 @@ namespace sw
                     writer.endObject();
                 }
             }
+
+            /** @brief 파일들을 읽어 `mergeTraceJSON` 으로 합치고 @p outputPath 에 씁니다. 이름은 각 파일의 머리말 프로세스 이름입니다. @return 요약 답 글 또는 까닭 */
+            static expected<DevCommandReply, DevCommandFailure> mergeTraceFiles( const vector<AbsolutePath>& inputPaths, const AbsolutePath& outputPath )
+            {
+                vector<ProfilerTraceMergeInput> inputs;
+                for ( const AbsolutePath& path : inputPaths )
+                {
+                    ProfilerTraceMergeInput input;
+                    if ( FileUtil::readTextFile( path, input._json ).has_value() == false )
+                        return DevCommandFailure::makeFormat( "cannot read %#", path.str() );
+                    inputs.push_back( std::move( input ) );
+                }
+                const expected<ProfilerTraceMerged> merged = ProfilerTraceFile::mergeTraceJSON( inputs );
+                if ( merged.has_value() == false )
+                    return DevCommandFailure::make( merged.error() );
+                if ( FileUtil::writeFile( outputPath, merged->_json ).has_value() == false )
+                    return DevCommandFailure::makeFormat( "cannot write %#", outputPath.str() );
+                return DevCommandReply::okFormat( "merged %# traces (%# events) -> %#", inputs.size(), merged->_eventCount, outputPath.str() );
+            }
         };
 
         /** @brief @p first 부터의 인자를 읽습니다. 숫자만으로 된 낱말은 @p inoutNumber, 나머지는 절대 경로 @p outPath 입니다(`record` · `save` 가 같은 규칙). */
@@ -704,7 +724,7 @@ namespace sw
                         return DevCommandFailure::make( inputPath.error() );
                     inputPaths.push_back( std::move( *inputPath ) );
                 }
-                return ProfilerTraceFile::mergeTraceFiles( inputPaths, *outputPath );
+                return ProfilerTraceFileInternal::mergeTraceFiles( inputPaths, *outputPath );
             }
             if ( word == ProfilerTraceFile::CommandWord::Switch )
             {
@@ -1066,24 +1086,6 @@ namespace sw
         if ( merged._eventCount == 0 )
             return unexpected( Error{ ErrorType::InvalidArgument, "the traces have no events" } );
         return merged;
-    }
-
-    DevCommandResult ProfilerTraceFile::mergeTraceFiles( const vector<AbsolutePath>& inputPaths, const AbsolutePath& outputPath )
-    {
-        vector<ProfilerTraceMergeInput> inputs;
-        for ( const AbsolutePath& path : inputPaths )
-        {
-            ProfilerTraceMergeInput input;
-            if ( FileUtil::readTextFile( path, input._json ).has_value() == false )
-                return DevCommandFailure::makeFormat( "cannot read %#", path.str() );
-            inputs.push_back( std::move( input ) );
-        }
-        const expected<ProfilerTraceMerged> merged = mergeTraceJSON( inputs );
-        if ( merged.has_value() == false )
-            return DevCommandFailure::make( merged.error() );
-        if ( FileUtil::writeFile( outputPath, merged->_json ).has_value() == false )
-            return DevCommandFailure::makeFormat( "cannot write %#", outputPath.str() );
-        return DevCommandReply::okFormat( "merged %# traces (%# events) -> %#", inputs.size(), merged->_eventCount, outputPath.str() );
     }
 
     ProfilerTraceFile::CommandWord ProfilerTraceFile::parseCommandWord( string_view word, bool& bOutRecordingOn )

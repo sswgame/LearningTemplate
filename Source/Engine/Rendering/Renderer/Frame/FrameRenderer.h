@@ -205,8 +205,6 @@ namespace sw
          *          호스트(`FrameRendererDependencies`)는 걸지 않는다 — 프로파일러 보고 · 렌더 타깃 목록 · 모듈 확장 · 고정 PSO 미리 만들기는 주 렌더러의 일이다.
          */
         [[nodiscard]] bool initializeOffscreen( IRHIDevice* pDevice, FrameRenderer& mainRenderer, const RenderPipelineRequest& pipeline );
-        /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
-        void linkSubsystemSlots( TaskSubsystem* pTaskManager );
         /** @brief GPU 자원을 해제하고 종료합니다. */
         void shutdown();
 
@@ -253,12 +251,6 @@ namespace sw
          * @details 시간 누적(카메라 정지 프레임 · 지터 위상)은 그린 뷰 모두(주 시점 + 추가 뷰)에서 모은다. 노출 · 물체 정지 프레임은 주 시점의 것이다.
          */
         RenderConvergenceSample getConvergenceSample() const;
-        /**
-         * @brief 풀스크린 패스가 이 역할의 입력을 바인딩하지 않게 합니다. 언리얼의 r.AmbientOcclusion.Levels=0 같은 쇼 플래그입니다.
-         * @details 셰이더는 그 인덱스를 kInvalidIndex 로 읽고 폴백한다(AO 는 1). 같은 프레임 안에서 "이 입력이 실제로 이미지를 바꾸는가" 를 비교할 수 있다.
-         *          입력을 매 프레임 계산하기만 하고 화면에는 쓰지 않는 결함을 픽셀로 잡는다. 바인딩은 패스 실행(`FrameRecorder`)이 한다.
-         */
-        void setInputRoleEnabled( EngineTextureRole role, bool bEnabled ) { _passExecutor.setInputRoleEnabled( role, bEnabled ); }
         /** @brief 초기화와 파이프라인 상태를 반환합니다. */
         FrameRendererStatus getStatus() const { return _status; }
         /** @brief Failed 일 때의 원인 메시지입니다(그 밖에는 비어 있습니다). */
@@ -269,9 +261,6 @@ namespace sw
         const RenderPipelineRequest& getPipeline() const { return _pipeline; }
         /** @brief 렌더 그래프를 반환합니다. */
         const RenderGraph& getGraph() const { return _state._graph; }
-        /** @brief GPUScene 을 반환합니다. */
-        const GPUScene& getGPUScene() const { return _state._gpuScene; }
-        GPUScene&       getGPUScene() { return _state._gpuScene; }
         /** @brief 셰이더 핫 리로드를 알립니다(렌더 스레드, 프레임 기록 전 — `ShaderHotReloadSubsystem::onShaderRecompiled`). 그 셰이더를 쓰는 PSO 만 빼고 빠진 패스 PSO 를 한 번 다시 만듭니다(패스 자원은 그대로). 다시 만들지 못한 칸은 리로드 앞의 PSO 로 계속 그립니다. */
         void onShaderRecompiled( const vector<string>& shaderPaths );
         /**
@@ -300,31 +289,11 @@ namespace sw
          *          여기서 맞추지 않으면 HDR 백버퍼에 인코딩 PSO 가 없거나 UI 포맷(SDR) PSO 가 HDR 백버퍼에 그린다.
          */
         void prepareScreenOutput( IRHICommandList& cmd );
-        /**
-         * @brief 다음 프레임부터 그릴 캔버스(화면 2D)를 받습니다. 렌더러가 가진 것과 맞바꾸므로 버퍼 용량은 서로 넘어갑니다.
-         * @details 패킷 경로에서는 `executePacket` 이 패킷의 `_canvas` 로 같은 일을 한다. 씬 직접 경로(에디터, 테스트)는 이 함수로 넣으며, 바꾸기 전까지 매 프레임
-         *          그 목록을 그린다. 아틀라스 업로드는 한 번만 반영하고 반영한 뒤에는 비운다.
-         */
-        void setCanvasFrame( CanvasFrameData& inoutFrame );
         /** @brief 받은 차분의 글리프 아틀라스 업로드를 캔버스 거울에 옮기고 비웁니다. 그리지 않을 패킷의 것도 받은 즉시 부릅니다(`CanvasRenderer::acceptAtlasUploads`). */
         void acceptCanvasAtlasUploads( RenderFramePacketDeltas& inoutDeltas );
 
-        /**
-         * @brief 화면에 나간 첨부의 이름입니다. Present 패스가 입력으로 받는 첨부이며, 없으면 빈 문자열입니다.
-         * @details 저장하려는 것은 항상 "지금 보이는 이미지" 이므로 파이프라인에 물어본다.
-         *          주의: `"SceneColor"` 같은 리터럴을 직접 쓰면, 그 이름이 없는 파이프라인(디퍼드)에서는 읽기 실패 로그만 남고 파일이 만들어지지 않는다.
-         */
-        string_view getPresentedAttachmentName() const;
-        /**
-         * @brief 지금 살아 있는 트랜지언트 목록을 엔진 레지스트리에 공개합니다. 에디터 패널이 이 목록을 읽습니다.
-         * @details 트랜지언트는 구성이 바뀔 때만 다시 만들어지므로 그때 한 번만 부르면 된다(풀을 다시 만들 때, 꺼진 효과의 출력이 가리키는 곳이 바뀔 때).
-         *          매 프레임 부를 필요는 없다.
-         */
-        void publishRenderTargets() const;
         /** @brief 개발 검사 셋입니다(렌더 스레드 프레임 끝 `IRenderDebugHook::serviceAfterFrameEnd`). 개발 도구가 없는 구성은 nullptr 입니다. */
         [[nodiscard]] IRenderDebugHook* findDebugChecks() const { return _passExecutor.findDebugChecks(); }
-        /** @brief 주 시점 첨부마다의 크기(KB)를 Info 로그(`[RenderTargets]`)로 남깁니다. GPU 메모리가 늘었을 때 어느 첨부인지 나눈다. 풀을 다시 만들거나 첨부를 더 만들 때만 부릅니다. */
-        void reportRenderTargetMemory() const;
 
         /**
          * @brief 주 출력(게임 창, 에디터 게임 뷰)의 보기 모드를 정합니다. `-gv_viewMode` 와 테스트가 씁니다.
@@ -410,16 +379,6 @@ namespace sw
         /** @brief GPU 프레임 시계입니다. 게임 스레드는 `getState` · `getLatest` 만 읽습니다(원자값, 락 없음). 원하는지는 패킷이 렌더 스레드로 나릅니다. */
         const GPUFrameTimer& getGPUFrameTimer() const { return _state._gpuFrameClock; }
 
-        /** @brief 패스 타입에 해당하는 엔진 PSO 입니다. 없으면 0 입니다. */
-        RHIPipelineStateHandle getEnginePSO( const hashed_string& passType ) const;
-        /**
-         * @brief 거르기 @p filter 의 패스가 이 배치를 그리는지 반환합니다. 패스가 머티리얼 define 으로 배치를 거르면(메시 외곽선) 퍼뮤테이션에 그 define 이 있어야 합니다.
-         * @details 판정은 `MaterialPassFilter::shouldDraw` 하나로 한다. 머티리얼 PSO 변형과 셰이더 쿠커도 같은 판정을 쓴다. 드로우 루프(`FrameRecorder`)와 같은 함수다.
-         */
-        bool shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const
-        {
-            return _passExecutor.shouldDrawBatchInPass( filter, batch, binding );
-        }
         /**
          * @brief 뷰 대상(주 시점 · 추가 뷰)을 모두 버리고 주 시점을 새로 만듭니다 — 다음 프레임은 새 프로세스의 첫 프레임처럼 풀 · 시간 누적 기록(TAA · 노출 · 깊이 · 지터 순번)이 없다.
          * @details 시나리오 시작 프레임이 부른다(`IEngineRenderer::resetViewTargets`, 렌더 스레드). 프레임을 넘는 뷰 상태는 `FrameViewTarget` 멤버로만 두므로 새 멤버를 더해도 여기를 고치지 않는다
@@ -434,6 +393,30 @@ namespace sw
         void resetGameInstanceCounters();
         /** @brief 소유한 저장소의 머티리얼 변형 PSO 를 모두 놓고 그리기 캐시를 비웁니다(렌더 스레드). 다음 셋업이 쓰는 변형만 다시 만듭니다. 빌린 저장소는 소유자가 놓습니다. */
         void releaseMaterialPSOVariants();
+
+    private:
+        /** @brief 핫패스에서 쓰는 TaskSubsystem 를 연결합니다. */
+        void linkSubsystemSlots( TaskSubsystem* pTaskManager );
+        /**
+         * @brief 다음 프레임부터 그릴 캔버스(화면 2D)를 받습니다. 렌더러가 가진 것과 맞바꾸므로 버퍼 용량은 서로 넘어갑니다.
+         * @details 패킷 경로에서는 `executePacket` 이 패킷의 `_canvas` 로 같은 일을 한다. 씬 직접 경로(에디터, 테스트)는 이 함수로 넣으며, 바꾸기 전까지 매 프레임
+         *          그 목록을 그린다. 아틀라스 업로드는 한 번만 반영하고 반영한 뒤에는 비운다.
+         */
+        void setCanvasFrame( CanvasFrameData& inoutFrame );
+        /**
+         * @brief 화면에 나간 첨부의 이름입니다. Present 패스가 입력으로 받는 첨부이며, 없으면 빈 문자열입니다.
+         * @details 저장하려는 것은 항상 "지금 보이는 이미지" 이므로 파이프라인에 물어본다.
+         *          주의: `"SceneColor"` 같은 리터럴을 직접 쓰면, 그 이름이 없는 파이프라인(디퍼드)에서는 읽기 실패 로그만 남고 파일이 만들어지지 않는다.
+         */
+        string_view getPresentedAttachmentName() const;
+        /**
+         * @brief 지금 살아 있는 트랜지언트 목록을 엔진 레지스트리에 공개합니다. 에디터 패널이 이 목록을 읽습니다.
+         * @details 트랜지언트는 구성이 바뀔 때만 다시 만들어지므로 그때 한 번만 부르면 된다(풀을 다시 만들 때, 꺼진 효과의 출력이 가리키는 곳이 바뀔 때).
+         *          매 프레임 부를 필요는 없다.
+         */
+        void publishRenderTargets() const;
+        /** @brief 주 시점 첨부마다의 크기(KB)를 Info 로그(`[RenderTargets]`)로 남깁니다. GPU 메모리가 늘었을 때 어느 첨부인지 나눈다. 풀을 다시 만들거나 첨부를 더 만들 때만 부릅니다. */
+        void reportRenderTargetMemory() const;
 
     private:
         // ------------------------------------------------------------------------------

@@ -67,12 +67,14 @@ namespace sw
         uint64              _matchID{ 0 }; ///< 매치형이면 배정받은 매치(`MinigameSubsystem::enterMatch`). 매치형이 아니면 0
         Subscription        _saveBlock{};  ///< 이 칸이 저장을 막는 동안 쥔다(`updateSaveBlock`) — 칸이 사라지면 풀린다
 
-        /** @brief 이 칸 안에서 저장할 수 있으면 true 입니다 — 정의가 허락하고(`MinigameDef::_bSaveAllowed`), 덮은 씬이 있으면 그 세이브 봉투를 찍어 두었다. */
-        bool canSave() const;
         /** @brief 저장할 수 없는 칸이면 @p saveBlockList 에 막기를 걸고, 할 수 있으면 풉니다. 쌓기(`MinigameStack::push`)는 스스로 부르고, 쌓인 칸의 정의 · 돌아올 자리를 바꾼 쪽이 부른다. */
         void updateSaveBlock( SaveBlockList& saveBlockList );
         /** @brief 매치 칸이면 정의의 점수 값(`_matchScore`)을 결과 값 목록에서 뺍니다 — 점수는 매치 서버가 순위표에 낸다(`MinigameSubsystem::findMatchScore`). 허브 보상 표로 가지 않게 한다. */
         void removeMatchScore( vector<MinigameResultValue>& inoutValues ) const;
+
+    private:
+        /** @brief 이 칸 안에서 저장할 수 있으면 true 입니다 — 정의가 허락하고(`MinigameDef::_bSaveAllowed`), 덮은 씬이 있으면 그 세이브 봉투를 찍어 두었다. */
+        bool canSave() const;
     };
 
     /** @brief 결과에 실려 바탕 판으로 넘어가는 값 하나입니다(번 돈 · 얻은 물건 수 · 점수). 이름의 뜻은 결과를 받는 쪽(허브 디렉터)이 정한다. */

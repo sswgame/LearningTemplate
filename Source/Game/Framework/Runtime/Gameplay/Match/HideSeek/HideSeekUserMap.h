@@ -36,11 +36,6 @@ namespace sw
             return isInRange( value._x, low, high ) && isInRange( value._y, low, high ) && isInRange( value._z, low, high );
         }
 
-        static bool isValid( const HideSeekUserMapProp& prop )
-        {
-            return isInRange( prop._offset, -kMaxOffset, kMaxOffset ) && isInRange( prop._color, 0.0f, 1.0f );
-        }
-
         void serializeState( StateIO& io )
         {
             io.header( kFormat );
@@ -52,6 +47,12 @@ namespace sw
             } );
             io.validate( _props.size() <= kMaxProps );
             io.end();
+        }
+
+    private:
+        static bool isValid( const HideSeekUserMapProp& prop )
+        {
+            return isInRange( prop._offset, -kMaxOffset, kMaxOffset ) && isInRange( prop._color, 0.0f, 1.0f );
         }
     };
 } // namespace sw

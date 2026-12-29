@@ -30,8 +30,6 @@ namespace sw
 
         /** @brief @p pMaterial 위에 적은 색 @p color 를 입힌 인스턴스를 찾거나 만듭니다. 머티리얼이 없거나 만들 수 없으면 nullptr 입니다. */
         shared_ptr<MaterialInstance> getOrCreateInstance( Material* pMaterial, const SRGBColor& color ) { return getOrCreateLinearInstance( pMaterial, color.toLinear() ); }
-        /** @brief 선형 색(1 넘는 HDR 밝힘 틴트도 된다) @p linearColor 를 입힌 인스턴스입니다. 규칙은 `getOrCreateInstance` 와 같습니다. */
-        shared_ptr<MaterialInstance> getOrCreateLinearInstance( Material* pMaterial, const float4& linearColor );
         /**
          * @brief @p mesh 의 머티리얼에서 @p color 인스턴스를 얻어 메시에 겁니다. 머티리얼이 없으면 메시를 그대로 두고 false 입니다.
          * @details 이미 그 인스턴스를 건 메시면 아무 일도 하지 않으므로 프레임마다 불러도 된다 — 쓰는 쪽은 "칠했다" 를 따로 적지 않는다(적은 뒤에 머티리얼이 오거나 바뀌면 색을 잃는다).
@@ -46,6 +44,8 @@ namespace sw
     private:
         /** @brief `getOrCreateLinearInstance` 의 몸통입니다. 든 인스턴스의 자리를 돌려주며 다음 `getOrCreate` 전까지만 유효합니다(사본 없이 비교하려는 `applyLinear` 가 쓴다). */
         const shared_ptr<MaterialInstance>* getOrCreate( Material* pMaterial, const float4& linearColor );
+        /** @brief 선형 색(1 넘는 HDR 밝힘 틴트도 된다) @p linearColor 를 입힌 인스턴스입니다. 규칙은 `getOrCreateInstance` 와 같습니다. */
+        shared_ptr<MaterialInstance> getOrCreateLinearInstance( Material* pMaterial, const float4& linearColor );
 
         /** @brief 색 하나의 인스턴스입니다. */
         struct Entry

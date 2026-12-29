@@ -101,8 +101,6 @@ namespace sw
          * @details 중복은 루트의 원자 플래그가 막으므로 같은 루트 아래의 두 자식을 다른 워커가 써도 한 번만 올라간다.
          */
         void queueDirtyRootParallel( SceneComponent* pRoot );
-        /** @brief 워커 스크래치의 더티 루트를 본 목록으로 옮깁니다(적용과 배치 쓰기의 앞뒤, 게임 스레드). */
-        void mergeQueuedDirtyRoots();
 
         /**
          * @brief 병렬 틱 동안 세터가 쓸 대기 슬롯 목록과 쓰기 큐를 스레드 슬롯 수만큼 준비합니다(틱 시작, 게임 스레드).
@@ -175,13 +173,6 @@ namespace sw
         /** @brief 더티 목록을 비웁니다(매니저의 clear). */
         void clear();
 
-        /**
-         * @brief 한 루트 아래의 월드 트랜스폼을 갱신합니다(명시적 스택을 쓰는 DFS).
-         * @details 스택 버퍼는 부르는 쪽이 준다. 서로 다른 루트의 서브트리는 겹치지 않으므로 잡 사이에 공유 쓰기가
-         *          없다. 예외는 하나, 메시 컴포넌트가 렌더 더티를 기록하는 `PrimitiveRegistry` 인데 잠금 없는 원자 플래그다.
-         */
-        static void flushSubtree( SceneComponent* pRoot, bool bParentChanged, FlushStack& stack );
-
     private:
         /** @brief 정렬할 틱 큐 건 하나입니다. 비교에 쓰는 값을 함께 보관해서 정렬이 건을 따라가지 않아도 됩니다. */
         struct OrderedTickWrite
@@ -251,6 +242,8 @@ namespace sw
         void applyQueuedTeleports();
         /** @brief 정렬한 틱 큐 건 [start, end) 를 순서대로 적용합니다. 워커에서 불립니다. 대상은 건이 가진 `_pTarget` 입니다. */
         static uint32 applyOrderedWrites( const OrderedTickWrite* pOrdered, uint32 start, uint32 end );
+        /** @brief 워커 스크래치의 더티 루트를 본 목록으로 옮깁니다(적용과 배치 쓰기의 앞뒤, 게임 스레드). */
+        void mergeQueuedDirtyRoots();
 
     private:
         /** @brief 이번 플러시가 순회할 루트입니다. 더러워진 노드가 자기 루트를 한 번씩 올립니다. */

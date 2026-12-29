@@ -40,6 +40,17 @@ namespace sw
                 }
                 return float3{ halfExtents._x * MathUtil::abs( scale._x ), halfHeight, halfExtents._z * MathUtil::abs( scale._z ) };
             }
+
+            /**
+             * @brief 월드 행렬 @p world 의 +X 축이 XZ 평면에서 향하는 각입니다 — 장애물 캐시 상자의 요(`NavCacheObstacleDesc::_yaw`, Detour `addBoxObstacle` 의 yRadians).
+             * @details Detour 는 요 a 인 상자의 +X 축을 월드 (cos a, -sin a) 에 둔다. 그래서 축 (x, z) 의 요는 atan2( -z, x ) 다.
+             */
+            static float32 computeBoxYaw( const float4x4& world )
+            {
+                // 오브젝트의 +X 축이 XZ 평면에서 향하는 각 — 요(Y 축 회전)다.
+                const float3 axisX = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
+                return MathUtil::atan2( -axisX._z, axisX._x );
+            }
         };
     } // namespace
 
@@ -173,23 +184,7 @@ namespace sw
         outDesc._center      = owner.getManager()->getWorldOrigin().toAbsolute( float3::transform( _center, world ) ); // 캐시는 내비메시처럼 절대 자리다
         outDesc._bCylinder   = _shape == NavObstacleShape::Cylinder;
         outDesc._halfExtents = NavMeshObstacleComponentInternal::computeScaledHalfExtents( _shape, _halfExtents, NavMeshObstacleComponentInternal::readWorldScale( *pScene ) );
-        outDesc._yaw         = outDesc._bCylinder ? 0.0f : computeBoxYaw( world );
+        outDesc._yaw         = outDesc._bCylinder ? 0.0f : NavMeshObstacleComponentInternal::computeBoxYaw( world );
         return true;
-    }
-
-    float32 NavMeshObstacleComponent::computeBoxYaw( const float4x4& world )
-    {
-        // 오브젝트의 +X 축이 XZ 평면에서 향하는 각 — 요(Y 축 회전)다.
-        const float3 axisX = float3::transformVector( float3{ 1.0f, 0.0f, 0.0f }, world );
-        return MathUtil::atan2( -axisX._z, axisX._x );
-    }
-
-    bool NavMeshObstacleComponent::tryComputeWorldBounds( AABB& outBounds ) const
-    {
-        NavConvexVolume volume;
-        if ( tryMakeVolume( volume ) == false )
-            return false;
-        outBounds = volume.computeBounds();
-        return outBounds.isValid();
     }
 } // namespace sw

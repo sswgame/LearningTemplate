@@ -69,8 +69,6 @@ namespace sw
 
         /** @brief @p desc 를 지금부터 돌립니다. 게임 스레드, 틱 밖. */
         void play( const TweenDesc& desc );
-        /** @brief `_tweens` 에서 묶음 @p group 을 모두 돌립니다. 튼 수를 반환합니다. 게임 스레드, 틱 밖. */
-        uint32 playGroup( const hashed_string& group );
 
         /** @brief 트윈이 끝날 때마다 알립니다(끝없는 반복은 끝나지 않는다). 구독이 사라지면 풀립니다. */
         [[nodiscard]] Subscription registerFinished( const OnTweenFinishedDelegate& delegate );
@@ -92,6 +90,8 @@ namespace sw
 
         /** @brief 흐른 시간의 값을 대상에 쓰고 끝난 것을 뺍니다. */
         void applyActive();
+        /** @brief `_tweens` 에서 묶음 @p group 을 모두 돌립니다. 튼 수를 반환합니다. 게임 스레드, 틱 밖. */
+        uint32 playGroup( const hashed_string& group );
 
     private:
         PROPERTY( Category = "Tween", Tooltip = "Tweens of this object" )

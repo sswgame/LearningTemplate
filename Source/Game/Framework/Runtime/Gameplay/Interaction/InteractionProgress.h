@@ -106,15 +106,14 @@ namespace sw
         /** @brief 진행량을 바로 정합니다. 세이브와 디버그에 씁니다. */
         void setProgress( float32 progress );
 
-        float32                 getProgress() const { return _progress; }
-        float32                 getTime() const { return _time; }
-        bool                    isCompleted() const { return _bCompleted == SW_TRUE; }
-        bool                    hasParticipant( uint32 participantID ) const;
-        int32                   getParticipantCount() const { return static_cast<int32>( _participants.size() ); }
-        bool                    hasPendingSkillCheck() const { return _bSkillCheckPending == SW_TRUE; }
-        float32                 getSkillCheckTargetTime() const { return _skillCheckTarget; }
-        uint32                  getSkillCheckParticipant() const { return _skillCheckParticipant; }
-        const InteractionRules& getConfig() const { return _config; }
+        float32 getProgress() const { return _progress; }
+        float32 getTime() const { return _time; }
+        bool    isCompleted() const { return _bCompleted == SW_TRUE; }
+        bool    hasParticipant( uint32 participantID ) const;
+        int32   getParticipantCount() const { return static_cast<int32>( _participants.size() ); }
+        bool    hasPendingSkillCheck() const { return _bSkillCheckPending == SW_TRUE; }
+        float32 getSkillCheckTargetTime() const { return _skillCheckTarget; }
+        uint32  getSkillCheckParticipant() const { return _skillCheckParticipant; }
         /** @brief 쌓인 이벤트를 @p outEvents 뒤에 추가하고 비웁니다. */
         void pollEvents( vector<InteractionEvent>& outEvents );
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */

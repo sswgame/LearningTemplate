@@ -395,13 +395,6 @@ namespace sw::editor
          * @return 모두 지웠으면 true 입니다.
          */
         [[nodiscard]] static bool removeOverwriteTargets( const vector<AbsolutePath>& targets );
-
-        /**
-         * @brief 임포트 기록 파일(산출물 곁의 `import*.stamp`) @p digestPath 에 적힌 (원본, 입력) 짝을 @p outRecords 에 더합니다. 원본은 장부의 원본 폴더 줄(`< <원본 폴더 id>`) 아래 경로이고,
-         *        입력은 적힌 그대로(원본과 같은 뿌리 기준)입니다.
-         * @details 머리 줄은 보지 않는다 — 입력 줄(`@ <경로>`)은 머리가 바뀌어도 뜻이 같다. 파일이 없거나 원본 폴더 줄이 없으면 더할 것이 없다.
-         */
-        static void readRecordedInputs( const AbsolutePath& digestPath, vector<pair<string, string>>& outRecords );
     };
 
     /**

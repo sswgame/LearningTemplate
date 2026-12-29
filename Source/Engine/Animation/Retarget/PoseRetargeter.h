@@ -42,14 +42,6 @@ namespace sw
         /** @brief 오프라인 베이크의 판입니다. 구운 클립의 바이트가 바뀌는 수정(샘플율 · 코덱 설정 · 옮기는 규칙)이면 올린다. 가져오기 스탬프(`<구운 클립>.stamp`)가 어긋나 다시 굽는다. */
         static constexpr uint32 kBakeVersion = 0;
 
-        // 오프라인 리타깃 베이크입니다(쿠킹과 도구에서 씁니다). 키는 판을 섞은 `BakeStepList<PoseRetargeter>` 값에서만 나온다(`BakeStepList.h`).
-        /**
-         * @brief 원본 클립을 @p sampleRate 로 샘플해 리타깃하고, 대상 스켈레톤 트랙(본 이름)의 클립으로 압축합니다. 알림, 커브, 반복, 루트 모션
-         *        트랙(이름으로 짝지음)을 옮깁니다. 파일로 쓰는 일은 호출하는 쪽이 합니다(`AnimationClip::saveToFile`).
-         */
-        [[nodiscard]] static bool bakeClip( const BakeStepKey<PoseRetargeter>& key, PoseRetargeter& retargeter, const AnimationClip& sourceClip, const Skeleton& sourceSkeleton,
-                                            const Skeleton& targetSkeleton, float32 sampleRate, const IAnimationCodec& codec, const AnimationCodecSettings& settings,
-                                            AnimationClip& outClip );
         /**
          * @brief 파일에서 파일로 베이크합니다. 프로필(`*.retarget.xml`)이 지정한 두 스켈레톤을 읽고, 원본 클립을 30 Hz 로 샘플해 원본과 같은 코덱으로
          *        압축한 뒤 @p outClipPath 에 씁니다. 가져오기(`ModelImporter::bakeRetargetedClips`)와 `App --bake-retarget=<프로필>,<원본 클립>,<출력 클립>` 이 호출합니다.
@@ -70,16 +62,12 @@ namespace sw
          * @param pTargetReference 대상의 레퍼런스 덮어쓰기(본 비율을 건 포즈 등, 본 수 = 대상 본 수). nullptr 이면 대상 스켈레톤의 레퍼런스입니다.
          */
         [[nodiscard]] bool initialize( const RetargetProfile& profile, const Skeleton& sourceSkeleton, const Skeleton& targetSkeleton, const Pose* pTargetReference );
-        bool               isInitialized() const { return _bInitialized == SW_TRUE; }
         /** @brief 골반 높이 비(대상 / 원본)입니다. */
         float32 getHeightRatio() const { return _heightRatio; }
         /** @brief 대상 레퍼런스 포즈입니다(덮어쓰기 포함). */
         const Pose& getTargetReference() const { return _targetReference; }
         /** @brief 짝지은 대상 본 수입니다(루트 · 골반 · 사슬 · 이름 테이블 · 같은 이름, 겹침 제외). 나머지 대상 본은 레퍼런스 그대로입니다. */
         uint32 getMappedBoneCount() const { return static_cast<uint32>( _pairs.size() ); }
-        /** @brief 원본과 대상의 루트 본 번호입니다(루트 모션 트랙 쌍). */
-        uint32 getSourceRootBone() const { return _sourceRoot; }
-        uint32 getTargetRootBone() const { return _targetRoot; }
 
         /** @brief 원본 로컬 포즈(원본 스켈레톤 순서)를 대상 로컬 포즈(대상 스켈레톤 순서)로 옮깁니다. */
         void retarget( const Pose& sourcePose, Pose& outTargetPose );
@@ -111,6 +99,20 @@ namespace sw
                                               vector<uint32>& inoutTargetBones ) const;
         /** @brief 모은 본 짝에서 대상 본이 겹치지 않게(먼저 모은 짝이 이긴다) 짝 목록을 만들고 대상 본 순서(부모가 먼저)로 세웁니다. */
         void populatePairs( const vector<uint32>& sourceBones, const vector<uint32>& targetBones );
+
+        // 오프라인 리타깃 베이크입니다(쿠킹과 도구에서 씁니다). 키는 판을 섞은 `BakeStepList<PoseRetargeter>` 값에서만 나온다(`BakeStepList.h`).
+        /**
+         * @brief 원본 클립을 @p sampleRate 로 샘플해 리타깃하고, 대상 스켈레톤 트랙(본 이름)의 클립으로 압축합니다. 알림, 커브, 반복, 루트 모션
+         *        트랙(이름으로 짝지음)을 옮깁니다. 파일로 쓰는 일은 호출하는 쪽이 합니다(`AnimationClip::saveToFile`).
+         */
+        [[nodiscard]] static bool bakeClip( const BakeStepKey<PoseRetargeter>& key, PoseRetargeter& retargeter, const AnimationClip& sourceClip, const Skeleton& sourceSkeleton,
+                                            const Skeleton& targetSkeleton, float32 sampleRate, const IAnimationCodec& codec, const AnimationCodecSettings& settings,
+                                            AnimationClip& outClip );
+
+        bool isInitialized() const { return _bInitialized == SW_TRUE; }
+        /** @brief 원본과 대상의 루트 본 번호입니다(루트 모션 트랙 쌍). */
+        uint32 getSourceRootBone() const { return _sourceRoot; }
+        uint32 getTargetRootBone() const { return _targetRoot; }
 
     private:
         vector<BonePair>        _pairs; ///< 대상 본 순서(부모가 먼저)

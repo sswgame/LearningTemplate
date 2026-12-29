@@ -153,7 +153,7 @@ namespace sw
                 PoseModifierComponent* pModifier = pTarget->getComponent<PoseModifierComponent>();
                 if ( pModifier == nullptr )
                     return;
-                pModifier->setSlotWeight( hashed_string( track._propertyPath.c_str() ), SequenceTimelineUtil::sampleRigSlotWeight( track, frame ) );
+                pModifier->setSlotWeight( hashed_string( track._propertyPath.c_str() ), SequenceTimelineUtilInternal::sampleRigSlotWeight( track, frame ) );
             }
 
             /** @brief 렌즈 값(화각 · 초점 · 조리개 · 시프트 x · y)을 카메라에 씁니다. @p pKeyedArray 가 거짓인 채널은 지금 값을 둔다(nullptr 이면 모두 쓴다). */
@@ -317,6 +317,39 @@ namespace sw
             {
                 return VectorUtil::findBy<&SequenceSpanState::_itemIndex>( spans, itemIndex );
             }
+
+            /** @brief 프로퍼티 트랙 대상의 덮어쓰기를 지웁니다(`AnimatedValue::_bUnset`). */
+            static void clearProperty( GameObject* pTarget, const SequenceKeyTrack& track )
+            {
+                Component*    pComponent{ nullptr };
+                string_view   path;
+                AnimatedValue value{};
+                if ( SequenceTimelineUtil::readProperty( pTarget, track, pComponent, path, value ) == false )
+                    return;
+                value._bUnset = true;
+                (void)pComponent->writeAnimatedValue( path, value );
+            }
+
+            /** @brief `readTrackValues` 가 읽은 값을 대상에 그대로 씁니다(되돌리기). 채널 수는 트랙 종류입니다. 대상 · 컴포넌트가 없으면 아무것도 하지 않습니다. */
+            static void writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pValues )
+            {
+                if ( pTarget == nullptr || pValues == nullptr )
+                    return;
+                const SequenceTrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
+                if ( pInfo != nullptr )
+                    pInfo->_pHandler->_pWrite( pTarget, track, pValues );
+            }
+
+            /**
+             * @brief 리그 슬롯 트랙의 @p frame 가중치입니다(0..1 로 자른다). 키가 없으면 1(슬롯을 정하지 않은 것과 같다)입니다.
+             * @details 언리얼 Control Rig 트랙의 가중치 커브, 유니티 Animation Rigging 의 Rig Weight 키에 해당한다.
+             */
+            static float32 sampleRigSlotWeight( const SequenceKeyTrack& track, float32 frame )
+            {
+                // 무게 트랙에 키가 없으면 슬롯을 다 건다(1) — 무게 트랙의 계약이다.
+                const optional<float32> weight = track.evaluateChannel( 0, frame );
+                return weight.has_value() ? MathUtil::saturate( *weight ) : 1.0f;
+            }
         };
     } // namespace
 
@@ -415,13 +448,6 @@ namespace sw
             }
         }
         outHandleMap.erase( kSequenceNoBinding );
-    }
-
-    bool SequenceBindingView::hasSlot( uint32 bindingID ) const
-    {
-        if ( _pSlots == nullptr )
-            return false;
-        return VectorUtil::containsBy<&SequenceBindingSlot::_binding>( *_pSlots, bindingID );
     }
 
     void SequenceTimelineUtil::applySpawns( GameObjectManager* pManager, const SequenceAsset& asset, int32 frame, const Component& spawner, vector<SequenceSpawnedObject>& inoutSpawnedList )
@@ -612,33 +638,6 @@ namespace sw
         return pInfo != nullptr && pInfo->_pHandler->_pRead( pTarget, track, pOutValues );
     }
 
-    void SequenceTimelineUtil::writeTrackValues( GameObject* pTarget, const SequenceKeyTrack& track, const float64* pValues )
-    {
-        if ( pTarget == nullptr || pValues == nullptr )
-            return;
-        const SequenceTrackTypeInfo* const pInfo = SequenceAsset::findTrackTypeInfo( track._type );
-        if ( pInfo != nullptr )
-            pInfo->_pHandler->_pWrite( pTarget, track, pValues );
-    }
-
-    void SequenceTimelineUtil::clearProperty( GameObject* pTarget, const SequenceKeyTrack& track )
-    {
-        Component*    pComponent{ nullptr };
-        string_view   path;
-        AnimatedValue value{};
-        if ( readProperty( pTarget, track, pComponent, path, value ) == false )
-            return;
-        value._bUnset = true;
-        (void)pComponent->writeAnimatedValue( path, value );
-    }
-
-    float32 SequenceTimelineUtil::sampleRigSlotWeight( const SequenceKeyTrack& track, float32 frame )
-    {
-        // 무게 트랙에 키가 없으면 슬롯을 다 건다(1) — 무게 트랙의 계약이다.
-        const optional<float32> weight = track.evaluateChannel( 0, frame );
-        return weight.has_value() ? MathUtil::saturate( *weight ) : 1.0f;
-    }
-
     void SequenceTimelineUtil::applySpans( GameObjectManager* pManager, const SequenceAsset& asset, const SequenceBindingView& bindings, int32 frame, float32 framesPerSecond,
                                            float32 playRate, vector<SequenceSpanState>& inoutSpans, vector<const SequenceTrackItem*>* pOutEnteredList )
     {
@@ -757,9 +756,9 @@ namespace sw
                     const SequenceKeyTrack& track   = asset._tracks[entry._sourceIndex];
                     GameObject*             pTarget = findTarget( pManager, bindings, track._binding );
                     if ( entry._bUnset == SW_TRUE )
-                        clearProperty( pTarget, track ); // 재생 전에 덮어쓰지 않던 값은 덮어쓰기를 지운다
+                        SequenceTimelineUtilInternal::clearProperty( pTarget, track ); // 재생 전에 덮어쓰지 않던 값은 덮어쓰기를 지운다
                     else
-                        writeTrackValues( pTarget, track, entry._values );
+                        SequenceTimelineUtilInternal::writeTrackValues( pTarget, track, entry._values );
                 }
                 continue;
             }

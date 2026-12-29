@@ -106,10 +106,8 @@ namespace sw
 
         // --- 적기 (꺼져 있으면 아무것도 하지 않는다) ---------------------------------------
         void logText( uint64 objectID, const hashed_string& category, const AbsolutePosition& position, string_view text, const float4& color );
-        void logLine( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} );
         void logSphere( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, float32 radius, const float4& color, string_view note = {} );
         void logBox( uint64 objectID, const hashed_string& category, const AbsolutePosition& center, const float3& halfExtent, const float4& color, string_view note = {} );
-        void logArrow( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} );
 
         // --- 질의 ---------------------------------------------------------------------------
         /**
@@ -178,6 +176,8 @@ namespace sw
         void append( VisualLogEntry entry );
         /** @brief 용량을 넘은 오래된 기록을 버립니다. 잠근 채 부릅니다. */
         void trimLocked() SW_REQUIRES_LOCK( _mutex );
+        void logLine( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} );
+        void logArrow( uint64 objectID, const hashed_string& category, const AbsolutePosition& from, const AbsolutePosition& to, const float4& color, string_view note = {} );
 
     private:
         mutable mutex                  _mutex;

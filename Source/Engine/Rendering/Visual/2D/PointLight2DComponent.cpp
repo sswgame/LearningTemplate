@@ -68,12 +68,6 @@ namespace sw
         REFLECT_BODY();
         ~Light2DComponent() override = default;
 
-        void setCastShadows( bool bCastShadows ) { _bCastShadows = bCastShadows; }
-        void setNormalMapHeight( float32 height ) { _normalMapHeight = height; }
-        /** @brief 그림자 원천 반경(m)입니다. 0 이면 딱딱한 그림자, 크면 반그림자가 넓어집니다. 음수는 0 으로 자릅니다. */
-        void setShadowSoftness( float32 softness ) { _shadowSoftness = MathUtil::max( softness, 0.0f ); }
-        void setBlendStyle( Light2DBlendStyle blendStyle ) { _blendStyle = blendStyle; }
-
     protected:
         Light2DComponent( GameObject& owner, uint32 lightType, bool bCastShadows );
 
@@ -111,17 +105,6 @@ namespace sw
         explicit PointLight2DComponent( GameObject& owner );
         ~PointLight2DComponent() override = default;
 
-        void setRadius( float32 innerRadius, float32 outerRadius );
-        /** @brief 감쇠 지수입니다. 1 이면 선형, 2 면 제곱으로 빨리 어두워집니다. */
-        void setFalloffExponent( float32 exponent ) { _falloffExponent = exponent; }
-        /** @brief 원뿔의 안 · 바깥 전체 각(라디안)입니다. 2π 면 원뿔이 없습니다. */
-        void    setConeAngles( float32 innerAngle, float32 outerAngle );
-        float32 getOuterRadius() const { return _outerRadius; }
-        /**
-         * @brief 빛 텍스처(쿠키) 경로를 정합니다. 비면 쿠키가 없습니다. 텍스처는 바깥 반경의 정사각형을 덮고 원뿔 방향(로컬 +X)이 텍스처의 +U 다(유니티 Sprite Light 2D 의 자리).
-         * @details 빛 색에 텍스처 rgb 를 곱한다. 한 프레임에 쓰는 쿠키는 `shaderslot::kLightCookieCellCount` 개까지다 — 넘는 쿠키는 오류를 남기고 쿠키 없이 그린다.
-         */
-        void          setCookieTexturePath( string_view path ) { _cookieTexturePath = path; }
         hashed_string getCookieTexturePath() const override { return _cookieTexturePath.getKey(); } // 열쇠는 넣을 때 만든다 — 빛마다 프레임마다 intern 하지 않는다
 
     protected:
@@ -157,14 +140,6 @@ namespace sw
         explicit FreeformLight2DComponent( GameObject& owner );
         ~FreeformLight2DComponent() override = default;
 
-        /**
-         * @brief 다각형 꼭짓점(로컬 XY)을 정합니다.
-         * @return 꼭짓점이 셋 미만이거나 `shaderslot::kLight2DMaxFreeformEdges` 를 넘으면 오류를 남기고 바꾸지 않은 채 false 입니다.
-         */
-        [[nodiscard]] bool    setPoints( const vector<float2>& points );
-        const vector<float2>& getPoints() const { return _points; }
-        /** @brief 다각형 밖에서 빛이 0 이 되는 거리(m)와 감쇠 지수입니다. */
-        void setFalloff( float32 distance, float32 exponent );
         /** @brief 꼭짓점을 월드 XY 로 옮깁니다. */
         void computeWorldPolygon( vector<float2>& outPoints ) const;
 
@@ -224,18 +199,6 @@ namespace sw
     {
     }
 
-    void PointLight2DComponent::setRadius( float32 innerRadius, float32 outerRadius )
-    {
-        _outerRadius = MathUtil::max( outerRadius, PointLight2DComponentInternal::kMinimumRadius );
-        _innerRadius = MathUtil::clamp( innerRadius, 0.0f, _outerRadius );
-    }
-
-    void PointLight2DComponent::setConeAngles( float32 innerAngle, float32 outerAngle )
-    {
-        _outerAngle = Radians::fromRadians( MathUtil::clamp( outerAngle, 0.0f, 2.0f * MathUtil::kPi ) );
-        _innerAngle = Radians::fromRadians( MathUtil::clamp( innerAngle, 0.0f, _outerAngle.radians() ) );
-    }
-
     void PointLight2DComponent::writeGPULightTypeProperties( GPULight& outLight ) const
     {
         using Internal           = PointLight2DComponentInternal;
@@ -261,23 +224,6 @@ namespace sw
                                                                                   float2{-PointLight2DComponentInternal::kFreeformDefaultHalfSize,  PointLight2DComponentInternal::kFreeformDefaultHalfSize}
     }
     {
-    }
-
-    bool FreeformLight2DComponent::setPoints( const vector<float2>& points )
-    {
-        if ( PointLight2DComponentInternal::isValidPolygon( points.size() ) == false )
-        {
-            SW_LOG_ERROR_ID( "Light2D.FreeformLight2DComponentSetPointsCornersNeeds", "FreeformLight2DComponent::setPoints: %# corners (needs 3 to %#) - the polygon is unchanged", static_cast<uint64>( points.size() ), shaderslot::kLight2DMaxFreeformEdges );
-            return false;
-        }
-        _points = points;
-        return true;
-    }
-
-    void FreeformLight2DComponent::setFalloff( float32 distance, float32 exponent )
-    {
-        _falloffDistance = MathUtil::max( distance, 0.0f );
-        _falloffExponent = MathUtil::max( exponent, MathUtil::kCoarseEpsilon );
     }
 
     void FreeformLight2DComponent::computeWorldPolygon( vector<float2>& outPoints ) const

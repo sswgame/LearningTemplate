@@ -275,19 +275,6 @@ namespace sw
         static ViewShadowData makeUnshadowedView( const ShadowAtlasLayout& layout );
 
         /**
-         * @brief 점광과 스폿에 점광 · 스폿 아틀라스 슬롯을 우선순위 순서로 나눠 줍니다(`LocalShadowAtlas`). 슬롯이 모자란 빛은 그림자 없이 비춥니다.
-         * @details 우선순위는 화면 크기의 대리값(경계 구 반경 / 카메라 깊이)이 큰 빛부터이고, 칸 한 변도 그 화면 크기로 고릅니다(`computeLocalShadowDesiredSize`).
-         *          언리얼이 그림자 해상도와 아틀라스 위치를 투영한 화면 반경으로 고르는 것과 같은 기준입니다. @p pPriorityViewProj 가 없으면(카메라 없음) 목록 순서이고
-         *          칸은 가장 큰 크기를 원합니다. 값이 같으면 목록 순서를 지킵니다. 타일의 정체(`ShadowTileDraw::_key`)는 (컴포넌트 id, 면)입니다.
-         *          빛마다 경계 구를 더합니다. 컬링은 타일(점광은 면)마다 그 타일의 뷰-투영으로 한다(`FrameRenderer::prepareLocalShadowCullInputs`).
-         *          슬롯을 받은 빛 원소에 `_params.x = 1`, `_params.w = 첫 타일 원소의 상대 번호` 를 쓰고, 타일마다 라이트 버퍼 원소 둘(아틀라스 위치를 접은 뷰-투영,
-         *          슬롯 사각형과 바이어스 — 그 원소의 `_directionType` 은 PCSS 의 (가까운 면, 먼 면, 거리 1 m 의 텍셀 길이, 원천 반지름)), 그릴 타일, 경계 구를 더합니다. 점광의 면은 +X −X +Y −Y +Z −Z 순서이고 시야각은 90°에 PCF 여유 텍셀을 더한 것입니다.
-         * @param pPriorityViewProj 주 시점 카메라의 뷰-투영(우선순위의 기준). nullptr 이면 목록 순서입니다.
-         */
-        static void populateLocalShadows( uint32 atlasResolution, const float4x4* pPriorityViewProj, const RenderSettings& renderConfig, const vector<LocalShadowLight>& shadowLights,
-                                          LocalShadowAtlas& inoutLocalAtlas, vector<GPULight>& inoutLights, FrameShadowData& outFrame );
-
-        /**
          * @brief 점광과 스폿 그림자 하나의 아틀라스 우선순위입니다. 경계 구 반경 / 카메라 깊이(클립 w)이며, 클수록 먼저 슬롯을 받습니다.
          * @details 카메라가 구 안이거나 아주 가까우면 깊이를 반경의 `kLocalPriorityMinDepthFraction` 로 막아 값이 끝없이 커지지 않습니다. 구 전체가 카메라 뒤면 0 입니다.
          */
@@ -295,15 +282,5 @@ namespace sw
 
         /// @brief 우선순위 깊이의 하한입니다. 반경의 이 비율입니다. 카메라가 빛 구 안에 있는 빛들은 반경이 큰 쪽이 먼저입니다.
         static constexpr float32 kLocalPriorityMinDepthFraction = 0.1f;
-
-        /**
-         * @brief 점광 · 스폿 칸 한 변의 화면 크기 기준(텍셀)입니다 — 투영한 경계 구 반경(NDC, 화면 반 높이 = 1) × 아틀라스 한 변.
-         * @details 반경이 화면 반 높이의 절반을 덮는 빛이 아틀라스 반(가장 큰 칸)을 원한다. 투영 배율은 뷰-투영의 x · y 열 길이(회전은 길이를 바꾸지 않는다)라
-         *          원근 · 직교가 같은 식이다. @p priority 는 `computeLocalShadowPriority` 다(반경 / 깊이 — 같은 뷰에서는 칸 크기도 우선순위 순서다).
-         */
-        static uint32 computeLocalShadowDesiredSize( float32 priority, const float4x4& viewProj, uint32 atlasResolution );
-
-        /** @brief 방향광 투영 하나를 뷰 그림자 값으로 옮깁니다. 캐스케이드 타일은 그 방향광의 조명 채널 @p lightingChannels 로 캐스터를 거른다. 컬링 절두체는 투영의 빛 공간 상자에 @p localBounds 를 더한 것입니다. */
-        static ViewShadowData makeViewShadow( const DirectionalShadowProjection& projection, uint32 lightingChannels, const ShadowAtlasLayout& layout, const vector<float4>& localBounds );
     };
 } // namespace sw

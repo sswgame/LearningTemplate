@@ -96,6 +96,7 @@ namespace sw
         /** @brief 벤치 큐브를 움직입니다. 비어 있으면 아무것도 하지 않습니다. */
         void update( GameSeconds deltaTime );
 
+    private:
         /** @brief 벤치가 씬을 만들어 두었으면 true 를 반환합니다. */
         bool isActive() const;
 

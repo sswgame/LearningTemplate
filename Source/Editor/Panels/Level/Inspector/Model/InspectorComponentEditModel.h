@@ -66,7 +66,6 @@ namespace sw::editor
         static void gatherTransform( const Component& component, TransformSectionValues& outValues );
         static void setLocalPosition( Component& component, const float3& position );
         static void setLocalRotationDegrees( Component& component, const float3& rotationDegrees );
-        static void setLocalScale( Component& component, const float3& scale );
 
         /** @brief @p tags 의 비지 않은 태그 이름을 모읍니다(@p outTags 를 비우고 채운다). 오브젝트 태그 · 태그 컴포넌트가 같이 쓴다. */
         static void collectTags( const TagContainer& tags, vector<string>& outTags );

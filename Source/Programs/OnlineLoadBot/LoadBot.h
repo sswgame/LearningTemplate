@@ -180,10 +180,6 @@ namespace sw
         bool                   isFinished() const { return _bFinished == SW_TRUE; }
         bool                   isConnectionOpen() const { return _bConnectionOpen == SW_TRUE; }
         StreamConnectionHandle getConnection() const { return _connection; }
-        AccountID              getAccountID() const { return _accountID; }
-        const string&          getDisplayName() const { return _displayName; }
-        /** @brief 거래 단계에서 짝의 신청을 기다리는 중인가 — 신청하는 짝이 이것을 보고 신청을 낸다(받을 쪽이 단계에 오기 전에 내면 그 쪽이 단계를 지나 버린다). */
-        bool isWaitingTradeInvite() const { return _awaitType == AwaitType::Trade && _tradeProgress.hasTrade() == false; }
 
     private:
         struct Frame
@@ -257,7 +253,11 @@ namespace sw
         /** @brief 줄서기 응답입니다. 성공이면 그 티켓을 적어 `wait_match` 가 그 결과만 받는다. */
         void onQueueJoined( const OnlineResult<MatchmakingTicketReply>& result );
         /** @brief 결과를 받지 못한 `wait_match` 가 줄에서 빠진 응답입니다. 여기서 단계가 실패로 끝난다. */
-        void onQueueLeft( const OnlineResult<MatchmakingTicketReply>& result );
+        void          onQueueLeft( const OnlineResult<MatchmakingTicketReply>& result );
+        AccountID     getAccountID() const { return _accountID; }
+        const string& getDisplayName() const { return _displayName; }
+        /** @brief 거래 단계에서 짝의 신청을 기다리는 중인가 — 신청하는 짝이 이것을 보고 신청을 낸다(받을 쪽이 단계에 오기 전에 내면 그 쪽이 단계를 지나 버린다). */
+        bool isWaitingTradeInvite() const { return _awaitType == AwaitType::Trade && _tradeProgress.hasTrade() == false; }
 
     private:
         OnlineServiceClient        _client;

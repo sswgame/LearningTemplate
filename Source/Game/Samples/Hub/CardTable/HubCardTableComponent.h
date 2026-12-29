@@ -168,7 +168,6 @@ namespace sw
         /** @brief 이 판이 끝날 때까지 내 차례마다 기본 행동(`requestPlay( false )`)을 보냅니다(시나리오). 탁자를 떠나면 풀린다. 앉지 않았으면 false 입니다. */
         [[nodiscard]] bool requestAutoPlay();
 
-        bool isClient() const { return _role == NetSessionRole::Client; }
         /** @brief 앉은 자리입니다(0 · 1). 앉지 않았으면 -1 입니다. */
         FUNCTION( Watch = "Hub.CardsSeat", Tooltip = "Seat at the card table (-1 without one)" )
         int32 getSeat() const { return _role == NetSessionRole::Client ? _client.getSeat() : constant::invalid_index::kInt32; }
@@ -205,6 +204,7 @@ namespace sw
         void clearTable();
         /** @brief 받은 모습을 HUD 뷰모델에 넣습니다. 전용 서버 · 헤드리스에는 HUD 창구가 없어 보일 곳이 없다. */
         void updateHUD();
+        bool isClient() const { return _role == NetSessionRole::Client; }
 
     private:
         PROPERTY( Transient )

@@ -100,6 +100,7 @@ namespace sw
             return false;
         }
 
+    private:
         /**
          * @brief 샘플 수가 1 이거나, 멀티샘플을 받는 모양(밉 하나 · 면 하나의 Texture2D 첨부, 셰이더 읽기 · UAV 없음)이면 true 입니다.
          * @details 셰이더가 샘플을 직접 읽는 길(Texture2DMS)은 두지 않는다 — 단일 샘플 첨부에 푼 뒤(`IRHIPassCommandList::blitTexture`) 읽는다. WebGPU 는 밉 · 면 하나와 RENDER_ATTACHMENT 를 요구한다.

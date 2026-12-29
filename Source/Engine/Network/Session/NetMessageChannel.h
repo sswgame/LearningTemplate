@@ -93,7 +93,6 @@ namespace sw
          * @details 두 번째 봉인과 등록이 하나도 없는 봉인은 오류 로그와 false 입니다(빈 채널은 섞을 것이 없어 버전이 기반과 같아진다 — 채널을 쓰지 않는 것과 구별되지 않는다).
          */
         [[nodiscard]] bool seal( const NetEndpointDesc& baseSettings, NetEndpointDesc& outSettings );
-        bool               isSealed() const { return _bSealed == SW_TRUE; }
 
         /** @brief 종류 바이트와 본문(스키마 해시 머리 없이)을 @p outWriter 에 씁니다. 봉인 전이거나, 그 종류에 @p T 를 등록하지 않았거나, 범위 밖 값이면 false 입니다. */
         template <typename T>

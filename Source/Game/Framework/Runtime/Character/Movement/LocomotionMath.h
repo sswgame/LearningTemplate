@@ -36,11 +36,6 @@ namespace sw
         /** @brief `computeLocalVelocity` 의 역입니다. 앞(`_x`) · 오른쪽(`_y`) 성분을 수평 월드 속도(Y 는 0)로 되돌립니다. */
         static float3 computeWorldVelocity( const float2& localVelocity, float32 yaw );
         /**
-         * @brief 수평 속도와 보는 요로 이동 방향을 고릅니다. 옆 성분이 앞뒤 성분의 @p sideBias 배를 넘어야 옆걸음입니다(대각선은 앞이나 뒤로 본다).
-         * @param idleSpeed 이보다 느리면 `Idle` 입니다(m/s).
-         */
-        static LocomotionDirection classify( const float3& velocity, float32 yaw, bool bOnGround, float32 idleSpeed, float32 sideBias = kDefaultSideBias );
-        /**
          * @brief `classify` 에 히스테리시스를 적용합니다. 지금이 옆걸음이면 앞뒤로 돌아가는 데 옆 성분이 앞뒤 성분의 1 / @p sideBias 배 아래로 내려가야 하고,
          *        지금이 앞뒤면 @p sideBias 배를 넘어야 옆걸음입니다. 대각선 근처에서 둘을 오가지 않습니다.
          */
@@ -62,8 +57,6 @@ namespace sw
         /** @brief 이번 프레임의 후보를 넣고 받아들인 방향을 돌려줍니다. */
         LocomotionDirection update( LocomotionDirection candidate, float32 deltaSeconds );
         LocomotionDirection getDirection() const { return _direction; }
-        /** @brief 처음 상태(서기)로 되돌립니다. */
-        void reset();
 
     private:
         Duration            _minHold;

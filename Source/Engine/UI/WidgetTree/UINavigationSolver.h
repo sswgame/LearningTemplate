@@ -30,12 +30,6 @@ namespace sw
     {
         /** @brief 포커스를 받을 수 있으면 true 입니다. `supportsFocus` 이고, 자기와 조상이 모두 켜져 있고 보여야 합니다(Collapsed 나 Hidden 이 아님). */
         static bool canReceiveFocus( const Widget& widget );
-        /**
-         * @brief 공간 탐색 점수입니다. 낮을수록 가깝고, 그 방향에 있지 않으면 음수(후보 아님)입니다.
-         * @details 주축 거리(현재 사각형의 그 방향 변에서 후보의 맞은편 변까지이며, 겹치면 0) + 2 × 수직축 틈(두 구간이 겹치면 0)이다. 수직축에 벌점을 더 주는 것은
-         *          "같은 줄이나 같은 열을 먼저" 라는 사람의 기대에 맞추기 위해서다.
-         */
-        static float32 computeSpatialScore( const UIRect& from, const UIRect& candidate, UINavigationDirection direction );
         /** @brief @p from 에서 @p direction 으로 옮길 위젯을 반환합니다. 없으면 무효 번호이며 그 자리에 남습니다. */
         static WidgetID findNextWidget( const WidgetTree& tree, const WidgetID& from, UINavigationDirection direction );
         /** @brief @p scope 아래(자기 포함)에서 문서 순서로 처음 받을 수 있는 위젯을 반환합니다. 없으면 무효 번호입니다. */

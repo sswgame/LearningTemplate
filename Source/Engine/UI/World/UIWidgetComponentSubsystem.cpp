@@ -161,11 +161,6 @@ namespace sw
         return pMarkers != nullptr ? pMarkers->getTree().findWidgetByID( widget ) : nullptr;
     }
 
-    bool UIWidgetComponentSubsystem::routeWorldPointer( const Ray& ray, const UIPointerEvent& event )
-    {
-        return _worldPointer.route( _components, ray, event );
-    }
-
     void UIWidgetComponentSubsystem::appendWorldCanvases( vector<CanvasTargetDrawList>& inoutTargets ) const
     {
         for ( const WidgetComponent* pComponent : _components )

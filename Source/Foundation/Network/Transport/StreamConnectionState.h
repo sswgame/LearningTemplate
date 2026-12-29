@@ -76,7 +76,6 @@ namespace sw
 
         int32 getQueuedBytes() const { return _queuedBytes; }
         bool  isEmpty() const { return _queuedBytes == 0; }
-        bool  isAboveHighWatermark() const { return _bAboveHighWatermark == SW_TRUE; }
 
     private:
         /** @brief 덩이 하나입니다. 위 층의 StreamFrame(로그인 비밀번호 · 세션 토큰)이 실리므로 지우는 버퍼다 — 돌려놓기 · 놓기 · 비우기가 쓴 바이트를 지운다. */
@@ -194,8 +193,6 @@ namespace sw
 
         /** @brief 받기를 걸거나 읽을 수 있는 상태입니다(열림 · 우아한 종료 중이고 상대의 FIN 을 아직 받지 않았다). 받기 쉼은 따로 본다. */
         bool canReceiveLocked() const SW_REQUIRES_LOCK( _mutex ) { return ( _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Closing ) && _bRemoteFinished == SW_FALSE; }
-        /** @brief 보내기를 걸 수 있는 상태입니다(열림 · 우아한 종료 중). */
-        bool canSendLocked() const SW_REQUIRES_LOCK( _mutex ) { return _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Closing; }
         bool isReceivePausedLocked() const SW_REQUIRES_LOCK( _mutex ) { return _bReceivePaused == SW_TRUE; }
 
         /** @brief 받은 바이트가 왔음을 적습니다(받기 쉼 시한의 기준). */
@@ -401,6 +398,8 @@ namespace sw
         }
 
         StreamCloseReason getCloseReasonLocked() const SW_REQUIRES_LOCK( _mutex ) { return _closeReason; }
+        /** @brief 보내기를 걸 수 있는 상태입니다(열림 · 우아한 종료 중). */
+        bool canSendLocked() const SW_REQUIRES_LOCK( _mutex ) { return _phase == StreamConnectionPhase::Open || _phase == StreamConnectionPhase::Closing; }
 
     private:
         void beginGracefulCloseLocked( StreamCloseReason reason, Duration closeLinger ) SW_REQUIRES_LOCK( _mutex )

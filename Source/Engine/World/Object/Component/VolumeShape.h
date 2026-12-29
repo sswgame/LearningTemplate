@@ -98,28 +98,6 @@ namespace sw
             return shape;
         }
 
-        /** @brief 모양 밖으로 나간 거리(m)입니다. 안이면 0 이다. 상자는 축마다 밖으로 나간 양의 길이다(모서리 밖은 모서리까지의 거리). */
-        [[nodiscard]] float32 computeOutsideDistance( const float3& offset ) const
-        {
-            switch ( _type )
-            {
-                case VolumeShapeType::Box:
-                {
-                    const float3 excess{ MathUtil::max( MathUtil::abs( offset._x ) - _halfExtents._x, 0.0f ), MathUtil::max( MathUtil::abs( offset._y ) - _halfExtents._y, 0.0f ),
-                                         MathUtil::max( MathUtil::abs( offset._z ) - _halfExtents._z, 0.0f ) };
-                    return excess.getLength();
-                }
-                case VolumeShapeType::Sphere:
-                {
-                    return MathUtil::max( offset.getLength() - _radius, 0.0f );
-                }
-                case VolumeShapeType::Unbound:
-                {
-                    return 0.0f;
-                }
-            }
-            return 0.0f;
-        }
         /**
          * @brief 경계 블렌드 무게(0..1)입니다. 모양 안(경계 포함) 1, 밖으로 @p blendDistance 동안 1 → 0, 그 밖 0 이다.
          * @details 언리얼 Post Process Volume 의 Blend Radius, 유니티 Volume 의 blendDistance 와 같은 규칙이다(둘 다 모양 밖으로 잰다).
@@ -165,6 +143,30 @@ namespace sw
             const float3 half = ( _type == VolumeShapeType::Box ? _halfExtents : float3{ _radius, _radius, _radius } ) + float3{ margin, margin, margin };
             outBox            = AABB::fromCenterHalfSize( center, half );
             return true;
+        }
+
+    private:
+        /** @brief 모양 밖으로 나간 거리(m)입니다. 안이면 0 이다. 상자는 축마다 밖으로 나간 양의 길이다(모서리 밖은 모서리까지의 거리). */
+        [[nodiscard]] float32 computeOutsideDistance( const float3& offset ) const
+        {
+            switch ( _type )
+            {
+                case VolumeShapeType::Box:
+                {
+                    const float3 excess{ MathUtil::max( MathUtil::abs( offset._x ) - _halfExtents._x, 0.0f ), MathUtil::max( MathUtil::abs( offset._y ) - _halfExtents._y, 0.0f ),
+                                         MathUtil::max( MathUtil::abs( offset._z ) - _halfExtents._z, 0.0f ) };
+                    return excess.getLength();
+                }
+                case VolumeShapeType::Sphere:
+                {
+                    return MathUtil::max( offset.getLength() - _radius, 0.0f );
+                }
+                case VolumeShapeType::Unbound:
+                {
+                    return 0.0f;
+                }
+            }
+            return 0.0f;
         }
     };
 

@@ -31,14 +31,10 @@ namespace sw
         /** @brief 섹션 하나가 쓰는 줄의 상한입니다(넘으면 `… N more` 한 줄). */
         static constexpr uint32 kMaxLines = 24;
 
-        /** @brief `debug.target` · 에디터 선택이 정한 대상입니다(무효면 정하지 않았다). */
-        static GameObjectHandle getTarget();
         /** @brief 대상을 정합니다(무효 핸들은 지운다). 개발 명령과 테스트가 부른다. */
         static void setTarget( GameObjectHandle target );
         /** @brief @p manager 에서 대상 오브젝트를 풉니다. 정하지 않았거나 사라졌거나 다른 씬의 것이면 nullptr 입니다. */
         static const GameObject* findTargetObject( const GameObjectManager& manager );
-        /** @brief 활성 씬에서 푼 대상의 이름입니다(풀리지 않으면 빈 값). 이름으로 맞추는 쪽(일정 NPC id)만 쓴다. */
-        static string getTargetName();
         /**
          * @brief `debug.target` 인자를 대상으로 풉니다 — `#<id>` · 숫자는 objectID, 그 밖은 활성 씬의 오브젝트 이름(같은 이름이 둘 이상이면 실패하고 id 들을 알린다).
          * @return 풀었으면 핸들, 아니면 까닭(없는 id · 없는 이름 · 겹치는 이름 — 겹치면 detail 에 id 들)입니다.

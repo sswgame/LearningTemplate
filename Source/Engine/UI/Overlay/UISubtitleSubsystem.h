@@ -98,8 +98,6 @@ namespace sw
          * @return 줄 번호(1 부터)입니다.
          */
         uint32 post( string_view speaker, string_view text, Duration durationSeconds = Duration::zero() );
-        /** @brief 줄 @p lineID 를 지금 내립니다(보이는 중이든 기다리는 중이든). 없는 번호면 아무 일도 하지 않습니다. */
-        void remove( uint32 lineID );
         /** @brief 자막을 받는 자리(`ISubtitleSink`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
         ISubtitleSink& getSubtitleSink() { return _subtitleSink; }
         /**
@@ -137,6 +135,8 @@ namespace sw
         UIScreen* getOrCreateScreen();
         /** @brief 줄 슬롯 @p slot 을 줄 @p pLine 으로 맞춥니다(nullptr 이면 접습니다). 바뀐 필드만 씁니다. */
         void applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity );
+        /** @brief 줄 @p lineID 를 지금 내립니다(보이는 중이든 기다리는 중이든). 없는 번호면 아무 일도 하지 않습니다. */
+        void remove( uint32 lineID );
 
     private:
         /**

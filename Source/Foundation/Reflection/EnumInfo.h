@@ -172,32 +172,6 @@ namespace sw
             return iter != _valueToName.end() ? iter->second : hashed_string();
         }
 
-        /** @brief 비트플래그 값의 이름(`A | B`)입니다. 비트플래그가 아니면 `getNameByValue` 와 같다. 글로 쓸 때는 `getFlagsStringByValue` 를 쓴다. */
-        hashed_string getFlagsNameByValue( int64 rawValue ) const
-        {
-            if ( _bIsBitFlag == SW_FALSE )
-                return getNameByValue( rawValue );
-
-            if ( rawValue == 0 )
-            {
-                auto iter = _valueToName.find( 0 );
-                return iter != _valueToName.end() ? iter->second : hashed_string( constant::reflection::kNone );
-            }
-
-            vector<hashed_string> names;
-            (void)collectFlagNames( rawValue, names ); // 이름이 덮지 못한 비트는 텍스트에 적지 않는다
-            string result;
-            result.reserve( kFlagTextReserve );
-            for ( const hashed_string& name : names )
-            {
-                if ( result.empty() == false )
-                    result += constant::reflection::kFlagSeparator;
-                result += name.toString();
-            }
-
-            return hashed_string( result.c_str() );
-        }
-
         /** @brief 값의 표시 글입니다(언리얼 `UEnum::GetNameStringByValue`) — 열거자 `None` 도 "None" 이다. 모르는 값은 빈 글이다. 글은 이름 표의 영구 글이다. */
         string_view toString( int64 rawValue ) const
         {
@@ -452,6 +426,32 @@ namespace sw
                 return false;
             outValue = result;
             return true;
+        }
+
+        /** @brief 비트플래그 값의 이름(`A | B`)입니다. 비트플래그가 아니면 `getNameByValue` 와 같다. 글로 쓸 때는 `getFlagsStringByValue` 를 쓴다. */
+        hashed_string getFlagsNameByValue( int64 rawValue ) const
+        {
+            if ( _bIsBitFlag == SW_FALSE )
+                return getNameByValue( rawValue );
+
+            if ( rawValue == 0 )
+            {
+                auto iter = _valueToName.find( 0 );
+                return iter != _valueToName.end() ? iter->second : hashed_string( constant::reflection::kNone );
+            }
+
+            vector<hashed_string> names;
+            (void)collectFlagNames( rawValue, names ); // 이름이 덮지 못한 비트는 텍스트에 적지 않는다
+            string result;
+            result.reserve( kFlagTextReserve );
+            for ( const hashed_string& name : names )
+            {
+                if ( result.empty() == false )
+                    result += constant::reflection::kFlagSeparator;
+                result += name.toString();
+            }
+
+            return hashed_string( result.c_str() );
         }
     };
 } // namespace sw

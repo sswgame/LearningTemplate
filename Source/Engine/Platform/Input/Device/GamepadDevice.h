@@ -95,8 +95,6 @@ namespace sw
     class SW_API GamepadDevice final : public IInputDevice
     {
     public:
-        using GamepadConnectionDelegate = Delegate<void( uint32, bool )>;
-
         // 버튼 뒤의 컨트롤 번호(`isControlDown`). 버튼 열거자와 겹치지 않게 100 부터 쓴다.
         static constexpr uint16 kLeftTriggerControl  = 100;
         static constexpr uint16 kRightTriggerControl = 101;
@@ -155,8 +153,6 @@ namespace sw
         void restoreFrameEdges() override;
         /** @brief 연결 여부를 반환합니다. 가상 세션 동안은 가상 연결 이벤트가, 아니면 하드웨어가 정합니다(`isHardwareConnected`). */
         bool isConnected() const override { return _bVirtualSession == SW_TRUE ? _bVirtualConnected == SW_TRUE : isHardwareConnected(); }
-        /** @brief 실제 장치가 연결돼 있는지 반환합니다(백엔드 · 창 이벤트가 `setHardwareConnected` 로 넣는다). */
-        bool isHardwareConnected() const { return _bHardwareConnected == SW_TRUE; }
 
         bool isControlDown( uint16 controlIndex ) const override;
         bool wasControlPressed( uint16 controlIndex ) const override;
@@ -167,7 +163,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         bool isButtonDown( GamepadButton button ) const;
         bool wasButtonPressed( GamepadButton button ) const;
-        bool wasButtonReleased( GamepadButton button ) const;
         bool wasAnyButtonPressed() const { return ( _buttonMask & ~_previousButtonMask ) != 0; }
 
         float2  getLeftStick() const { return _leftStick; }
@@ -195,8 +190,6 @@ namespace sw
         uint32 getActiveHapticCount() const { return _hapticPlayback.getActiveCount(); }
         /** @brief 두 모터에 마지막으로 낸 세기(x 저주파, y 고주파)입니다. 장치가 없어도 남습니다. */
         float2 getMotorSpeed() const { return float2{ _leftMotorSpeed, _rightMotorSpeed }; }
-        /** @brief 이 장치의 진동 출력입니다(`IInputFeedbackDevice` — 재생 · 다른 진동 장치와 같은 창구). */
-        IInputFeedbackDevice& getFeedbackOutput() { return _feedbackOutput; }
         /**
          * @brief 방아쇠 한쪽의 적응형 효과를 둡니다(DualSense). 다시 둘 때까지 남고, 하드웨어가 다시 붙으면 다시 보냅니다.
          * @details 게임은 이 함수 대신 `InputSubsystem::claimTriggerEffects` 로 건다 — 구독이 풀릴 때 꺼지고, 사용자의 패드를 서브시스템이 고른다.
@@ -213,11 +206,7 @@ namespace sw
         void pauseOutput( float32 deltaTime );
 
         /** @brief 트리거 데드존과 눌림 문턱을 넣습니다. 값은 엔진 입력 설정 `_triggerDeadzone` · `_triggerPressThreshold` 이고 `InputSubsystem` 가 패드를 등록할 때 넣는다. */
-        void    setTriggerSettings( float32 deadzone, float32 pressThreshold );
-        float32 getTriggerDeadzone() const { return _triggerDeadzone; }
-        float32 getTriggerPressThreshold() const { return _triggerPressThreshold; }
-        bool    isLeftTriggerDown( float32 threshold ) const { return _leftTrigger >= threshold; }
-        bool    isRightTriggerDown( float32 threshold ) const { return _rightTrigger >= threshold; }
+        void setTriggerSettings( float32 deadzone, float32 pressThreshold );
 
         void setButtonDown( GamepadButton button, bool bDown );
         /** @brief 버튼 전체를 한 번에 둡니다(`1 << GamepadButton` 비트). 상태를 통째로 읽는 백엔드(XInput · 웹)가 씁니다. */
@@ -231,7 +220,6 @@ namespace sw
         void setSensorGyro( const float3& sensorRate );
         /** @brief 센서 좌표(+X 오른쪽 · +Y 위 · +Z 플레이어 쪽, 반시계 +)의 각속도를 엔진 자이로 축(피치 · 요 · 롤)으로 바꿉니다. 요만 뒤집힙니다. */
         static float3 toEngineGyro( const float3& sensorRate ) { return float3{ sensorRate._x, -sensorRate._y, sensorRate._z }; }
-        void          setConnectionCallback( GamepadConnectionDelegate callback ) { _onConnectionChanged = std::move( callback ); }
         /**
          * @brief 실제 장치가 붙었거나(true) 떨어졌습니다(false). 바뀌었을 때만 연결 콜백을 부릅니다.
          * @details 떨어지면 버튼 · 스틱 · 트리거를 비운다 — 뽑힌 패드의 버튼이 눌린 채 남지 않게. 직전 값은 두어 이번 프레임의 뗌 엣지는 그대로 보인다.
@@ -245,7 +233,6 @@ namespace sw
         void setVirtualSession( bool bVirtual );
         /** @brief 가상 연결 이벤트를 적용합니다(`InputSubsystem` 가 가상 원천의 `GamepadConnectionChanged` 를 재생할 때 부릅니다). */
         void setVirtualConnected( bool bConnected ) { _bVirtualConnected = bConnected ? SW_TRUE : SW_FALSE; }
-        bool isInVirtualSession() const { return _bVirtualSession == SW_TRUE; }
 
     private:
         /** @brief 트리거 눌림 문턱입니다. 설정을 받지 않은 패드(`setTriggerSettings` 전)로 판정하면 단언으로 멈춘다. */
@@ -254,10 +241,14 @@ namespace sw
         bool canSendOutput() const;
         /** @brief 든 진동 · 방아쇠 효과 가운데 켜진 것만 백엔드로 보냅니다. @p bSilent 면 값 대신 꺼진 값을 보냅니다. */
         void sendHeldOutput( bool bSilent );
+        /** @brief 실제 장치가 연결돼 있는지 반환합니다(백엔드 · 창 이벤트가 `setHardwareConnected` 로 넣는다). */
+        bool isHardwareConnected() const { return _bHardwareConnected == SW_TRUE; }
+        bool wasButtonReleased( GamepadButton button ) const;
+        bool isLeftTriggerDown( float32 threshold ) const { return _leftTrigger >= threshold; }
+        bool isRightTriggerDown( float32 threshold ) const { return _rightTrigger >= threshold; }
 
     private:
-        unique_ptr<IGamepadBackend> _pBackend; /**< 하드웨어를 읽는 플랫폼 백엔드입니다. 비면 폴링하지 않는다. */
-        GamepadConnectionDelegate   _onConnectionChanged;
+        unique_ptr<IGamepadBackend> _pBackend;               /**< 하드웨어를 읽는 플랫폼 백엔드입니다. 비면 폴링하지 않는다. */
         uint32                      _deviceIndex;            /**< 컨트롤러 슬롯 인덱스입니다(로컬 멀티플레이어 0~3번 패드). */
         uint32                      _buttonMask;             /**< 이번 프레임의 디지털 버튼 눌림 비트마스크입니다(GamepadButton 인덱스로 비트를 조회). */
         uint32                      _previousButtonMask;     /**< 직전 프레임의 버튼 비트마스크입니다. wasButtonPressed/Released 의 엣지 판정에 씁니다. */

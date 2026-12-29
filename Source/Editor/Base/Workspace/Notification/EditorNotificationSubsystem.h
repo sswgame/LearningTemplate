@@ -48,10 +48,12 @@ namespace sw::editor
         void dismiss( string_view key );
         /** @brief 시간을 @p deltaTime 초 진행하고 표시 시간이 끝난 알림을 지웁니다(열쇠가 있는 알림은 남는다). */
         void update( float32 deltaTime );
-        void clear() { _notifications.clear(); }
 
         /** @brief 지금 떠 있는 알림입니다(쌓인 순서). */
         const vector<NotificationItem>& getNotifications() const { return _notifications; }
+
+    private:
+        void clear() { _notifications.clear(); }
 
     private:
         vector<NotificationItem> _notifications;

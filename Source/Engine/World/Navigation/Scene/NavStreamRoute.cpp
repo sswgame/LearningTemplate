@@ -80,6 +80,87 @@ namespace sw
                 if ( bWasVirtual || bOffNavMesh )
                     crowd.teleportAgent( agentID, start );
             }
+
+            /** @brief @p position 의 타일이 끼워져 있으면 true 입니다(스트리밍하지 않는 내비메시는 늘 true). */
+            static bool isPositionLoaded( const NavMeshState& runtime, const float3& position )
+            {
+                if ( runtime._streamTiles.empty() )
+                    return true;
+                const int2 tile = NavStreamRouteInternal::computeTile( runtime._pNavMesh->getTileGrid(), position );
+                return NavStreamRouteInternal::isTileLoaded( runtime, tile._x, tile._y );
+            }
+
+            /** @brief @p start 에서 @p end 까지의 클러스터 열과 앞선 자리를 정합니다. 두 끝의 클러스터가 없거나 이어지지 않으면 false 입니다. */
+            static bool plan( const NavMeshState& runtime, const float3& start, const float3& end, NavRoutePlan& outPlan )
+            {
+                using Internal = NavStreamRouteInternal;
+                outPlan        = NavRoutePlan{};
+                if ( NavStreamRoute::usesRoutes( runtime ) == false )
+                    return false;
+                const NavClusterGraph& graph             = runtime._clusterGraph;
+                const NavTileGrid&     grid              = runtime._pNavMesh->getTileGrid();
+                const uint32           startCluster      = Internal::findNearbyCluster( graph, grid, start );
+                const uint32           goalCluster       = Internal::findNearbyCluster( graph, grid, end );
+                const bool             bBothClusterFound = startCluster != NavClusterGraph::kNoCluster && goalCluster != NavClusterGraph::kNoCluster;
+                if ( bBothClusterFound == false || graph.tryGetRoute( startCluster, goalCluster, outPlan._clusters ) == false )
+                    return false;
+                const vector<NavCluster>& clusters  = graph.getClusterList();
+                const int2                startTile = Internal::computeTile( grid, start );
+                outPlan._bStartLoaded               = Internal::isTileLoaded( runtime, startTile._x, startTile._y );
+                if ( outPlan._bStartLoaded == false )
+                    return true;
+                // 시작 클러스터부터 타일이 이어 오른 데까지가 세밀 경로의 몫이다.
+                for ( uint32 routeIndex = 0; routeIndex < outPlan._clusters.size(); ++routeIndex )
+                {
+                    const NavCluster& cluster = clusters[outPlan._clusters[routeIndex]];
+                    if ( Internal::isTileLoaded( runtime, cluster._tileX, cluster._tileZ ) == false )
+                        break;
+                    outPlan._frontier = routeIndex;
+                }
+                return true;
+            }
+
+            /** @brief 앞선 클러스터에서 다음 클러스터 쪽 타일 가장자리의 내비메시 위 점입니다(목적지까지 이어졌으면 @p end). 붙이기는 @p searchExtent · @p filter 로 한다(워커는 요청의 사본을 넘긴다 — 종류의 거름은 게임 스레드가 바꾼다). */
+            static float3 computeFrontierTarget( const NavMeshState& runtime, const NavRoutePlan& route, const float3& end, const float3& searchExtent, const NavQueryFilter& filter )
+            {
+                using Internal = NavStreamRouteInternal;
+                if ( route.isLoadedToGoal() )
+                    return end;
+                const vector<NavCluster>& clusters = runtime._clusterGraph.getClusterList();
+                const NavCluster&         frontier = clusters[route._clusters[route._frontier]];
+                const NavCluster&         next     = clusters[route._clusters[route._frontier + 1]];
+                // 앞선 중심에서 다음 중심으로 가는 선이 앞선 타일을 나가는 자리(조금 안쪽)다.
+                const NavTileGrid& grid   = runtime._pNavMesh->getTileGrid();
+                const AABB         bounds = grid.computeTileBounds( frontier._tileX, frontier._tileZ, 0.0f, 0.0f );
+                const float3       delta  = next._center - frontier._center;
+                float32            exit   = 1.0f;
+                if ( delta._x > MathUtil::kLooseEpsilon )
+                    exit = MathUtil::min( exit, ( bounds._max._x - Internal::kFrontierInset - frontier._center._x ) / delta._x );
+                else if ( delta._x < -MathUtil::kLooseEpsilon )
+                    exit = MathUtil::min( exit, ( bounds._min._x + Internal::kFrontierInset - frontier._center._x ) / delta._x );
+                if ( delta._z > MathUtil::kLooseEpsilon )
+                    exit = MathUtil::min( exit, ( bounds._max._z - Internal::kFrontierInset - frontier._center._z ) / delta._z );
+                else if ( delta._z < -MathUtil::kLooseEpsilon )
+                    exit = MathUtil::min( exit, ( bounds._min._z + Internal::kFrontierInset - frontier._center._z ) / delta._z );
+                const float3 wanted = frontier._center + delta * MathUtil::clamp( exit, 0.0f, 1.0f );
+                NavLocation  location{};
+                if ( runtime._pNavMesh->tryGetNearestPoint( wanted, searchExtent * Internal::kSnapExtentScale, filter, location ) )
+                    return location._position;
+                return frontier._center;
+            }
+
+            /** @brief 앞선 자리 너머의 대략 점(클러스터 중심들 · 마지막은 @p end)을 @p outPoints 에 채웁니다. @p firstIndex 부터입니다. */
+            static void collectCoarsePoints( const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& end, vector<float3>& outPoints )
+            {
+                outPoints.clear();
+                const vector<NavCluster>& clusters = runtime._clusterGraph.getClusterList();
+                // 마지막 클러스터의 중심은 넣지 않는다 — 목적지가 그 덩어리 안이다.
+                for ( size_t routeIndex = firstIndex; routeIndex + 1 < route._clusters.size(); ++routeIndex )
+                {
+                    outPoints.push_back( clusters[route._clusters[routeIndex]]._center );
+                }
+                outPoints.push_back( end );
+            }
         };
     } // namespace
 
@@ -88,76 +169,11 @@ namespace sw
         return runtime._streamTiles.empty() == false && runtime._clusterGraph.isEmpty() == false;
     }
 
-    bool NavStreamRoute::isPositionLoaded( const NavMeshState& runtime, const float3& position )
-    {
-        if ( runtime._streamTiles.empty() )
-            return true;
-        const int2 tile = NavStreamRouteInternal::computeTile( runtime._pNavMesh->getTileGrid(), position );
-        return NavStreamRouteInternal::isTileLoaded( runtime, tile._x, tile._y );
-    }
-
-    bool NavStreamRoute::plan( const NavMeshState& runtime, const float3& start, const float3& end, NavRoutePlan& outPlan )
-    {
-        using Internal = NavStreamRouteInternal;
-        outPlan        = NavRoutePlan{};
-        if ( usesRoutes( runtime ) == false )
-            return false;
-        const NavClusterGraph& graph             = runtime._clusterGraph;
-        const NavTileGrid&     grid              = runtime._pNavMesh->getTileGrid();
-        const uint32           startCluster      = Internal::findNearbyCluster( graph, grid, start );
-        const uint32           goalCluster       = Internal::findNearbyCluster( graph, grid, end );
-        const bool             bBothClusterFound = startCluster != NavClusterGraph::kNoCluster && goalCluster != NavClusterGraph::kNoCluster;
-        if ( bBothClusterFound == false || graph.tryGetRoute( startCluster, goalCluster, outPlan._clusters ) == false )
-            return false;
-        const vector<NavCluster>& clusters  = graph.getClusterList();
-        const int2                startTile = Internal::computeTile( grid, start );
-        outPlan._bStartLoaded               = Internal::isTileLoaded( runtime, startTile._x, startTile._y );
-        if ( outPlan._bStartLoaded == false )
-            return true;
-        // 시작 클러스터부터 타일이 이어 오른 데까지가 세밀 경로의 몫이다.
-        for ( uint32 routeIndex = 0; routeIndex < outPlan._clusters.size(); ++routeIndex )
-        {
-            const NavCluster& cluster = clusters[outPlan._clusters[routeIndex]];
-            if ( Internal::isTileLoaded( runtime, cluster._tileX, cluster._tileZ ) == false )
-                break;
-            outPlan._frontier = routeIndex;
-        }
-        return true;
-    }
-
-    float3 NavStreamRoute::computeFrontierTarget( const NavMeshState& runtime, const NavRoutePlan& route, const float3& end, const float3& searchExtent, const NavQueryFilter& filter )
-    {
-        using Internal = NavStreamRouteInternal;
-        if ( route.isLoadedToGoal() )
-            return end;
-        const vector<NavCluster>& clusters = runtime._clusterGraph.getClusterList();
-        const NavCluster&         frontier = clusters[route._clusters[route._frontier]];
-        const NavCluster&         next     = clusters[route._clusters[route._frontier + 1]];
-        // 앞선 중심에서 다음 중심으로 가는 선이 앞선 타일을 나가는 자리(조금 안쪽)다.
-        const NavTileGrid& grid   = runtime._pNavMesh->getTileGrid();
-        const AABB         bounds = grid.computeTileBounds( frontier._tileX, frontier._tileZ, 0.0f, 0.0f );
-        const float3       delta  = next._center - frontier._center;
-        float32            exit   = 1.0f;
-        if ( delta._x > MathUtil::kLooseEpsilon )
-            exit = MathUtil::min( exit, ( bounds._max._x - Internal::kFrontierInset - frontier._center._x ) / delta._x );
-        else if ( delta._x < -MathUtil::kLooseEpsilon )
-            exit = MathUtil::min( exit, ( bounds._min._x + Internal::kFrontierInset - frontier._center._x ) / delta._x );
-        if ( delta._z > MathUtil::kLooseEpsilon )
-            exit = MathUtil::min( exit, ( bounds._max._z - Internal::kFrontierInset - frontier._center._z ) / delta._z );
-        else if ( delta._z < -MathUtil::kLooseEpsilon )
-            exit = MathUtil::min( exit, ( bounds._min._z + Internal::kFrontierInset - frontier._center._z ) / delta._z );
-        const float3 wanted = frontier._center + delta * MathUtil::clamp( exit, 0.0f, 1.0f );
-        NavLocation  location{};
-        if ( runtime._pNavMesh->tryGetNearestPoint( wanted, searchExtent * Internal::kSnapExtentScale, filter, location ) )
-            return location._position;
-        return frontier._center;
-    }
-
     NavPathStatus NavStreamRoute::findPath( const NavMeshState& runtime, const float3& start, const float3& end, const float3& searchExtent, const NavQueryFilter& filter, NavPath& outPath )
     {
         outPath._coarsePoints.clear();
         NavRoutePlan route;
-        if ( plan( runtime, start, end, route ) == false || route.isLoadedToGoal() )
+        if ( NavStreamRouteInternal::plan( runtime, start, end, route ) == false || route.isLoadedToGoal() )
             return runtime._pNavMesh->findPath( start, end, searchExtent, filter, outPath );
         if ( route._bStartLoaded == false )
         {
@@ -165,33 +181,21 @@ namespace sw
             outPath = NavPath{};
             outPath._points.push_back( start );
             outPath._status = NavPathStatus::Partial;
-            collectCoarsePoints( runtime, route, 1, end, outPath._coarsePoints );
+            NavStreamRouteInternal::collectCoarsePoints( runtime, route, 1, end, outPath._coarsePoints );
             return outPath._status;
         }
-        const float3 target = computeFrontierTarget( runtime, route, end, searchExtent, filter );
+        const float3 target = NavStreamRouteInternal::computeFrontierTarget( runtime, route, end, searchExtent, filter );
         if ( runtime._pNavMesh->findPath( start, target, searchExtent, filter, outPath ) == NavPathStatus::Failed )
             return NavPathStatus::Failed;
         outPath._status = NavPathStatus::Partial;
-        collectCoarsePoints( runtime, route, route._frontier + 1, end, outPath._coarsePoints );
+        NavStreamRouteInternal::collectCoarsePoints( runtime, route, route._frontier + 1, end, outPath._coarsePoints );
         return outPath._status;
-    }
-
-    void NavStreamRoute::collectCoarsePoints( const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex, const float3& end, vector<float3>& outPoints )
-    {
-        outPoints.clear();
-        const vector<NavCluster>& clusters = runtime._clusterGraph.getClusterList();
-        // 마지막 클러스터의 중심은 넣지 않는다 — 목적지가 그 덩어리 안이다.
-        for ( size_t routeIndex = firstIndex; routeIndex + 1 < route._clusters.size(); ++routeIndex )
-        {
-            outPoints.push_back( clusters[route._clusters[routeIndex]]._center );
-        }
-        outPoints.push_back( end );
     }
 
     void NavStreamRoute::collectAgentRoutePoints( NavMeshAgentComponent& agent, const NavMeshState& runtime, const NavRoutePlan& route, uint32 firstIndex )
     {
         const WorldOrigin& origin = agent.getWorldOrigin();
-        collectCoarsePoints( runtime, route, firstIndex, origin.toAbsolute( agent._destination ), agent._routePoints );
+        NavStreamRouteInternal::collectCoarsePoints( runtime, route, firstIndex, origin.toAbsolute( agent._destination ), agent._routePoints );
         for ( float3& point : agent._routePoints )
         {
             point = origin.toLocal( point );
@@ -208,7 +212,7 @@ namespace sw
         if ( agent._bVirtualMove == SW_TRUE )
         {
             // 지나는 자리의 타일이 새로 올랐거나(판이 바뀌었거나) 오른 타일에 막 들었으면, 세밀 이동으로 돌아갈 수 있는지 다시 본다.
-            const bool bLoaded        = isPositionLoaded( runtime, agent.getWorldOrigin().toAbsolute( currentPosition ) );
+            const bool bLoaded        = NavStreamRouteInternal::isPositionLoaded( runtime, agent.getWorldOrigin().toAbsolute( currentPosition ) );
             const bool bJustEntered   = bLoaded && agent._bVirtualOverLoaded == SW_FALSE;
             agent._bVirtualOverLoaded = bLoaded ? SW_TRUE : SW_FALSE;
             const bool bTileChanged   = bRevisionChanged || bJustEntered;
@@ -231,7 +235,7 @@ namespace sw
         const float3       end    = origin.toAbsolute( agent._destination );
         agent._routeRevision      = runtime._pNavMesh->getRevision();
         NavRoutePlan route;
-        if ( plan( runtime, start, end, route ) == false || route.isLoadedToGoal() )
+        if ( NavStreamRouteInternal::plan( runtime, start, end, route ) == false || route.isLoadedToGoal() )
         {
             // 대략 그래프 밖이거나 다 올라 있다 — 세밀 경로 하나다(내려간 목적지면 군중이 `Failed` 로 알린다).
             const bool bWasVirtual = agent._bVirtualMove == SW_TRUE;
@@ -255,7 +259,7 @@ namespace sw
             return; // 오른 타일 하나를 지나는 중이다 — 그 너머가 이어질 때까지 가상 이동을 잇는다
         Internal::restoreOnNavMesh( crowd, agent._crowdAgentID, agent._bVirtualMove == SW_TRUE, start );
         agent._bVirtualMove = SW_FALSE;
-        const float3 target = computeFrontierTarget( runtime, route, end, runtime._searchExtent, runtime._filter );
+        const float3 target = NavStreamRouteInternal::computeFrontierTarget( runtime, route, end, runtime._searchExtent, runtime._filter );
         if ( route._frontier == 0 && float3::getHorizontalDistance( start, target ) <= Internal::computeArrivalRadius( agent ) )
         {
             // 앞선 가장자리에 닿았는데 그 너머가 아직 내려가 있다.
@@ -354,7 +358,7 @@ namespace sw
         agent._agentPosition      = currentPosition;
         agent._bVirtualMove       = SW_TRUE;
         agent._bRouteIntermediate = SW_FALSE;
-        agent._bVirtualOverLoaded = NavStreamRoute::isPositionLoaded( runtime, origin.toAbsolute( currentPosition ) ) ? SW_TRUE : SW_FALSE;
+        agent._bVirtualOverLoaded = NavStreamRouteInternal::isPositionLoaded( runtime, origin.toAbsolute( currentPosition ) ) ? SW_TRUE : SW_FALSE;
         agent._moveStatus         = NavMoveStatus::Moving;
     }
 } // namespace sw

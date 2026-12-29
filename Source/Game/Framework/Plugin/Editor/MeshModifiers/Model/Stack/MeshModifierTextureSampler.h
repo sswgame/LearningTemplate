@@ -59,9 +59,6 @@ namespace sw::editor
          */
         [[nodiscard]] shared_ptr<const MeshModifierTexture> load( string_view assetPath ) const;
 
-        /** @brief 캐시를 모두 비웁니다(다음 표본에서 다시 디코드합니다). */
-        void clearCache();
-
     private:
         /** @brief 캐시와 그 잠금입니다(정의는 .cpp). `load` 는 캐시를 채우지만 표본기의 겉 상태는 바꾸지 않으므로 const 입니다. */
         struct State;

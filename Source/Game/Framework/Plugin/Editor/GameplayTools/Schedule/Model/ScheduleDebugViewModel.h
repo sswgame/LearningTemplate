@@ -52,10 +52,6 @@ namespace sw::editor
         static ClockText formatClock( int32 minuteOfDay );
         /** @brief 눈금 글을 "HH:MM" 으로 씁니다(시간축 위젯의 눈금 서식 함수 꼴 — `EditorTimelineScale::FormatFunction`). */
         static void formatClockTick( float64 minute, utf8* pOut, size_t capacity );
-        /** @brief @p minuteOfDay 를 덮는 칸의 번호입니다(시작 포함, 끝 제외). 없으면 비어 있습니다. */
-        static optional<int32> findSegmentAt( const vector<ScheduleSegment>& segments, int32 minuteOfDay );
-        /** @brief @p segments 를 행으로 바꿉니다. @p previewMinute 를 덮는 칸이 `_bActive` 입니다. */
-        static void populate( const vector<ScheduleSegment>& segments, int32 previewMinute, vector<ScheduleTimelineRow>& outRows );
     };
 
     /** @brief 자동화 감시 값이 읽는 값입니다. 창이 그릴 때마다 게시합니다(게임 스레드). 창이 닫히면 마지막 값이 남습니다. 값은 패널 인스턴스의 것이라 에디터마다 따로입니다. */

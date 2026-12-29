@@ -44,11 +44,6 @@ namespace sw
         SW_SUBSYSTEM_NAME( "UIBindingConverters", MemoryTag::UI );
         UIBindingConverterRegistrySubsystem();
 
-        /**
-         * @brief 변환기를 등록하고 그 구독을 돌려줍니다. 같은 이름이 있으면 교체합니다(엔진 기본을 같은 이름으로 덮을 수 있다). 구독이 사라지면 거둔다.
-         * @details 교체된 옛 등록은 그림자로 남아 옛 구독이 놓으면 버려진다(`RegistrationList::addOverride`) — 핫 리로드는 새 인스턴스를 먼저 세우고 옛 인스턴스를 내린다.
-         */
-        [[nodiscard]] Subscription registerConverter( const UIBindingConverter& converter );
         /** @brief 이름으로 찾습니다. 없으면(거둔 이름 포함) nullptr 입니다. */
         const UIBindingConverter* findConverter( const hashed_string& name ) const;
         /** @brief 표가 바뀔 때마다 오르는 번호입니다. 바인딩은 변환기를 값으로 복사하므로, 바뀌면 다시 묶어야 한다(`UISubsystem::updateBindings`). */

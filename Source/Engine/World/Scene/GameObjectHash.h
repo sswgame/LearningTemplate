@@ -139,9 +139,8 @@ namespace sw
         const utf8* findGameInstanceStateName() const override;
 
         /** @brief 담을 틱 수를 정합니다(0 이면 끄고 비웁니다). */
-        void   setCapacity( uint32 capacity );
-        uint32 getCapacity() const { return _capacity; }
-        bool   isRecording() const { return _capacity > 0; }
+        void setCapacity( uint32 capacity );
+        bool isRecording() const { return _capacity > 0; }
 
         /**
          * @brief 키트의 상태 해시 줄을 @p name 으로 더합니다. 구독이 살아 있는 동안 `recordActiveScene` 이 @p pProvider 를 불러 같은 이력에 남깁니다.

@@ -54,14 +54,6 @@ namespace sw
         [[nodiscard]] static constexpr bool isEndMarker( uint32 marker ) { return ( marker & kEndMarkerBit ) != 0; }
 
         /**
-         * @brief 패스의 시작 표지를 남깁니다 — 이름을 표에 올리고 CPU 가 마지막으로 기록한 패스로 적은 뒤 GPU 표지(`IRHICommandList::writeBreadcrumb`)를 기록합니다.
-         * @return 짝이 되는 `endPass` 에 넘길 id 입니다. 꺼져 있거나 표가 찼으면 0 이고 아무것도 기록하지 않습니다.
-         */
-        [[nodiscard]] static uint32 beginPass( IRHIPassCommandList& commands, string_view passName );
-        /** @brief 패스의 끝 표지(`id | kEndMarkerBit`)를 남깁니다. @p id 가 0 이면 아무것도 하지 않습니다. 소실 뒤 "마지막으로 끝난 패스" 와 "시작했지만 끝나지 않은 패스" 를 가른다. */
-        static void endPass( IRHIPassCommandList& commands, uint32 id );
-
-        /**
          * @struct Report
          * @brief 소실 뒤 읽은 표지들을 푼 결과입니다(`parse`). id 는 끝 비트를 뗀 이름 표의 id 다.
          */

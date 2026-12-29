@@ -70,18 +70,12 @@ namespace sw
 
         /** @brief 스크롤 축을 정합니다(기본은 세로만). Layout 입니다. */
         void setScrollAxes( bool bHorizontal, bool bVertical );
-        bool isScrollHorizontal() const { return _bScrollHorizontal; }
-        bool isScrollVertical() const { return _bScrollVertical; }
 
         const float2& getScrollOffset() const { return _scrollOffset; }
         /** @brief 오프셋을 바꿉니다. 지난 배치의 `[0, 최대]` 로 제한하고, 바뀌면 Arrange 이고 true 입니다. 스크롤 축이 아닌 성분은 0 입니다. */
         bool setScrollOffset( const float2& scrollOffset );
-        /** @brief 오프셋에 @p delta 를 더합니다(휠, 스틱). 옮겼으면 true 이며, 옮기지 않은 휠 · 스틱은 바깥 스크롤 패널이 받는다. */
-        bool scrollBy( const float2& delta );
         /** @brief 지난 배치의 최대 오프셋(내용 − 보이는 크기, 음수는 0)입니다. */
         float2 getMaxScrollOffset() const;
-        /** @brief 지난 배치의 내용 크기(여백 포함)입니다. */
-        const float2& getContentSize() const { return _contentSize; }
 
         /**
          * @brief @p widget(이 패널의 자손)의 사각형이 보이도록 오프셋을 최소한만 옮깁니다(포커스 이동 시 가장자리에서 `_navigationMargin` 만큼 띄웁니다).
@@ -99,8 +93,7 @@ namespace sw
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;
 
-        float32 getNavigationMargin() const { return _navigationMargin; }
-        void    setNavigationMargin( float32 navigationMargin ) { _navigationMargin = navigationMargin; }
+        void setNavigationMargin( float32 navigationMargin ) { _navigationMargin = navigationMargin; }
 
     protected:
         float2 computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const override;
@@ -120,6 +113,8 @@ namespace sw
         float32 getHorizontalScrollSign() const;
         /** @brief 막대 위 누름을 처리합니다. 엄지면 드래그를 시작하고(포인터를 잡습니다), 트랙이면 한 화면만큼 옮깁니다. 막대 밖이면 처리하지 않습니다. */
         UIReply beginScrollBarDrag( const float2& local );
+        /** @brief 오프셋에 @p delta 를 더합니다(휠, 스틱). 옮겼으면 true 이며, 옮기지 않은 휠 · 스틱은 바깥 스크롤 패널이 받는다. */
+        bool scrollBy( const float2& delta );
 
     private:
         float2        _scrollOffset;    ///< 지금 오프셋입니다(UI 단위이며, 내용이 위쪽과 왼쪽으로 밀린 길이).

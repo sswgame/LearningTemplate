@@ -269,17 +269,6 @@ namespace sw::editor
         { socket._anchor = anchor; } );
     }
 
-    expected<void> SocketEditModel::setFallback( const hashed_string& name, const vector<hashed_string>& fallbacks )
-    {
-        for ( const hashed_string& fallback : fallbacks )
-        {
-            if ( fallback == name )
-                return unexpected( Error{ ErrorType::InvalidArgument, "A socket cannot be its own fallback", name.view() } );
-        }
-        return editField( name, "Set Socket Fallback", SocketFieldBit::Fallback, [&]( SocketDef& socket )
-        { socket._fallbacks = fallbacks; } );
-    }
-
     expected<hashed_string> SocketEditModel::mirrorSocket( const hashed_string& name )
     {
         const expected<SocketDef> copied = copySocket( name );

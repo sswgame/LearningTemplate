@@ -302,7 +302,7 @@ namespace sw::editor
                     const string&             oldID             = move._oldID;
                     const optional<AssetGUID> guid              = AssetIndex::resolveGUID( oldID );
                     const bool                bHasGUIDReference = guid.has_value() && text.find( AssetIndex::makeReferenceText( *guid ) ) != string::npos;
-                    if ( EditorAssetFileCommands::replaceReference( scratch, oldID, oldID ) > 0 || bHasGUIDReference )
+                    if ( EditorAssetFileCommandsInternal::replaceReference( scratch, oldID, oldID ) > 0 || bHasGUIDReference )
                         return true;
                 }
                 return false;
@@ -483,7 +483,7 @@ namespace sw::editor
                 if ( deletedID.empty() )
                     return false; // 콘텐츠 트리 밖 파일은 문서로 열 수 없다
                 vector<EditorOpenDocument> openList;
-                EditorAssetFileCommands::collectOpenDocuments( openList );
+                EditorAssetFileCommandsInternal::collectOpenDocuments( openList );
                 const optional<string> openDocument = EditorAssetFileCommands::findOpenDocumentAtOrUnder( deletedID, openList );
                 if ( openDocument.has_value() == false )
                     return false;
@@ -497,22 +497,104 @@ namespace sw::editor
                 }
                 return true;
             }
+
+            /** @brief 에셋 이름 규칙에 맞는 이름이면 true 입니다(비어 있지 않고 `[a-z0-9_.-]` 만, `.` 로 시작하지 않는다). */
+            static bool isValidAssetName( string_view name )
+            {
+                if ( name.empty() || name.front() == '.' )
+                    return false;
+                for ( const utf8 ch : name )
+                {
+                    // 이름 한 마디라 폴더 구분자는 받지 않고, 새 이름은 소문자다(`AssetPaths::validateLowercaseAssetName`).
+                    const bool bLowerIDChar = CharUtil::isUpper( ch ) == false && AssetPaths::isAssetIDChar( ch );
+                    if ( ch == '/' || bLowerIDChar == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /** @brief @p folderAbs 안에 `<stem><suffix>`(있으면 `<stem>_2<suffix>` 부터)를 만들어 자리를 잡고 그 경로를 돌려줍니다(`FileUtil::reserveUniquePath`, 접미사가 비면 폴더). 못 잡으면 빈 글입니다. */
+            static AbsolutePath makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
+            {
+                // 만들기가 곧 자리 잡기다(`reserveUniquePath`) — "있나 보고 고르기" 는 번호를 다 쓰면 있는 파일을 돌려줘 덮어썼다. 접미사가 빈 글이면 폴더다.
+                return FileUtil::reserveUniquePath( folderAbs.join( stem ), suffix, suffix.empty() ? FileEntryType::Folder : FileEntryType::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
+            }
+
+            /**
+             * @brief 글 안의 @p oldID 를 @p newID 로 바꿉니다. 경로 글자(`[a-z0-9_./-]`)가 바로 앞뒤에 붙은 곳은 바꾸지 않습니다(`a.material` 이 `aa.material` 안에서 바뀌지 않게).
+             * @return 바꾼 수입니다. 대소문자는 가리지 않고 찾는다.
+             */
+            static uint32 replaceReference( string& inoutText, string_view oldID, string_view newID )
+            {
+                if ( oldID.empty() )
+                    return 0;
+                uint32 replaceCount{ 0 };
+                size_t offset{ 0 };
+                while ( offset + oldID.size() <= inoutText.size() )
+                {
+                    const string_view window{ inoutText.data() + offset, oldID.size() };
+                    const bool        bMatched          = StringUtil::startsWith( window, oldID, TextCase::IgnoreCase );
+                    const bool        bBefore           = offset == 0 || AssetPaths::isAssetIDChar( inoutText[offset - 1] ) == false;
+                    const size_t      endIndex          = offset + oldID.size();
+                    const bool        bAfter            = endIndex == inoutText.size() || AssetPaths::isAssetIDChar( inoutText[endIndex] ) == false;
+                    const bool        bReplaceReference = bMatched && bBefore && bAfter;
+                    if ( bReplaceReference )
+                    {
+                        inoutText.replace( offset, oldID.size(), newID.data(), newID.size() );
+                        offset += newID.size();
+                        ++replaceCount;
+                        continue;
+                    }
+                    ++offset;
+                }
+                return replaceCount;
+            }
+
+            /**
+             * @brief 지금 열린 문서를 모읍니다 — 에셋 파일을 연 문서 패널(`IEditorPanelSubsystem::collectOpenDocuments`)과 소스 파일이 있는 활성 씬(미저장은 `EditorWorkspaceSubsystem::isSceneUnsaved`).
+             * @details 패널 서비스가 없는 호스트(셸 없는 테스트)는 연 패널이 없다 — 씬만 본다.
+             */
+            static void collectOpenDocuments( vector<EditorOpenDocument>& outList )
+            {
+                const IEditorPanelSubsystem* const pPanelSubsystem = editor::EditorSubsystem::findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
+                if ( pPanelSubsystem != nullptr )
+                    pPanelSubsystem->collectOpenDocuments( outList );
+                const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
+                if ( pScene == nullptr || pScene->getSourcePath().empty() )
+                    return;
+                const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
+                outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), pWorkspace != nullptr && pWorkspace->isSceneUnsaved(), {} } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
+            }
+
+            /** @brief `showInFileExplorer` 가 실행할 명령줄입니다(경로가 비면 빈 문자열). 실행 없이 인자를 단언할 수 있게 따로 둔다. */
+            static string makeFileExplorerCommand( string_view absolutePath )
+            {
+                if ( absolutePath.empty() )
+                    return {};
+
+                const string path = PathUtil::normalizeSeparators( absolutePath );
+                string       command;
+#if defined( SW_PLATFORM_WINDOWS )
+                // explorer 는 백슬래시만 받는다. 슬래시를 주면 선택이 안 되고 내 문서를 연다.
+                string windowsPath = path;
+                for ( utf8& ch : windowsPath )
+                {
+                    if ( ch == '/' )
+                        ch = '\\';
+                }
+                StringBuilder<constant::buffer::kMax512> commandBuilder;
+                commandBuilder.appendFormat( "explorer.exe /select,\"%#\"", windowsPath );
+                command = commandBuilder.toString();
+#else
+                // 리눅스 파일 관리자에는 "선택한 채로 열기" 표준이 없다. 그래서 폴더까지만 연다.
+                StringBuilder<constant::buffer::kMax512> commandBuilder;
+                commandBuilder.appendFormat( "xdg-open \"%#\"", PathUtil::getFolderPart( path ) );
+                command = commandBuilder.toString();
+#endif
+                return command;
+            }
         };
     } // namespace
-
-    bool EditorAssetFileCommands::isValidAssetName( string_view name )
-    {
-        if ( name.empty() || name.front() == '.' )
-            return false;
-        for ( const utf8 ch : name )
-        {
-            // 이름 한 마디라 폴더 구분자는 받지 않고, 새 이름은 소문자다(`AssetPaths::validateLowercaseAssetName`).
-            const bool bLowerIDChar = CharUtil::isUpper( ch ) == false && AssetPaths::isAssetIDChar( ch );
-            if ( ch == '/' || bLowerIDChar == false )
-                return false;
-        }
-        return true;
-    }
 
     void EditorAssetFileCommands::splitAssetName( string_view fileName, string& outStem, string& outSuffix )
     {
@@ -537,43 +619,11 @@ namespace sw::editor
         return editor::EditorSubsystem::getSubsystem<AssetPaths>().toDiskPath( assetID ).transform( &EditorAssetWriteKey::toWritablePath );
     }
 
-    AbsolutePath EditorAssetFileCommands::makeUniquePath( const AbsolutePath& folderAbs, string_view stem, string_view suffix )
-    {
-        // 만들기가 곧 자리 잡기다(`reserveUniquePath`) — "있나 보고 고르기" 는 번호를 다 쓰면 있는 파일을 돌려줘 덮어썼다. 접미사가 빈 글이면 폴더다.
-        return FileUtil::reserveUniquePath( folderAbs.join( stem ), suffix, suffix.empty() ? FileEntryType::Folder : FileEntryType::File, EditorAssetFileCommandsInternal::kMaxUniqueSuffix, "_" );
-    }
-
-    uint32 EditorAssetFileCommands::replaceReference( string& inoutText, string_view oldID, string_view newID )
-    {
-        if ( oldID.empty() )
-            return 0;
-        uint32 replaceCount{ 0 };
-        size_t offset{ 0 };
-        while ( offset + oldID.size() <= inoutText.size() )
-        {
-            const string_view window{ inoutText.data() + offset, oldID.size() };
-            const bool        bMatched          = StringUtil::startsWith( window, oldID, TextCase::IgnoreCase );
-            const bool        bBefore           = offset == 0 || AssetPaths::isAssetIDChar( inoutText[offset - 1] ) == false;
-            const size_t      endIndex          = offset + oldID.size();
-            const bool        bAfter            = endIndex == inoutText.size() || AssetPaths::isAssetIDChar( inoutText[endIndex] ) == false;
-            const bool        bReplaceReference = bMatched && bBefore && bAfter;
-            if ( bReplaceReference )
-            {
-                inoutText.replace( offset, oldID.size(), newID.data(), newID.size() );
-                offset += newID.size();
-                ++replaceCount;
-                continue;
-            }
-            ++offset;
-        }
-        return replaceCount;
-    }
-
     bool EditorAssetFileCommands::createFolder( const AbsolutePath& parentAbs, AbsolutePath& outFolderAbs )
     {
         if ( parentAbs.empty() )
             return false;
-        outFolderAbs = makeUniquePath( parentAbs, "new_folder", "" );
+        outFolderAbs = EditorAssetFileCommandsInternal::makeUniquePath( parentAbs, "new_folder", "" );
         if ( FileUtil::ensureFolderExists( outFolderAbs ).has_value() )
             return true;
         SW_LOG_ERROR_ID( "EditorAssetFileCommands.CouldNotCreateFolder", "Could not create the folder '%#'", outFolderAbs.str() );
@@ -604,7 +654,7 @@ namespace sw::editor
                 return false;
             }
         }
-        outAssetAbs = makeUniquePath( folderAbs, assetTemplate._pStem, assetTemplate._suffix );
+        outAssetAbs = EditorAssetFileCommandsInternal::makeUniquePath( folderAbs, assetTemplate._pStem, assetTemplate._suffix );
         if ( assetTemplate._pNameAttribute != nullptr )
         {
             string uniqueStem;
@@ -612,7 +662,7 @@ namespace sw::editor
             splitAssetName( PathUtil::getFileNamePart( outAssetAbs.str() ), uniqueStem, uniqueSuffix );
             StringBuilder<constant::buffer::kMax256> nameAttribute; // 파일에 쓰는 이름이라 자르지 않는다
             nameAttribute.appendFormat( "name=\"%#\"", uniqueStem );
-            (void)replaceReference( text, assetTemplate._pNameAttribute, nameAttribute.view() ); // 이름 속성이 없으면 템플릿 이름 그대로다
+            (void)EditorAssetFileCommandsInternal::replaceReference( text, assetTemplate._pNameAttribute, nameAttribute.view() ); // 이름 속성이 없으면 템플릿 이름 그대로다
         }
         // 틀은 그 자신의 정체성(`.meta` 의 GUID)을 가진 에셋이다 — 새 에셋은 새 GUID 를 받는다.
         const AssetWriteResult written = AssetWriter{ AssetWriteBaseline::None }.writeText( outAssetAbs, text );
@@ -633,7 +683,7 @@ namespace sw::editor
         string stem;
         string suffix;
         splitAssetName( PathUtil::getFileNamePart( sourceAbs.str() ), stem, suffix );
-        outAssetAbs = makeUniquePath( sourceAbs.getParent(), stem, suffix );
+        outAssetAbs = EditorAssetFileCommandsInternal::makeUniquePath( sourceAbs.getParent(), stem, suffix );
         // 복제는 새 에셋이다 — 곁의 .meta 를 베끼지 않고 새 GUID 로 쓴다(겹친 GUID 는 참조를 엉뚱한 쪽으로 푼다).
         return EditorAssetFileCommandsInternal::finishNewAsset( outAssetAbs, FileUtil::copyFile( sourceAbs, outAssetAbs ).has_value() );
     }
@@ -684,7 +734,7 @@ namespace sw::editor
                 EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' cannot move to '%#' (outside the content tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
                 return false;
             }
-            if ( isValidAssetName( PathUtil::getFileNamePart( normalized._destinationAbs.str() ) ) == false )
+            if ( EditorAssetFileCommandsInternal::isValidAssetName( PathUtil::getFileNamePart( normalized._destinationAbs.str() ) ) == false )
             {
                 EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", PathUtil::getFileNamePart( normalized._destinationAbs.str() ) );
                 return false;
@@ -734,7 +784,7 @@ namespace sw::editor
         }
         // 미저장 참조 문서는 옛 id 를 들고 있다 — 고친 디스크 글을 다음 저장이 덮지 않게 먼저 저장을 요구한다(감사 P0-4).
         vector<EditorOpenDocument> openList;
-        collectOpenDocuments( openList );
+        EditorAssetFileCommandsInternal::collectOpenDocuments( openList );
         const optional<string> dirtyReferrer = findDirtyReferrerDocument( outPlan, openList );
         if ( dirtyReferrer.has_value() )
         {
@@ -742,18 +792,6 @@ namespace sw::editor
             return false;
         }
         return true;
-    }
-
-    void EditorAssetFileCommands::collectOpenDocuments( vector<EditorOpenDocument>& outList )
-    {
-        const IEditorPanelSubsystem* const pPanelSubsystem = editor::EditorSubsystem::findSubsystem<IEditorPanelSubsystem>(); // 셸 없는 테스트 호스트에는 패널이 없다
-        if ( pPanelSubsystem != nullptr )
-            pPanelSubsystem->collectOpenDocuments( outList );
-        const Scene* const pScene = editor::EditorSceneUtil::getActiveScene();
-        if ( pScene == nullptr || pScene->getSourcePath().empty() )
-            return;
-        const EditorWorkspaceSubsystem* const pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        outList.push_back( EditorOpenDocument{ pScene->getSourcePath(), pWorkspace != nullptr && pWorkspace->isSceneUnsaved(), {} } ); // 씬의 새 참조는 옮긴 뒤 메모리에서 바꿔 끼운다(`remapSceneAssetPaths`)
     }
 
     optional<string> EditorAssetFileCommands::findDirtyReferrerDocument( const EditorAssetMovePlan& plan, const vector<EditorOpenDocument>& openList )
@@ -1045,36 +1083,9 @@ namespace sw::editor
         return copied;
     }
 
-    string EditorAssetFileCommands::makeFileExplorerCommand( string_view absolutePath )
-    {
-        if ( absolutePath.empty() )
-            return {};
-
-        const string path = PathUtil::normalizeSeparators( absolutePath );
-        string       command;
-#if defined( SW_PLATFORM_WINDOWS )
-        // explorer 는 백슬래시만 받는다. 슬래시를 주면 선택이 안 되고 내 문서를 연다.
-        string windowsPath = path;
-        for ( utf8& ch : windowsPath )
-        {
-            if ( ch == '/' )
-                ch = '\\';
-        }
-        StringBuilder<constant::buffer::kMax512> commandBuilder;
-        commandBuilder.appendFormat( "explorer.exe /select,\"%#\"", windowsPath );
-        command = commandBuilder.toString();
-#else
-        // 리눅스 파일 관리자에는 "선택한 채로 열기" 표준이 없다. 그래서 폴더까지만 연다.
-        StringBuilder<constant::buffer::kMax512> commandBuilder;
-        commandBuilder.appendFormat( "xdg-open \"%#\"", PathUtil::getFolderPart( path ) );
-        command = commandBuilder.toString();
-#endif
-        return command;
-    }
-
     bool EditorAssetFileCommands::showInFileExplorer( string_view absolutePath )
     {
-        const string command = makeFileExplorerCommand( absolutePath );
+        const string command = EditorAssetFileCommandsInternal::makeFileExplorerCommand( absolutePath );
         if ( command.empty() )
             return false;
 

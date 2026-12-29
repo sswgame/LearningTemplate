@@ -18,7 +18,6 @@ namespace sw
     {
         struct ItemWorkshopInternal
         {
-
             /** @brief 대상이 없을 때의 까닭입니다. */
             static InventoryCommandResult explainMissingTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot )
             {
@@ -148,6 +147,43 @@ namespace sw
                 }
                 return true;
             }
+
+            /** @brief 가방 칸 @p gemSlot 의 아이템을 대상의 어빌리티 칸 @p socket 에 끼울 수 있는지입니다. 이미 끼운 칸이면 바꿔 끼운다. 개체 상태가 있는 것(강화 · 꾸미기 · 서버 개체)은 끼우면 그 상태를 잃으므로 `Refused` 입니다. */
+            static InventoryCommandResult evaluateSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket )
+            {
+                const InventorySlot* pTarget = ItemWorkshop::findTarget( bag, equipment, equipSlot, bagSlot );
+                if ( pTarget == nullptr )
+                    return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
+                const ItemDef* pDef = bag.getCatalog().find( pTarget->_itemID );
+                if ( pDef == nullptr || pDef->_sockets.empty() )
+                    return InventoryCommandResult::NotUsable;
+                const bool bSocketInRange = 0 <= socket && socket < static_cast<int32>( pDef->_sockets.size() );
+                const bool bKnownGemSlot  = 0 <= gemSlot && gemSlot < bag.getSlotCount();
+                const bool bTargetItself  = equipSlot.empty() && gemSlot == bagSlot;
+                const bool bGemSlotUsable = bKnownGemSlot && bTargetItself == false;
+                if ( bSocketInRange == false || bGemSlotUsable == false )
+                    return InventoryCommandResult::InvalidSlot;
+                const InventorySlot* pGem = bag.findFilledSlot( gemSlot );
+                if ( pGem == nullptr )
+                    return InventoryCommandResult::EmptySlot;
+                const ItemDef* pGemDef = bag.getCatalog().find( pGem->_itemID );
+                // 칸에는 겹침 키(id · 품질)만 남는다(`SocketedItem`) — 개체 상태가 있는 것(서버 개체 포함)은 끼우면 그 상태를 잃으므로 받지 않는다
+                const bool bFits = pGemDef != nullptr && pGem->hasInstanceState() == false && pDef->canSocket( socket, *pGemDef );
+                if ( bFits == false )
+                    return InventoryCommandResult::Refused;
+                return InventoryCommandResult::Ok;
+            }
+
+            static InventoryCommandResult evaluateUnsocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 socket )
+            {
+                const InventorySlot* pTarget = ItemWorkshop::findTarget( bag, equipment, equipSlot, bagSlot );
+                if ( pTarget == nullptr )
+                    return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
+                const SocketedItem socketed = pTarget->getSocketed( socket );
+                if ( socketed.isEmpty() )
+                    return InventoryCommandResult::EmptySlot;
+                return bag.hasRoomFor( socketed._itemID, 1, socketed._quality ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
+            }
         };
     } // namespace
 
@@ -157,34 +193,9 @@ namespace sw
         return pTarget != nullptr && pTarget->isServerItem() == false ? pTarget : nullptr; // 서버 개체는 서버만 바꾼다
     }
 
-    InventoryCommandResult ItemWorkshop::evaluateSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket )
-    {
-        const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
-        if ( pTarget == nullptr )
-            return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
-        const ItemDef* pDef = bag.getCatalog().find( pTarget->_itemID );
-        if ( pDef == nullptr || pDef->_sockets.empty() )
-            return InventoryCommandResult::NotUsable;
-        const bool bSocketInRange = 0 <= socket && socket < static_cast<int32>( pDef->_sockets.size() );
-        const bool bKnownGemSlot  = 0 <= gemSlot && gemSlot < bag.getSlotCount();
-        const bool bTargetItself  = equipSlot.empty() && gemSlot == bagSlot;
-        const bool bGemSlotUsable = bKnownGemSlot && bTargetItself == false;
-        if ( bSocketInRange == false || bGemSlotUsable == false )
-            return InventoryCommandResult::InvalidSlot;
-        const InventorySlot* pGem = bag.findFilledSlot( gemSlot );
-        if ( pGem == nullptr )
-            return InventoryCommandResult::EmptySlot;
-        const ItemDef* pGemDef = bag.getCatalog().find( pGem->_itemID );
-        // 칸에는 겹침 키(id · 품질)만 남는다(`SocketedItem`) — 개체 상태가 있는 것(서버 개체 포함)은 끼우면 그 상태를 잃으므로 받지 않는다
-        const bool bFits = pGemDef != nullptr && pGem->hasInstanceState() == false && pDef->canSocket( socket, *pGemDef );
-        if ( bFits == false )
-            return InventoryCommandResult::Refused;
-        return InventoryCommandResult::Ok;
-    }
-
     InventoryCommandResult ItemWorkshop::socket( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket )
     {
-        const InventoryCommandResult checked = evaluateSocket( bag, equipment, equipSlot, bagSlot, gemSlot, socket );
+        const InventoryCommandResult checked = ItemWorkshopInternal::evaluateSocket( bag, equipment, equipSlot, bagSlot, gemSlot, socket );
         if ( checked != InventoryCommandResult::Ok )
             return checked;
         ScopedRollback<Inventory> rollback{ bag };
@@ -198,20 +209,9 @@ namespace sw
         return InventoryCommandResult::Ok;
     }
 
-    InventoryCommandResult ItemWorkshop::evaluateUnsocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 socket )
-    {
-        const InventorySlot* pTarget = findTarget( bag, equipment, equipSlot, bagSlot );
-        if ( pTarget == nullptr )
-            return ItemWorkshopInternal::explainMissingTarget( bag, equipment, equipSlot, bagSlot );
-        const SocketedItem socketed = pTarget->getSocketed( socket );
-        if ( socketed.isEmpty() )
-            return InventoryCommandResult::EmptySlot;
-        return bag.hasRoomFor( socketed._itemID, 1, socketed._quality ) ? InventoryCommandResult::Ok : InventoryCommandResult::NoRoom;
-    }
-
     InventoryCommandResult ItemWorkshop::unsocket( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 socket )
     {
-        const InventoryCommandResult checked = evaluateUnsocket( bag, equipment, equipSlot, bagSlot, socket );
+        const InventoryCommandResult checked = ItemWorkshopInternal::evaluateUnsocket( bag, equipment, equipSlot, bagSlot, socket );
         if ( checked != InventoryCommandResult::Ok )
             return checked;
         ScopedRollback<Inventory> rollback{ bag };
@@ -230,7 +230,7 @@ namespace sw
         for ( int32 socket = 0; pTarget != nullptr && socket < static_cast<int32>( InventorySlot::kMaxSockets ); ++socket )
         {
             const bool bFree = pTarget->getSocketed( socket ).isEmpty();
-            if ( bFree && evaluateSocket( bag, equipment, equipSlot, bagSlot, gemSlot, socket ) == InventoryCommandResult::Ok )
+            if ( bFree && ItemWorkshopInternal::evaluateSocket( bag, equipment, equipSlot, bagSlot, gemSlot, socket ) == InventoryCommandResult::Ok )
                 return socket;
         }
         return nullopt;

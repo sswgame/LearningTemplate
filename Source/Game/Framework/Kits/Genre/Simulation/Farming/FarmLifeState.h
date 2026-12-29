@@ -217,7 +217,6 @@ namespace sw
         /** @brief 다 된 것을 가방에 넣습니다(산출마다 @p yieldBonus 개를 더한다). 덜 됐거나 자리가 없으면 false 이고 장치는 그대로입니다. */
         [[nodiscard]] bool collectMachine( const RecipeCatalog& recipes, const hashed_string& spot, Inventory& bag, int32 nowMinute, int32 yieldBonus );
 
-        const FarmAnimalState* findAnimalState( const hashed_string& animal ) const;
         /** @brief 산물 거두기 → 쓰다듬기 → 먹이 차례로 하나를 합니다. 거둘 때는 `1 + yieldBonus` 개를 넣습니다. */
         [[nodiscard]] FarmTendResult tendAnimal( const FarmAnimalDef& animal, ReputationState& reputation, Inventory& bag, int32 day, int32 yieldBonus );
         void                         advanceAnimals( const FarmLifeCatalog& catalog );
@@ -227,7 +226,6 @@ namespace sw
         /** @brief 음식이면 하나 먹고 차는 기력을 돌려줍니다. 음식이 아니거나 가방에 없으면 빈 값입니다. */
         [[nodiscard]] static optional<int32> eat( const FarmLifeCatalog& catalog, const hashed_string& item, Inventory& bag );
         bool                                 isProjectDone( const FarmProjectDef& project ) const;
-        int32                                getDonated( const hashed_string& project, const hashed_string& item ) const;
 
         /** @brief 꽃다발은 사귀기, 반지는 결혼, 그 밖은 호감도 선물입니다. 받지 않으면 아이템을 남깁니다. 품질이 다른 묶음이 여럿이면 건넬 묶음은 `ReputationState::findGiftSlot` 이 고릅니다. */
         [[nodiscard]] FarmGiftResult give( const FarmFamilyDef& family, const hashed_string& npc, const hashed_string& item, ReputationState& reputation, Inventory& bag, int32 day );
@@ -248,5 +246,8 @@ namespace sw
 
         /** @brief 품평회에 @p item 가운데 붙는 품질의 하나를 냅니다(붙는 묶음이 여럿이면 품질이 가장 낮은 것). 붙으면 물건을 내고 상품을 받습니다. 떨어지거나 상품을 담을 자리가 없으면 물건은 가방에 남습니다. */
         [[nodiscard]] static FarmFairResult enterFair( const FarmFairDef& fair, const hashed_string& item, Inventory& bag, const hashed_string& season, int32 dayOfSeason, int32 hour );
+
+    private:
+        int32 getDonated( const hashed_string& project, const hashed_string& item ) const;
     };
 } // namespace sw

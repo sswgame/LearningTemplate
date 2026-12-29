@@ -39,8 +39,6 @@ namespace sw
         Duration getLength() const { return _length; }
         /** @brief 기록한 프레임 수입니다. */
         size_t getFrameCount() const { return _bHasNewest == SW_TRUE ? _olderList.size() + 1 : 0; }
-        /** @brief 기록이 드는 바이트 수입니다. */
-        size_t getByteCount() const { return _newest.size() + _olderByteCount; }
         /** @brief 모두 버립니다. */
         void clear();
         /** @brief 한도를 넘어 첫 기록을 버린 적이 있으면 true 입니다(가장 오래된 프레임이 처음이 아니다). */
@@ -57,6 +55,8 @@ namespace sw
         };
 
         void trim();
+        /** @brief 기록이 드는 바이트 수입니다. */
+        size_t getByteCount() const { return _newest.size() + _olderByteCount; }
 
     private:
         deque<DeltaFrame> _olderList;

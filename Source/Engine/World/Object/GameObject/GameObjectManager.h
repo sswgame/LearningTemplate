@@ -225,9 +225,6 @@ namespace sw
         template <typename Func>
         void forEachGameObject( const SceneIterationKey& key, Func&& func ) const;
 
-        /** @brief 힙 할당 없이 씬의 모든 유효한 Component 를 순회합니다. 콜백은 매니저의 상수성대로 `Component*` · `const Component*` 를 받는다. */
-        template <typename Func>
-        void forEachComponent( const SceneIterationKey& key, Func&& func );
         template <typename Func>
         void forEachComponent( const SceneIterationKey& key, Func&& func ) const;
 
@@ -456,11 +453,6 @@ namespace sw
         using StructuralChangeDelegate = StructuralChangeBuffer::Callback;
         using PostTickDelegate         = StructuralChangeBuffer::Callback;
 
-        /**
-         * @brief 틱 중의 구조 변경(컴포넌트 추가 · 부착 · 떼기 · 태그 · 활성)을 부른 순서대로 지연 큐에 넣습니다. 틱 직후 가장 먼저 돕니다.
-         * @details 구조 변경은 이 큐 하나다(`StructuralChangeBuffer` 머리말의 주의).
-         */
-        void deferStructuralChange( StructuralChangeDelegate func ) { _structuralChangeBuffer.deferStructuralChange( std::move( func ) ); }
         /** @brief 돌 때 @p target 을 다시 찾아 살아 있으면 @p func 에 넘기는 구조 변경을 넣습니다(`Component::deferIfStructureFrozen`). */
         void deferStructuralChange( ComponentHandle target, DeferredDelegateQueue::ComponentCallback func ) { _structuralChangeBuffer.deferStructuralChange( *this, target, std::move( func ) ); }
         /** @brief 돌 때 오브젝트 @p objectID 를 다시 찾아 살아 있으면 @p func 에 넘기는 구조 변경을 넣습니다(`GameObject::deferOnSelfStructural`). */
@@ -583,8 +575,6 @@ namespace sw
          *          표시된 오브젝트만 다시 훑습니다.
          */
         TickRegistry& getTickRegistry();
-        /** @brief 틱에 참여하는 오브젝트의 레지스트리입니다. */
-        const TickRegistry& getTickRegistry() const;
         /**
          * @brief 고정 스텝 그룹 @p group 을 돕니다(`SceneTickScheduler::tickFixedStepGroup`) — 물리 프레임(`ScenePhysicsSubsystem::step`)이 게임 스레드에서 `freezeComponentDestroy` 구간 안에서 부른다.
          * @return 부른 구성원 수입니다.

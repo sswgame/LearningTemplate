@@ -76,17 +76,20 @@ namespace sw
             uint8            _colorMips[kMaxColorAttachments]{}; ///< 첨부마다 그릴 밉(R-10)
             uint8            _depthMip{ 0 };
 
+            /** @brief 키가 같으면 true 를 반환합니다. */
+            bool operator==( const CompositeKey& other ) const;
+            /** @brief 키의 해시를 반환합니다(`DefaultHash` 가 부른다). */
+            size_t computeHash() const;
+
+        private:
             /** @brief 해시와 비교가 함께 쓰는 칸 나열입니다(깊이 쪽). 칸을 더하면 여기만 고친다. */
             auto getHeadKey() const { return std::make_tuple( _depth.getPacked(), _colorCount, _depthLoadOp, _depthStoreOp, _depthSlice, _depthMip ); }
+
             /** @brief 같은 나열의 색 첨부 하나입니다. */
             auto getColorKey( uint32 colorIndex ) const
             {
                 return std::make_tuple( _colors[colorIndex].getPacked(), _colorLoadOps[colorIndex], _colorStoreOps[colorIndex], _colorSlices[colorIndex], _colorMips[colorIndex] );
             }
-            /** @brief 키가 같으면 true 를 반환합니다. */
-            bool operator==( const CompositeKey& other ) const;
-            /** @brief 키의 해시를 반환합니다(`DefaultHash` 가 부른다). */
-            size_t computeHash() const;
         };
 
         /// @brief 캐시된 합성 프레임버퍼를 가리키는 값입니다(빌린 핸들). 소유는 캐시의 `CompositeEntry` 에 있습니다.
@@ -149,12 +152,14 @@ namespace sw
             uint32 _depthFormat{ 0 };                     ///< VkFormat; 0 = 깊이 없음
             uint32 _sampleCount{ 1 };                     ///< 샘플 수가 다른 렌더패스는 호환되지 않는다
 
-            /** @brief 해시와 비교가 함께 쓰는 칸 나열입니다(색 형식 밖). 칸을 더하면 여기만 고친다. */
-            auto getHeadKey() const { return std::make_tuple( _depthFormat, _colorCount, _sampleCount ); }
             /** @brief 키가 같으면 true 를 반환합니다. */
             bool operator==( const PipelineKey& other ) const;
             /** @brief 키의 해시를 반환합니다(`DefaultHash` 가 부른다). */
             size_t computeHash() const;
+
+        private:
+            /** @brief 해시와 비교가 함께 쓰는 칸 나열입니다(색 형식 밖). 칸을 더하면 여기만 고친다. */
+            auto getHeadKey() const { return std::make_tuple( _depthFormat, _colorCount, _sampleCount ); }
         };
 
         VulkanRHIRenderPassCache();

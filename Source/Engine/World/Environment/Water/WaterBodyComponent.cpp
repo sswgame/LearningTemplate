@@ -216,13 +216,14 @@ namespace sw
 
             /** @brief 위치로 물을 찾는 색인 층입니다. 물 하나가 항목 하나이자 사용자 하나다 — 8 개보다 적으면 목록을 도는 편이 싸다(`TerrainComponent` 의 층과 같은 규칙). */
             static constexpr SpatialGridLayerDesc kSpatialLayer{ "WaterBody", WorldPlane::XZ, 8u };
+
+            /** @brief 등록된 창구입니다. 개발 전용 소스가 없으면(배포) nullptr 입니다. */
+            static const IWaterSurfacePreview* find()
+            {
+                return WaterBodyComponentInternal::getPreviewSlot().get();
+            }
         };
     } // namespace
-
-    const IWaterSurfacePreview* IWaterSurfacePreview::find()
-    {
-        return WaterBodyComponentInternal::getPreviewSlot().get();
-    }
 
     Subscription IWaterSurfacePreview::subscribe( IWaterSurfacePreview* pPreview )
     {
@@ -575,7 +576,7 @@ namespace sw
             _bBuiltOnTerrain = true;
             return MeshCache::load( _bakedSurface.path(), MeshCPUAccess::ReleaseAfterUpload ); // 못 읽으면 캐시가 경로마다 한 번 경고한다
         }
-        const IWaterSurfacePreview* const pPreview = IWaterSurfacePreview::find();
+        const IWaterSurfacePreview* const pPreview = WaterBodyComponentInternal::find();
         if ( pPreview == nullptr )
         {
             if ( _bReportedBakeMissing == false )
@@ -719,20 +720,6 @@ namespace sw
         float4 waves[WaterWaveMath::kMaxWaveCount];
         getWaveVectors( waves );
         return WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), waves );
-    }
-
-    optional<float3> WaterBodyComponent::computeSurfaceNormal( float32 worldX, float32 worldZ, float32 time ) const
-    {
-        float32 baseHeight{ 0.0f };
-        if ( tryGetBaseHeight( worldX, worldZ, baseHeight ) == false )
-            return nullopt;
-        float4 waves[WaterWaveMath::kMaxWaveCount];
-        getWaveVectors( waves );
-        const float32 waveTime = time < 0.0f ? _waveTime : time;
-        float2        origin{};
-        const float32 gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
-        (void)WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, waveTime, gravity, waves, 4u, &origin );
-        return WaterWaveMath::computeNormal( origin, waveTime, gravity, waves );
     }
 
     bool WaterBodyComponent::tryComputeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const

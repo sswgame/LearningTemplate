@@ -69,10 +69,11 @@ namespace sw::editor
         vector<AbilityDebugLogRow>       _logs; ///< 늦은 것부터
         float32                          _time{ 0.0f };
 
-        void clear();
-
         // 컴포넌트 상태 → 표 행 변환입니다.
         /** @brief @p abilitySystem 의 지금 상태로 @p outSnapshot 을 다시 채웁니다. 지우는 중인 이펙트는 뺍니다. 행 순서는 컴포넌트의 순서(세트 · 건 순서 · 부여 순서)를 따릅니다. */
         static void collect( const AbilitySystemComponent& abilitySystem, AbilityDebugSnapshot& outSnapshot );
+
+    private:
+        void clear();
     };
 } // namespace sw::editor

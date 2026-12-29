@@ -124,8 +124,6 @@ namespace sw::editor
          * @details 끌 때 수집은 그대로 둔다 — 수집은 다른 탭도 쓴다.
          */
         void toggleRecording( FrameProfilerSubsystem& profiler, ProfilerCaptureViewModel& inoutCapture, ProfilerRecordingView view );
-        /** @brief 타임라인 녹화를 새로 시작합니다. 지난 사건을 비우고 보이는 범위를 수집 구간에 맞춥니다. 계측 켜기는 부르는 쪽(수집 모델)이 합니다. */
-        void beginTimelineRecording( ProfilerTimeline& timeline );
         bool isTimelineFrozen() const { return _bTimelineFrozen == SW_TRUE; }
         /** @brief Freeze 면 녹화는 계속하고 화면만 멈춥니다. */
         void setTimelineFrozen( bool bFrozen ) { _bTimelineFrozen = bFrozen ? SW_TRUE : SW_FALSE; }
@@ -135,12 +133,8 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 2) 이번 프레임에 그릴 것
         // ------------------------------------------------------------------------------
-        /** @brief 최근 프레임 사건을 모으고(Freeze 가 아니면), 불러온 트레이스를 겹치고, 보이는 범위의 프레임 경계를 모읍니다. 그리기 전에 부릅니다. */
-        void collect( const ProfilerTimeline& timeline );
         /** @brief 이번 프레임에 그릴 스레드입니다. 살아 있는 기록에 불러온 트레이스를 겹친 것입니다. */
         const vector<ProfilerTimelineThread>& getDrawThreads() const;
-        /** @brief 불러온 트레이스의 구간 이름 표입니다. 없으면 nullptr 이며, `kLoadedSlotBase` 이상인 슬롯이 이 표를 가리킵니다. */
-        const vector<string>* getLoadedSlotNames() const;
         /** @brief 보이는 범위의 프레임 경계입니다(`collect` 뒤). */
         const vector<uint64>& getFrameBegins() const { return _frameBegins; }
         uint64                getViewBegin() const { return _viewBegin; }
@@ -204,6 +198,12 @@ namespace sw::editor
         void rebuildDraw( int64 shift );
         /** @brief 확대하지 않았으면 보이는 범위를 수집 구간에 맞춥니다. */
         void followWindow();
+        /** @brief 타임라인 녹화를 새로 시작합니다. 지난 사건을 비우고 보이는 범위를 수집 구간에 맞춥니다. 계측 켜기는 부르는 쪽(수집 모델)이 합니다. */
+        void beginTimelineRecording( ProfilerTimeline& timeline );
+        /** @brief 최근 프레임 사건을 모으고(Freeze 가 아니면), 불러온 트레이스를 겹치고, 보이는 범위의 프레임 경계를 모읍니다. 그리기 전에 부릅니다. */
+        void collect( const ProfilerTimeline& timeline );
+        /** @brief 불러온 트레이스의 구간 이름 표입니다. 없으면 nullptr 이며, `kLoadedSlotBase` 이상인 슬롯이 이 표를 가리킵니다. */
+        const vector<string>* getLoadedSlotNames() const;
 
     private:
         const FrameProfilerSubsystem*  _pNameSource; ///< 구간 이름을 찾을 프로파일러(`collect()` · `updateCallTree()` 가 프레임마다 건다, 그 전에는 nullptr)

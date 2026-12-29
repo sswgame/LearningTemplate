@@ -65,7 +65,6 @@ namespace sw
         /** @brief 쌓인 알림을 @p outEvents 뒤에 추가하고 비웁니다. */
         void pollEvents( vector<ElementEvent>& outEvents );
 
-        bool  isInside( const int2& cell ) const { return _topology.isInside( cell ); }
         bool  hasStatus( const int2& cell, int32 status ) const;
         int32 getStatusValue( const int2& cell, int32 status ) const;
         bool  hasFlag( const int2& cell, int32 flag ) const;

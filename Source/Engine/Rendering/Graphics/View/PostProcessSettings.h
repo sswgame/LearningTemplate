@@ -77,8 +77,6 @@ namespace sw
 
         /** @brief 그려질 수 있는 항목인지(경로가 있고 무게가 0 보다 크고 자리가 있다) 반환합니다. */
         bool isActive() const { return _materialPath.empty() == false && _weight > 0.0f && _location != PostProcessBlendableLocation::None; }
-        /** @brief 같은 머티리얼 · 같은 자리의 항목인지 반환합니다(목록 섞기의 열쇠). */
-        bool isSameSlot( const PostProcessBlendable& other ) const;
         /** @brief @p location 자리에 그려질 항목이 하나라도 있으면 true 입니다. */
         static bool hasActive( const vector<PostProcessBlendable>& blendableList, PostProcessBlendableLocation location );
         /**
@@ -87,6 +85,10 @@ namespace sw
          * @details 무게가 0 이 된 항목은 지운다(목록이 프레임마다 자라지 않게).
          */
         static void blendList( vector<PostProcessBlendable>& inoutList, const vector<PostProcessBlendable>& targets, float32 alpha, bool bFadeMissing );
+
+    private:
+        /** @brief 같은 머티리얼 · 같은 자리의 항목인지 반환합니다(목록 섞기의 열쇠). */
+        bool isSameSlot( const PostProcessBlendable& other ) const;
     };
 
     /**

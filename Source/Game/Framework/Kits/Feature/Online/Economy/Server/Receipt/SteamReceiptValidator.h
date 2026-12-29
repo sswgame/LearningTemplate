@@ -63,8 +63,6 @@ namespace sw
         static bool isRefundStatus( string_view status );
         /** @brief 일부 품목만 돌려준 주문 상태(`PartialRefund` · `PartialRefundSuspected`)면 true 입니다. 돌려준 품목은 품목 상태로 가린다(`isRefundedItemStatus`). */
         static bool isPartialRefundStatus( string_view status );
-        /** @brief 부분 환불 주문에서 돌려준 품목의 상태(`itemstatus` 의 `Refunded` · `Chargedback`)면 true 입니다. */
-        static bool isRefundedItemStatus( string_view itemStatus );
         /** @brief `YYYY-MM-DDTHH:MM:SS` (UTC, 끝의 `Z` 는 있어도 된다)를 유닉스 밀리초로 읽습니다. 형식이 틀리면 false 입니다. */
         [[nodiscard]] static bool parseTime( string_view text, UnixMilliseconds& outTime );
         /** @brief 유닉스 시각을 `YYYY-MM-DDTHH:MM:SS` (UTC)로 씁니다. 초 아래는 버린다. */

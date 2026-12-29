@@ -84,11 +84,6 @@ namespace sw
         /** @brief 실행 중에 바뀐 화면 요청이 있으면 꺼내고 true 입니다(한 번만). */
         bool consumeDisplayRequest( DisplaySettingsRequest& outRequest );
 
-        /** @brief `1920x1080` 을 읽습니다. */
-        [[nodiscard]] static bool tryParseResolution( string_view text, uint32& outWidth, uint32& outHeight );
-        /** @brief `windowed` 와 `borderless` 를 읽습니다. */
-        [[nodiscard]] static bool tryParseWindowMode( string_view text, WindowDisplayMode& outMode );
-
     private:
         [[nodiscard]] bool applyMouseSensitivity( const UserSettingApplyParams& context ) const;
         [[nodiscard]] bool applyGamepadSensitivity( const UserSettingApplyParams& context ) const;

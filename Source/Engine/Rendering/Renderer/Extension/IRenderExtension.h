@@ -74,8 +74,6 @@ namespace sw
     public:
         ExtensionConstant() = default;
 
-        /** @brief 선형 값입니다(벡터 · 비율 · HDR 색). */
-        [[nodiscard]] static ExtensionConstant fromLinear( const hashed_string& name, const float4& value ) { return ExtensionConstant{ name, value }; }
         /** @brief 적는 색(sRGB RGB, 알파는 불투명도)입니다. RGB 만 풀어 둔다(`Color::decodeSRGB`). */
         [[nodiscard]] static ExtensionConstant fromSRGB( const hashed_string& name, const float4& srgb );
 
@@ -288,8 +286,6 @@ namespace sw
     class SW_API ExtensionPassContext
     {
     public:
-        /** @brief 이 패스를 실행하는 뷰입니다. */
-        const ExtensionViewContext& getView() const { return _view; }
         /** @brief 풀스크린 삼각형을 그립니다(정점은 셰이더가 `SV_VertexID` 로 만든다). @p constants 는 패스 상수입니다(최대 `kExtensionMaxConstantCount`). */
         [[nodiscard]] bool drawFullscreen( vector_reference<const ExtensionConstant> constants );
         /** @brief 이번 프레임에 모든 프록시가 낸 요소를 그립니다(요소마다 월드 행렬 · 요소 상수 · 인스턴스 수). @p constants 는 모든 요소가 보는 패스 상수입니다. 메시가 없는 요소는 오류를 한 번 남기고 건너뜁니다. */

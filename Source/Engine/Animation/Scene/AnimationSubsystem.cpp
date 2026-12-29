@@ -433,19 +433,6 @@ namespace sw
         _bHasLODViewPosition = SW_TRUE;
     }
 
-    optional<float3> AnimationSubsystem::findLODViewPosition() const
-    {
-        if ( _bHasLODViewPosition == SW_FALSE )
-            return nullopt;
-        return _lodViewPosition;
-    }
-
-    void AnimationSubsystem::setCrowdSettings( const AnimationCrowdSettings& settings )
-    {
-        _crowd.setSettings( settings );
-        _crowdSettingsState = RequiredTableState::Ready;
-    }
-
     template <typename TSettings>
     AnimationSubsystem::RequiredTableState AnimationSubsystem::loadRequiredTable( TSettings& outSettings, const string& assetPath, const utf8* pWhat )
     {
@@ -511,12 +498,6 @@ namespace sw
             setLODViewPosition( views.front()._position );
     }
 
-    void AnimationSubsystem::clearLODViews()
-    {
-        _lodViews._views.clear();
-        _bLODViewsSet = SW_FALSE;
-    }
-
     void AnimationSubsystem::setPendingLODView( const LODView& view )
     {
         _lodViews._pendingView = view;
@@ -525,12 +506,6 @@ namespace sw
     void AnimationSubsystem::clearPendingLODView()
     {
         _lodViews._pendingView.reset();
-    }
-
-    void AnimationSubsystem::setLODSettings( const AnimationLODSettings& settings )
-    {
-        _lodSettings      = settings;
-        _lodSettingsState = RequiredTableState::Ready;
     }
 
     void AnimationSubsystem::collectShadowLights()

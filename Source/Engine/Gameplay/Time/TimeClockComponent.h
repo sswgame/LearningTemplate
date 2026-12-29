@@ -45,14 +45,9 @@ namespace sw
         /** @brief 배속을 바꿉니다(음수는 되감기 — `RewindComponent`). 범위 밖이면 그대로 두고 false 입니다. 게임 스레드, 틱 밖. */
         [[nodiscard]] FUNCTION( DevCommand = "time.scale", Tooltip = "Set an object's time scale (negative rewinds)" )
         bool setTimeScale( float32 scale );
-        /** @brief 이 오브젝트만 멈추거나 풉니다. */
-        void setPaused( bool bPaused );
         /** @brief 다른 모두(기본 묶음)를 멈추거나 풉니다. */
         FUNCTION( DevCommand = "time.stop", Tooltip = "Time stop: freeze everything except this object" )
         void setPauseOthers( bool bStopOthers );
-
-        /** @brief 이 오브젝트의 시계 번호입니다. 시작 전이면 `SceneTimeClocks::kInheritClock` 입니다. */
-        uint16 getClock() const { return _clock; }
 
         /** @brief 지금 실효 배속(조상 · 정지 요청의 곱)입니다. */
         FUNCTION( Watch = "Time.Scale", Tooltip = "Effective time scale of the target's clock (0 while paused, negative while rewinding)" )

@@ -125,6 +125,90 @@ namespace sw::editor
             {
                 return time - MathUtil::max( MathUtil::kLooseEpsilon, time * MathUtil::kEpsilon );
             }
+
+            /**
+             * @brief 채널을 @p time 에서 평가해 값을 구합니다. glTF 보간을 따르며, LINEAR 는 회전이면 slerp, STEP 은 계단, CUBICSPLINE 은 에르미트입니다. 키가 없으면 false 입니다.
+             * @details CUBICSPLINE 의 출력은 키마다 (들어오는 접선, 값, 나가는 접선) 셋이다. 접선에 키 간격을 곱해 에르미트 기저로 섞는다.
+             */
+            static bool evaluateChannel( const ModelImportAnimation::ChannelData& channel, float32 time, bool bRotation, float32* pOutValue )
+            {
+                const size_t keyCount = channel._times.size();
+                const uint32 width    = channel._componentCount;
+                if ( keyCount == 0 || width == 0 )
+                    return false;
+                const bool   bCubic      = channel._interpolation == cgltf_interpolation_type_cubic_spline;
+                const size_t valueStride = bCubic ? width * 3u : width;
+                const size_t valueOffset = bCubic ? width : 0u;
+                if ( channel._values.size() < keyCount * valueStride )
+                    return false;
+
+                // 키 시각은 순증가다(glTF 명세) — 표본마다 앞에서부터 훑으면 긴 클립의 비용이 표본 수 × 키 수다.
+                const size_t nextKey = static_cast<size_t>( std::upper_bound( channel._times.begin(), channel._times.end(), time ) - channel._times.begin() );
+                if ( nextKey == 0 || nextKey == keyCount )
+                {
+                    const size_t key = nextKey == 0 ? 0 : keyCount - 1;
+                    Memory::copy( pOutValue, &channel._values[key * valueStride + valueOffset], width * sizeof( float32 ) );
+                    return true;
+                }
+                const size_t   previousKey = nextKey - 1;
+                const float32  span        = channel._times[nextKey] - channel._times[previousKey];
+                const float32  alpha       = span > 0.0f ? ( time - channel._times[previousKey] ) / span : 0.0f;
+                const float32* pFrom       = &channel._values[previousKey * valueStride + valueOffset];
+                const float32* pTo         = &channel._values[nextKey * valueStride + valueOffset];
+                if ( channel._interpolation == cgltf_interpolation_type_step )
+                {
+                    Memory::copy( pOutValue, pFrom, width * sizeof( float32 ) );
+                    return true;
+                }
+                if ( bCubic )
+                {
+                    const float32* pOutTangent = &channel._values[static_cast<size_t>( previousKey ) * valueStride + static_cast<size_t>( width ) * 2u];
+                    const float32* pInTangent  = &channel._values[static_cast<size_t>( nextKey ) * valueStride];
+                    const float32  alpha2      = alpha * alpha;
+                    const float32  alpha3      = alpha2 * alpha;
+                    for ( uint32 component = 0; component < width; ++component )
+                    {
+                        pOutValue[component] = ( 2.0f * alpha3 - ModelImportAnimationInternal::kHermiteSquareWeight * alpha2 + 1.0f ) * pFrom[component] + ( alpha3 - 2.0f * alpha2 + alpha ) * span * pOutTangent[component] +
+                                               ( -2.0f * alpha3 + ModelImportAnimationInternal::kHermiteSquareWeight * alpha2 ) * pTo[component] + ( alpha3 - alpha2 ) * span * pInTangent[component];
+                    }
+                }
+                else if ( bRotation )
+                {
+                    const quaternion rotation = quaternion::slerp( quaternion{ pFrom }, quaternion{ pTo }, alpha );
+                    pOutValue[0]              = rotation._x;
+                    pOutValue[1]              = rotation._y;
+                    pOutValue[2]              = rotation._z;
+                    pOutValue[3]              = rotation._w;
+                }
+                else
+                {
+                    for ( uint32 component = 0; component < width; ++component )
+                    {
+                        pOutValue[component] = MathUtil::lerp( pFrom[component], pTo[component], alpha );
+                    }
+                }
+                return true;
+            }
+
+            /** @brief 관절 하나를 @p time 에서 샘플링합니다(glTF 공간). 채널이 없는 성분은 노드의 레스트 값을 씁니다. */
+            static BoneTransform sampleJoint( const ModelImportAnimation::JointChannels& channels, const BoneTransform& rest, float32 time )
+            {
+                BoneTransform sample = rest;
+                float32       valueArray[4]{};
+                if ( evaluateChannel( channels._translation, time, false, valueArray ) )
+                    sample._translation = float3{ valueArray };
+                if ( evaluateChannel( channels._rotation, time, true, valueArray ) )
+                    sample._rotation = quaternion{ valueArray }.normalized();
+                if ( evaluateChannel( channels._scale, time, false, valueArray ) )
+                    sample._scale = float3{ valueArray };
+                return sample;
+            }
+
+            /** @brief 채널의 마지막 키 시각을 반환합니다. */
+            static float32 findLastTime( const ModelImportAnimation::ChannelData& channel )
+            {
+                return channel._times.empty() ? 0.0f : channel._times.back();
+            }
         };
     } // namespace
 
@@ -171,84 +255,6 @@ namespace sw::editor
         return ModelImportAnimationInternal::readKeyTimes( sampler.input, outChannel._times ) && ModelImportUtil::unpackFloats( sampler.output, componentCount, outChannel._values );
     }
 
-    bool ModelImportAnimation::evaluateChannel( const ChannelData& channel, float32 time, bool bRotation, float32* pOutValue )
-    {
-        const size_t keyCount = channel._times.size();
-        const uint32 width    = channel._componentCount;
-        if ( keyCount == 0 || width == 0 )
-            return false;
-        const bool   bCubic      = channel._interpolation == cgltf_interpolation_type_cubic_spline;
-        const size_t valueStride = bCubic ? width * 3u : width;
-        const size_t valueOffset = bCubic ? width : 0u;
-        if ( channel._values.size() < keyCount * valueStride )
-            return false;
-
-        // 키 시각은 순증가다(glTF 명세) — 표본마다 앞에서부터 훑으면 긴 클립의 비용이 표본 수 × 키 수다.
-        const size_t nextKey = static_cast<size_t>( std::upper_bound( channel._times.begin(), channel._times.end(), time ) - channel._times.begin() );
-        if ( nextKey == 0 || nextKey == keyCount )
-        {
-            const size_t key = nextKey == 0 ? 0 : keyCount - 1;
-            Memory::copy( pOutValue, &channel._values[key * valueStride + valueOffset], width * sizeof( float32 ) );
-            return true;
-        }
-        const size_t   previousKey = nextKey - 1;
-        const float32  span        = channel._times[nextKey] - channel._times[previousKey];
-        const float32  alpha       = span > 0.0f ? ( time - channel._times[previousKey] ) / span : 0.0f;
-        const float32* pFrom       = &channel._values[previousKey * valueStride + valueOffset];
-        const float32* pTo         = &channel._values[nextKey * valueStride + valueOffset];
-        if ( channel._interpolation == cgltf_interpolation_type_step )
-        {
-            Memory::copy( pOutValue, pFrom, width * sizeof( float32 ) );
-            return true;
-        }
-        if ( bCubic )
-        {
-            const float32* pOutTangent = &channel._values[static_cast<size_t>( previousKey ) * valueStride + static_cast<size_t>( width ) * 2u];
-            const float32* pInTangent  = &channel._values[static_cast<size_t>( nextKey ) * valueStride];
-            const float32  alpha2      = alpha * alpha;
-            const float32  alpha3      = alpha2 * alpha;
-            for ( uint32 component = 0; component < width; ++component )
-            {
-                pOutValue[component] = ( 2.0f * alpha3 - ModelImportAnimationInternal::kHermiteSquareWeight * alpha2 + 1.0f ) * pFrom[component] + ( alpha3 - 2.0f * alpha2 + alpha ) * span * pOutTangent[component] +
-                                       ( -2.0f * alpha3 + ModelImportAnimationInternal::kHermiteSquareWeight * alpha2 ) * pTo[component] + ( alpha3 - alpha2 ) * span * pInTangent[component];
-            }
-        }
-        else if ( bRotation )
-        {
-            const quaternion rotation = quaternion::slerp( quaternion{ pFrom }, quaternion{ pTo }, alpha );
-            pOutValue[0]              = rotation._x;
-            pOutValue[1]              = rotation._y;
-            pOutValue[2]              = rotation._z;
-            pOutValue[3]              = rotation._w;
-        }
-        else
-        {
-            for ( uint32 component = 0; component < width; ++component )
-            {
-                pOutValue[component] = MathUtil::lerp( pFrom[component], pTo[component], alpha );
-            }
-        }
-        return true;
-    }
-
-    BoneTransform ModelImportAnimation::sampleJoint( const JointChannels& channels, const BoneTransform& rest, float32 time )
-    {
-        BoneTransform sample = rest;
-        float32       valueArray[4]{};
-        if ( evaluateChannel( channels._translation, time, false, valueArray ) )
-            sample._translation = float3{ valueArray };
-        if ( evaluateChannel( channels._rotation, time, true, valueArray ) )
-            sample._rotation = quaternion{ valueArray }.normalized();
-        if ( evaluateChannel( channels._scale, time, false, valueArray ) )
-            sample._scale = float3{ valueArray };
-        return sample;
-    }
-
-    float32 ModelImportAnimation::findLastTime( const ChannelData& channel )
-    {
-        return channel._times.empty() ? 0.0f : channel._times.back();
-    }
-
     bool ModelImportAnimation::resampleAnimation( const cgltf_animation& animation, const Skeleton& skeleton, const unordered_map<const cgltf_node*, int32>& jointBoneMap,
                                                   const vector<BoneTransform>& rests, const vector<float4x4>& parentOffsets, float32 sampleRate, Duration minimumDuration,
                                                   AnimationRawClip& outRawClip )
@@ -275,7 +281,7 @@ namespace sw::editor
         }
         for ( const JointChannels& joint : channelList )
         {
-            duration = MathUtil::max( duration, MathUtil::max( findLastTime( joint._translation ), MathUtil::max( findLastTime( joint._rotation ), findLastTime( joint._scale ) ) ) );
+            duration = MathUtil::max( duration, MathUtil::max( ModelImportAnimationInternal::findLastTime( joint._translation ), MathUtil::max( ModelImportAnimationInternal::findLastTime( joint._rotation ), ModelImportAnimationInternal::findLastTime( joint._scale ) ) ) );
         }
 
         uint32 intervalCount = 0;
@@ -304,7 +310,7 @@ namespace sw::editor
             const float32 time = ModelImportAnimationInternal::computeSampleTime( duration, sampleIndex, intervalCount );
             for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
-                BoneTransform sample = ModelImportUtil::convertTransformToEngineSpace( sampleJoint( channelList[boneIndex], rests[boneIndex], time ) );
+                BoneTransform sample = ModelImportUtil::convertTransformToEngineSpace( ModelImportAnimationInternal::sampleJoint( channelList[boneIndex], rests[boneIndex], time ) );
                 if ( parentOffsets[boneIndex] != float4x4::Identity )
                     sample = BoneTransform::makeFromMatrix( sample.toMatrix() * parentOffsets[boneIndex] );
                 outRawClip._samples[static_cast<size_t>( sampleIndex ) * boneCount + boneIndex] = sample;
@@ -336,7 +342,7 @@ namespace sw::editor
             // 접근자 하나를 통째로 읽는다 — 키 하나씩 읽다 실패한 키를 0 으로 남기지 않는다.
             if ( ModelImportAnimationInternal::readKeyTimes( channel.sampler->input, data._times ) == false || ModelImportUtil::unpackFloats( channel.sampler->output, 1, data._values ) == false )
                 return false;
-            const float32 lastTime = findLastTime( data );
+            const float32 lastTime = ModelImportAnimationInternal::findLastTime( data );
             duration               = MathUtil::max( duration, lastTime );
             // 키 시각(선형 · 계단) 또는 표본율 격자(큐빅)에서 값을 뽑는다.
             vector<float32> times = data._times;
@@ -377,7 +383,7 @@ namespace sw::editor
             for ( const float32 time : times )
             {
                 // 값이 키 수만큼 없으면 평가가 실패한다. 건너뛰면 키 없는 곡선이 말없이 남는다.
-                if ( evaluateChannel( data, time, false, valueList.data() ) == false )
+                if ( ModelImportAnimationInternal::evaluateChannel( data, time, false, valueList.data() ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.MorphWeightValuesShort", "애니메이션 '%#' 의 모프 가중치 값 %# 개가 키 %# 개 × 타깃 %# 개에 모자랍니다", animation.name != nullptr ? animation.name : "",
                                      static_cast<uint32>( data._values.size() ), static_cast<uint32>( data._times.size() ), static_cast<uint32>( targetCount ) );

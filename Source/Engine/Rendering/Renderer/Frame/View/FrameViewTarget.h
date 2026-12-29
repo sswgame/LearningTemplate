@@ -402,23 +402,6 @@ namespace sw
             _outputRect._width  = scaleExtentToRect( _transientPool.getOutputWidth(), scale );
             _outputRect._height = scaleExtentToRect( _transientPool.getOutputHeight(), scale );
         }
-        /** @brief 풀 한 축 @p poolExtent 를 사각형 배율 @p scale 로 줄인 픽셀 수입니다(반올림, 1 이상 풀 이하). 풀이 없으면 0 입니다. */
-        static uint32 scaleExtentToRect( uint32 poolExtent, float32 scale )
-        {
-            const uint32 scaled = MathUtil::roundToInt<uint32>( static_cast<float32>( poolExtent ) * scale );
-            return poolExtent == 0 ? 0u : MathUtil::clamp( scaled, 1u, poolExtent );
-        }
-        /** @brief 이번 사각형 / 풀 배율입니다. 풀이나 사각형이 없으면 1 입니다. */
-        float2 computeRectScale() const
-        {
-            const uint32 poolW   = _transientPool.getWidth();
-            const uint32 poolH   = _transientPool.getHeight();
-            const bool   bNoPool = poolW == 0 || poolH == 0;
-            const bool   bNoRect = _rect._width == 0 || _rect._height == 0;
-            if ( bNoPool || bNoRect )
-                return float2::UnitScale;
-            return float2{ static_cast<float32>( _rect._width ) / static_cast<float32>( poolW ), static_cast<float32>( _rect._height ) / static_cast<float32>( poolH ) };
-        }
         /**
          * @brief 지난 프레임 첨부 한 축(@p attachmentExtent, 깊이 히스토리)에서 지난 프레임이 실제로 그린 사각형 픽셀 수입니다(`_previousRect` 그대로. 배율로 다시 셈하지 않아 1 픽셀도 어긋나지 않는다).
          * @details 깊이 히스토리를 읽는 쪽(가림 타일 · 컬링의 가림 판정 · GPU 입자 깊이 충돌)은 화면 UV 에 이 크기를 곱해 텍셀을 고른다 — 사각형 밖 옛 깊이를 읽지 않는다.
@@ -448,6 +431,26 @@ namespace sw
         uint32 scaleToRect( const TransientAttachmentPool::Attachment& attachment, bool bHorizontal ) const
         {
             return scaleToRect( bHorizontal ? attachment._width : attachment._height, attachment._bViewSized != 0, attachment._space, bHorizontal );
+        }
+
+    private:
+        /** @brief 풀 한 축 @p poolExtent 를 사각형 배율 @p scale 로 줄인 픽셀 수입니다(반올림, 1 이상 풀 이하). 풀이 없으면 0 입니다. */
+        static uint32 scaleExtentToRect( uint32 poolExtent, float32 scale )
+        {
+            const uint32 scaled = MathUtil::roundToInt<uint32>( static_cast<float32>( poolExtent ) * scale );
+            return poolExtent == 0 ? 0u : MathUtil::clamp( scaled, 1u, poolExtent );
+        }
+
+        /** @brief 이번 사각형 / 풀 배율입니다. 풀이나 사각형이 없으면 1 입니다. */
+        float2 computeRectScale() const
+        {
+            const uint32 poolW   = _transientPool.getWidth();
+            const uint32 poolH   = _transientPool.getHeight();
+            const bool   bNoPool = poolW == 0 || poolH == 0;
+            const bool   bNoRect = _rect._width == 0 || _rect._height == 0;
+            if ( bNoPool || bNoRect )
+                return float2::UnitScale;
+            return float2{ static_cast<float32>( _rect._width ) / static_cast<float32>( poolW ), static_cast<float32>( _rect._height ) / static_cast<float32>( poolH ) };
         }
     };
 } // namespace sw

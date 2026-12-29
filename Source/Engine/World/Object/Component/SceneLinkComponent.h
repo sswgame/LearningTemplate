@@ -91,7 +91,6 @@ namespace sw
         explicit SceneLinkComponent( GameObject& owner );
         ~SceneLinkComponent() override = default;
 
-        GameObjectHandle  getDestination() const { return _destination; }
         void              setDestination( GameObjectHandle destination ) { _destination = destination; }
         SceneLinkBoundary getBoundary() const { return _boundary; }
         void              setBoundary( SceneLinkBoundary boundary ) { _boundary = boundary; }
@@ -123,11 +122,6 @@ namespace sw
          */
         [[nodiscard]] bool traverse( GameObject& traveler );
 
-        /**
-         * @brief @p from 에서 이 링크 너머의 @p target 까지의 길입니다. 곧게 본 자리가 경계를 넘지 않거나 곧장 가는 것보다 길면 nullopt 입니다.
-         * @details 소리 · AI 시야가 문 너머를 같은 값으로 읽는다. 문의 열림(`getState`)은 보지 않는다 — `findShortestPath` 가 본다.
-         */
-        [[nodiscard]] optional<SceneLinkPath> findPath( const float3& from, const float3& target ) const;
         /** @brief 매니저의 열린 링크 가운데 @p from 에서 @p target 까지 가장 짧은 길입니다. 곧장 가는 것이 더 짧으면 nullopt 입니다. */
         [[nodiscard]] static optional<SceneLinkPath> findShortestPath( const GameObjectManager& manager, const float3& from, const float3& target );
 
@@ -141,6 +135,11 @@ namespace sw
 
         /** @brief 지금 출구 오브젝트의 핸들입니다. */
         GameObjectHandle getExit() const { return _exitName.empty() ? _destination : _resolvedExit; }
+        /**
+         * @brief @p from 에서 이 링크 너머의 @p target 까지의 길입니다. 곧게 본 자리가 경계를 넘지 않거나 곧장 가는 것보다 길면 nullopt 입니다.
+         * @details 소리 · AI 시야가 문 너머를 같은 값으로 읽는다. 문의 열림(`getState`)은 보지 않는다 — `findShortestPath` 가 본다.
+         */
+        [[nodiscard]] optional<SceneLinkPath> findPath( const float3& from, const float3& target ) const;
 
     private:
         static constexpr float32 kBoundaryTolerance = 0.01f; ///< 문틀 · 바닥에 발이 닿은 자리도 안으로 친다(m)

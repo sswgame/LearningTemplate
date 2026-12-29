@@ -1136,14 +1136,6 @@ namespace sw
         return _pathQueue.request( SceneNavigationSubsystemInternal::makePathJob( _pManager->getWorldOrigin(), agentType, start, end ) );
     }
 
-    NavPathHandle SceneNavigationSubsystem::requestPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter )
-    {
-        NavPathJob job     = SceneNavigationSubsystemInternal::makePathJob( _pManager->getWorldOrigin(), agentType, start, end );
-        job._filter        = filter;
-        job._bCustomFilter = true;
-        return _pathQueue.request( std::move( job ) );
-    }
-
     PathRequestState SceneNavigationSubsystem::takePathResult( NavPathHandle& inoutTicket, NavPath& outPath )
     {
         NavPathJob             job;

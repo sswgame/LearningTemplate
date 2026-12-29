@@ -70,6 +70,18 @@ namespace sw
             {
                 return static_cast<uint16>( MathUtil::clamp( value * scale + 0.5f, 0.0f, kStoredRateLimit ) );
             }
+
+            /** @brief 속도 @p speed 의 물결을 칸 크기 @p texelSize 에서 발산 없이 풀려면 고정 시간 하나를 나눌 걸음 수입니다. 속도가 0 이하면 0(끔)이고, 상한을 넘는 수는 상한 + 1 로 붙는다. */
+            static uint32 computeStepCount( float32 texelSize, float32 speed )
+            {
+                using Internal = SurfaceDeformGridInternal;
+                if ( speed <= 0.0f || texelSize <= 0.0f )
+                    return 0;
+                // 잦아듦은 안정 한계를 넓히기만 하므로 잦아듦이 없는 한계((속도 × 걸음 / 칸)² < 1/2)로 걸음을 정한다.
+                const float32 cellsPerTick = speed * constant::time::kDefaultFixedStepSeconds / texelSize;
+                const float32 stepCount    = MathUtil::ceil( cellsPerTick / MathUtil::sqrt( Internal::kRippleStability * 0.5f ) );
+                return static_cast<uint32>( MathUtil::clamp( stepCount, 1.0f, static_cast<float32>( Internal::kRippleMaxStepsPerTick + 1 ) ) );
+            }
         };
     } // namespace
 
@@ -328,22 +340,11 @@ namespace sw
         _timeRemainder = 0.0f;
     }
 
-    uint32 SurfaceDeformGrid::RippleField::computeStepCount( float32 texelSize, float32 speed )
-    {
-        using Internal = SurfaceDeformGridInternal;
-        if ( speed <= 0.0f || texelSize <= 0.0f )
-            return 0;
-        // 잦아듦은 안정 한계를 넓히기만 하므로 잦아듦이 없는 한계((속도 × 걸음 / 칸)² < 1/2)로 걸음을 정한다.
-        const float32 cellsPerTick = speed * constant::time::kDefaultFixedStepSeconds / texelSize;
-        const float32 stepCount    = MathUtil::ceil( cellsPerTick / MathUtil::sqrt( Internal::kRippleStability * 0.5f ) );
-        return static_cast<uint32>( MathUtil::clamp( stepCount, 1.0f, static_cast<float32>( Internal::kRippleMaxStepsPerTick + 1 ) ) );
-    }
-
     void SurfaceDeformGrid::RippleField::setMedium( float32 texelSize, float32 speed, float32 damping )
     {
         using Internal         = SurfaceDeformGridInternal;
         _stepsPerTick          = 0;
-        const uint32 stepCount = computeStepCount( texelSize, speed );
+        const uint32 stepCount = SurfaceDeformGridInternal::computeStepCount( texelSize, speed );
         if ( stepCount == 0 )
             return;
         if ( stepCount > Internal::kRippleMaxStepsPerTick )
@@ -608,7 +609,7 @@ namespace sw
 
     bool SurfaceDeformGrid::isRippleMediumStable( float32 texelSize, float32 speed )
     {
-        return RippleField::computeStepCount( texelSize, speed ) <= SurfaceDeformGridInternal::kRippleMaxStepsPerTick;
+        return SurfaceDeformGridInternal::computeStepCount( texelSize, speed ) <= SurfaceDeformGridInternal::kRippleMaxStepsPerTick;
     }
 
     bool SurfaceDeformGrid::applyRipple( const SurfaceRippleDef& def, float32 centerX, float32 centerZ )

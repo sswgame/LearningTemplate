@@ -319,19 +319,6 @@ namespace sw
         }
     }
 
-    void FacialAnimationComponent::clearLookAtTarget()
-    {
-        _bLookAt           = SW_FALSE;
-        _bLookAtModelReady = SW_FALSE;
-    }
-
-    void FacialAnimationComponent::setLipSyncSettings( shared_ptr<const LipSyncSettings> pSettings )
-    {
-        _pLipSync              = SharedAssetRef<LipSyncSettings>{ std::move( pSettings ) };
-        _bLipSyncSettingsReady = SW_TRUE;
-        _trackToRigViseme.clear();
-    }
-
     bool FacialAnimationComponent::speak( const AssetID& assetID )
     {
         const string_view audioPath = assetID.view();

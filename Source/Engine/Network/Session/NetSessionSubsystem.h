@@ -295,8 +295,6 @@ namespace sw
          *          모드 구성 해시는 게임 인스턴스가 `IContentConfiguration::getContentConfigHash` 로 받아 `_contentConfigHash` 칸에 싣는다.
          */
         static uint32 combineWireContent( uint32 wireVersion, const NetSessionWireContent& wireContent );
-        /** @brief 세션을 연 콘텐츠 구성 해시입니다(열지 않았으면 0). */
-        uint64 getContentConfigHash() const { return _state._wireContent._contentConfigHash; }
 
         /** @brief 주소에 포트가 없을 때의 기본 게임 포트입니다. 언리얼 기본 포트와 같으며 `ServerConfig::_gamePort` 기본값도 같습니다. */
         static constexpr uint16 kDefaultPort = 7777;
@@ -308,12 +306,6 @@ namespace sw
         NetSessionSubsystem( const NetSessionSubsystem& )            = delete;
         NetSessionSubsystem& operator=( const NetSessionSubsystem& ) = delete;
 
-        /**
-         * @brief 이 프로세스의 기동 상태에서 세션 인자를 만듭니다. 기동 덮어쓰기(`setLaunchOverride`)와 실행 인자(`-gv_netConnectAddress`)가 먼저이고, 없으면 전용 서버의
-         *        서버 설정(`tryMakeServerParams`)입니다. 어느 것도 없으면 `None` 이며 세션을 열지 않습니다.
-         * @details 덮어쓰기와 실행 인자가 둘 다 있거나, 덮어쓰기가 틀렸거나, 주소를 풀지 못하거나, 서버 설정이 틀리면 오류 로그와 `Invalid` 다 — 한쪽을 골라 대신 열지 않는다.
-         */
-        [[nodiscard]] NetSessionLaunch makeLaunchParams( NetSessionParams& outParams );
         /**
          * @brief 전용 서버 설정에서 서버 세션 인자를 만듭니다. `_listenAddress` 가 `127.0.0.1` 이면 루프백만, `0.0.0.0` 이면 모든 인터페이스입니다.
          * @details 다른 주소, 포트 범위 밖, 샤드 여럿에 포트 0, 샤드 여럿의 마지막 포트가 범위 밖, 리눅스가 아닌데 `_bGamePortReuse` 는 오류 로그와 false 입니다 —
@@ -459,6 +451,22 @@ namespace sw
          */
         NetStatsReport makeStatsReport();
         /**
+         * @brief @p component 가 사는 월드의 넷 링크(`SceneNetContextSubsystem`)가 이 세션의 창구일 때만 `setReplicaStats` 합니다. 월드에 붙은 복제 컴포넌트가 부르는 길입니다.
+         * @details 표는 전역 세션의 것이라 하니스 · 에디터의 다른 월드(가상 서버 · 클라이언트) 셈은 올리지 않는다 — 같은 이름을 서로 덮는다.
+         * @return 올렸으면 true 입니다. 다른 월드이거나 링크가 없으면 로그 없이 false 이고, 이름이 틀리면 `setReplicaStats` 처럼 경고와 false 입니다.
+         */
+        bool setWorldReplicaStats( const Component& component, string_view name, uint64 updateCount, uint64 byteCount );
+        /** @brief 올릴 수 있는 이름의 수입니다(키트 수보다 넉넉하게 — 이름이 계속 늘면 결함이다). */
+        static constexpr size_t kMaxReplicaSources = 32;
+
+    private:
+        /**
+         * @brief 이 프로세스의 기동 상태에서 세션 인자를 만듭니다. 기동 덮어쓰기(`setLaunchOverride`)와 실행 인자(`-gv_netConnectAddress`)가 먼저이고, 없으면 전용 서버의
+         *        서버 설정(`tryMakeServerParams`)입니다. 어느 것도 없으면 `None` 이며 세션을 열지 않습니다.
+         * @details 덮어쓰기와 실행 인자가 둘 다 있거나, 덮어쓰기가 틀렸거나, 주소를 풀지 못하거나, 서버 설정이 틀리면 오류 로그와 `Invalid` 다 — 한쪽을 골라 대신 열지 않는다.
+         */
+        [[nodiscard]] NetSessionLaunch makeLaunchParams( NetSessionParams& outParams );
+        /**
          * @brief 복제 키트가 이름 붙인 누적 셈(갱신 수 · 바이트)을 올립니다 — 스냅숏 크기 · 오브젝트별 복제 빈도처럼 공통 원천이 없는 값의 창구입니다.
          *        같은 이름을 다시 올리면 값을 덮고(누적값이므로 키트가 자기 합을 올린다), `makeStatsReport` 가 `replicas=` 칸에 상한(`NetStatsReport::kMaxReplicaEntry`) 안에서 싣는다.
          *        싣는 이름은 앞 절반이 "지난 보고 뒤 늘어난 바이트"가 큰 순서(Profiler 표의 초당 바이트와 같은 기준 — 총량이 작아도 지금 활발한 이름이 밀리지 않는다), 나머지가 누적 바이트가 큰 순서이다.
@@ -467,14 +475,6 @@ namespace sw
          * @return 이름이 형식(`NetStatsReport::isValidReplicaName`)에 맞지 않거나, 올린 이름이 상한(`kMaxReplicaSources`)을 넘으면 false 입니다(조용히 버리지 않고 경고를 남긴다).
          */
         [[nodiscard]] bool setReplicaStats( string_view name, uint64 updateCount, uint64 byteCount );
-        /**
-         * @brief @p component 가 사는 월드의 넷 링크(`SceneNetContextSubsystem`)가 이 세션의 창구일 때만 `setReplicaStats` 합니다. 월드에 붙은 복제 컴포넌트가 부르는 길입니다.
-         * @details 표는 전역 세션의 것이라 하니스 · 에디터의 다른 월드(가상 서버 · 클라이언트) 셈은 올리지 않는다 — 같은 이름을 서로 덮는다.
-         * @return 올렸으면 true 입니다. 다른 월드이거나 링크가 없으면 로그 없이 false 이고, 이름이 틀리면 `setReplicaStats` 처럼 경고와 false 입니다.
-         */
-        bool setWorldReplicaStats( const Component& component, string_view name, uint64 updateCount, uint64 byteCount );
-        /** @brief 올릴 수 있는 이름의 수입니다(키트 수보다 넉넉하게 — 이름이 계속 늘면 결함이다). */
-        static constexpr size_t kMaxReplicaSources = 32;
 
     private:
         struct Shard;

@@ -32,8 +32,6 @@ namespace sw
          */
         static void bindPoints( const AppearanceGeometry& source, const SurfaceBVH& sourceBVH, vector_reference<const float3> points, float32 maxDistance,
                                 vector<SurfaceBinding>& outBindings );
-        /** @brief 연결된 위치를 원본(@p source, 모프를 적용한 원본이어도 같은 위상)의 현재 위치로 계산합니다. */
-        static float3 evaluatePoint( const AppearanceGeometry& source, const SurfaceBinding& binding );
         /**
          * @brief 원본의 모프 대상을 장비로 옮깁니다(같은 이름은 바꿈). 묶이지 않은 정점의 델타는 0 입니다.
          * @param bindings @p inoutTarget 의 정점마다 하나입니다.

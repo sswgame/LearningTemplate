@@ -457,11 +457,6 @@ namespace sw
         (void)VectorUtil::addUnique( _caughtList, speciesID );
     }
 
-    bool MonsterStorage::hasCaught( const hashed_string& speciesID ) const
-    {
-        return VectorUtil::contains( _caughtList, speciesID );
-    }
-
     bool MonsterStorage::depositToBox( int32 partyIndex )
     {
         const bool bCannotDeposit = VectorUtil::isValidIndex( _parties, partyIndex ) == false || static_cast<int32>( _boxes.size() ) >= _boxCapacity;
@@ -560,5 +555,4 @@ namespace sw
             io.validate( VectorUtil::contains( _seenList, speciesID ) );
         }
     }
-
 } // namespace sw

@@ -58,11 +58,8 @@ namespace sw
         /** @brief 대상 장비입니다. @p equipSlot 이 있으면 그 칸에 낀 것, 없으면 가방 칸 @p bagSlot 입니다. 비었거나 서버 개체(`InventorySlot::_instanceID`)면 nullptr 입니다. */
         static const InventorySlot* findTarget( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot );
 
-        /** @brief 가방 칸 @p gemSlot 의 아이템을 대상의 어빌리티 칸 @p socket 에 끼울 수 있는지입니다. 이미 끼운 칸이면 바꿔 끼운다. 개체 상태가 있는 것(강화 · 꾸미기 · 서버 개체)은 끼우면 그 상태를 잃으므로 `Refused` 입니다. */
-        [[nodiscard]] static InventoryCommandResult evaluateSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket );
         /** @brief 끼웁니다. 칸에는 끼운 묶음의 품질까지 남고, 그 칸에 있던 것은 품질째 가방으로 돌아온다(자리가 없으면 `NoRoom`). */
         [[nodiscard]] static InventoryCommandResult socket( Inventory& bag, Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot, int32 socket );
-        [[nodiscard]] static InventoryCommandResult evaluateUnsocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 socket );
         /** @brief 가방 칸 @p gemSlot 의 것을 끼울 첫 빈 어빌리티 칸입니다(화면의 "끼우기"). 빈 칸이 없거나 종류가 맞는 칸이 없으면 없음입니다. */
         static optional<int32> findFreeSocket( const Inventory& bag, const Equipment& equipment, const hashed_string& equipSlot, int32 bagSlot, int32 gemSlot );
         /** @brief 대상의 끼운 것 가운데 마지막 어빌리티 칸입니다(화면의 "빼기"). 끼운 것이 없으면 없음입니다. */

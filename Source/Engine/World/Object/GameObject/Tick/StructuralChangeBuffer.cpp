@@ -238,11 +238,6 @@ namespace sw
         _bFrozen.store( false, std::memory_order_release );
     }
 
-    void StructuralChangeBuffer::deferStructuralChange( Callback func )
-    {
-        _structuralQueue.push( std::move( func ) );
-    }
-
     void StructuralChangeBuffer::markHierarchyChangeDeferred()
     {
         // "하나라도" 플래그 — 이미 서 있으면 쓰지 않는다(워커가 공유 칸에 거듭 쓰지 않게).

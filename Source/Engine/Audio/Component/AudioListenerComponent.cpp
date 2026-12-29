@@ -45,10 +45,4 @@ namespace sw
     {
         _lastState._position += delta;
     }
-
-    void AudioListenerComponent::setMode( AudioSpatialMode mode, float32 screenHalfWidth )
-    {
-        _mode            = mode;
-        _screenHalfWidth = screenHalfWidth;
-    }
 } // namespace sw

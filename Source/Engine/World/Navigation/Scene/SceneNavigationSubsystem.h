@@ -190,8 +190,7 @@ namespace sw
         FrameJob* findFrameJob() override { return &_crowdJob; }
 
         /** @brief 씬 소스 경로 — 쿠킹본(`<씬>.navmesh`)을 찾는 데 씁니다(`Scene::instantiate`). */
-        void          setSourcePath( string_view path ) { _sourcePath = string{ path }; }
-        const string& getSourcePath() const { return _sourcePath; }
+        void setSourcePath( string_view path ) { _sourcePath = string{ path }; }
         /** @brief 쿠킹본을 직접 줍니다(테스트 · 도구). 주면 에셋(`<씬>.navmesh`)을 찾지 않고 이것을 씁니다. */
         void setCookedAsset( shared_ptr<const NavMeshAsset> pAsset ) { _pCookedAsset = std::move( pAsset ); }
         /** @brief 설정 표를 덮습니다(테스트 · 게임). 정하지 않으면 처음 쓸 때 엔진 기본 표(`NavMeshSettings::getLoaded`)를 복사합니다. 이미 베이크한 내비메시는 버린다. */
@@ -280,8 +279,6 @@ namespace sw
          *          버린다(언리얼 `AbortAsyncFindPathRequest`). 한 갱신은 설정의 `_maxPathRequestsPerUpdate` 까지 넘긴다. 씬을 비우면 모든 요청이 사라진다(남은 표는 `Unknown`). 아직 베이크하지 않은 종류면 결과는 `Failed` 경로다.
          */
         [[nodiscard]] NavPathHandle requestPath( const hashed_string& agentType, const float3& start, const float3& end );
-        /** @brief 비동기 경로 요청 — 거름을 줍니다(이 요청의 사본으로 든다). */
-        [[nodiscard]] NavPathHandle requestPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter );
         /** @brief 결과가 있으면 @p outPath 로 옮기고 표를 비웁니다(`Ready`). 아직이면 `Pending`, 빈 표 · 비운 씬의 표면 `Unknown` 입니다(아무 스레드). 버리려면 표의 `cancel`. */
         [[nodiscard]] PathRequestState takePathResult( NavPathHandle& inoutTicket, NavPath& outPath );
         /** @brief 줄에 선 · 구하는 중인 경로 요청 수입니다(게임 스레드 — 진단 · 감시 값). */
@@ -291,8 +288,6 @@ namespace sw
 
         /** @brief 경로: 에이전트 종류의 기본 거름(표의 영역 비용)입니다. 찾는 범위는 종류의 몸 크기입니다. 동기 질의라 대상 수만큼 매 프레임 묻는 곳은 `requestPath` 를 쓴다. */
         NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, NavPath& outPath ) const;
-        /** @brief 경로 — 거름을 줍니다. */
-        NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter, NavPath& outPath ) const;
         /**
          * @brief 계층 경로 — 스트리밍 씬에서 목적지 쪽 타일이 아직 오르지 않았어도 대략 그래프(`NavClusterGraph`)로 지나갈 길을 정합니다(`NavStreamRoute::findPath`).
          * @details 목적지까지 타일이 이어 올라 있으면 `findPath` 와 같다. 아니면 @p outPath 는 앞선 타일 가장자리까지의 세밀 경로이고 그 너머는 `NavPath::_coarsePoints`
@@ -423,6 +418,8 @@ namespace sw
         void        unregisterSurface( NavMeshSurfaceComponent* pSurface );
         void        unregisterObstacle( NavMeshObstacleComponent* pObstacle );
         void        unregisterLink( NavMeshLinkComponent* pLink );
+        /** @brief 경로 — 거름을 줍니다. */
+        NavPathStatus findPath( const hashed_string& agentType, const float3& start, const float3& end, const NavQueryFilter& filter, NavPath& outPath ) const;
 
     private:
         mutable NavMeshSettings           _settings;

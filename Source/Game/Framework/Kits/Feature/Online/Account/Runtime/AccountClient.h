@@ -62,22 +62,15 @@ namespace sw
         uint64 registerAccount( string_view loginName, const SecretText& password );
         uint64 login( string_view loginName, const SecretText& password );
         uint64 guestLogin( const uint8 ( &deviceSecrets )[LoginConstant::kDeviceSecretSize] );
-        /** @brief @p ticket 은 외부 로그인 결과(`PlatformLoginClientResult::_ticket`)다. 요청은 지우는 비밀 형식(`SecretBytes`)으로 싣는다. */
-        uint64 platformLogin( string_view provider, const SecretBuffer& ticket );
         /** @brief 보관 중인 토큰으로 재접속합니다. 토큰이 없으면 바로 InvalidToken 으로 응답합니다. */
         uint64 resume();
         uint64 logout();
         uint64 linkCredential( string_view loginName, const SecretText& password );
-        /** @brief 외부 계정을 잇습니다. 비밀번호가 있는 계정은 현재 비밀번호 @p password 를 서버가 다시 확인하고(틀리면 `WrongCredentials`), 없는 계정은 빈 값을 줍니다. */
-        uint64 linkPlatform( string_view provider, const SecretBuffer& ticket, const SecretText& password );
         uint64 issueGameTicket( string_view serverID );
-        uint64 unlinkPlatform( string_view provider );
         uint64 listLinks();
         /** @brief 탈퇴를 예약합니다. 비밀번호가 있는 계정은 현재 비밀번호 @p password 를 서버가 다시 확인하고(틀리면 `WrongCredentials`), 게스트 · 외부 로그인만 있는 계정은 빈 값을 줍니다. */
         uint64 requestDeletion( const SecretText& password );
         uint64 cancelDeletion();
-        /** @brief 외부 로그인(OIDC)에 쓸 서버 발급 nonce 를 받습니다. 답의 `_loginNonce` 를 제공자 인증 요청에 싣고, 받은 ID 토큰과 함께 `토큰|nonce` 티켓으로 `platformLogin` 합니다. */
-        uint64 issueLoginNonce();
         /** @brief 걸린 제재에 이의를 냅니다. 정지로 로그인을 거절당한 연결에서도 보낼 수 있습니다. */
         uint64 submitAppeal( ServiceSanctionType type, string_view text );
         /** @brief 걸린 제재를 조회합니다. */
@@ -109,7 +102,6 @@ namespace sw
         void   onGrantReply( const OnlineResult<AccountGrantReply>& result );
         void   onTicketReply( const OnlineResult<AccountTicketReply>& result );
         void   onLinkReply( const OnlineResult<AccountLinkReply>& result );
-        void   onNonceReply( const OnlineResult<AccountNonceReply>& result );
         void   onSanctionReply( const OnlineResult<AccountSanctionReply>& result );
         /** @brief 응답의 공통 부분(번호, 종류, 결과, 공통 오류의 자세한 몸)을 채웁니다. */
         template <typename TReply>

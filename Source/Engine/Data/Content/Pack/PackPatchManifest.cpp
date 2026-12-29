@@ -72,6 +72,38 @@ namespace sw
                 }
                 return true;
             }
+
+            /**
+             * @brief 서명이 거는 글입니다 — 빌드 · 팩 이름 · 팩 해시 · 지운 경로의 수와 목록(줄 단위, 목록 순서 그대로). 서명하는 쪽과 확인하는 쪽이 같은 함수를 쓴다.
+             * @details 줄바꿈이 든 값은 필드 경계를 흐리므로 서명과 검증이 먼저 거절한다.
+             */
+            static string makeSigningPayload( const PackPatchManifest& manifest )
+            {
+                // 줄 하나 = `이름=값\n`. `operator+` 대신 append 로 잇는다(sw::string 은 std::string 과 섞어 더하지 않는다).
+                string     payload;
+                const auto appendLine = [&payload]( string_view name, string_view value )
+                {
+                    payload.append( name );
+                    payload.append( "=" );
+                    payload.append( value );
+                    payload.append( "\n" );
+                };
+                payload.append( PackPatchManifestInternal::kPayloadMagic );
+                payload.append( "\n" );
+                appendLine( "from", string_view{ manifest._fromBuild } );
+                appendLine( "to", string_view{ manifest._toBuild } );
+                appendLine( "pack", string_view{ manifest._packFileName } );
+                appendLine( "indexSHA256", string_view{ manifest._indexSHA256Hex } );
+                utf8 counts[PackPatchManifestInternal::kCountTextCapacity];
+                // 24 칸에 64 비트 십진수가 들어가므로 오류 코드는 보지 않는다.
+                [[maybe_unused]] const auto [pCountEnd, countError] = std::to_chars( counts, counts + sizeof( counts ), manifest._removedPaths.size() );
+                appendLine( "removedCount", string_view{ counts, static_cast<size_t>( pCountEnd - counts ) } );
+                for ( const string& removedPath : manifest._removedPaths )
+                {
+                    appendLine( "removed", string_view{ removedPath } );
+                }
+                return payload;
+            }
         };
     } // namespace
 
@@ -293,34 +325,6 @@ namespace sw
         return true;
     }
 
-    string PackPatchManifest::makeSigningPayload( const PackPatchManifest& manifest )
-    {
-        // 줄 하나 = `이름=값\n`. `operator+` 대신 append 로 잇는다(sw::string 은 std::string 과 섞어 더하지 않는다).
-        string     payload;
-        const auto appendLine = [&payload]( string_view name, string_view value )
-        {
-            payload.append( name );
-            payload.append( "=" );
-            payload.append( value );
-            payload.append( "\n" );
-        };
-        payload.append( PackPatchManifestInternal::kPayloadMagic );
-        payload.append( "\n" );
-        appendLine( "from", string_view{ manifest._fromBuild } );
-        appendLine( "to", string_view{ manifest._toBuild } );
-        appendLine( "pack", string_view{ manifest._packFileName } );
-        appendLine( "indexSHA256", string_view{ manifest._indexSHA256Hex } );
-        utf8 counts[PackPatchManifestInternal::kCountTextCapacity];
-        // 24 칸에 64 비트 십진수가 들어가므로 오류 코드는 보지 않는다.
-        [[maybe_unused]] const auto [pCountEnd, countError] = std::to_chars( counts, counts + sizeof( counts ), manifest._removedPaths.size() );
-        appendLine( "removedCount", string_view{ counts, static_cast<size_t>( pCountEnd - counts ) } );
-        for ( const string& removedPath : manifest._removedPaths )
-        {
-            appendLine( "removed", string_view{ removedPath } );
-        }
-        return payload;
-    }
-
     bool PackPatchManifest::sign( INetSecurityProvider& provider, string_view privateKeyPEM, const PackDigest& indexDigest, PackPatchManifest& inoutManifest )
     {
         // 서명은 색인 구역의 요약에 건다. 블록 요약이 색인 안에 있어 페이로드도 묶이고, 서명 비용이 팩 크기와 무관하다.
@@ -334,7 +338,7 @@ namespace sw
             return false;
         }
         string signatureHex;
-        if ( PackSignature::trySign( provider, privateKeyPEM, makeSigningPayload( signedManifest ), signatureHex ) == false )
+        if ( PackSignature::trySign( provider, privateKeyPEM, PackPatchManifestInternal::makeSigningPayload( signedManifest ), signatureHex ) == false )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchCouldNot", "Pack patch %# -> %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", inoutManifest._fromBuild, inoutManifest._toBuild );
             return false;
@@ -392,7 +396,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackPatch.PackPatchManifestMalformedIndex", "Pack patch manifest %# has a malformed indexSHA256", sourceName );
             return nullopt;
         }
-        const PackSignatureResult check = PackSignature::verify( provider, publicKey, makeSigningPayload( manifest ), manifest._signatureHex );
+        const PackSignatureResult check = PackSignature::verify( provider, publicKey, PackPatchManifestInternal::makeSigningPayload( manifest ), manifest._signatureHex );
         if ( check == PackSignatureResult::WrongKey )
         {
             SW_LOG_ERROR_ID( "PackPatch.PackPatchSigningKey", "Pack patch signing key for %# is not an ES256 (P-256) key", sourceName );

@@ -175,13 +175,6 @@ namespace sw
          */
         void updateView( const float3& viewPosition, bool bKeepHysteresis = true );
 
-        /**
-         * @brief 구 @p center · @p radius 에 닿는 인스턴스를 벱니다(벨 수 있는 레이어만 — `FoliageLayer::_bAllowCut`). 게임 스레드, 틱 밖에서 부릅니다.
-         * @details 벤 인스턴스는 숨긴다(인스턴스 배치의 항목 하나씩 — 배치를 다시 만들지 않는다). `_regrow` 뒤에 다시 자라고, 배치를 다시 계산해도(지형 편집) 벤 자리는 벤 채다.
-         *          벤 자리는 상태 칸이라 상태 스냅샷(세이브 · 핫 리로드 · 스트리밍 셀)이 싣는다(`serializeState`). 언리얼 폴리지의 인스턴스 제거, 유니티 지형 디테일 맵 지우기 자리다.
-         * @return 이번에 새로 벤 인스턴스 수입니다.
-         */
-        uint32 cut( const float3& center, float32 radius );
         /** @brief 씬의 켜진 식생을 모두 벱니다(`cut`). @return 새로 벤 인스턴스 수입니다. */
         static uint32 cutAll( GameObjectManager& manager, const float3& center, float32 radius );
         /** @brief 뿌리 @p root · 키 @p height 인 식물이 구 @p center · @p radius 에 닿는지입니다 — 수평 거리와 키 구간으로 본다. */
@@ -194,8 +187,6 @@ namespace sw
         /** @brief 되돌린 벤 자리로 셀 보이기를 맞춥니다(상태 코덱, 게임 스레드, 틱 밖). */
         void onStateApplied( bool bRestored ) override;
 
-        /** @brief 인스턴스 배치 수입니다(셀마다 메시 구간 수 — 구간 없는 메시는 하나). */
-        uint32 getBatchCount() const;
         /** @brief 지금 보이는 임포스터 배치 수입니다(셀 거리가 레이어의 `_impostorStart` 를 넘은 셀). */
         uint32 getVisibleImpostorBatchCount() const;
         /**
@@ -217,7 +208,6 @@ namespace sw
         /** @brief 레이어 @p layerIndex 입니다(`getLayerCount` 보다 작아야 한다). */
         const FoliageLayer& getLayer( uint32 layerIndex ) const { return _layers[layerIndex]; }
         void                setRegionSize( const float2& size ) { _regionSize = size; }
-        void                setCellSize( float32 cellSize ) { _cellSize = cellSize; }
 
         /** @brief 벤 자리 하나입니다. 상태 칸(`_cutAreas`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
         REFLECT()
@@ -336,6 +326,13 @@ namespace sw
         [[nodiscard]] bool requestLayerMeshes();
         /** @brief 메시 도착을 기다리는 동안 씬 프레임마다 불립니다(`PrimitiveRegistry::addAssetWaiter`). 다 왔으면 다시 짓고, 아직 기다리면 true 입니다. */
         static bool updateMeshLoadCompletion( Component& component, GameSeconds deltaTime );
+        /**
+         * @brief 구 @p center · @p radius 에 닿는 인스턴스를 벱니다(벨 수 있는 레이어만 — `FoliageLayer::_bAllowCut`). 게임 스레드, 틱 밖에서 부릅니다.
+         * @details 벤 인스턴스는 숨긴다(인스턴스 배치의 항목 하나씩 — 배치를 다시 만들지 않는다). `_regrow` 뒤에 다시 자라고, 배치를 다시 계산해도(지형 편집) 벤 자리는 벤 채다.
+         *          벤 자리는 상태 칸이라 상태 스냅샷(세이브 · 핫 리로드 · 스트리밍 셀)이 싣는다(`serializeState`). 언리얼 폴리지의 인스턴스 제거, 유니티 지형 디테일 맵 지우기 자리다.
+         * @return 이번에 새로 벤 인스턴스 수입니다.
+         */
+        uint32 cut( const float3& center, float32 radius );
 
     private:
         PROPERTY( Category = "Foliage", DisplayName = "Layers" )

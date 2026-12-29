@@ -28,10 +28,6 @@ namespace sw::editor
         /** @brief 노드 에디터 범위를 해제합니다. */
         ~AnimationGraphPanel() override = default;
 
-        /** @brief 노드 추가, 저장, 줌 툴바를 그립니다. */
-        void drawAnimationToolbar();
-        /** @brief 노드 그래프 캔버스를 그립니다. */
-        void drawAnimationCanvas();
         /** @brief 조건이 있는 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphConditionCount` 가 읽습니다. */
         uint32 countConditionLinks() const;
         /** @brief 전이 수를 반환합니다. 감시 값 `Editor.AnimationGraphLinkCount` 가 읽습니다. */
@@ -127,6 +123,10 @@ namespace sw::editor
         void trackCanvasSelection();
         /** @brief 선택한 노드 둘을 먼저 선택한 것에서 나중에 선택한 것으로 연결합니다. */
         void linkSelectedNodes();
+        /** @brief 노드 추가, 저장, 줌 툴바를 그립니다. */
+        void drawAnimationToolbar();
+        /** @brief 노드 그래프 캔버스를 그립니다. */
+        void drawAnimationCanvas();
 
     private:
         AnimationGraphPreviewViewModel _preview;             ///< 미리보기 그래프 사본 · 플레이어 · 재생 상태

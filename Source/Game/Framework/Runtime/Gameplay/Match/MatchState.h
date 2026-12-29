@@ -164,7 +164,6 @@ namespace sw
         void finishMatch( optional<int32> winningTeam );
 
         MatchPhase getPhase() const { return _phase; }
-        float32    getElapsed() const { return _elapsedStep.getElapsed( _step ).count(); }
         float32    getRemaining() const;
         /** @brief 이긴 팀입니다. 무승부이거나 아직 끝나지 않았으면 없습니다. */
         optional<int32>         getWinningTeam() const;
@@ -172,8 +171,6 @@ namespace sw
         const MatchParticipant* findParticipant( int32 participant ) const;
         int32                   getTeamCount() const { return static_cast<int32>( _teams.size() ); }
         int32                   getParticipantCount() const { return static_cast<int32>( _participants.size() ); }
-        /** @brief 살아 있거나 부활할 수 있는 팀원 수입니다. */
-        int32 countStanding( int32 team ) const;
         /** @brief 쌓인 알림을 꺼내 돌려줍니다. 다음 `takeEvents` 까지 유효합니다(`EventBuffer::takeAll`). */
         [[nodiscard]] const vector<MatchEvent>& takeEvents() { return _eventBuffer.takeAll(); }
         /** @brief 쌓인 알림을 꺼내지 않고 버립니다. 상태를 읽은 뒤 처리기도 부른다. */
@@ -195,6 +192,9 @@ namespace sw
         void pushEvent( MatchEvent::Type type, optional<int32> participant, optional<int32> other, optional<int32> team, int32 value );
         /** @brief 지금 단계에 들어온 뒤 지난 초입니다. */
         float32 computePhaseSeconds() const { return _elapsedStep.getElapsedSince( _phaseStartStep, _step ).count(); }
+        float32 getElapsed() const { return _elapsedStep.getElapsed( _step ).count(); }
+        /** @brief 살아 있거나 부활할 수 있는 팀원 수입니다. */
+        int32 countStanding( int32 team ) const;
 
     private:
         PROPERTY( RuntimeState )

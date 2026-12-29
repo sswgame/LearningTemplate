@@ -18,6 +18,13 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 조합 작업대 이름(`Combine`)을 반환합니다. */
+        hashed_string getRecipeStation()
+        { return hashed_string( "Combine" ); }
+    } // namespace
+
     SurvivalHorrorCatalog::SurvivalHorrorCatalog()
         : _sequenceCatalog{}
         , _deductionCatalog{}

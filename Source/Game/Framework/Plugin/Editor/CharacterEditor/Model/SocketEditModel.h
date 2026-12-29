@@ -58,11 +58,8 @@ namespace sw::editor
             _bIssueFresh = SW_FALSE;
         }
         void setMirrorRules( const MirrorNameRules& rules ) { _mirrorRules = rules; }
-        void setMirrorAxis( CoordinateAxis axis ) { _mirrorAxis = axis; }
 
         const SocketTypeTable& getTypeTable() const { return _types; }
-        const MirrorNameRules& getMirrorRules() const { return _mirrorRules; }
-        CoordinateAxis         getMirrorAxis() const { return _mirrorAxis; }
 
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------
 
@@ -117,7 +114,6 @@ namespace sw::editor
         [[nodiscard]] expected<void> setUnitTransform( const hashed_string& name, const float4x4& unitTransform, const float4x4& parentUnitTransform );
         [[nodiscard]] expected<void> setPreviewMesh( const hashed_string& name, string_view previewMesh );
         [[nodiscard]] expected<void> setAnchor( const hashed_string& name, SocketAnchor anchor );
-        [[nodiscard]] expected<void> setFallback( const hashed_string& name, const vector<hashed_string>& fallbacks );
         /**
          * @brief 소켓의 반대편 짝을 만들거나(없으면) 맞춥니다(있으면). 이름은 규칙 표로, 부모 본은 같은 규칙으로 반대편 이름이 있으면 그것을(없으면 같은 부모를),
          *        위치 · 회전은 대칭 축으로 뒤집어 씁니다. 종류 · 크기 · 미리보기 · 앵커 · 후보는 그대로 옮기고 후보 이름도 반대편으로 바꿉니다.

@@ -47,6 +47,26 @@ namespace sw::editor
                 outValue = pSync->getEntry( EditorSelectionContext::MainScene )._assetPath.empty() ? 0.0 : 1.0;
                 return true;
             }
+
+            /** @brief 오브젝트 @p object 가 무슨 애셋에서 왔는지입니다 — 프리팹 인스턴스면 그 프리팹, 아니면 메시 · 스프라이트 텍스처. 없으면 빈 글입니다. */
+            static string findObjectAssetPath( const GameObject& object )
+            {
+                // 프리팹 인스턴스가 먼저다 — 프리팹 안의 메시가 아니라 놓은 프리팹이 그 오브젝트의 애셋이다(언리얼 Sync to Content Browser 가 액터의 블루프린트를 고르는 것과 같다).
+                const EditorWorkspaceSubsystem* pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
+                if ( pWorkspace != nullptr )
+                {
+                    const string_view prefabPath = pWorkspace->findPrefabPath( &object );
+                    if ( prefabPath.empty() == false )
+                        return string{ prefabPath };
+                }
+                const MeshComponent* pMesh = object.getComponent<MeshComponent>();
+                if ( pMesh != nullptr && pMesh->getMeshID().empty() == false )
+                    return pMesh->getMeshID();
+                const SpriteComponent* pSprite = object.getComponent<SpriteComponent>();
+                if ( pSprite != nullptr && pSprite->getTexturePath().empty() == false )
+                    return pSprite->getTexturePath();
+                return string{};
+            }
         };
     } // namespace
 
@@ -60,7 +80,7 @@ namespace sw::editor
     void EditorSelectionSyncSubsystem::onSelectionChanged( const EditorSelectionSubsystem& selection )
     {
         const GameObject* pPrimary = selection.getPrimaryObject();
-        const string      asset    = pPrimary != nullptr ? findObjectAssetPath( *pPrimary ) : string{};
+        const string      asset    = pPrimary != nullptr ? EditorSelectionSyncSubsystemInternal::findObjectAssetPath( *pPrimary ) : string{};
         const uint64      objectID = pPrimary != nullptr ? pPrimary->getObjectID() : 0;
         if ( selection.isPreviewScope() )
         {
@@ -85,24 +105,5 @@ namespace sw::editor
     const EditorSelectionSyncEntry& EditorSelectionSyncSubsystem::getEntry( EditorSelectionContext context ) const
     {
         return _entries[context];
-    }
-
-    string EditorSelectionSyncSubsystem::findObjectAssetPath( const GameObject& object )
-    {
-        // 프리팹 인스턴스가 먼저다 — 프리팹 안의 메시가 아니라 놓은 프리팹이 그 오브젝트의 애셋이다(언리얼 Sync to Content Browser 가 액터의 블루프린트를 고르는 것과 같다).
-        const EditorWorkspaceSubsystem* pWorkspace = editor::EditorSubsystem::findSubsystem<EditorWorkspaceSubsystem>();
-        if ( pWorkspace != nullptr )
-        {
-            const string_view prefabPath = pWorkspace->findPrefabPath( &object );
-            if ( prefabPath.empty() == false )
-                return string{ prefabPath };
-        }
-        const MeshComponent* pMesh = object.getComponent<MeshComponent>();
-        if ( pMesh != nullptr && pMesh->getMeshID().empty() == false )
-            return pMesh->getMeshID();
-        const SpriteComponent* pSprite = object.getComponent<SpriteComponent>();
-        if ( pSprite != nullptr && pSprite->getTexturePath().empty() == false )
-            return pSprite->getTexturePath();
-        return string{};
     }
 } // namespace sw::editor

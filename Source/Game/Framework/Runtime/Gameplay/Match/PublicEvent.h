@@ -71,11 +71,11 @@ namespace sw
 
         PublicEventPhase getPhase() const { return _phase; }
         int32            getProgress() const { return _progress; }
-        bool             isBonusEarned() const { return _bBonus; }
-        float32          getRemainingSeconds() const { return _timeLeft.getRemaining(); }
-        int32            getContribution( int32 participant ) const;
         /** @brief 성공한 이벤트에서 참가자의 보상 등급(0 = 없음)입니다. 숨은 조건을 채웠으면 하나 오릅니다. */
         int32 computeRewardTier( const PublicEventRules& rules, int32 participant ) const;
+
+    private:
+        int32 getContribution( int32 participant ) const;
 
     private:
         PROPERTY( RuntimeState )

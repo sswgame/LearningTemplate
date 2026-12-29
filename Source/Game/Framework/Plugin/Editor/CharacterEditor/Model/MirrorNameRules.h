@@ -37,15 +37,8 @@ namespace sw::editor
     class MirrorNameRules
     {
     public:
-        /**
-         * @brief `<MirrorNames><Pair first="_L" second="_R"/></MirrorNames>` 형식을 읽어 현재 표를 바꿉니다. 모르는 원소 · 속성, 빈 토큰, 같은 두 토큰은 오류입니다.
-         * @details 실패하면 현재 표를 그대로 둡니다. 쌍의 순서가 맞춰 보는 순서입니다.
-         */
-        [[nodiscard]] bool loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 에셋 경로(또는 절대 경로)의 파일을 읽습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
-        /** @brief 현재 표를 XML 텍스트로 씁니다. */
-        string saveToString() const;
 
         /** @brief 쌍을 끝에 더합니다. 어느 쪽이든 비어 있거나 두 토큰이 같으면 무시하고 false 입니다. */
         [[nodiscard]] bool addPair( string_view first, string_view second );
@@ -54,8 +47,6 @@ namespace sw::editor
          * @details 토큰은 대소문자를 구분한다(`_L` 은 `_l` 과 다른 쌍이다).
          */
         [[nodiscard]] bool tryGetMirrorName( string_view name, string& outMirrorName ) const;
-
-        const vector<MirrorTokenPair>& getPairs() const { return _pairs; }
 
     private:
         vector<MirrorTokenPair> _pairs{};
@@ -70,5 +61,4 @@ namespace sw::editor
         /** @brief 회전을 평면 기준으로 뒤집습니다. 반사는 회전축을 의사벡터로 바꾸므로, 법선 축 성분만 두고 나머지 허수부 성분의 부호를 뒤집습니다. */
         [[nodiscard]] static quaternion mirrorRotation( const quaternion& rotation, CoordinateAxis axis );
     };
-
 } // namespace sw::editor

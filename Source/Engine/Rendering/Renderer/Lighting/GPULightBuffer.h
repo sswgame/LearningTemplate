@@ -212,13 +212,6 @@ namespace sw
         GPULightBuffer( const GPULightBuffer& )            = delete;
         GPULightBuffer& operator=( const GPULightBuffer& ) = delete;
 
-        /**
-         * @brief GPU 구간으로 받을 수 있는 슬롯 수를 정합니다. GPU 생산자만 받습니다.
-         * @details GPU 구간은 GPU 에서 채워져 CPU 가 내용을 모른다. CPU 생산자(`LightGrid::populate`)는 CPU 가 가진 목록만 그리드에 넣고, 그리드 없는 경로는
-         *          구간의 죽은 슬롯까지 도므로, 둘 다 GPU 라이트를 제대로 그리지 못한다. 그래서 조용히 생산자를 바꾸지 않고 0 을 돌려준다(`update` 가 오류를 남기고 그리지 않는다).
-         * @param requestedSlotCount 방출기들이 요청한 슬롯의 합(`VFXGPUSimulation::assignLightRanges`, 이미 `kMaxGPULight` 안이다).
-         */
-        [[nodiscard]] static uint32 selectGPULightSlotCount( LightGridProducer producer, uint32 requestedSlotCount );
         /** @brief @p producer 가 컴퓨트로 그리드(와 GPU 구간의 라이트)를 만들면 true 입니다 — 컴퓨트 PSO 가 있어야 합니다. */
         [[nodiscard]] static bool isComputeProducer( LightGridProducer producer );
 

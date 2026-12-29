@@ -67,8 +67,6 @@ namespace sw
 
         /** @brief 섞은 덱으로 새 판을 엽니다. 설정이 범위 밖이면 오류를 남기고 false 를 반환하며 판은 그대로입니다. 아래 두 함수도 같습니다. */
         [[nodiscard]] bool initialize( const KlondikeRules& settings, uint32 seed );
-        /** @brief 주어진 덱(맨 위부터)을 한 줄씩 나눕니다. 열 c 에 c + 1 장을 놓고 맨 위만 앞면으로 하며, 나머지는 스톡이 됩니다. */
-        [[nodiscard]] bool initializeWithDeck( const KlondikeRules& settings, const CardPile& deck );
         /** @brief 판 상태를 그대로 설정합니다(테스트와 이어 하기용). */
         [[nodiscard]] bool initializeFromState( const KlondikeRules& settings, const KlondikeState& state );
 
@@ -83,10 +81,7 @@ namespace sw
         /** @brief 마지막 옮기기를 되돌립니다. 되돌릴 것이 없으면 false 를 반환합니다. */
         [[nodiscard]] bool undo();
 
-        /** @brief @p card 를 @p column 위에 놓을 수 있는지 반환합니다. 색이 번갈아야 하고 숫자가 하나 낮아야 하며, 빈 열에는 킹만 놓을 수 있습니다. */
-        static bool canStackOnTableau( const Card& card, const CardPile& column );
-        bool        canPlaceOnFoundation( const Card& card ) const;
-        bool        isWon() const;
+        bool isWon() const;
         /** @brief 파운데이션 넷에 올라간 카드의 합입니다(0..52). */
         int32 getFoundationCardCount() const;
         /** @brief 스톡과 웨이스트가 비었고 뒤집힌 패도 없어서, 파운데이션으로만 올려도 끝나는지 반환합니다. */
@@ -110,6 +105,9 @@ namespace sw
         void pushHistory();
         void revealColumnTop( int32 column );
         void moveToFoundation( const Card& card );
+        /** @brief 주어진 덱(맨 위부터)을 한 줄씩 나눕니다. 열 c 에 c + 1 장을 놓고 맨 위만 앞면으로 하며, 나머지는 스톡이 됩니다. */
+        [[nodiscard]] bool initializeWithDeck( const KlondikeRules& settings, const CardPile& deck );
+        bool               canPlaceOnFoundation( const Card& card ) const;
 
     private:
         vector<KlondikeState> _histories;

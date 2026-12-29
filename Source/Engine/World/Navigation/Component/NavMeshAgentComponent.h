@@ -119,12 +119,6 @@ namespace sw
          *          `SteerOnly` 는 링크를 따라가는 속도를 낸다. 언리얼 `UNavLinkCustomComponent` 의 도착 알림 · 유니티 `NavMeshAgent.isOnOffMeshLink` 에 해당합니다.
          */
         bool isOnOffMeshLink() const { return _bOnOffMeshLink == SW_TRUE; }
-        /** @brief 건너는 링크의 두 끝 · 진행률(0..1) · 번호입니다. `isOnOffMeshLink` 일 때만 뜻이 있습니다. */
-        const NavLinkTraversal& getOffMeshLinkTraversal() const { return _linkTraversal; }
-        /** @brief 건너는 링크의 종류 이름(`NavMeshLinkComponent::getLinkType`, 예: `Ladder`)입니다. 링크 컴포넌트를 찾지 못했으면 빈 이름입니다. */
-        const hashed_string& getOffMeshLinkType() const { return _linkType; }
-        /** @brief 공통 이동 창구입니다. */
-        INavMover& getMover() { return _mover; }
         /** @brief 자기 오브젝트가 링크를 넘었으면 멈춥니다 — 목적지는 떠난 쪽 세계의 자리다. 다음 목적지는 조종자가 새로 정한다. */
         void onLinkTraversed( const GameObject& traveler, const SceneLinkTransform& /*link*/ ) override
         {
@@ -148,7 +142,6 @@ namespace sw
         void                 setMaxSpeed( float32 maxSpeed );
         float32              getStoppingDistance() const { return _stoppingDistance; }
         void                 setStoppingDistance( float32 distance ) { _stoppingDistance = distance; }
-        float32              getRadius() const { return _radius; }
         void                 setRadius( float32 radius );
         NavAgentDriveMode    getDriveMode() const { return _driveMode; }
         void                 setDriveMode( NavAgentDriveMode driveMode ) { _driveMode = driveMode; }

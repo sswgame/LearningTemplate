@@ -89,12 +89,6 @@ namespace sw
         [[nodiscard]] bool finishLoad( const ItemCatalog& itemCatalog, const vector<hashed_string>* pKnownBodyRegions = nullptr );
         void               clear();
         /**
-         * @brief 실행 중인 데이터를 폴더에서 다시 읽고 구독자(`registerReloaded`)에게 알립니다(핫 리로드).
-         * @details 임시 데이터로 읽어 검사를 통과할 때만 그것을 통째로 옮겨 받는다 — 고치는 중의 깨진 파일이 돌고 있는 외형을 지우지 않는다.
-         *          통과하지 못하면 그 보고가 오류이며 지금 데이터는 그대로다.
-         */
-        [[nodiscard]] expected<void, ValidationContext> reloadFromFolder( string_view folder, const ItemCatalog& itemCatalog );
-        /**
          * @brief `loadFromFolder` 의 읽기 몫 — 폴더의 데이터 · 프리셋 파일을 읽어 담습니다(검사 없음). 이 객체만 만지므로 새로 만든 객체라면 워커에서 부른다(합성 읽기는 로드 워커가 부르는 길이다).
          * @return 프리셋을 모두 읽었으면 true 입니다. 데이터 파일의 오류는 보고에 모인다.
          */
@@ -132,8 +126,6 @@ namespace sw
         const CustomizationSchemaDef* findVisualSchema( const ItemVisualDef* pVisual ) const;
         /** @brief 아이템 @p itemID 의 외형이 쓰는 꾸미기 스키마입니다(아이템 → 외형 → 스키마). 어느 하나라도 없으면 nullptr 입니다. */
         const CustomizationSchemaDef* findItemSchema( const hashed_string& itemID ) const { return findVisualSchema( findItemVisual( itemID ) ); }
-        /** @brief 이름이 외형 주인(슬롯 또는 어떤 스키마의 매개변수)이면 true 입니다. */
-        bool isOwnerName( const hashed_string& name ) const;
 
     private:
         /** @brief 파일 하나(@p document, 출처 이름 @p sourceName)를 루트 이름의 카탈로그로 읽습니다. 여러 파일이 한 문맥에 쌓이므로 표에는 경로와 그 문서의 원문을 함께 넘긴다. */
@@ -170,6 +162,8 @@ namespace sw
         bool isVariantDeclared( const hashed_string& variant ) const;
         bool isPartDeclared( const hashed_string& part ) const;
         bool isSectionDeclared( const hashed_string& section ) const;
+        /** @brief 이름이 외형 주인(슬롯 또는 어떤 스키마의 매개변수)이면 true 입니다. */
+        bool isOwnerName( const hashed_string& name ) const;
 
     private:
         /** @brief 읽은 데이터 전부입니다. 다시 읽기는 새로 읽은 것을 통째로 옮겨 받는다 — 칸 하나를 빠뜨리거나 반쯤 바뀐 데이터가 보일 수 없다. */

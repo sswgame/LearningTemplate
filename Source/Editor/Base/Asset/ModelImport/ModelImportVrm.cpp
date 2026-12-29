@@ -74,40 +74,41 @@ namespace sw::editor
             {
                 component.setAttribute( type.requireCodeProperty( hashed_string( pProperty ) )._name.c_str(), value );
             }
+
+            /** @brief cgltf 데이터에서 glTF 번호 → 엔진 이름 테이블을 채웁니다(노드는 `makeNodeName`, 모프 타깃은 `makeMorphTargetName`). */
+            static void populateVrmGltfNames( const cgltf_data& data, VrmGltfNames& outNames )
+            {
+                outNames = VrmGltfNames{};
+                outNames._nodeNames.reserve( data.nodes_count );
+                outNames._nodeMeshes.reserve( data.nodes_count );
+                outNames._nodeChildren.resize( data.nodes_count );
+                for ( cgltf_size nodeIndex = 0; nodeIndex < data.nodes_count; ++nodeIndex )
+                {
+                    const cgltf_node& node = data.nodes[nodeIndex];
+                    outNames._nodeNames.push_back( ModelImportUtil::makeNodeName( data, node ) );
+                    outNames._nodeMeshes.push_back( node.mesh != nullptr ? static_cast<int32>( node.mesh - data.meshes ) : int32{ constant::invalid_index::kInt32 } );
+                    for ( cgltf_size childIndex = 0; childIndex < node.children_count; ++childIndex )
+                    {
+                        if ( node.children[childIndex] != nullptr )
+                            outNames._nodeChildren[nodeIndex].push_back( static_cast<uint32>( node.children[childIndex] - data.nodes ) );
+                    }
+                }
+                outNames._meshNames.reserve( data.meshes_count );
+                outNames._meshMorphNames.resize( data.meshes_count );
+                for ( cgltf_size meshIndex = 0; meshIndex < data.meshes_count; ++meshIndex )
+                {
+                    const cgltf_mesh& mesh = data.meshes[meshIndex];
+                    outNames._meshNames.push_back( ModelImportUtil::makeMeshName( data, mesh ) );
+                    // 모프 가중치 커브(readMorphWeightCurves)와 같이 첫 프리미티브의 타깃 수가 메시의 타깃 수다(glTF 는 프리미티브마다 같은 수를 요구한다).
+                    const cgltf_size targetCount = mesh.primitives_count > 0 ? mesh.primitives[0].targets_count : 0;
+                    for ( cgltf_size targetIndex = 0; targetIndex < targetCount; ++targetIndex )
+                    {
+                        outNames._meshMorphNames[meshIndex].push_back( string( ModelImportUtil::makeMorphTargetName( &mesh, targetIndex ).c_str() ) );
+                    }
+                }
+            }
         };
     } // namespace
-
-    void ModelImportVrm::populateVrmGltfNames( const cgltf_data& data, VrmGltfNames& outNames )
-    {
-        outNames = VrmGltfNames{};
-        outNames._nodeNames.reserve( data.nodes_count );
-        outNames._nodeMeshes.reserve( data.nodes_count );
-        outNames._nodeChildren.resize( data.nodes_count );
-        for ( cgltf_size nodeIndex = 0; nodeIndex < data.nodes_count; ++nodeIndex )
-        {
-            const cgltf_node& node = data.nodes[nodeIndex];
-            outNames._nodeNames.push_back( ModelImportUtil::makeNodeName( data, node ) );
-            outNames._nodeMeshes.push_back( node.mesh != nullptr ? static_cast<int32>( node.mesh - data.meshes ) : int32{ constant::invalid_index::kInt32 } );
-            for ( cgltf_size childIndex = 0; childIndex < node.children_count; ++childIndex )
-            {
-                if ( node.children[childIndex] != nullptr )
-                    outNames._nodeChildren[nodeIndex].push_back( static_cast<uint32>( node.children[childIndex] - data.nodes ) );
-            }
-        }
-        outNames._meshNames.reserve( data.meshes_count );
-        outNames._meshMorphNames.resize( data.meshes_count );
-        for ( cgltf_size meshIndex = 0; meshIndex < data.meshes_count; ++meshIndex )
-        {
-            const cgltf_mesh& mesh = data.meshes[meshIndex];
-            outNames._meshNames.push_back( ModelImportUtil::makeMeshName( data, mesh ) );
-            // 모프 가중치 커브(readMorphWeightCurves)와 같이 첫 프리미티브의 타깃 수가 메시의 타깃 수다(glTF 는 프리미티브마다 같은 수를 요구한다).
-            const cgltf_size targetCount = mesh.primitives_count > 0 ? mesh.primitives[0].targets_count : 0;
-            for ( cgltf_size targetIndex = 0; targetIndex < targetCount; ++targetIndex )
-            {
-                outNames._meshMorphNames[meshIndex].push_back( string( ModelImportUtil::makeMorphTargetName( &mesh, targetIndex ).c_str() ) );
-            }
-        }
-    }
 
     bool ModelImportVrm::readVrmAvatar( const cgltf_data& data, string_view sourcePath, ModelImportResult& inoutResult )
     {
@@ -125,7 +126,7 @@ namespace sw::editor
             return true;
 
         VrmGltfNames names;
-        populateVrmGltfNames( data, names );
+        ModelImportVrmInternal::populateVrmGltfNames( data, names );
         expected<VrmAvatarDef> avatar = vrm1.isObject() ? VrmAvatarDef::readVrm1Avatar( vrm1, extensions.get( "VRMC_springBone" ), names, &inoutResult._ignoredAvatarKeys )
                                                         : VrmAvatarDef::readVrm0Avatar( vrm0, names, &inoutResult._ignoredAvatarKeys );
         if ( avatar.has_value() == false )

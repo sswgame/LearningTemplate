@@ -207,8 +207,6 @@ namespace sw
          * @param currencyCode ISO 4217 코드이며 비우면 이 문화권의 기본 통화입니다. 표에 없는 코드는 기호 자리에 코드를 쓰고 소수 2 자리입니다(ICU 가 모르는 통화를 쓰는 방식).
          */
         string formatCurrency( float64 amount, string_view currencyCode ) const;
-        /** @brief 표의 통화입니다(대소문자 구분). 없으면 nullptr 입니다. */
-        const CurrencyInfo* findCurrency( string_view code ) const;
         /** @brief 날짜와 시각을 CLDR 패턴(`y`, `M`, `d`, `H`, `h`, `m`, `s`, `a`, 작은따옴표 텍스트)으로 씁니다. */
         string formatDateTime( const TextDateTime& value, string_view pattern ) const;
         /** @brief `short`, `medium`, `long` 날짜 패턴입니다. 모르는 이름이면 빈 값입니다. */
@@ -223,6 +221,8 @@ namespace sw
         void appendDigits( string& inoutText, string_view asciiDigits ) const;
         /** @brief ASCII 숫자열을 세 자리마다 이 문화권의 구분 기호로 나누고, 이 문화권의 숫자 글자로 붙입니다. */
         void appendGroupedDigits( string& inoutText, string_view asciiDigits ) const;
+        /** @brief 표의 통화입니다(대소문자 구분). 없으면 nullptr 입니다. */
+        const CurrencyInfo* findCurrency( string_view code ) const;
     };
 
     /**
@@ -275,8 +275,6 @@ namespace sw
         void collectCultureCodes( vector<string>& outCodes ) const;
         /** @brief 표의 통화입니다(대소문자 구분). 없으면 nullptr 입니다. */
         const CurrencyInfo* findCurrency( string_view code ) const;
-        /** @brief 비웁니다. */
-        void clear();
 
     private:
         map<string, CultureInfo>               _cultureMap;

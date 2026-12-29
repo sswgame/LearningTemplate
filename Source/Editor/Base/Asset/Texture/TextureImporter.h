@@ -58,9 +58,6 @@ namespace sw::editor
         [[nodiscard]] static bool importTextureImage( RawImageData& rawImage, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, const TextureImportRule& rule,
                                                       TaskSubsystem* pTaskManager = nullptr );
 
-        /** @brief 스위즐이나 그린 채널 반전 같은 채널 조작을 적용합니다. */
-        static void applyChannelManipulations( RawImageData& rawImage, const TextureImportRule& rule, size_t totalPixels );
-
         /**
          * @brief 핫 리로드가 넘긴 텍스처 파일 가운데 소스 이미지를 임포트합니다. 원본 트리의 `textures/` 아래 소스 이미지를 결과 트리 같은 자리의 DDS 로 만듭니다.
          * @details 런타임은 DDS 만 읽으므로 소스 이미지는 임포트하는 것이 리로드다. 임포트한 DDS 를 쓰면 다음 감시 이벤트로 들어오고,
@@ -103,8 +100,6 @@ namespace sw::editor
          */
         [[nodiscard]] static bool writeVariantMipChain( const vector<const uint8*>& mips, uint32 width, uint32 height, const TextureFormatFamily& family, TextureFormatUsage usage,
                                                         bool bSRGB, const AbsolutePath& sourcePath, const AbsolutePath& outputPath, TaskSubsystem* pTaskManager = nullptr );
-        /** @brief BC 본의 원본 해시 @p sourceHash 에 변형 인코더 판과 묶음 @p family 의 형식을 섞은 변형 원본 해시입니다(변형 스탬프 · 아틀라스 스탬프가 같은 섞기를 쓴다). */
-        [[nodiscard]] static uint64 mixVariantHash( uint64 sourceHash, const TextureFormatFamily& family );
         /** @brief 쿠킹 묶음 @p cookFamilies 마다 `mixVariantHash` 와 접미사(결과 파일 이름)를 섞습니다. 한 임포트가 BC 본과 변형을 함께 굽는 에셋(옷차림 아틀라스 · 임포스터)의 스탬프다. */
         [[nodiscard]] static uint64 mixCookFamiliesHash( uint64 hash, const vector<TextureFormatFamily>& cookFamilies );
 
@@ -118,8 +113,6 @@ namespace sw::editor
          * @brief 원본 id 에 해당하는 DDS id 를 만듭니다(`raw/<x>/textures/<y>.png` → `<x>/textures/<y>.dds`). 원본 트리의 `textures/` 아래가 아니면 빈 값입니다.
          */
         static string makeImportedTexturePath( string_view rawTexturePath );
-        /** @brief `makeImportedTexturePath` 의 디스크 경로 판입니다(콘텐츠 루트 @p contentRoot 기준, `Content/<x>/raw/textures/<y>.png` → `Content/<x>/resource/textures/<y>.dds`). */
-        static AbsolutePath makeImportedTexturePath( const AbsolutePath& contentRoot, const AbsolutePath& rawTexturePath );
         /** @brief 텍스처 칸에 놓은 에셋 @p path 의 쿠킹본 에셋 id 입니다 — 쿠킹본이면 그대로, 원본 이미지면 임포트한 자리다. 산출물 자리가 없는 원본은 @p path 그대로라 칸의 종류 검사가 거절한다. */
         static string resolveTextureAsset( string_view path );
 

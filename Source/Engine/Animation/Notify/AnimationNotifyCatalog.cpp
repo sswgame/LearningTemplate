@@ -769,13 +769,6 @@ namespace sw
         return bTouched;
     }
 
-    void AnimationFootContactTracker::reset()
-    {
-        _previousHeight = 0.0f;
-        _bHasPrevious   = SW_FALSE;
-        _bPlanted       = SW_FALSE;
-    }
-
     bool AnimationNotifyHandlerRegistrySubsystem::registerBuiltInHandlers( AnimationNotifyHandlerRegistrySubsystem& registry )
     {
         return registry.registerHandler( hashed_string( "PlaySound" ), make_unique<AnimationNotifyCatalogInternal::PlaySoundHandler>() ) &&

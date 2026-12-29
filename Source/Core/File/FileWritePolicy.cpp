@@ -31,6 +31,20 @@ namespace sw
                 SW_LOG_ERROR_ID( "File.NotOpenForEdit", "Refused to change %# - '%#' is read-only (not checked out), check it out first", path.str(), lockedPath->str() );
                 return true;
             }
+
+            /** @brief @p path 가 아직 없으면 이름 규칙에 맞는지 봅니다(있으면 값). 거절하면 경로와 이유를 오류로 남기고 `AccessDenied` 입니다. `validateWriteAllowed` 가 새 자리에 부른다. */
+            static expected<void> validateCreateAllowed( const AbsolutePath& path )
+            {
+                // 이름 규칙은 새로 생기는 자리만 본다. 있는 파일을 덮어쓰거나 지우는 것은 이름을 만들지 않는다.
+                FileWritePolicy::RuleSignature* const pRule = FileWritePolicyInternal::s_policySlots._createRule.get();
+                if ( pRule == nullptr || FileUtil::exists( path ) )
+                    return {};
+                const expected<void> evaluation = pRule( path.str() );
+                if ( evaluation.has_value() )
+                    return {};
+                SW_LOG_ERROR_ID( "File.CreateRefused", "Creating %# was refused: %#", path.str(), evaluation.error() );
+                return unexpected( Error{ ErrorType::AccessDenied, "the name rule refused the new path", path.str() } );
+            }
         };
     } // namespace
 
@@ -77,20 +91,7 @@ namespace sw
         }
         if ( FileWritePolicyInternal::rejectNotOpenForEdit( path ) )
             return unexpected( Error{ ErrorType::AccessDenied, "the file is read-only (not checked out)", path.str() } );
-        return validateCreateAllowed( path );
-    }
-
-    expected<void> FileWritePolicy::validateCreateAllowed( const AbsolutePath& path )
-    {
-        // 이름 규칙은 새로 생기는 자리만 본다. 있는 파일을 덮어쓰거나 지우는 것은 이름을 만들지 않는다.
-        RuleSignature* const pRule = FileWritePolicyInternal::s_policySlots._createRule.get();
-        if ( pRule == nullptr || FileUtil::exists( path ) )
-            return {};
-        const expected<void> evaluation = pRule( path.str() );
-        if ( evaluation.has_value() )
-            return {};
-        SW_LOG_ERROR_ID( "File.CreateRefused", "Creating %# was refused: %#", path.str(), evaluation.error() );
-        return unexpected( Error{ ErrorType::AccessDenied, "the name rule refused the new path", path.str() } );
+        return FileWritePolicyInternal::validateCreateAllowed( path );
     }
 
     optional<AbsolutePath> FileWritePolicy::findNotOpenForEdit( const AbsolutePath& path )

@@ -466,16 +466,6 @@ namespace sw
         return {};
     }
 
-    uint32 FoliageComponent::getBatchCount() const
-    {
-        uint32 count{ 0 };
-        for ( const Cell& cell : _cells )
-        {
-            count += static_cast<uint32>( cell._batches.size() );
-        }
-        return count;
-    }
-
     void FoliageComponent::onTick( TickContext& context )
     {
         SceneComponent::onTick( context );

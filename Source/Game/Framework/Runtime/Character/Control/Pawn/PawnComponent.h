@@ -111,8 +111,6 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 지금 조종 상태를 뜹니다. */
         [[nodiscard]] PawnControlState captureControlState() const;
-        /** @brief 뜬 조종 상태를 되돌립니다. */
-        void restoreControlState( const PawnControlState& state );
 
         /** @brief 이번 틱의 의도입니다. */
         const ControlIntent& getIntent() const { return _intent; }
@@ -191,14 +189,11 @@ namespace sw
         const vector<hashed_string>& getInputLayers() const { return _inputLayers; }
         /** @brief 눌린 순간의 조종 회전을 의도에 싣게 할 버튼 이름입니다(서브틱 입력). 비었으면 싣지 않는다. */
         const hashed_string& getTriggerLookButton() const { return _triggerLookButton; }
-        void                 setTriggerLookButton( const hashed_string& button ) { _triggerLookButton = button; }
-        void                 setInputLayers( const vector<hashed_string>& layers ) { _inputLayers = layers; }
         float32              getMaxPitch() const { return _maxPitch.radians(); }
         PawnAutoPossess      getAutoPossess() const { return _autoPossess; }
         void                 setAutoPossess( PawnAutoPossess autoPossess ) { _autoPossess = autoPossess; }
         /** @brief 플레이어가 쥔 동안 커서를 창 가운데에 잠그고 숨기기를 바라는지 나타냅니다(1인칭). 플레이어 조종자가 걸고, 잠금 토글 액션(Esc)이 풀고 다시 겁니다. */
         bool          needsMouseLock() const { return _bLockMouse; }
-        void          setLockMouse( bool bLockMouse ) { _bLockMouse = bLockMouse; }
         const string& getAIControllerPrefab() const { return _aiControllerPrefab.path(); }
         /** @brief 이 폰의 의도를 내는 네트워크 연결입니다. 0 이면 로컬이며, 빙의를 따라갑니다. 탈것은 운전석 조종자의 연결입니다. */
         uint32 getInputPeer() const { return _inputPeer; }
@@ -231,6 +226,8 @@ namespace sw
         void applyPendingControlRotation();
         /** @brief 조종자의 빙의를 풀고, 자동 빙의가 이 폰을 위해 세운 조종자면 그 오브젝트를 지웁니다(지연 삭제). 끈(`_controller`)은 부르는 쪽이 비웁니다. */
         void releaseController( GameObjectManager& manager );
+        /** @brief 뜬 조종 상태를 되돌립니다. */
+        void restoreControlState( const PawnControlState& state );
 
     private:
         PROPERTY( Category = "Control", DisplayName = "Buttons", Tooltip = "Intent button names in bit order (an InputMap action of the same name drives each for a player)" )

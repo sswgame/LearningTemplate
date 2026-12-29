@@ -79,12 +79,21 @@ namespace sw
                     context.recordFailure( step, "a file overwritten by this scenario could not be restored - see Automation.RestoreFileFailed" );
                 return true;
             }
+
+            /** @brief 비지 않았고, 절대 경로가 아니며, `..` 마디가 없는 상대 경로면 true 입니다(글 연산 — 판 머리 · 설정 파일 경로의 공통 판정). */
+            static bool isPlainRelativePath( string_view path )
+            {
+                // `:` 는 드라이브 상대(`C:foo`)와 NTFS 대체 데이터 흐름(`a.json:x`)이라 글로 가둘 수 없어 받지 않는다. 링크를 지나는 탈출은 쓰는 단계가 실제 경로로 한 번 더 본다(`runOverwriteConfig`).
+                if ( path.empty() || PathUtil::isAbsolutePath( path ) ) // OS 와 무관하게 같은 판정 — `C:/` 는 Linux 에서도 절대다(시나리오는 OS 사이를 옮겨 다닌다)
+                    return false;
+                return PathUtil::hasParentComponent( path ) == false && path.find( ':' ) == string_view::npos;
+            }
         };
     } // namespace
 
     void ModuleRebuildVariantTable::validate( ValidationContext& context ) const
     {
-        if ( _baseline._text.empty() || AutomationHotReloadSteps::isPlainRelativePath( _baseline._header ) == false )
+        if ( _baseline._text.empty() || AutomationHotReloadStepsInternal::isPlainRelativePath( _baseline._header ) == false )
         {
             context.addError( "ModuleRebuildVariantTable.Invalid", "the module rebuild _baseline needs a non-empty _text and a relative _header under Intermediate/Generated/ (%#)", _baseline._header );
             return;
@@ -113,17 +122,9 @@ namespace sw
         return variantIt->second;
     }
 
-    bool AutomationHotReloadSteps::isPlainRelativePath( string_view path )
-    {
-        // `:` 는 드라이브 상대(`C:foo`)와 NTFS 대체 데이터 흐름(`a.json:x`)이라 글로 가둘 수 없어 받지 않는다. 링크를 지나는 탈출은 쓰는 단계가 실제 경로로 한 번 더 본다(`runOverwriteConfig`).
-        if ( path.empty() || PathUtil::isAbsolutePath( path ) ) // OS 와 무관하게 같은 판정 — `C:/` 는 Linux 에서도 절대다(시나리오는 OS 사이를 옮겨 다닌다)
-            return false;
-        return PathUtil::hasParentComponent( path ) == false && path.find( ':' ) == string_view::npos;
-    }
-
     expected<void> AutomationHotReloadSteps::validateConfigFile( string_view file )
     {
-        if ( AutomationHotReloadSteps::isPlainRelativePath( file ) == false )
+        if ( AutomationHotReloadStepsInternal::isPlainRelativePath( file ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "OverwriteConfig configFile is a relative path under Config/ (no '..', not absolute)", file } );
         if ( PathUtil::hasExtension( file, ".json" ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "OverwriteConfig configFile is a .json config", file } );

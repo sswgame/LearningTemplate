@@ -122,23 +122,18 @@ namespace sw
         float32 getPlayerX() const { return _playerPosition._x; }
         FUNCTION( Watch = "GhostHunt.PlayerZ", Tooltip = "Absolute Z of the player (m)" )
         float32 getPlayerZ() const { return _playerPosition._y; }
-        bool    isSucking() const { return requireMansion().getEncounter().getSuctionTarget() != 0; }
         FUNCTION( Watch = "GhostHunt.Sucking", Tooltip = "1 while a ghost is in the vacuum" )
         optional<bool> findSucking() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::isSucking ); }
         FUNCTION( Watch = "GhostHunt.GhostState", Tooltip = "GhostState name of the first ghost left in the room; absent when none is left" )
         optional<GhostState> findGhostState() const;
         FUNCTION( Watch = "GhostHunt.GhostHealth", Tooltip = "Health of the first ghost left in the room; absent when none is left" )
         optional<float32> findGhostHealth() const;
-        float32           getStrobeCharge() const { return requireMansion().getEncounter().getStrobeCharge(); }
         FUNCTION( Watch = "GhostHunt.StrobeCharge", Tooltip = "Seconds the strobe has charged" )
         optional<float32> findStrobeCharge() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getStrobeCharge ); }
-        float32           getSurgeGauge() const { return requireMansion().getEncounter().getSurgeGauge(); }
         FUNCTION( Watch = "GhostHunt.SurgeGauge", Tooltip = "Surge gauge of the vacuum (0 to 1)" )
         optional<float32> findSurgeGauge() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getSurgeGauge ); }
-        int32             getVacuumStage() const { return requireMansion().getEncounter().getVacuumStage(); }
         FUNCTION( Watch = "GhostHunt.VacuumStage", Tooltip = "Upgrade stage of the vacuum (0 at the start)" )
         optional<int32> findVacuumStage() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getVacuumStage ); }
-        int32           countCaughtHidingGhosts() const { return requireMansion().countCaughtHidingGhosts(); }
         FUNCTION( Watch = "GhostHunt.BooCaught", Tooltip = "Hiding ghosts caught" )
         optional<int32> findCaughtHidingGhosts() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::countCaughtHidingGhosts ); }
 
@@ -177,7 +172,12 @@ namespace sw
         /** @brief 지금 방에서 잡히지 않은 첫 유령입니다. 판을 열기 전이거나 없으면 null 입니다. */
         const GhostInstance* findFirstGhost() const;
         /** @brief 이벤트를 피해 · 로그 · 결과로 옮깁니다. */
-        void settle();
+        void    settle();
+        bool    isSucking() const { return requireMansion().getEncounter().getSuctionTarget() != 0; }
+        float32 getStrobeCharge() const { return requireMansion().getEncounter().getStrobeCharge(); }
+        float32 getSurgeGauge() const { return requireMansion().getEncounter().getSurgeGauge(); }
+        int32   getVacuumStage() const { return requireMansion().getEncounter().getVacuumStage(); }
+        int32   countCaughtHidingGhosts() const { return requireMansion().countCaughtHidingGhosts(); }
 
     private:
         PROPERTY( Required, Category = "Mansion", DisplayName = "Area Graph", Tooltip = "Rooms (rectangles in metres) and links; the type of a locked link is the door id of the catalog" )

@@ -277,8 +277,6 @@ namespace sw::editor
      */
     struct HierarchyCommands
     {
-        /** @brief 주 선택이 폴더면 그 안에, 아니면 루트에 정리용 폴더를 만듭니다(언리얼 아웃라이너의 새 폴더). */
-        static void createFolder();
         /** @brief 맥락 메뉴의 대상과 같은 선택을 만듭니다(R2 — 선택 밖 행에서 열면 그 행만 고른다). */
         static void selectOnlyObject( uint64 objectID );
         /** @brief 메뉴 대상 오브젝트(누른 행, 빈 곳이면 주 선택)의 id 입니다. 없으면 0 입니다(`EditorGameObjectCommands::findTargetObject`). */

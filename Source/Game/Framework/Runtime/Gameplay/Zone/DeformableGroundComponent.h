@@ -74,11 +74,10 @@ namespace sw
         FUNCTION( Watch = "DeepGround.RefillSpeed", Tooltip = "Refill speed of the first deep ground component, snowfall included" )
         float32 getCurrentRefillSpeed() const { return _currentRefillSpeed; }
 
-        GroundDeformationGrid makeGrid() const;
-
     private:
         /** @brief 대상마다 걷는 속도를 늦추고 지나간 칸을 팝니다(틱 뒤 게임 스레드). */
-        void carveTargets( GameObjectManager& manager );
+        void                  carveTargets( GameObjectManager& manager );
+        GroundDeformationGrid makeGrid() const;
 
     private:
         PROPERTY( Category = "Deep Ground", DisplayName = "Half Extents", Tooltip = "Half size of the box on the local XZ plane (y: height in which characters count)", Units = m )

@@ -28,12 +28,6 @@ namespace sw
             unitID._slot = SlotHandle::make( index, generation );
             return unitID;
         }
-        static constexpr RTSUnitID fromPacked( uint64 packed ) noexcept
-        {
-            RTSUnitID unitID;
-            unitID._slot = SlotHandle::fromPacked( packed );
-            return unitID;
-        }
 
         /** @brief 유닛 목록의 슬롯 번호입니다. */
         [[nodiscard]] constexpr uint32 index() const noexcept { return _slot.index(); }
@@ -60,6 +54,14 @@ namespace sw
             io.value( packedValue );
             if ( io.isReading() )
                 *this = fromPacked( packedValue );
+        }
+
+    private:
+        static constexpr RTSUnitID fromPacked( uint64 packed ) noexcept
+        {
+            RTSUnitID unitID;
+            unitID._slot = SlotHandle::fromPacked( packed );
+            return unitID;
         }
 
     private:

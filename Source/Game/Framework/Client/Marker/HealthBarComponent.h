@@ -92,9 +92,6 @@ namespace sw
         /** @brief 바가 보이도록 정해져 있으면 true 입니다. */
         bool isVisible() const { return _bVisible; }
 
-        /** @brief 막대 위젯(겹침 패널과 진행 막대 둘)을 만듭니다. */
-        static unique_ptr<Widget> createBarWidget();
-
     protected:
         /** @brief 소유 오브젝트가 꺼지면 막대를 숨깁니다(꺼진 오브젝트는 틱이 돌지 않습니다). */
         void onOwnerActiveInHierarchyChanged() override;

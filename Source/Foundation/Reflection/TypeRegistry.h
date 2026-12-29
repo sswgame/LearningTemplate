@@ -68,8 +68,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         /** @brief 생성 코드의 서술자로 타입을 등록하고 옛 이름(별칭) · 지운 이름까지 잇습니다. */
         void registerType( const TypeDesc& desc );
-        /** @brief 생성 코드의 서술자로 열거형을 등록하고 옛 이름(별칭)을 잇습니다. */
-        void registerEnum( const EnumInfoDesc& desc );
         /** @brief TypeInfo를 등록합니다. 값으로 받는다 — 옮겨 넘기면 프로퍼티 목록을 복사하지 않는다. */
         void registerClass( TypeInfo info );
         /** @brief EnumInfo를 등록합니다. 값으로 받아 옮겨 담는다(생성 등록은 옮겨 넘겨 열거자 표를 다시 복사하지 않는다, `registerClass` 와 같은 꼴). */
@@ -127,13 +125,6 @@ namespace sw
         /** @brief 컴파일러가 만든 enum 정규 이름(`typeFullyQualifiedName<E>()`)으로 찾고, 없으면 마지막 이름(leaf)으로 찾습니다. 없으면 nullptr 입니다. */
         const EnumInfo* findEnumByTypeFullyQualifiedName( const hashed_string& fullyQualifiedName ) const;
 
-        /** @brief 템플릿 enum 타입 E의 EnumInfo를 조회합니다. */
-        template <typename E>
-        const EnumInfo* findEnum() const
-        {
-            return findEnumByTypeFullyQualifiedName( typeFullyQualifiedName<E>() );
-        }
-
         /** @brief 지금까지 상속 캐시를 다시 지은 타입 수의 누계입니다(`relinkAffectedLocked`, 계측 — `engine::ModuleRegistrationUtil::registerModuleTypes` 가 모듈마다 차이를 남긴다). */
         uint64 getInheritedCacheInvalidations() const { return _inheritedCacheInvalidations.load( std::memory_order_relaxed ); }
 
@@ -171,6 +162,10 @@ namespace sw
          * @details 타입과 enum 은 한 해시 공간이다(태그는 어느 쪽인지 적지 않는다). 등록이 같은 해시의 다른 이름을 거절하므로 답은 하나다.
          */
         hashed_string findWireTypeNameByHash( uint32 nameHash ) const;
+
+    private:
+        /** @brief 생성 코드의 서술자로 열거형을 등록하고 옛 이름(별칭)을 잇습니다. */
+        void registerEnum( const EnumInfoDesc& desc );
 
     private:
         // 형식으로 묻는 조회(`getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType`)는 받는 인자에 문맥이 없어 묶인 표를 스스로 찾는다. 그 형식만 친구이고,

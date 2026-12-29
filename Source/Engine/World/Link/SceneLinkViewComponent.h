@@ -62,9 +62,6 @@ namespace sw
          */
         static optional<CameraWindowView> computeView( const SceneLinkComponent& link, const float3& viewerEye, SceneLinkViewFace face = SceneLinkViewFace::Front );
 
-        /** @brief 링크가 열려 카메라와 화면을 켠 상태면 true 입니다. */
-        bool isShown() const { return _bShown == SW_TRUE; }
-
     private:
         friend class SceneLinkSubsystem; ///< 링크 상태를 보고 켠다
 

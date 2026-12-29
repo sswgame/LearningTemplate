@@ -105,8 +105,6 @@ namespace sw
         const vector<InstancedMeshTransform>& getInstances() const { return _instances; }
         /** @brief 저장되는 메시 id 입니다(내장 도형 이름 또는 `.mesh` 경로). */
         const string& getMeshID() const { return _meshID.path(); }
-        /** @brief 저장되는 머티리얼 경로입니다(비면 씬 기본). */
-        const string& getMaterialPath() const { return _materialPath.path(); }
         /** @brief 그릴 메시 구간입니다(비면 메시 전체). */
         hashed_string getSectionName() const { return _sectionName; }
         /** @brief 합칠 부품입니다(셀 나누기가 쓴 HLOD 대리). 비었으면 `_meshID` 하나를 그린다. */

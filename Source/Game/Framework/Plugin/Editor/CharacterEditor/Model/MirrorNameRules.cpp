@@ -70,25 +70,9 @@ namespace sw::editor
         };
     } // namespace
 
-    bool MirrorNameRules::loadFromDetachedText( string_view xmlText, string_view sourceName )
-    {
-        return CharacterDataReader::loadStaged( CharacterDataSource::loadFromDetachedText( xmlText, sourceName ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
-    }
-
     bool MirrorNameRules::loadFromAsset( const AssetID& assetID )
     {
         return CharacterDataReader::loadStaged( CharacterDataSource::loadFromAsset( assetID ), "MirrorNames", *this, &MirrorNameRulesInternal::readRoot );
-    }
-
-    string MirrorNameRules::saveToString() const
-    {
-        XMLDocument document;
-        XMLNode     root = document.appendRoot( "MirrorNames" );
-        for ( const MirrorTokenPair& pair : _pairs )
-        {
-            XMLFields::writeProperties( root.appendChild( "Pair" ), pair );
-        }
-        return document.saveToString();
     }
 
     bool MirrorNameRules::addPair( string_view first, string_view second )

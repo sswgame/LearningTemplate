@@ -43,9 +43,6 @@ namespace sw::editor
          */
         [[nodiscard]] static EditorGridLevel selectLevel( float32 viewHeight );
 
-        /** @brief 이번 간격의 월드 인덱스 @p worldIndex 인 선이 굵은 선이면 true 입니다. 좌표는 인덱스에 간격을 곱한 값이며, 카메라와 무관합니다. */
-        [[nodiscard]] static constexpr bool isMajorLine( int64 worldIndex ) { return worldIndex % kMajorEvery == 0; }
-
         /**
          * @brief 월드 인덱스 @p worldIndex 인 선의 표시 속성을 구합니다.
          * @details 다음 간격의 배수가 아닌 선은 `_coarseBlend` 만큼 흐려지고, 굵은 선의 가중치는 이번 단계(`kMajorEvery` 배수)와 다음 단계

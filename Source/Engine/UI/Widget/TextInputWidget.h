@@ -55,31 +55,18 @@ namespace sw
         void describeAccessible( AccessibleInfo& outInfo ) override;
         /** @brief 조합 중인 텍스트(IME, 확정 전)입니다. */
         const string& getComposition() const { return _composition; }
-        /** @brief 비어 있을 때 흐리게 보일 텍스트입니다. */
-        void setHintText( string_view hintText );
         /**
          * @brief 한 줄 필드가 받는 코드 포인트 수의 천장입니다. `_maxLength` 는 1 부터 이 값까지다.
          * @details 상한 없는 필드는 붙여넣기 한 번에 글이 끝없이 자라고 그리기마다 전체를 다시 배치한다. 그래서 0 을 "무제한" 으로 두지 않고 형식에 천장을 둔다.
          */
         static constexpr uint32 kMaxLengthLimit = 4096;
-        /** @brief 최대 코드 포인트 수를 [1, `kMaxLengthLimit`] 로 잘라 정합니다. 입력과 붙여넣기가 넘치는 만큼 버립니다. */
-        void          setMaxLength( uint32 maxLength );
-        TextDelegate& getOnTextChanged() { return _onTextChanged; }
-        TextDelegate& getOnCommitted() { return _onCommitted; }
 
         /** @brief 커서의 원문 바이트 위치입니다(코드 포인트 경계). */
         uint32 getCaretByte() const { return _caretByte; }
-        /** @brief 선택을 시작한 바이트 위치입니다. 커서와 같으면 선택이 없습니다. */
-        uint32 getSelectionAnchorByte() const { return _anchorByte; }
-        bool   hasSelection() const { return _caretByte != _anchorByte; }
-        /** @brief 선택한 글입니다(선택이 없으면 빈 글). */
-        string getSelectedText() const;
         /**
          * @brief 커서를 @p byte 로 옮깁니다(코드 포인트 경계로 맞추고 글 길이로 자릅니다). @p bExtendSelection 이 true 이면 기준점은 두고 선택을 넓힙니다.
          */
         void setCaretByte( uint32 byte, bool bExtendSelection = false );
-        /** @brief 글 전체를 선택합니다(커서는 끝). */
-        void selectAll();
 
         UIReply onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase ) override;
         UIReply onActionEvent( const UIActionEvent& event, UIRoutePhase phase ) override;
@@ -109,6 +96,11 @@ namespace sw
         void notifyClipboardWriteFailed() const;
         /** @brief 보이는 글(커서 자리에 조합을 끼운 것) 안의 바이트 위치 @p displayByte 가 놓인 가로 위치입니다(이 위젯 로컬, 마지막 그리기의 배치 기준). */
         float32 computeEdgeX( uint32 displayByte ) const;
+        bool    hasSelection() const { return _caretByte != _anchorByte; }
+        /** @brief 선택한 글입니다(선택이 없으면 빈 글). */
+        string getSelectedText() const;
+        /** @brief 글 전체를 선택합니다(커서는 끝). */
+        void selectAll();
 
     private:
         TextDelegate _onTextChanged;

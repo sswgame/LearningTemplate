@@ -146,10 +146,6 @@ namespace sw
          *         오류를 남기고 false 입니다 — 적지 않은 칸을 0 으로 두고 넘어가지 않는다(텍스처 인덱스의 0 은 첫 실제 텍스처다).
          */
         [[nodiscard]] bool syncPropertiesFromReflection( const ShaderReflectionData& reflectionData );
-        /** @brief 리플렉션에 머티리얼 스키마(`g_SwMaterials` 원소 또는 MaterialCB)가 있으면 true 입니다. */
-        static bool hasMaterialSchema( const ShaderReflectionData& reflectionData );
-        /** @brief 셰이더의 머티리얼 스키마가 든 리플렉션을 `getShaderLayoutDefines` 로 구합니다(픽셀 스테이지, 없으면 정점 스테이지). 셰이더 캐시가 든 한 벌이고, 얻지 못하면 nullptr 입니다. */
-        [[nodiscard]] shared_ptr<const ShaderReflectionData> reflectMaterialSchema( RHIBackend targetFormat ) const;
         /**
          * @brief @p backend 의 셰이더 리플렉션(g_SwMaterials 원소 레이아웃)으로 프로퍼티 오프셋과 원소 stride 를 맞춥니다.
          * @details 이미 맞춰져 있으면(`isShaderLayoutSynced`) 아무것도 하지 않는다. 게임 스레드만 부른다 — 초기화(`initialize`)와 렌더 사본을 만들기 직전
@@ -174,11 +170,6 @@ namespace sw
         bool isShaderLayoutSynced( RHIBackend backend, const MaterialRenderInputs& inputs ) const;
         /** @brief 리플렉션 전의 오프셋(없으면 HLSL 규칙으로 차례대로 쌓은 값)으로 프로퍼티를 패킹 CB 에 다시 씁니다. 못 쓴 값은 그 칸만 0 으로 남는다. */
         void rebuildPackedBuffer();
-        /**
-         * @brief 프로퍼티의 오프셋과 크기대로 바이트 버퍼를 다시 채웁니다. 리플렉션 동기화와 `rebuildPackedBuffer` 가 같은 경로를 씁니다.
-         * @param minimumByteSize 셰이더가 선언한 크기입니다. 프로퍼티가 그 밖으로 나가면 그만큼 늘리고, 끝은 상수 버퍼 정렬(`kConstantBufferAlignment`)로 맞춥니다.
-         */
-        void packPropertiesIntoBytes( uint32 minimumByteSize );
         /** @brief 한 프로퍼티를 `_defaultValue` 로 되돌립니다. */
         bool resetParameterToDefault( const hashed_string& name );
         /** @brief 이름으로 찾은 프로퍼티 값을 텍스트로 설정합니다. 렌더 스레드는 다음 스냅샷의 사본으로 받는다. */
@@ -193,8 +184,6 @@ namespace sw
         [[nodiscard]] bool resolveTextureAssets( IRHIDevice* pRHI );
         /** @brief 이 머티리얼이 요청한 텍스처의 캐시 열쇠(`AssetIndex::toCacheKey` 를 요청 때 한 번 구한 것)를 @p outKeys 끝에 덧붙입니다(텍스처 밉 요청 우선순위가 프레임마다 쓴다). 뷰는 다음 슬롯 변경까지만 유효하다. */
         void collectTextureCacheKeys( vector<string_view>& outKeys ) const;
-        /** @brief resolveTextureAssets 가 빌린 텍스처를 캐시에 반환합니다. */
-        void releaseTextureAssets();
         /** @brief 담은 텍스처 가운데 색 공간 알림을 기다리는 렌더 타깃이 있으면 true 입니다(`Texture2D::isAwaitingColorSpace`). 완료 감시(`MaterialPendingLoadTracker`)가 묻는다. */
         [[nodiscard]] bool hasTextureAwaitingColorSpace() const;
         /**
@@ -250,8 +239,6 @@ namespace sw
         uint32 getMaxShaderLOD() const { return _maxShaderLOD; }
 
         /** @brief 디스크립터를 반환합니다. */
-        const MaterialDef& getDesc() const { return _desc; }
-        /** @brief 디스크립터를 반환합니다. */
         MaterialDef& getDesc() { return _desc; }
         /** @brief 퍼뮤테이션 디스크립터를 반환합니다. */
         const MaterialPermutationDef& getPermutations() const { return _desc._permutations; }
@@ -272,11 +259,6 @@ namespace sw
          *          인스턴스가 덮은 칸의 뜻만 바뀐 다시 읽기(덮은 스위치의 키워드 이름 · 키워드 칸 선언)를 놓친다 — 언리얼 MaterialInstance 가 부모 변경 때 다시 캐시하는 자리.
          */
         uint32 getLoadGeneration() const { return _loadGeneration; }
-        /**
-         * @brief 프로퍼티 배치(목록 · 오프셋 · 크기 · 셰이더 타입)가 바뀔 때마다 오르는 세대입니다. 값만 바뀌면 그대로입니다(`getBufferGeneration` 은 값이 바뀌어도 오른다).
-         * @details `MaterialParameterHandle` 이 낡았는지 이 값으로 본다.
-         */
-        uint32 getLayoutGeneration() const { return _layoutGeneration; }
         /** @brief 이름의 자리를 찾습니다. 없는 이름이면 번호가 무효인 자리입니다(세대는 채운다 — 같은 배치에서 다시 찾지 않게). */
         MaterialParameterHandle findParameter( const hashed_string& name ) const;
         /** @brief @p inoutHandle 이 지금 배치의 것이 아니면 @p name 으로 다시 찾고, 그 프로퍼티를 돌려줍니다. 없는 이름이면 nullptr 입니다. */
@@ -414,6 +396,15 @@ namespace sw
          * @details 알림이 오면 완료 감시(`pollTextureColorSpace`)가 이 머티리얼을 변경 기록에 적어 다음 맞추기가 여기로 온다. 인스턴스의 덮어쓴 텍스처와 같은 길이다.
          */
         void syncTextureDisplaySignals();
+        /** @brief 셰이더의 머티리얼 스키마가 든 리플렉션을 `getShaderLayoutDefines` 로 구합니다(픽셀 스테이지, 없으면 정점 스테이지). 셰이더 캐시가 든 한 벌이고, 얻지 못하면 nullptr 입니다. */
+        [[nodiscard]] shared_ptr<const ShaderReflectionData> reflectMaterialSchema( RHIBackend targetFormat ) const;
+        /**
+         * @brief 프로퍼티의 오프셋과 크기대로 바이트 버퍼를 다시 채웁니다. 리플렉션 동기화와 `rebuildPackedBuffer` 가 같은 경로를 씁니다.
+         * @param minimumByteSize 셰이더가 선언한 크기입니다. 프로퍼티가 그 밖으로 나가면 그만큼 늘리고, 끝은 상수 버퍼 정렬(`kConstantBufferAlignment`)로 맞춥니다.
+         */
+        void packPropertiesIntoBytes( uint32 minimumByteSize );
+        /** @brief resolveTextureAssets 가 빌린 텍스처를 캐시에 반환합니다. */
+        void releaseTextureAssets();
 
     private:
         /** @brief 프로퍼티 하나와 머티리얼 파라미터 묶음의 연결입니다. */

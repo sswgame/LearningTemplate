@@ -282,6 +282,12 @@ namespace sw
                     pSubtitles->removeSubtitle( context._pState->_subtitleLineID );
                 context._pState->_subtitleLineID = 0;
             }
+
+            /** @brief 칸의 PROPERTY 이름(`_spawnPrefab`)입니다. 오류 · 에디터 표식에 씁니다. */
+            static const utf8* getFieldPropertyName( SequenceItemField field )
+            {
+                return kSequenceItemRows[field]._pPropertyName;
+            }
         };
     } // namespace
 
@@ -367,7 +373,7 @@ namespace sw
                 case SequenceItemFieldIssue::MissingField:
                 case SequenceItemFieldIssue::FieldNotAllowed:
                 {
-                    context.addError( "SequenceAsset.SequenceItemField", "item '%#' - %# is %# for its type", item._name, SequenceTrackItem::getFieldPropertyName( field ), issue == SequenceItemFieldIssue::MissingField ? "required" : "not allowed" );
+                    context.addError( "SequenceAsset.SequenceItemField", "item '%#' - %# is %# for its type", item._name, SequenceAssetInternal::getFieldPropertyName( field ), issue == SequenceItemFieldIssue::MissingField ? "required" : "not allowed" );
                     break;
                 }
             }
@@ -490,11 +496,6 @@ namespace sw
             return false;
         this->*pText = text;
         return true;
-    }
-
-    const utf8* SequenceTrackItem::getFieldPropertyName( SequenceItemField field )
-    {
-        return kSequenceItemRows[field]._pPropertyName;
     }
 
     string SequenceAsset::toXML() const

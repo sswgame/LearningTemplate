@@ -39,17 +39,6 @@ namespace sw
     {
     }
 
-    UIScreenHandle ChatScreen::open( UISubsystem& ui, string_view documentPath, ChatLog& model, string_view channelID )
-    {
-        return ui.openScreen<ChatScreen>( documentPath, [&model, channelID]( ChatScreen& screen )
-        {
-            screen._model     = WeakRef<ChatLog>{ model };
-            screen._channelID = string( channelID );
-            screen.rebuild();
-            return true;
-        } );
-    }
-
     string ChatScreen::makeStatusText( const ChatServiceResult& result, Duration retryAfter )
     {
         switch ( result._errorCode )

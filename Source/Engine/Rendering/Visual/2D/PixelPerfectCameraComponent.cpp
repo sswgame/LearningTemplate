@@ -110,18 +110,6 @@ namespace sw
 
         /** @brief 뷰포트 크기를 주고 카메라를 맞춥니다(틱이 카메라 레지스트리의 크기로 부릅니다. 테스트는 직접 부릅니다). 마지막 배치를 돌려줍니다. */
         PixelPerfectLayout applyToCamera( uint32 viewportWidth, uint32 viewportHeight );
-        /** @brief 마지막으로 고른 배치입니다. */
-        const PixelPerfectLayout& getLayout() const { return _layout; }
-
-        float32       getPixelsPerUnit() const { return _pixelsPerUnit; }
-        void          setPixelsPerUnit( float32 pixelsPerUnit ) { _pixelsPerUnit = pixelsPerUnit; }
-        const float2& getReferenceResolution() const { return _referenceResolution; }
-        void          setReferenceResolution( const float2& resolution ) { _referenceResolution = resolution; }
-        void          setCrop( bool bCropX, bool bCropY );
-        void          setPixelSnapping( bool bPixelSnapping ) { _bPixelSnapping = bPixelSnapping; }
-        /** @brief Upscale Render Texture 를 켭니다 — 카메라 출력의 정수 업스케일 배율(`CameraRenderOutput::_upscaleZoom`)을 고른 배율로 둡니다. */
-        void setUpscaleRenderTexture( bool bUpscale ) { _bUpscaleRenderTexture = bUpscale; }
-        bool isUpscaleRenderTexture() const { return _bUpscaleRenderTexture; }
 
     private:
         /** @brief 스냅 단위를 레지스트리와 씬의 메시에 알립니다. 값이 그대로면 아무것도 하지 않습니다. 틱 중이면 틱 뒤로 미룹니다. */
@@ -252,12 +240,6 @@ namespace sw
         if ( unit <= 0.0f )
             return value;
         return MathUtil::floor( value / unit + 0.5f ) * unit;
-    }
-
-    void PixelPerfectCameraComponent::setCrop( bool bCropX, bool bCropY )
-    {
-        _bCropX = bCropX;
-        _bCropY = bCropY;
     }
 
     PixelPerfectLayout PixelPerfectCameraComponent::applyToCamera( uint32 viewportWidth, uint32 viewportHeight )

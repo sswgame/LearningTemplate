@@ -92,7 +92,6 @@ namespace sw
         void advanceDay();
 
         const vector<DeliveryParcel>& getParcels() const { return _parcels; }
-        const DeliveryParcel*         findParcel( int32 parcelID ) const;
 
         SW_DECLARE_STATE_IO();
 

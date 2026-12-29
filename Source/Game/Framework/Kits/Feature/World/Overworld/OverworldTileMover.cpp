@@ -15,14 +15,21 @@
 
 namespace sw
 {
-    StepEncounterRule OverworldTileMover::makeEncounterRule( const OverworldTileMoverRules& settings )
+    namespace
     {
-        StepEncounterRule rule;
-        rule._mode       = StepEncounterMode::Period;
-        rule._rate       = settings._encounterRate;
-        rule._graceSteps = 0;
-        return rule;
-    }
+        /**
+         * @brief 이동 설정이 정하는 조우 규칙입니다(기반 `StepEncounterRule`). 오버월드는 난수 없는 주기 판정, 유예 0 입니다.
+         * @details 확률 + 유예 판정(클래식 JRPG · 몬스터 수집)은 장르 키트가 지역 표와 자기 난수로 같은 `StepEncounterCounter` 를 돌린다.
+         */
+        StepEncounterRule makeEncounterRule( const OverworldTileMoverRules& settings )
+        {
+            StepEncounterRule rule;
+            rule._mode       = StepEncounterMode::Period;
+            rule._rate       = settings._encounterRate;
+            rule._graceSteps = 0;
+            return rule;
+        }
+    } // namespace
 
     OverworldTileMover::OverworldTileMover()
         : _pTileMap{ nullptr }

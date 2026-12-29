@@ -777,12 +777,6 @@ namespace sw
         requestRebuild();
     }
 
-    void RigidBodyBaseComponent::setContinuous( const bool bContinuous )
-    {
-        _bContinuous = bContinuous;
-        requestRebuild();
-    }
-
     void RigidBodyBaseComponent::setGravityFactor( const float32 factor )
     {
         _gravityFactor = factor;

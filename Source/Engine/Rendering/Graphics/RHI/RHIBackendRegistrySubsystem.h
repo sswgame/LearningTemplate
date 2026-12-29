@@ -49,8 +49,6 @@ namespace sw
         const RHIStaticBackendAutoRegister* _pNext;
 
         RHIStaticBackendAutoRegister( RHIBackend backend, CreateFunction pCreate );
-        /** @brief 이어 붙은 등록자 목록의 머리입니다. */
-        static const RHIStaticBackendAutoRegister* getHead();
     };
 
     /**
@@ -76,17 +74,8 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 2) 등록, 조회, 생성
         // ------------------------------------------------------------------------------
-        /** @brief 백엔드 팩토리를 등록합니다. @p library 는 팩토리 코드를 담은 MODULE 이고 `unloadModules` 가 내린다(정적 백엔드는 빈 값). */
-        void registerBackend( RHIBackend backend, const RHIDeviceFactoryDelegate& factory, DynamicLibrary library );
         /** @brief 등록된 백엔드 항목을 찾습니다. */
         const RHIBackendEntry* findBackend( RHIBackend backend ) const;
-
-        /**
-         * @brief 지금 등록된 백엔드 이름을 쉼표로 이어 반환합니다(오류 메시지용).
-         * @details 배포본은 고른 하나만 링크합니다(`SW_SHIPPING_RHI_BACKEND`). 요청한 백엔드가 없을 때
-         *          무엇이 있는지 같이 알려 주지 않으면, 설정 파일을 고친 사람이 원인을 알 수 없습니다.
-         */
-        string describeRegisteredBackends() const;
 
         /**
          * @brief 등록된 팩토리로 IRHIDevice 를 만듭니다. 장치마다 이 등록표가 새 세대 번호(0 이 아니고 늘기만 한다)를 붙인다.
@@ -108,6 +97,16 @@ namespace sw
          * @warning MODULE 백엔드에서 만든 IRHIDevice 를 먼저 모두 파괴하십시오.
          */
         void unloadModules();
+
+    private:
+        /** @brief 백엔드 팩토리를 등록합니다. @p library 는 팩토리 코드를 담은 MODULE 이고 `unloadModules` 가 내린다(정적 백엔드는 빈 값). */
+        void registerBackend( RHIBackend backend, const RHIDeviceFactoryDelegate& factory, DynamicLibrary library );
+        /**
+         * @brief 지금 등록된 백엔드 이름을 쉼표로 이어 반환합니다(오류 메시지용).
+         * @details 배포본은 고른 하나만 링크합니다(`SW_SHIPPING_RHI_BACKEND`). 요청한 백엔드가 없을 때
+         *          무엇이 있는지 같이 알려 주지 않으면, 설정 파일을 고친 사람이 원인을 알 수 없습니다.
+         */
+        string describeRegisteredBackends() const;
 
     private:
         vector<RHIBackendEntry> _entries;

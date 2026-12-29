@@ -490,6 +490,34 @@ namespace sw
                 entry._time       = now.count() < 0 ? UnixMilliseconds{ 0 } : now;
                 return entry;
             }
+
+            /** @brief 계정 id 의 공개 신원을 반환합니다. 이름 인덱스 `AccountNameIndex` 가 다른 키트의 저장소 작업 안에서 부릅니다. */
+            static ServiceStoreResult readIdentity( IServiceStoreConnection& connection, uint64 accountID, AccountIdentity& outIdentity )
+            {
+                LoginStoreLogicInternal::ProfileRecord profile;
+                const ServiceStoreResult               readResult = LoginStoreLogicInternal::readProfile( connection, accountID, profile );
+                if ( readResult != ServiceStoreResult::Ok )
+                    return readResult;
+                outIdentity = LoginStoreLogicInternal::makeIdentity( accountID, profile );
+                return ServiceStoreResult::Ok;
+            }
+
+            /** @brief 정식 계정을 이름으로 찾습니다. 정식 계정은 소문자 로그인 이름이 곧 표시 이름입니다. 규칙에 맞지 않는 이름이면 NotFound 를 반환합니다. */
+            static ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& connection, string_view displayName, AccountIdentity& outIdentity )
+            {
+                using Internal = LoginStoreLogicInternal;
+                string nameKey;
+                if ( LoginStoreLogic::normalizeLoginName( displayName, nameKey ) == false )
+                    return ServiceStoreResult::NotFound;
+                ServiceRecord            accountRaw;
+                const ServiceStoreResult readResult = connection.readRecord( Internal::getAccountTable(), nameKey, accountRaw );
+                if ( readResult != ServiceStoreResult::Ok )
+                    return readResult;
+                Internal::AccountRecord account;
+                if ( Internal::decodeAccount( accountRaw, account ) == false )
+                    return ServiceStoreResult::Unavailable;
+                return readIdentity( connection, account._accountID, outIdentity );
+            }
         };
 
         /** @brief 탈퇴 훅 다시 돌기의 쪽 하나입니다. 묘비 한 쪽의 계정마다 훅을 부른다. 훅은 스스로 커밋하므로 트랜잭션에는 진행 줄만 들어간다. */
@@ -948,7 +976,7 @@ namespace sw
             *pOutRevokeReason = session._revokeReason;
         if ( state != LoginResult::Ok )
             return state;
-        return readIdentity( _connection, session._accountID, outIdentity ) == ServiceStoreResult::Ok ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
+        return LoginStoreLogicInternal::readIdentity( _connection, session._accountID, outIdentity ) == ServiceStoreResult::Ok ? LoginResult::Ok : LoginServiceResult::fail( OnlineError::kUnavailable );
     }
 
     LoginServiceResult LoginStoreLogic::logout( const LoginSessionToken& token, UnixMilliseconds now )
@@ -1541,32 +1569,6 @@ namespace sw
         return ServiceCommitRunner::commitOnce( connection, transaction );
     }
 
-    ServiceStoreResult LoginStoreLogic::readIdentity( IServiceStoreConnection& connection, uint64 accountID, AccountIdentity& outIdentity )
-    {
-        LoginStoreLogicInternal::ProfileRecord profile;
-        const ServiceStoreResult               readResult = LoginStoreLogicInternal::readProfile( connection, accountID, profile );
-        if ( readResult != ServiceStoreResult::Ok )
-            return readResult;
-        outIdentity = LoginStoreLogicInternal::makeIdentity( accountID, profile );
-        return ServiceStoreResult::Ok;
-    }
-
-    ServiceStoreResult LoginStoreLogic::readIdentityByDisplayName( IServiceStoreConnection& connection, string_view displayName, AccountIdentity& outIdentity )
-    {
-        using Internal = LoginStoreLogicInternal;
-        string nameKey;
-        if ( normalizeLoginName( displayName, nameKey ) == false )
-            return ServiceStoreResult::NotFound;
-        ServiceRecord            accountRaw;
-        const ServiceStoreResult readResult = connection.readRecord( Internal::getAccountTable(), nameKey, accountRaw );
-        if ( readResult != ServiceStoreResult::Ok )
-            return readResult;
-        Internal::AccountRecord account;
-        if ( Internal::decodeAccount( accountRaw, account ) == false )
-            return ServiceStoreResult::Unavailable;
-        return readIdentity( connection, account._accountID, outIdentity );
-    }
-
     LoginServiceResult LoginStoreLogic::evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant )
     {
         ServiceSanctionState state;
@@ -1731,12 +1733,12 @@ namespace sw
 
     ServiceStoreResult AccountNameIndex::readIdentityByDisplayName( IServiceStoreConnection& connection, string_view displayName, AccountIdentity& outIdentity ) const
     {
-        return LoginStoreLogic::readIdentityByDisplayName( connection, displayName, outIdentity );
+        return LoginStoreLogicInternal::readIdentityByDisplayName( connection, displayName, outIdentity );
     }
 
     ServiceStoreResult AccountNameIndex::readIdentity( IServiceStoreConnection& connection, AccountID accountID, AccountIdentity& outIdentity ) const
     {
-        return LoginStoreLogic::readIdentity( connection, accountID, outIdentity );
+        return LoginStoreLogicInternal::readIdentity( connection, accountID, outIdentity );
     }
 
     AccountExternalLinks::AccountExternalLinks( ILoginCrypto* pCrypto )

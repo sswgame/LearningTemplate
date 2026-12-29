@@ -60,8 +60,6 @@ namespace sw::editor
         static void filter( std::initializer_list<const vector<EditorSearchItem>*> sources, string_view pattern, vector<const EditorSearchItem*>& outFilteredList );
         /** @brief 항목을 실행합니다(명령 실행 · 패널 열기 · 오브젝트 고르기 · 에셋 열기). */
         static void execute( const EditorSearchItem& item );
-        /** @brief 대소문자 없이 @p pattern 의 글자가 @p text 에 순서대로 나오면 true 입니다(흩어진 일치). */
-        static bool matchesSubsequence( string_view text, string_view pattern );
     };
 
     /**
@@ -81,5 +79,4 @@ namespace sw::editor
         /** @brief @p item 이 칸 필터를 모두 만족하면 true 입니다(칸 필터가 없으면 늘 true). */
         bool matchesFacets( const EditorSearchItem& item ) const;
     };
-
 } // namespace sw::editor

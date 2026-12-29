@@ -49,17 +49,13 @@ namespace sw
         void play( PawnComponent& pawn, const vector<ControlIntent>& intents, bool bReturnWhenDone );
         /** @brief 목록을 옮겨 받는 `play` 입니다(트랙은 기록 길이만큼 커서 사본을 한 번 줄인다). */
         void play( PawnComponent& pawn, vector<ControlIntent>&& intents, bool bReturnWhenDone );
-        /** @brief 목록만 바꿉니다(처음부터). */
-        void setTrack( const vector<ControlIntent>& intents );
+        /** @brief 아직 낼 의도가 남았는가입니다. */
+        bool isPlaying() const { return _cursor < _intents.size(); }
+
+    private:
         void setTrack( vector<ControlIntent>&& intents );
         /** @brief @p history 에서 폰 이름 @p pawnName 의 트랙을 싣습니다(처음부터). 없거나 빈 틱이 있으면 false 이고 목록은 빕니다. */
         [[nodiscard]] bool loadTrack( const ControlIntentHistory& history, const hashed_string& pawnName );
-        /** @brief 아직 낼 의도가 남았는가입니다. */
-        bool   isPlaying() const { return _cursor < _intents.size(); }
-        uint32 getPlayedCount() const { return static_cast<uint32>( _cursor ); }
-        uint32 getTrackLength() const { return static_cast<uint32>( _intents.size() ); }
-        bool   isReleaseWhenDone() const { return _bReleaseWhenDone; }
-        void   setReleaseWhenDone( bool bReleaseWhenDone ) { _bReleaseWhenDone = bReleaseWhenDone; }
 
     private:
         PROPERTY( Category = "Track", DisplayName = "Track File", Tooltip = "Intent recording (.swreplay) to play when play starts; empty: a script or scenario fills the track" )

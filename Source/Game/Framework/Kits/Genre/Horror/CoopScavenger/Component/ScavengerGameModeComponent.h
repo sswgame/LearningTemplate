@@ -123,8 +123,6 @@ namespace sw
         const ScavengerExpedition&     getExpedition() const { return requireExpedition(); }
         const vector<ScavengerThreat>& getThreats() const { return _threats; }
         bool                           isHuman( int32 player ) const;
-        /** @brief 서버의 판을 받기만 하는 클라이언트면 true 입니다. */
-        bool isReplica() const;
         /** @brief 이 화면의 첫 사용자가 잡는 승무원입니다. 클라이언트가 자리를 모르면 음수입니다. */
         int32 getLocalCrew() const;
         /** @brief 승무원 @p from 의 곳에서 @p to 의 곳까지 걸음 수입니다(잠긴 문은 지나지 못한다). 길이 없거나 없는 승무원이면 `kNoPath` 입니다. */
@@ -167,23 +165,16 @@ namespace sw
         bool isPlayerInShip() const;
         FUNCTION( Watch = "Scavenger.PlayerInShip", Tooltip = "1 while crew member 0 is in the ship" )
         optional<bool> findPlayerInShip() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::isPlayerInShip ); }
-        /** @brief 모든 승무원이 든 것의 수입니다. */
-        int32 countCarried() const;
         FUNCTION( Watch = "Scavenger.Carried", Tooltip = "Scrap in the hands of the crew" )
         optional<int32> findCarried() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::countCarried ); }
         /** @brief 지금 위성에 내려 흐른 하루의 비율(0 도착, 1 자동 이륙)입니다. */
         float32 computeDayRatio() const;
         /** @brief 원격으로 여닫을 보안 문의 방입니다. 위협이 있는 보안 문의 방이 먼저이고, 아니면 첫 보안 문입니다. 없으면 빈 이름입니다. */
         hashed_string findRemoteDoor() const;
-        int32         getOpenDoorCount() const { return requireExpedition().getFacility().getOpenDoorCount(); }
         FUNCTION( Watch = "Scavenger.OpenDoors", Tooltip = "Security doors that are open" )
         optional<int32> findOpenDoorCount() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getOpenDoorCount ); }
-        /** @brief 승무원 0 의 손전등이 켜졌으면 true 입니다. */
-        bool isPlayerLightOn() const;
         FUNCTION( Watch = "Scavenger.LightOn", Tooltip = "1 while crew member 0 has the flashlight on" )
         optional<bool> findPlayerLightOn() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::isPlayerLightOn ); }
-        /** @brief 동료의 경고를 기억하는 산 승무원 수입니다. */
-        int32 countWarned() const;
         FUNCTION( Watch = "Scavenger.Warned", Tooltip = "Living crew who remember a warning about a threat" )
         optional<int32> findWarned() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::countWarned ); }
         FUNCTION( Watch = "Scavenger.PlayerWarningSteps", Tooltip = "Areas between crew member 0 and the warned threat; no value without a warning" )
@@ -210,14 +201,11 @@ namespace sw
         FUNCTION( Watch = "Scavenger.Weather", Tooltip = "Weather id of the current moon; empty before the first landing" )
         hashed_string getWeather() const;
         FUNCTION( Watch = "Scavenger.ScrapPercent", Tooltip = "Scrap value scale of the weather in percent" )
-        int32   getScrapPercent() const { return computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ); }
-        float32 getPlayerHealth() const;
+        int32 getScrapPercent() const { return computeWeatherPercent( ScavengerExpedition::getScrapValueWeatherName() ); }
         FUNCTION( Watch = "Scavenger.PlayerHealth", Tooltip = "Health of crew member 0" )
         optional<float32> findPlayerHealth() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getPlayerHealth ); }
-        int32             getAliveCrew() const { return requireExpedition().countAlive(); }
         FUNCTION( Watch = "Scavenger.AliveCrew", Tooltip = "Living crew members" )
         optional<int32> findAliveCrew() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getAliveCrew ); }
-        float32         getPlayerSpeedScale() const;
         FUNCTION( Watch = "Scavenger.PlayerSpeedScale", Tooltip = "Walk speed scale of crew member 0 under the carried weight" )
         optional<float32> findPlayerSpeedScale() const { return _expedition.transformWith( *this, &ScavengerGameModeComponent::getPlayerSpeedScale ); }
         FUNCTION( Watch = "Scavenger.Fine", Tooltip = "Credits paid for the dead at the last departure that had a fine" )
@@ -277,6 +265,18 @@ namespace sw
         void addThreat( const hashed_string& typeID, const hashed_string& areaID, uint32 spawnID, bool bIndoor );
         /** @brief 이벤트를 위협 · 로그 · 결과로 옮깁니다. */
         void settle();
+        /** @brief 서버의 판을 받기만 하는 클라이언트면 true 입니다. */
+        bool isReplica() const;
+        /** @brief 모든 승무원이 든 것의 수입니다. */
+        int32 countCarried() const;
+        int32 getOpenDoorCount() const { return requireExpedition().getFacility().getOpenDoorCount(); }
+        /** @brief 승무원 0 의 손전등이 켜졌으면 true 입니다. */
+        bool isPlayerLightOn() const;
+        /** @brief 동료의 경고를 기억하는 산 승무원 수입니다. */
+        int32   countWarned() const;
+        float32 getPlayerHealth() const;
+        int32   getAliveCrew() const { return requireExpedition().countAlive(); }
+        float32 getPlayerSpeedScale() const;
 
     private:
         PROPERTY( Category = "Expedition", DisplayName = "Company Moon", Tooltip = "Moon id (catalog) the ship goes to on the deadline day" )

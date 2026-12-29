@@ -88,30 +88,6 @@ namespace sw
             { CullMode::Back,  D3D12_CULL_MODE_BACK},
         } );
 
-        template <typename TDxEnum>
-        static TDxEnum toBlend( BlendFactor factor )
-        {
-            return static_cast<TDxEnum>( kBlends[factor] );
-        }
-
-        template <typename TDxEnum>
-        static TDxEnum toBlendOp( BlendOp op )
-        {
-            return static_cast<TDxEnum>( kBlendOps[op] );
-        }
-
-        template <typename TDxEnum>
-        static TDxEnum toCompare( CompareOp func )
-        {
-            return static_cast<TDxEnum>( kCompares[func] );
-        }
-
-        template <typename TDxEnum>
-        static TDxEnum toStencilOp( StencilOp op )
-        {
-            return static_cast<TDxEnum>( kStencilOps[op] );
-        }
-
         /** @brief 래스터 칸(채우기 · 컬 · 앞면 · 깊이 자르기 · 바이어스)을 `D3D11_RASTERIZER_DESC` · `D3D12_RASTERIZER_DESC` 에 옮깁니다(필드 이름 · 값이 같다). 가위 · 다중 표본 칸은 부르는 쪽 몫이다. */
         template <typename TDxRasterizer>
         static void fillRasterizer( const RenderState& state, TDxRasterizer& outValue )
@@ -182,6 +158,31 @@ namespace sw
         static RECT toRect( const RHIScissorRect& rect )
         {
             return RECT{ static_cast<LONG>( rect._x ), static_cast<LONG>( rect._y ), static_cast<LONG>( rect._x + rect._width ), static_cast<LONG>( rect._y + rect._height ) };
+        }
+
+    private:
+        template <typename TDxEnum>
+        static TDxEnum toBlend( BlendFactor factor )
+        {
+            return static_cast<TDxEnum>( kBlends[factor] );
+        }
+
+        template <typename TDxEnum>
+        static TDxEnum toBlendOp( BlendOp op )
+        {
+            return static_cast<TDxEnum>( kBlendOps[op] );
+        }
+
+        template <typename TDxEnum>
+        static TDxEnum toCompare( CompareOp func )
+        {
+            return static_cast<TDxEnum>( kCompares[func] );
+        }
+
+        template <typename TDxEnum>
+        static TDxEnum toStencilOp( StencilOp op )
+        {
+            return static_cast<TDxEnum>( kStencilOps[op] );
         }
     };
 } // namespace sw

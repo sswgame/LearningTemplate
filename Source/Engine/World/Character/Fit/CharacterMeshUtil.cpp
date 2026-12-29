@@ -373,7 +373,7 @@ namespace sw
                     outGeometry._normals.push_back( vertex.getNormal() );
                     outGeometry._uvs.push_back( vertex.getUV() );
                     if ( bSkinned )
-                        outGeometry._skins.push_back( CharacterMeshUtil::toSkinInfluence( skins[vertexIndex] ) );
+                        outGeometry._skins.push_back( CharacterMeshUtilInternal::toSkinInfluence( skins[vertexIndex] ) );
                 }
                 // 삼각형은 메시의 삼각형 순서 그대로다(삼각형 i 가 메시의 삼각형 i — 피팅 가시성 · 절단이 그 번호로 읽는다).
                 outGeometry._indices.reserve( mesh.getIndexCount() );
@@ -408,19 +408,20 @@ namespace sw
                     outGeometry._morphs.push_back( std::move( morph ) );
                 }
             }
+
+            /** @brief 메시 정점의 본 영향을 형상의 스킨 가중치로 옮깁니다(슬롯 그대로). */
+            static SkinInfluence toSkinInfluence( const MeshSkinVertex& skin )
+            {
+                SkinInfluence influence;
+                for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
+                {
+                    influence._joints[slot]  = skin._joints[slot];
+                    influence._weights[slot] = skin._weights[slot];
+                }
+                return influence;
+            }
         };
     } // namespace
-
-    SkinInfluence CharacterMeshUtil::toSkinInfluence( const MeshSkinVertex& skin )
-    {
-        SkinInfluence influence;
-        for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
-        {
-            influence._joints[slot]  = skin._joints[slot];
-            influence._weights[slot] = skin._weights[slot];
-        }
-        return influence;
-    }
 
     MeshSkinVertex CharacterMeshUtil::toMeshSkin( const SkinInfluence& influence )
     {

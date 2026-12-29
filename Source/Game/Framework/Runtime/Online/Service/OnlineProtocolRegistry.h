@@ -205,17 +205,6 @@ namespace sw
         /** @brief 등록 표입니다(`NamedEntryRegistry<OnlineProtocolEntry>` 가 올리고 내린다). 함수 정적이라 정적 초기화 순서와 상관없이 처음 쓸 때 선다. */
         static EntryList& getEntries();
 
-        /**
-         * @brief 메서드 테이블의 해시입니다. 두 열거형의 열거자 이름을 순서대로 섞습니다(`computeNameOrderHash`).
-         * @details 열거자가 있는데 리플렉션에 이름이 없으면 번호가 해시에서 빠지므로, 대신 쓸 이름 없이 모든 구성에서 프로세스를 멈춥니다.
-         */
-        template <typename TMethodName, typename TPushName>
-        [[nodiscard]] static uint64 computeMethodHash()
-        {
-            return computeNameOrderHash( collectEnumNames( typeFullyQualifiedName<TMethodName>(), static_cast<int32>( TMethodName::Count ) ),
-                                         collectEnumNames( typeFullyQualifiedName<TPushName>(), static_cast<int32>( TPushName::Count ) ) );
-        }
-
         /** @brief 메서드 이름 목록과 알림 이름 목록을 순서대로 섞습니다. 순서가 와이어 번호이므로 두 이름의 위치를 맞바꾸면 값이 바뀝니다. */
         [[nodiscard]] static uint64 computeNameOrderHash( const vector<string>& methodNames, const vector<string>& pushNames );
 
@@ -230,6 +219,17 @@ namespace sw
         static vector<string> collectEnumNames( const hashed_string& enumFullyQualifiedName, int32 count );
         /** @brief 항목을 올리고 그 등록을 소유하는 구독을 돌려줍니다. 이름이 없으면 모든 구성에서 멈춥니다(겹친 이름은 목록 정책이 멈춘다). */
         [[nodiscard]] static Subscription subscribeOrStop( const OnlineProtocolEntry* pEntry );
+
+        /**
+         * @brief 메서드 테이블의 해시입니다. 두 열거형의 열거자 이름을 순서대로 섞습니다(`computeNameOrderHash`).
+         * @details 열거자가 있는데 리플렉션에 이름이 없으면 번호가 해시에서 빠지므로, 대신 쓸 이름 없이 모든 구성에서 프로세스를 멈춥니다.
+         */
+        template <typename TMethodName, typename TPushName>
+        [[nodiscard]] static uint64 computeMethodHash()
+        {
+            return computeNameOrderHash( collectEnumNames( typeFullyQualifiedName<TMethodName>(), static_cast<int32>( TMethodName::Count ) ),
+                                         collectEnumNames( typeFullyQualifiedName<TPushName>(), static_cast<int32>( TPushName::Count ) ) );
+        }
 
     private:
         const utf8*                                    _pName;

@@ -525,6 +525,7 @@ namespace sw
             }
         }
 
+    private:
         /**
          * @brief 블록을 잡고 @p construct( 블록 ) 이 그 자리에 만든 값을 소유로 돌려줍니다. @p construct 는 `sw_placement_new( pMem ) T( … )` 를 돌려줍니다.
          * @details 생성자가 private 인 타입을 friend 문맥에서 만들 때 씁니다 — 람다 몸체의 접근 검사는 그 람다를 쓴 함수의 문맥이라

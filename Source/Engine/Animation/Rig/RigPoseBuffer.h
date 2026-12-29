@@ -33,7 +33,6 @@ namespace sw
         void writeTo( Pose& outPose ) const;
 
         uint32 getBoneCount() const { return static_cast<uint32>( _parents.size() ); }
-        int32  getParent( uint32 boneIndex ) const { return _parents[boneIndex]; }
         /** @brief @p ancestorIndex 가 @p boneIndex 의 조상(또는 자기)인지입니다. */
         bool isAncestorOf( int32 ancestorIndex, int32 boneIndex ) const;
 

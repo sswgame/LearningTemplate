@@ -87,8 +87,6 @@ namespace sw
         void onConnectionClosed( OnlineServiceHost& host, StreamConnectionHandle connection ) override;
         void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
-        /** @brief 계정의 세션을 모두 끊습니다. @p reasonCode 는 끊김 알림에 싣습니다. `getSessionControl` 이 이 함수로 넘깁니다. */
-        void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds now );
         /** @brief 다른 키트(운영 · 제재)에 거는 세션 끊기 창구입니다. 이 객체와 수명이 같습니다. */
         IAccountSessionControl& getSessionControl() { return _sessionControl; }
 
@@ -158,6 +156,8 @@ namespace sw
         void attachHost( OnlineServiceHost& host );
         /** @brief 다른 서버에 접속한 세션을 끊은 기록을 버스로 알립니다. */
         void publishRemoteRevocations( OnlineServiceHost& host );
+        /** @brief 계정의 세션을 모두 끊습니다. @p reasonCode 는 끊김 알림에 싣습니다. `getSessionControl` 이 이 함수로 넘깁니다. */
+        void revokeAccountSessions( AccountID accountID, string_view reasonCode, UnixMilliseconds now );
 
     private:
         PendingRequestTable<uint64, LoginCompletion> _logins; ///< 로그인 서비스에 맡기고 완료를 기다리는 호출(호출 번호 → 연결)이다

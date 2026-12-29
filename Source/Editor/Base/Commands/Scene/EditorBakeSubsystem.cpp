@@ -26,25 +26,33 @@
 
 namespace sw::editor
 {
-    string EditorBakeSubsystem::makeSceneBakeAssetPath( string_view sceneAssetID, string_view ownerName, string_view extension )
+    namespace
     {
-        // 씬 저작본의 접미사를 떼고 오브젝트 이름을 붙인다.
-        const string_view stem = SceneDocument::kAssetType.findStem( sceneAssetID, { AssetSuffixRole::CookSource } );
-        if ( ownerName.empty() || stem.empty() )
-            return {};
-        string path{ stem };
-        string name = StringUtil::toLower( ownerName );
-        for ( utf8& character : name )
+        /**
+         * @brief 오브젝트 하나의 베이크 결과 에셋 id 입니다 — `<씬 id 에서 .scene.xml 을 뗀 것>.<오브젝트 이름 소문자><extension>`. 디스크 자리는 부르는 쪽이 `AssetPaths::toDiskPath` 로 푼다.
+         * @details 씬 id 와 이름만 보는 순수 함수다. 에셋 경로는 소문자만 받는다. 이름의 영숫자 밖 글자는 `_` 로 바꾼다.
+         * @return @p sceneAssetID 가 `.scene.xml` 로 끝나지 않거나 @p ownerName 이 비었으면 빈 문자열입니다 — 다른 글을 씬 id 로 보고 옆에 붙이지 않는다.
+         */
+        string makeSceneBakeAssetPath( string_view sceneAssetID, string_view ownerName, string_view extension )
         {
-            const bool bAllowed = CharUtil::isLower( character ) || CharUtil::isDigit( character );
-            if ( bAllowed == false )
-                character = '_';
+            // 씬 저작본의 접미사를 떼고 오브젝트 이름을 붙인다.
+            const string_view stem = SceneDocument::kAssetType.findStem( sceneAssetID, { AssetSuffixRole::CookSource } );
+            if ( ownerName.empty() || stem.empty() )
+                return {};
+            string path{ stem };
+            string name = StringUtil::toLower( ownerName );
+            for ( utf8& character : name )
+            {
+                const bool bAllowed = CharUtil::isLower( character ) || CharUtil::isDigit( character );
+                if ( bAllowed == false )
+                    character = '_';
+            }
+            path += '.';
+            path += name;
+            path += extension;
+            return path;
         }
-        path += '.';
-        path += name;
-        path += extension;
-        return path;
-    }
+    } // namespace
 
     EditorBakeSubsystem::EditorBakeSubsystem( const BakeText& text )
         : _text{ text }
@@ -167,7 +175,7 @@ namespace sw::editor
             reportFailure( "the scene has never been saved - save it before baking" );
             return {};
         }
-        string assetPath = pOwner != nullptr ? EditorBakeSubsystem::makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
+        string assetPath = pOwner != nullptr ? makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
         string failure; // 갈래마다 한 번만 쓰고 바로 돌아온다
         if ( assetPath.empty() )
         {

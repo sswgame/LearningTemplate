@@ -56,8 +56,7 @@ namespace sw::editor
         /** @brief 전송 · 요청 시한 · 다시 연결과 로그인 응답을 돌립니다. 닫혀 있으면 아무것도 하지 않습니다. */
         void update( MonotonicMilliseconds now );
         /** @brief 이 연결의 GM 계정 로그인입니다. 계정 이름 · 비밀번호는 연결을 열기 전에 `setCredentials` 로 정한다. */
-        AccountGMLogin&       getLogin() { return _login; }
-        const AccountGMLogin& getLogin() const { return _login; }
+        AccountGMLogin& getLogin() { return _login; }
 
         AdminToolConnectionState getState() const { return _state; }
         /** @brief 연결을 걸 수 있으면 true 입니다(닫혀 있거나 실패한 뒤). */

@@ -171,8 +171,6 @@ namespace sw
         /** @brief 가장 새 체크포인트 슬롯 읽기를 맡깁니다(없으면 false). 되살리면 그 체크포인트에 다시 서도 저장하지 않습니다. */
         [[nodiscard]] bool restoreCheckpoint();
 
-        /** @brief 슬롯 기록을 순번이 큰 것(새것)부터 담습니다. */
-        void collectSlots( vector<AutosaveSlotRecord>& outSlots ) const;
         /** @brief 가장 새 슬롯을 반환합니다. @p trigger 를 주면 그 까닭의 슬롯 중에서 고르며, 없으면 nullptr 입니다. */
         const AutosaveSlotRecord* findLatestSlot( optional<AutosaveTrigger> trigger = nullopt ) const;
 
@@ -188,13 +186,9 @@ namespace sw
         /** @brief 맡긴 되돌리기(슬롯 읽기 또는 게임의 적용)가 아직 끝나지 않았으면 true 입니다. */
         bool isRestoring() const { return _restoringSlot.empty() == false; }
         /** @brief 시작 때 맡긴 슬롯 기록 읽기가 아직 남았으면 true 입니다. */
-        bool isScanning() const { return _scanPendingCount > 0; }
-        /** @brief 맡긴 저장(상태 슬롯 쓰기)이 아직 끝나지 않았으면 true 입니다. */
-        bool                 isSaving() const { return _saveRequest.isActive(); }
-        AutosaveTrigger      getPendingTrigger() const { return _pendingTrigger; }
+        bool                 isScanning() const { return _scanPendingCount > 0; }
         const hashed_string& getLastCheckpointID() const { return _lastCheckpointID; }
         uint32               getSaveCount() const { return _saveCount; }
-        const AutosaveRules& getSettings() const { return _settings; }
 
     private:
         bool isTriggerEnabled( AutosaveTrigger trigger ) const;
@@ -217,6 +211,8 @@ namespace sw
         void                      onRestoreCompleted( bool bRestored );
         [[nodiscard]] static bool writeSlotInfo( const AutosaveSlotRecord& info, vector<uint8>& outBytes );
         [[nodiscard]] static bool readSlotInfo( const vector<uint8>& bytes, AutosaveSlotRecord& outInfo );
+        /** @brief 맡긴 저장(상태 슬롯 쓰기)이 아직 끝나지 않았으면 true 입니다. */
+        bool isSaving() const { return _saveRequest.isActive(); }
 
     private:
         AutosaveRules              _settings;

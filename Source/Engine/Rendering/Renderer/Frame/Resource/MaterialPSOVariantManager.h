@@ -51,8 +51,6 @@ namespace sw
         void ensureMaterialPSOs( uint32 viewModeMask );
         /** @brief 머티리얼이 읽힐 때 그 변형 PSO 를 미리 짓습니다(언리얼 5 PSO 프리캐싱 자리). */
         void warmPinnedMaterialPSOs( MaterialCache& pinnedMaterials, uint32 viewModeMask );
-        /** @brief 변형을 빌더 스레드에서 만드는지 반환합니다. */
-        [[nodiscard]] bool usesAsyncMaterialPSOBuilder() const;
         /** @brief 빌더가 끝낸 변형을 저장소에 합칩니다. */
         void pollMaterialPSOBuilds();
         /** @brief 이번 프레임의 (배치 변형 조건, 패스 PSO, 보기 모드) → PSO 표를 짓습니다. */
@@ -124,6 +122,8 @@ namespace sw
          * @details 앞 프레임의 값과 같으면 표의 답도 같다 — 조회가 칸마다 공유 잠금을 잡으므로 같을 때는 표를 다시 짓지 않는다(`populateBatchPSOTable`).
          */
         void collectBatchTableKey( uint32 viewModeMask, vector<uint64>& outKeys ) const;
+        /** @brief 변형을 빌더 스레드에서 만드는지 반환합니다. */
+        [[nodiscard]] bool usesAsyncMaterialPSOBuilder() const;
 
     private:
         /// @brief `ensureMaterialPSOs` 가 이번 프레임 배치에서 모으는 변형 조건입니다. 중복이 없고, 프레임마다 다시 채웁니다.

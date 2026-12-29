@@ -13,6 +13,16 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 레이(반직선)와 점 사이의 거리입니다. 점이 레이 뒤에 있으면 원점까지의 거리입니다. */
+        float32 computeRayPointDistance( const float3& rayOrigin, const float3& rayDirection, const float3& point )
+        {
+            const float32 along = MathUtil::max( ( point - rayOrigin ).dot( rayDirection ), 0.0f );
+            return ( rayOrigin + rayDirection * along - point ).getLength();
+        }
+    } // namespace
+
     float32 ModifierGizmoMath::computeClosestLineParameter( const float3& rayOrigin, const float3& rayDirection, const float3& lineOrigin, const float3& lineDirection )
     {
         // 두 직선의 최근접점(Sunday): w0 = 레이 원점 - 직선 원점
@@ -40,12 +50,6 @@ namespace sw::editor
         const float32 endA      = computeRayPointDistance( rayOrigin, rayDirection, segmentA );
         const float32 endB      = computeRayPointDistance( rayOrigin, rayDirection, segmentB );
         return MathUtil::min( middle, MathUtil::min( endA, endB ) );
-    }
-
-    float32 ModifierGizmoMath::computeRayPointDistance( const float3& rayOrigin, const float3& rayDirection, const float3& point )
-    {
-        const float32 along = MathUtil::max( ( point - rayOrigin ).dot( rayDirection ), 0.0f );
-        return ( rayOrigin + rayDirection * along - point ).getLength();
     }
 
     bool ModifierGizmoMath::tryIntersectRayPlane( const float3& rayOrigin, const float3& rayDirection, const float3& planePoint, const float3& planeNormal,

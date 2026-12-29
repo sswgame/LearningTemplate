@@ -46,36 +46,37 @@ namespace sw
                 const ReflectedValue source = parameter._defaultArgument.empty() ? ReflectedValue{} : ReflectedValue::makeText( parameter._defaultArgument );
                 return parameter._pType->_pConvert( source, outValue ) ? ReflectCallResult::Ok : ReflectCallResult::ArgumentMismatch;
             }
+
+            /** @brief 인자를 그 함수의 C++ 타입대로 바꿔 묶습니다(`call` 의 앞 절반). 호출기를 직접 부를 때 씁니다. */
+            static ReflectCallResult makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& arguments, TaskArgs& outArgs )
+            {
+                const vector<FunctionParameterInfo>& parameters = function._parameters;
+                if ( arguments.size() > parameters.size() )
+                    return ReflectCallResult::TooManyArguments;
+
+                for ( size_t paramIndex = 0; paramIndex < parameters.size(); ++paramIndex )
+                {
+                    const FunctionParameterInfo& parameter = parameters[paramIndex];
+                    if ( parameter._pType == nullptr )
+                        return ReflectCallResult::NotBound;
+                    TaskValue value;
+                    if ( paramIndex < arguments.size() )
+                    {
+                        if ( parameter._pType->_pConvert( arguments[paramIndex], value ) == false )
+                            return ReflectCallResult::ArgumentMismatch;
+                    }
+                    else
+                    {
+                        const ReflectCallResult defaultResult = ReflectionInvokeInternal::convertDefault( parameter, value );
+                        if ( defaultResult != ReflectCallResult::Ok )
+                            return defaultResult;
+                    }
+                    outArgs.add( std::move( value ) );
+                }
+                return ReflectCallResult::Ok;
+            }
         };
     } // namespace
-
-    ReflectCallResult ReflectionInvoke::makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& arguments, TaskArgs& outArgs )
-    {
-        const vector<FunctionParameterInfo>& parameters = function._parameters;
-        if ( arguments.size() > parameters.size() )
-            return ReflectCallResult::TooManyArguments;
-
-        for ( size_t paramIndex = 0; paramIndex < parameters.size(); ++paramIndex )
-        {
-            const FunctionParameterInfo& parameter = parameters[paramIndex];
-            if ( parameter._pType == nullptr )
-                return ReflectCallResult::NotBound;
-            TaskValue value;
-            if ( paramIndex < arguments.size() )
-            {
-                if ( parameter._pType->_pConvert( arguments[paramIndex], value ) == false )
-                    return ReflectCallResult::ArgumentMismatch;
-            }
-            else
-            {
-                const ReflectCallResult defaultResult = ReflectionInvokeInternal::convertDefault( parameter, value );
-                if ( defaultResult != ReflectCallResult::Ok )
-                    return defaultResult;
-            }
-            outArgs.add( std::move( value ) );
-        }
-        return ReflectCallResult::Ok;
-    }
 
     ReflectCallResult ReflectionInvoke::call( const FunctionInfo& function, void* pInstance, const vector<ReflectedValue>& arguments, ReflectedValue* pOutResult )
     {
@@ -87,7 +88,7 @@ namespace sw
             return ReflectCallResult::NullInstance;
 
         TaskArgs                args;
-        const ReflectCallResult argumentResult = makeArguments( function, arguments, args );
+        const ReflectCallResult argumentResult = ReflectionInvokeInternal::makeArguments( function, arguments, args );
         if ( argumentResult != ReflectCallResult::Ok )
             return argumentResult;
 

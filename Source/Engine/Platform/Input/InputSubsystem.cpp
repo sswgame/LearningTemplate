@@ -117,14 +117,11 @@ namespace sw
         , _hiddenFrameLookDelta{}
         , _hiddenEdgeDepth{ 0 }
         , _lastRawMouseAbsolute{ nullopt }
-        , _pfnNow{ &MonotonicClock::now }
         , _frameEndMicroseconds{ 0 }
         , _virtualInputs{}
         , _lastVirtualInputID{ 0 }
         , _beginFrameCount{ 0 }
         , _activeGlyphStyle{ InputGlyphStyle::KeyboardMouse }
-        , _onActiveDeviceChanged{}
-        , _onGamepadConnectionChanged{}
         , _onTextInputs{}
         , _onTextCompositions{}
         , _pendingComposition{}
@@ -137,7 +134,6 @@ namespace sw
         , _pendingHighSurrogate{ 0 }
         , _consumedButtonMask{ 0 }
         , _bInitialized{ SW_FALSE }
-        , _bInputMuted{ SW_FALSE }
         , _bWindowFocused{ SW_TRUE }
         , _bMouseLockEngaged{ SW_FALSE }
         , _bAltHeld{ SW_FALSE }
@@ -266,39 +262,27 @@ namespace sw
 
     bool InputSubsystem::postRawEventAt( const RawInputEvent& rawEvent, uint32 inputFrame )
     {
-        if ( _bInputMuted == SW_TRUE )
-            return false;
         return enqueueRawEvent( rawEvent, inputFrame, RawEventOrigin::Platform );
     }
 
     bool InputSubsystem::postEditorRawEvent( const RawInputEvent& rawEvent )
     {
-        if ( _bInputMuted == SW_TRUE )
-            return false;
         return enqueueRawEvent( rawEvent, getCollectingInputFrame(), RawEventOrigin::EditorUI );
     }
 
     bool InputSubsystem::postWindowStateEvent( const RawInputEvent& rawEvent )
     {
-        // 음소거는 "입력을 무시한다" 는 뜻이지 "창이 포커스를 잃은 것도 모른다" 는 뜻이 아니다. 음소거 중에 포커스를 잃고
-        // 음소거가 풀린 뒤에도 그 전의 눌림이 남아 있으면 안 된다.
         return enqueueRawEvent( rawEvent, getCollectingInputFrame(), RawEventOrigin::Platform );
     }
 
     bool InputSubsystem::enqueueRawEvent( const RawInputEvent& rawEvent, uint32 inputFrame, RawEventOrigin origin )
     {
         QueuedRawEvent queued{ rawEvent, inputFrame, origin };
-        queued._event._timeMicroseconds = InputSubsystemInternal::toEventMicroseconds( _pfnNow() );
+        queued._event._timeMicroseconds = InputSubsystemInternal::toEventMicroseconds( MonotonicClock::now() );
         const bool bPushed              = _queueRawEvent.enqueue( queued );
         if ( bPushed == false )
             _droppedRawEventCount.fetch_add( 1, std::memory_order_relaxed );
         return bPushed;
-    }
-
-    void InputSubsystem::setClock( ClockFunction pfnNow )
-    {
-        SW_ASSERT( pfnNow != nullptr );
-        _pfnNow = pfnNow;
     }
 
     void InputSubsystem::assignFrameFractions( size_t osEventCount, float32 deltaSeconds )
@@ -463,7 +447,7 @@ namespace sw
         }
         _queuedEvents.resize( keptCount );
         // OS 이벤트에 프레임 안 자리를 채운다(서브틱 입력). 가상 이벤트는 녹화된 자리를 그대로 쓴다 — 재생이 녹화와 같은 순간을 본다.
-        _frameEndMicroseconds = InputSubsystemInternal::toEventMicroseconds( _pfnNow() );
+        _frameEndMicroseconds = InputSubsystemInternal::toEventMicroseconds( MonotonicClock::now() );
         assignFrameFractions( _polledEvents.size(), unscaledDeltaSeconds );
         // 2-1) 맨 위 가상 입력 원천의 이번 프레임 이벤트를 OS 이벤트 뒤에 붙인다. 같은 재생 경로(3)를 탄다. 멈춘 아래 원천도 프레임은 센다.
         if ( isVirtualInputAttached() )
@@ -834,8 +818,6 @@ namespace sw
                 GamepadDevice* pPad = getGamepad( rawEvent._deviceIndex );
                 if ( rawEvent._bSynthetic == SW_TRUE && pPad != nullptr )
                     pPad->setVirtualConnected( rawEvent._payload._gamepadData._bConnected == SW_TRUE );
-                if ( _onGamepadConnectionChanged.isBound() )
-                    _onGamepadConnectionChanged.get()( rawEvent._deviceIndex, rawEvent._payload._gamepadData._bConnected == SW_TRUE );
                 break;
             }
 
@@ -1117,12 +1099,7 @@ namespace sw
 
     void InputSubsystem::setActiveGlyphStyle( InputGlyphStyle type )
     {
-        if ( _activeGlyphStyle != type )
-        {
-            _activeGlyphStyle = type;
-            if ( _onActiveDeviceChanged.isBound() )
-                _onActiveDeviceChanged.get()( type );
-        }
+        _activeGlyphStyle = type;
     }
 
     bool InputSubsystem::wasAnyInputPressed() const
@@ -1525,13 +1502,6 @@ namespace sw
             _bWindowFocused     = bFocused ? SW_TRUE : SW_FALSE;
             _bMouseLockEngaged  = bFocused ? SW_TRUE : SW_FALSE;
         }
-        syncMouseLock();
-    }
-
-    void InputSubsystem::setMouseClipSubRect( int32 left, int32 top, int32 right, int32 bottom )
-    {
-        if ( _pMouse != nullptr )
-            _pMouse->setClipSubRect( left, top, right, bottom );
         syncMouseLock();
     }
 

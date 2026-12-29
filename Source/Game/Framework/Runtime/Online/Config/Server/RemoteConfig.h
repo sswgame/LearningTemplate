@@ -96,7 +96,6 @@ namespace sw
         void submitSet( ServiceStore& store, string_view key, const RemoteConfigValue& value, const ServiceAuditEntry& audit );
 
         [[nodiscard]] bool tryGetInteger( string_view key, int64& outValue ) const;
-        [[nodiscard]] bool tryGetReal( string_view key, float64& outValue ) const;
         [[nodiscard]] bool tryGetText( string_view key, string& outValue ) const;
         /**
          * @brief 클라이언트에 보이는 키(`_bClientVisible`)의 글 · 정수 값을 글로 돌려줍니다. 숨은 키 · 다른 종류 · 없는 키는 빈 값입니다.

@@ -60,8 +60,6 @@ namespace sw::editor
         /** @brief 폴더 오브젝트에 붙는 태그입니다. */
         static constexpr HashedNameLiteral kFolderTagName{ "Editor.Folder" };
 
-        /** @brief 표시 순서에서 @p pLeft 가 @p pRight 보다 앞이면 true 입니다(형제 번호, 같으면 오브젝트 id). */
-        static bool isBefore( const GameObject* pLeft, const GameObject* pRight );
         /** @brief 형제 목록을 표시 순서로 정렬합니다(안정 정렬). */
         static void sortSiblings( vector<GameObject*>& inoutSiblings );
         /** @brief @p parent 의 자식을 표시 순서로 모읍니다(먼저 비운다). */

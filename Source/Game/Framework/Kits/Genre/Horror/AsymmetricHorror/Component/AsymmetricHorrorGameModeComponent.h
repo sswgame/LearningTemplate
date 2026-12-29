@@ -84,7 +84,6 @@ namespace sw
         bool            isEveryGatePowered() const { return requireMatch().isEveryGatePowered(); }
         FUNCTION( Watch = "AsymmetricHorror.GatesPowered", Tooltip = "1 when the exit gates have power" )
         optional<bool> findGatesPowered() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::isEveryGatePowered ); }
-        float32        getPlayerX() const;
         FUNCTION( Watch = "AsymmetricHorror.PlayerX", Tooltip = "Absolute X of survivor 0 (m)" )
         optional<float32> findPlayerX() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::getPlayerX ); }
         /** @brief 생존자 0 이 하고 있는 일(`SurvivorActivity`)입니다. */
@@ -101,22 +100,16 @@ namespace sw
         optional<float32> findPlayerScore() const;
         FUNCTION( Watch = "AsymmetricHorror.SkillCheckLeft", Tooltip = "Seconds until the open skill check of the first survivor is due; absent while no check is open" )
         optional<float32> findSkillCheckLeft() const;
-        int32             getDroppedPalletCount() const;
         FUNCTION( Watch = "AsymmetricHorror.PalletsDropped", Tooltip = "Pallets lying across the path (dropped and not broken yet)" )
         optional<int32> findDroppedPalletCount() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::getDroppedPalletCount ); }
-        int32           countKickedGenerators() const;
         FUNCTION( Watch = "AsymmetricHorror.KickedGenerators", Tooltip = "Generators losing progress after a kick" )
         optional<int32> findKickedGenerators() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::countKickedGenerators ); }
-        float32         sumRepairProgress() const;
         FUNCTION( Watch = "AsymmetricHorror.RepairProgress", Tooltip = "Repair progress of all generators added up (1 each)" )
         optional<float32> findRepairProgress() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::sumRepairProgress ); }
-        bool              isHatchOpen() const { return requireMatch().isHatchOpen(); }
         FUNCTION( Watch = "AsymmetricHorror.HatchOpen", Tooltip = "1 while the hatch stands open" )
         optional<bool> findHatchOpen() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::isHatchOpen ); }
-        float32        getCollapseLeft() const { return requireMatch().getCollapseLeft(); }
         FUNCTION( Watch = "AsymmetricHorror.CollapseLeft", Tooltip = "Seconds until the collapse sacrifices everyone still inside (0 before it starts)" )
         optional<float32> findCollapseLeft() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::getCollapseLeft ); }
-        bool              isKillerStunned() const { return requireMatch().getKiller()._stunRemaining.isActive(); }
         FUNCTION( Watch = "AsymmetricHorror.KillerStunned", Tooltip = "1 while the killer is stunned" )
         optional<bool> findKillerStunned() const { return _match.transformWith( *this, &AsymmetricHorrorGameModeComponent::isKillerStunned ); }
         FUNCTION( Watch = "AsymmetricHorror.KillerTargets", Tooltip = "Survivors the killer remembers seeing or hearing" )
@@ -152,6 +145,13 @@ namespace sw
         int32 countState( SurvivorState state ) const;
         /** @brief 생존자 @p survivor 입니다. 판을 열기 전이거나 없는 번호면 null 입니다. */
         const AsymmetricHorrorSurvivor* findSurvivor( int32 survivor ) const { return _match.has_value() ? _match->findSurvivor( survivor ) : nullptr; }
+        float32                         getPlayerX() const;
+        int32                           getDroppedPalletCount() const;
+        int32                           countKickedGenerators() const;
+        float32                         sumRepairProgress() const;
+        bool                            isHatchOpen() const { return requireMatch().isHatchOpen(); }
+        float32                         getCollapseLeft() const { return requireMatch().getCollapseLeft(); }
+        bool                            isKillerStunned() const { return requireMatch().getKiller()._stunRemaining.isActive(); }
 
     private:
         PROPERTY( Category = "Match", DisplayName = "Killer", Tooltip = "Killer id (catalog) the bot plays" )

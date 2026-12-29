@@ -55,13 +55,6 @@ namespace sw
         return XMLReadUtil::loadDetachedDocument( xmlText, sourceName, TelemetrySchemaInternal::kRootName, *this, &TelemetrySchema::loadRoot );
     }
 
-    void TelemetrySchema::clear()
-    {
-        _events.clear();
-        _settings = TelemetryPipelineSettings{};
-        _version  = 0;
-    }
-
     const TelemetryEventDef* TelemetrySchema::findEvent( const hashed_string& eventID ) const
     {
         return VectorUtil::findBy<&TelemetryEventDef::_id>( _events, eventID );

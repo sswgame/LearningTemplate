@@ -423,6 +423,16 @@ namespace sw
         /** @brief `fixed_string` 서식 인자가 대상 버퍼 안을 가리키는지 봅니다. */
         struct FixedStringFormatUtil
         {
+
+            /** @brief 서식 인자가 쓰는 버퍼를 가리키면 멈춥니다. 쓰는 동안 그 인자를 읽으면 앞에 쓴 글이 섞인다. */
+            template <uint32 N, typename... Args>
+            static void assertFormatArgumentsOutside( const fixed_string<N>& outValue, const Args&... args ) noexcept
+            {
+                if ( ( isFormatArgumentInside( outValue.data(), N + 1, args ) || ... ) )
+                    SW_LOW_LEVEL_FATAL( "fixed_string format argument points into the destination buffer" );
+            }
+
+        private:
             /** @brief 서식 인자 @p argument 가 글이고 @p pBuffer 의 @p cellCount 칸 안을 가리키면 true 입니다. 글이 아닌 인자는 false 입니다. */
             template <typename TArg>
             static bool isFormatArgumentInside( const utf8* pBuffer, const uint32 cellCount, const TArg& argument ) noexcept
@@ -439,14 +449,6 @@ namespace sw
                     pText = string_view( argument ).data();
                 }
                 return pText != nullptr && pBuffer <= pText && pText < pBuffer + cellCount;
-            }
-
-            /** @brief 서식 인자가 쓰는 버퍼를 가리키면 멈춥니다. 쓰는 동안 그 인자를 읽으면 앞에 쓴 글이 섞인다. */
-            template <uint32 N, typename... Args>
-            static void assertFormatArgumentsOutside( const fixed_string<N>& outValue, const Args&... args ) noexcept
-            {
-                if ( ( isFormatArgumentInside( outValue.data(), N + 1, args ) || ... ) )
-                    SW_LOW_LEVEL_FATAL( "fixed_string format argument points into the destination buffer" );
             }
         };
 

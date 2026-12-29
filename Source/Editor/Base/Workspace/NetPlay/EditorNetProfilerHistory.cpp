@@ -13,6 +13,20 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /**
+         * @brief 누적 값 둘의 차를 초당 값으로 바꿉니다. 줄었거나(연결 통계가 새로 시작) 시간이 흐르지 않았으면 0 입니다.
+         * @details 패킷 · 재전송 · 복제 셈이 모두 이 하나로 초당 값을 낸다(누적 값을 읽는 약속이 둘로 갈라지지 않게).
+         */
+        float32 computeRate( uint64 previous, uint64 current, float64 elapsedSeconds )
+        {
+            if ( current < previous || elapsedSeconds <= 0.0 )
+                return 0.0f;
+            return static_cast<float32>( static_cast<float64>( current - previous ) / elapsedSeconds );
+        }
+    } // namespace
+
     const EditorNetProfilerSample* EditorNetProfilerSeries::findLatest() const
     {
         return _ring.empty() ? nullptr : &_ring.back();
@@ -36,13 +50,6 @@ namespace sw::editor
             peak = MathUtil::max( peak, sample._values[channel] );
         }
         return peak;
-    }
-
-    float32 EditorNetProfilerSample::computeRate( uint64 previous, uint64 current, float64 elapsedSeconds )
-    {
-        if ( current < previous || elapsedSeconds <= 0.0 )
-            return 0.0f;
-        return static_cast<float32>( static_cast<float64>( current - previous ) / elapsedSeconds );
     }
 
     EditorNetProfilerSample EditorNetProfilerSample::makeSample( const NetStatsReport* pPrevious, Duration elapsed, const NetStatsReport& report )

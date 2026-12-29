@@ -202,18 +202,6 @@ namespace sw
         return pDef->_maxDistance;
     }
 
-    void InteractableComponent::setInteractionID( const hashed_string& id )
-    {
-        _interactionID = CatalogKey<InteractionDef>( id );
-        resolveDefinition();
-    }
-
-    void InteractableComponent::setCatalogPath( string_view path )
-    {
-        _catalogPath = path;
-        resolveDefinition();
-    }
-
     InteractionBlockReason InteractableComponent::findBlockReason( const GameObject& interactor ) const
     {
         const InteractionDef* pDef = getDefinition();

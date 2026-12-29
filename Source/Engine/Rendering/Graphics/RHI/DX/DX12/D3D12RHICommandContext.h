@@ -61,18 +61,10 @@ namespace sw
 
         /** @brief 새 네이티브 리스트에 기록을 시작합니다 — 걸린 것이 없다(`D3D12RecordingState` 를 되돌리는 자리와 짝이다). */
         void beginRecording() { resetBindings(); }
-        /** @brief 아직 기록 시작 전이면 얼로케이터와 리스트를 Reset 하고 기록 상태로 표시합니다. */
-        void ensureRecording();
         /** @brief 이 컨텍스트가 기록 중인 네이티브 커맨드 리스트를 반환합니다. */
         ID3D12GraphicsCommandList4* getNativeCommandList() const { return _pCommandList; }
         /** @brief 프레임 스트림의 기록 대상 네이티브 리스트를 교체합니다(디바이스가 프레임 조각을 자를 때). */
         void rebindCommandList( ID3D12GraphicsCommandList4* pCmdList ) { _pCommandList = pCmdList; }
-        /**
-         * @brief 명령을 기록할 네이티브 리스트를 반환합니다. 부르는 것 자체가 "이 리스트에 뭔가 적었다" 는 표시입니다.
-         * @details 모든 기록 호출이 이 함수를 지납니다(`_pCommandList` 직접 접근은 `hasNativeStream` · 루트 상태 바인딩 · PIX 표지뿐입니다). 프레임 스트림
-         *          조각이 비어 있는지를 디바이스가 이 표시로 압니다. 빈 조각은 잘라 내보내지 않습니다(D3D12RecordingState).
-         */
-        ID3D12GraphicsCommandList4* commandListForRecord();
 
         void blitTextureNative( const RHICheckedTextureBlit& blit ) override;
         /** @brief 앨리어싱 배리어(앞 리소스를 특정하지 않는다)를 기록합니다 — 힙에 겹쳐 놓은 텍스처의 프레임 첫 쓰기 앞. */
@@ -150,6 +142,14 @@ namespace sw
          *          거기서 암묵 승격된다(버퍼 규칙). 텍스처는 감쇠하지 않으므로 컴퓨트 큐에서 읽을 텍스처는 생산자(그래픽스)가 컴퓨트가 아는 상태(RW · NON_PIXEL)로 넘겨 둔다.
          */
         D3D12_RESOURCE_STATES toQueueState( D3D12_RESOURCE_STATES state ) const;
+        /** @brief 아직 기록 시작 전이면 얼로케이터와 리스트를 Reset 하고 기록 상태로 표시합니다. */
+        void ensureRecording();
+        /**
+         * @brief 명령을 기록할 네이티브 리스트를 반환합니다. 부르는 것 자체가 "이 리스트에 뭔가 적었다" 는 표시입니다.
+         * @details 모든 기록 호출이 이 함수를 지납니다(`_pCommandList` 직접 접근은 `hasNativeStream` · 루트 상태 바인딩 · PIX 표지뿐입니다). 프레임 스트림
+         *          조각이 비어 있는지를 디바이스가 이 표시로 압니다. 빈 조각은 잘라 내보내지 않습니다(D3D12RecordingState).
+         */
+        ID3D12GraphicsCommandList4* commandListForRecord();
 
     private:
         D3D12RHIDevice*                _pDevice;

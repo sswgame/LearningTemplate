@@ -42,24 +42,6 @@ namespace sw::editor
         static constexpr int32   kMaxBandwidthKilobytesPerSecond = 10240;
         /** @brief 스파이크(모두 버리기)의 기본 길이(초)입니다. */
         static constexpr Duration kDefaultSpikeSeconds = Duration::fromSeconds( 3 );
-
-        /** @brief 조건에서 패널 값을 만듭니다(지연 · 흔들림 · 손실 · 대역폭 — 중복 · 순서 바꿈은 패널에 없다). */
-        static EditorNetEmulationParams makeLinkParams( const NetEmulationConditions& conditions );
-        /** @brief 패널 값을 조건으로 바꿉니다. 패널에 없는 칸은 기본값입니다. */
-        static NetEmulationConditions makeConditions( const EditorNetEmulationParams& emulationParams );
-
-        /** @brief `net.emulation <up|down|both> latency=… …` — 그 방향을 이 값으로 둡니다(앞 상태와 상관없이). */
-        static string makeLinkCommand( NetEmulationDirection direction, const EditorNetEmulationParams& emulationParams );
-        /** @brief `net.emulation both <프리셋>` — 두 방향을 프리셋으로 둡니다(양쪽이 같은 값이면 왕복이 그 회선이다). */
-        static string makePresetCommand( string_view presetName );
-        /** @brief `net.emulation spike <초>` — 그동안 보내고 받는 것을 모두 버립니다. */
-        static string makeSpikeCommand( Duration spike );
-
-        /**
-         * @brief 명령 대상 글(`server` · `client<N>` · `clients` · `all` · 프로세스 번호)을 프로세스 번호 구간으로 읽습니다.
-         * @details 0 번이 서버이고 클라이언트 N 은 N 번이다. 구간이 비거나 없는 번호면 false 입니다.
-         */
-        [[nodiscard]] static bool tryParseTarget( string_view text, int32 processCount, int32& outFirstIndex, int32& outLastIndex );
     };
 
     /** @brief Conditions 탭이 한 프레임 그릴 값입니다. 포인터 · 참조를 두지 않는다(MVVM 계약). */

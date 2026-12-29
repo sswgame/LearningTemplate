@@ -191,8 +191,6 @@ namespace sw
         /** @brief 컨텍스트가 캐시를 묻지 않고 같은 그룹을 다시 걸었습니다(진단 수만 센다). */
         void recordReuse() { ++_hitCount; }
 
-        /** @brief 항목 목록의 해시입니다(레이아웃 포함). 장치 없이 돌아 단위 테스트가 본다. */
-        [[nodiscard]] static uint64 makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& entryList );
         /** @brief 두 항목 목록이 같은 자원을 같은 번호 · 범위로 거는지입니다(구조체 패딩을 비교하지 않으려고 칸마다 본다). */
         [[nodiscard]] static bool isSameEntryList( const vector<WGPUBindGroupEntry>& listA, const vector<WGPUBindGroupEntry>& listB );
 
@@ -314,10 +312,9 @@ namespace sw
         /** @brief 표면을 놓습니다. */
         void destroy();
 
-        WGPUTextureView   getCurrentView() const { return _currentView.get(); }
-        WGPUTexture       getCurrentTexture() const { return _currentTexture.get(); }
-        WGPUTextureFormat getFormat() const { return _format; }
-        RHIFormat         getRHIFormat() const { return _rhiFormat; }
+        WGPUTextureView getCurrentView() const { return _currentView.get(); }
+        WGPUTexture     getCurrentTexture() const { return _currentTexture.get(); }
+        RHIFormat       getRHIFormat() const { return _rhiFormat; }
 
     private:
         /** @brief 받은 텍스처와 뷰 참조를 놓습니다. 표면 쪽 정리는 부르는 쪽(`endFrame` · `destroy`)이 한다. */
@@ -369,12 +366,6 @@ namespace sw
          * @details GPU 시계를 지금 묻는 길은 WebGPU 에 없어 `readGPUClockNanos` 는 기본값(false)이고, 외부 타임라인(Tracy)은 열지 않는다.
          */
         uint32 getTimestampSlotCount() const override;
-
-        /**
-         * @brief 장치가 @p format 을 만들 WebGPU 형식입니다. 장치 기능에 따른 대체를 여기서 한다 — R16G16_SNORM 은 tier1 이 없으면 RG16Float(셰이더는 `.rg` 를 [-1, 1] 실수로
-         *        읽어 같다), D24S8 은 Depth32FloatStencil8 이 있으면 그것(깊이를 되읽을 수 있다). 못 만드는 형식은 `Undefined` 입니다.
-         */
-        [[nodiscard]] WGPUTextureFormat toTextureFormat( RHIFormat format ) const;
 
     protected:
         bool                         waitIdleInternal() override;
@@ -484,6 +475,11 @@ namespace sw
         uint64 findBindlessChangeSerial() const;
         /** @brief 이번 프레임(다음 제출)의 시리얼입니다. 상수 링 칸 · 지연 해제가 이 값을 쓴다. 어느 스레드에서나 읽는다. */
         uint64 getFrameSerial() const { return _frameFenceRing.getRecordingSerial(); }
+        /**
+         * @brief 장치가 @p format 을 만들 WebGPU 형식입니다. 장치 기능에 따른 대체를 여기서 한다 — R16G16_SNORM 은 tier1 이 없으면 RG16Float(셰이더는 `.rg` 를 [-1, 1] 실수로
+         *        읽어 같다), D24S8 은 Depth32FloatStencil8 이 있으면 그것(깊이를 되읽을 수 있다). 못 만드는 형식은 `Undefined` 입니다.
+         */
+        [[nodiscard]] WGPUTextureFormat toTextureFormat( RHIFormat format ) const;
 
     private:
         /** @brief 상수 링 하나입니다. 담을 바이트는 CPU 쪽에 모았다가 제출 전에 한 번 올린다. */

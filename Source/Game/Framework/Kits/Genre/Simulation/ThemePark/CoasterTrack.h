@@ -117,8 +117,6 @@ namespace sw
 
         CoasterTrack();
 
-        /** @brief 점을 모두 지웁니다. */
-        void clear();
         /** @brief 점을 덧붙입니다(빌더가 씁니다). 앞 점과 거의 같은 위치이면 버립니다. */
         void appendPoint( const float3& position, const float3& up, CoasterSegmentFlag flags );
         /** @brief 거리, 접선, 위쪽 벡터를 다시 계산합니다. @p bClosed 가 true 이면 마지막 점에서 첫 점으로 이어지는 회로로 봅니다. */
@@ -163,8 +161,6 @@ namespace sw
 
         /** @brief 처음 위치와 방향(요, 도)으로 되돌리고 점을 지웁니다. */
         void reset( const float3& startPosition, float32 startHeadingDegrees );
-        /** @brief 조각 하나를 이어 붙입니다. */
-        void appendPiece( const CoasterTrackPiece& piece );
         /** @brief 조각들을 차례로 이어 붙입니다. */
         void appendPieces( const vector<CoasterTrackPiece>& pieces );
         /** @brief 지금까지의 점으로 트랙을 만듭니다. @p bCloseCircuit 가 true 이면 시작점으로 이어 닫습니다. */
@@ -179,6 +175,8 @@ namespace sw
         void appendLoop( const CoasterTrackPiece& piece );
         /** @brief 점 하나를 더합니다. 위쪽 벡터는 세계 위쪽을 접선에 직교로 맞춘 것에, 뱅크(라디안)만큼 접선 둘레로 돌린 값입니다. */
         void appendPoint( const float3& position, const float3& tangent, float32 bank, CoasterSegmentFlag flags );
+        /** @brief 조각 하나를 이어 붙입니다. */
+        void appendPiece( const CoasterTrackPiece& piece );
 
     private:
         vector<CoasterTrack::Point> _points;

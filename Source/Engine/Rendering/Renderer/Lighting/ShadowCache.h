@@ -70,8 +70,6 @@ namespace sw
          * @details 정적 세대는 메시 집합 · 변환만 본다 — PSO 가 도착해도 오르지 않아, 빠진 채 유효로 두면 그 그림자가 집합이 바뀔 때까지 없다.
          */
         void markIncomplete();
-        /** @brief 캐시를 버립니다(다음 `update` 가 모두 다시 그린다). 장치 교체 · 텍스처를 놓을 때 부른다. */
-        void invalidate();
 
         /** @brief 캐시 층 텍스처를 점광 · 스폿 아틀라스(`LocalShadowMap`) 형식 · 크기로 둡니다(아틀라스 첨부의 값). 다르면 다시 만들고 이번 프레임의 Reuse 를 Rebuild 로 바꾼다. 실패하면 false 이고 그 프레임은 캐시를 쓰지 않는다. */
         [[nodiscard]] bool ensureLayer( IRHIDevice* pDevice, RHIFormat atlasFormat, uint32 atlasResolution );
@@ -93,6 +91,8 @@ namespace sw
 
         /** @brief 정체 @p key 의 지난 프레임 타일입니다. 없으면 nullptr 입니다. */
         const CachedTile* findCached( uint64 key ) const;
+        /** @brief 캐시를 버립니다(다음 `update` 가 모두 다시 그린다). 장치 교체 · 텍스처를 놓을 때 부른다. */
+        void invalidate();
 
     private:
         unordered_map<uint64, CachedTile> _cachedMap;     ///< 지난 프레임 타일(정체 → 타일)

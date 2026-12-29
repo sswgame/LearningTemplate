@@ -142,8 +142,6 @@ namespace sw
          *         강체 부품이 첫 부품이거나 제 스킨을 가졌거나 소켓 본이 첫 부품의 본 수 밖이거나, 합친 정점이 하나도 없으면 그 까닭입니다.
          */
         [[nodiscard]] static expected<MeshMergeResult> mergeMeshes( vector_reference<const MeshMergePart> parts, const IMeshMergeHook* pHooks );
-        /** @brief 메시 정점의 본 영향을 형상의 스킨 가중치로 옮깁니다(슬롯 그대로). */
-        [[nodiscard]] static SkinInfluence toSkinInfluence( const MeshSkinVertex& skin );
         /** @brief 형상의 스킨 가중치를 메시 정점의 본 영향으로 옮깁니다(슬롯 그대로). */
         [[nodiscard]] static MeshSkinVertex toMeshSkin( const SkinInfluence& influence );
     };

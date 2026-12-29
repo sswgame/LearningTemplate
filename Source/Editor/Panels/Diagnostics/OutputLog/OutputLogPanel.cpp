@@ -139,6 +139,35 @@ namespace sw::editor
                 }
                 return 0;
             }
+
+            /** @brief 로그 행의 범주입니다 — id 의 영역(`LogEntry::getCategory`)이고, id 없는 줄은 모듈 태그입니다. 태그 팝업이 이것으로 거른다. */
+            static string_view getEntryCategory( const LogEntry& entry )
+            {
+                const string_view category = entry.getCategory();
+                return category.empty() ? string_view{ entry._tag } : category;
+            }
+
+            /** @brief 로그 행이 가리키는 소스 위치를 IDE 로 엽니다. 메시지 안의 위치를 먼저 씁니다. */
+            static void openEntryInIDE( const LogEntry& entry )
+            {
+                EditorSourceLocation location;
+                if ( EditorSourceLocation::tryGetLogEntryLocation( entry._message, entry._file, entry._line, location ) )
+                    (void)EditorSourceLocation::openInIDE( location ); // 실패는 openInIDE 가 경고로 남긴다
+            }
+
+            /** @brief 이번 실행의 로그 파일(없으면 로그 폴더)을 파일 탐색기로 보입니다. */
+            static void showLogFileInExplorer()
+            {
+                ILogBackend* pSink = Logger::getGlobalBackend();
+                if ( pSink == nullptr || pSink->getLogFolderPath().empty() )
+                {
+                    SW_LOG_WARNING_ID( "OutputLogPanel.NoLogFileFolder", "No log file folder (the log sink writes no file)" );
+                    return;
+                }
+                // 이번 실행의 파일은 백엔드만 안다 — 폴더의 "가장 새 파일" 은 같은 폴더를 쓰는 다른 프로세스의 것일 수 있다.
+                const string logFilePath = pSink->getLogFilePath();
+                (void)OutputLogViewModel::showInFileExplorer( logFilePath.empty() ? string( pSink->getLogFolderPath() ) : logFilePath );
+            }
         };
     } // namespace
 
@@ -209,7 +238,7 @@ namespace sw::editor
             if ( entry._level >= LogLevel::Count || _levelEnabledArray[entry._level] == false )
                 continue;
 
-            if ( _tagFilter.isTagVisible( getEntryCategory( entry ) ) == false )
+            if ( _tagFilter.isTagVisible( OutputLogPanelInternal::getEntryCategory( entry ) ) == false )
                 continue;
 
             if ( filter.matchesAny( { entry._message, entry._tag, entry.getCategory(), entry._file } ) == false )
@@ -390,7 +419,7 @@ namespace sw::editor
         }
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "CopyAll" ) );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "OpenLogFile" ) } ) )
-            showLogFileInExplorer();
+            OutputLogPanelInternal::showLogFileInExplorer();
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorConsole", "OpenLogFile" ) );
     }
 
@@ -511,7 +540,7 @@ namespace sw::editor
             EditorWidgets::drawTooltip( tooltipText.c_str() );
         }
         if ( EditorInputGUI::wasItemDoubleClicked() )
-            openEntryInIDE( entry );
+            OutputLogPanelInternal::openEntryInIDE( entry );
 
         // 줄을 누르면 고르고, 누른 채 끌거나 Shift 로 누르면 넓히고, Ctrl 로 누르면 넣고 뺀다(언리얼 Output Log 의 여러 줄 선택). 선택 밖 줄을 오른쪽으로 누르면 그 줄만 고른다(R2).
         if ( bListHovered && ImGui::IsMouseHoveringRect( rowMin, rowMax, false ) )
@@ -543,7 +572,7 @@ namespace sw::editor
         if ( popupScope.isOpen() == false )
             return;
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "OpenInIDE" ) } ) )
-            openEntryInIDE( entry );
+            OutputLogPanelInternal::openEntryInIDE( entry );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyMessage" ) } ) )
             ImGui::SetClipboardText( entry._message.c_str() );
         if ( EditorWidgets::drawMenuItem( { SW_LOCKEY( "EdLabel", "CopyFullLogLine" ) } ) )
@@ -572,12 +601,6 @@ namespace sw::editor
             _bScrollToEnd = SW_TRUE;                                                   // 친 명령의 답을 보도록 맨 아래로 내린다
             ImGui::SetKeyboardFocusHere( OutputLogPanelInternal::kFocusPreviousItem ); // 이어서 칠 수 있게 입력 줄에 머문다
         }
-    }
-
-    string_view OutputLogPanel::getEntryCategory( const LogEntry& entry )
-    {
-        const string_view category = entry.getCategory();
-        return category.empty() ? string_view{ entry._tag } : category;
     }
 
     bool OutputLogPanel::isMessageInSnapshot( string_view message ) const
@@ -630,19 +653,6 @@ namespace sw::editor
         ImGui::SetClipboardText( text.c_str() );
     }
 
-    void OutputLogPanel::showLogFileInExplorer()
-    {
-        ILogBackend* pSink = Logger::getGlobalBackend();
-        if ( pSink == nullptr || pSink->getLogFolderPath().empty() )
-        {
-            SW_LOG_WARNING_ID( "OutputLogPanel.NoLogFileFolder", "No log file folder (the log sink writes no file)" );
-            return;
-        }
-        // 이번 실행의 파일은 백엔드만 안다 — 폴더의 "가장 새 파일" 은 같은 폴더를 쓰는 다른 프로세스의 것일 수 있다.
-        const string logFilePath = pSink->getLogFilePath();
-        (void)OutputLogViewModel::showInFileExplorer( logFilePath.empty() ? string( pSink->getLogFolderPath() ) : logFilePath );
-    }
-
     void OutputLogPanel::updatePlayReactions()
     {
         const bool bStopped          = OutputLogViewModel::isPlayStopped();
@@ -689,18 +699,11 @@ namespace sw::editor
         _tagCaches.reserve( _drawSnapshots.size() );
         for ( const OutputLogEntry& entry : _drawSnapshots )
         {
-            _tagCaches.push_back( string{ getEntryCategory( entry ) } );
+            _tagCaches.push_back( string{ OutputLogPanelInternal::getEntryCategory( entry ) } );
         }
         VectorUtil::sortUnique( _tagCaches );
         _tagCacheGeneration = _snapshotGeneration;
         return _tagCaches;
-    }
-
-    void OutputLogPanel::openEntryInIDE( const LogEntry& entry )
-    {
-        EditorSourceLocation location;
-        if ( EditorSourceLocation::tryGetLogEntryLocation( entry._message, entry._file, entry._line, location ) )
-            (void)EditorSourceLocation::openInIDE( location ); // 실패는 openInIDE 가 경고로 남긴다
     }
 
     void OutputLogPanel::shutdown()
@@ -728,5 +731,4 @@ namespace sw::editor
         }
         _bHasNewLogs = true;
     }
-
 } // namespace sw::editor

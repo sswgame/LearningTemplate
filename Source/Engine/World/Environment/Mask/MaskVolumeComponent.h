@@ -59,20 +59,11 @@ namespace sw
         }
         ~MaskVolumeComponent() override = default;
 
-        void               setVolume( const VolumeShape& volume ) { _volume = volume; }
-        const VolumeShape& getVolume() const { return _volume; }
-        void               setChannels( MaskChannel channels ) { _channels = channels; }
-        MaskChannel        getChannels() const { return _channels; }
+        void setVolume( const VolumeShape& volume ) { _volume = volume; }
+        void setChannels( MaskChannel channels ) { _channels = channels; }
 
-        /**
-         * @brief 지금 변환으로 놓인 모양입니다. 무한 모양은 0 행이라 어디서나 원점이다.
-         * @return 크기가 0 인 모양(반 크기 · 반지름 0, 배율 0)이면 false 다. 아무것도 가리지 않는다
-         */
-        [[nodiscard]] bool tryComputePlacedShape( PlacedVolumeShape& outShape ) const;
         /** @brief 월드 점 @p worldPosition 이 모양 안(경계 포함)이면 true 입니다. */
         [[nodiscard]] bool containsPoint( const float3& worldPosition ) const;
-        /** @brief 라이트 버퍼 꼬리 원소로 씁니다(배치는 binding_slots.hlsli 10 절). 모양이 비면 false 이고 @p outElement 는 그대로입니다. */
-        [[nodiscard]] bool writeGPUElement( GPULight& outElement ) const;
 
         /** @brief @p manager 의 켜진 마스크 볼륨 가운데 @p worldPosition 을 덮는 것의 채널을 모두 합칩니다. 없으면 `None` 입니다. 게임 스레드, 읽기만 합니다. */
         [[nodiscard]] static MaskChannel findChannelsAt( const GameObjectManager& manager, const float3& worldPosition );
@@ -86,6 +77,15 @@ namespace sw
          * @details 채널이 없거나 모양이 빈 볼륨은 싣지 않는다 — 셰이더가 도는 수를 줄인다.
          */
         static void collectGPUElements( const GameObjectManager& manager, vector<GPULight>& outList );
+
+    private:
+        /**
+         * @brief 지금 변환으로 놓인 모양입니다. 무한 모양은 0 행이라 어디서나 원점이다.
+         * @return 크기가 0 인 모양(반 크기 · 반지름 0, 배율 0)이면 false 다. 아무것도 가리지 않는다
+         */
+        [[nodiscard]] bool tryComputePlacedShape( PlacedVolumeShape& outShape ) const;
+        /** @brief 라이트 버퍼 꼬리 원소로 씁니다(배치는 binding_slots.hlsli 10 절). 모양이 비면 false 이고 @p outElement 는 그대로입니다. */
+        [[nodiscard]] bool writeGPUElement( GPULight& outElement ) const;
 
     private:
         PROPERTY( Category = "Mask", DisplayName = "Shape", Tooltip = "Box half extents or sphere radius in the component's local space (it turns and scales with the component)" )

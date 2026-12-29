@@ -27,8 +27,6 @@ namespace sw
         /** @brief 남길 글자를 고르는 판정입니다. true 인 글자는 그대로, 나머지는 `%XX` 로 쓴다. */
         using KeepPredicate = bool ( * )( utf8 ch );
 
-        /** @brief RFC 3986 비예약 글자(`A-Za-z0-9-._~`)인지입니다. */
-        [[nodiscard]] static constexpr bool isUnreserved( const utf8 ch ) noexcept { return CharUtil::isAlphaNumeric( ch ) || CharUtil::isAnyOf( ch, "-._~" ); }
         /** @brief 비예약 글자이거나 경로 구분자 `/` 인지입니다(경로를 통째로 실을 때). */
         [[nodiscard]] static constexpr bool isUnreservedOrSlash( const utf8 ch ) noexcept { return isUnreserved( ch ) || ch == '/'; }
 
@@ -44,5 +42,9 @@ namespace sw
          * @details `%` 아닌 글자는 그대로 옮긴다. 푼 값이 NUL · 제어 문자여도 거절하지 않으니, 이름 · 경로로 쓰는 쪽이 따로 가린다.
          */
         [[nodiscard]] static bool decode( string_view text, string& outText, PercentPlus plus = PercentPlus::Literal );
+
+    private:
+        /** @brief RFC 3986 비예약 글자(`A-Za-z0-9-._~`)인지입니다. */
+        [[nodiscard]] static constexpr bool isUnreserved( const utf8 ch ) noexcept { return CharUtil::isAlphaNumeric( ch ) || CharUtil::isAnyOf( ch, "-._~" ); }
     };
 } // namespace sw

@@ -125,8 +125,6 @@ namespace sw
 
         /** @brief XML 본문을 읽습니다. 틀리면 false 이고 내용은 부르기 전 그대로입니다(`StagedRead::into`). */
         [[nodiscard]] bool loadFromDetachedText( string_view xml, string_view sourceLabel );
-        /** @brief 모두 비웁니다. */
-        void clear();
 
         const vector<RigTargetDef>&        getTargets() const { return _targets; }
         const vector<unique_ptr<RigNode>>& getNodes() const { return _nodes; }

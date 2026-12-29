@@ -79,12 +79,6 @@ namespace sw::editor
         /** @brief @p mode 가 고치는 배열입니다. */
         static TerrainBrushTarget getTarget( TerrainBrushMode mode );
 
-        /**
-         * @brief 중심에서 @p distance 떨어진 곳의 가중치입니다.
-         * @details 안쪽 반경 = 반경 × (1 − 감쇠) 안은 1, 반경 밖은 0, 그 사이는 smoothstep 으로 줄어든다.
-         */
-        static float32 computeFalloffWeight( float32 distance, const TerrainBrushParams& params );
-
         /** @brief 중심 (x, z) 의 브러시가 닿는 샘플을 @p outSamples 에 채웁니다(지우고 채운다). 격자 밖은 잘라 냅니다. */
         static void collectSamples( const float2& center, const TerrainBrushGrid& grid, const TerrainBrushParams& params,
                                     vector<TerrainBrushSample>& outSamples );

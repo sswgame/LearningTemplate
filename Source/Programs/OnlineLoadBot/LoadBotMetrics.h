@@ -147,12 +147,14 @@ namespace sw
         [[nodiscard]] expected<string> formatJSON( const LoadBotScenario& scenario, Duration elapsed ) const;
 
         // 동작 · 푸시 · 연결 · 버린 도착의 수는 요약(`summarize`)과 보고서(`formatTable` · `formatJSON`)로만 읽는다.
-        int64 getTotalCompletedCount() const;
-        int64 getTotalErrorCount() const;
-        int64 getErrorKeyCount( string_view errorKey ) const;
-        /** @brief 서로 다른 경기 id 수입니다. */
-        int64                     getDistinctMatchCount() const;
+        int64                     getTotalCompletedCount() const;
+        int64                     getTotalErrorCount() const;
+        int64                     getErrorKeyCount( string_view errorKey ) const;
         const LoadBotServerStats& getServerStats() const { return _serverStats; }
+
+    private:
+        /** @brief 서로 다른 경기 id 수입니다. */
+        int64 getDistinctMatchCount() const;
         /** @brief 봇이 받은 `kBusy`(저장소 충돌을 서버 재시도 안에 풀지 못함) 수입니다. */
         int64 getBusyCount() const;
 

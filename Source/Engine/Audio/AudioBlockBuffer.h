@@ -50,8 +50,6 @@ namespace sw
             return MathUtil::pow( MathUtil::kEuler, -1.0f / samples );
         }
 
-        /** @brief 블록이 비어 있는지입니다. */
-        bool isEmpty() const { return _pData == nullptr; }
         /** @brief 채널 하나의 샘플(프레임 순서)입니다. */
         float32* getChannel( uint32 channelIndex ) const
         {

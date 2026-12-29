@@ -45,7 +45,6 @@ namespace sw
     {
         PropertyMetadataFlag _bits{ PropertyMetadataFlag::None };
 
-        static constexpr PropertyRoleMask makeAll() noexcept { return PropertyRoleMask{}; }
         static constexpr PropertyRoleMask makeRuntimeState() noexcept { return PropertyRoleMask{ PropertyMetadataFlag::RuntimeState }; }
 
         constexpr PropertyRoleMask operator|( const PropertyRoleMask other ) const noexcept { return PropertyRoleMask{ EnumUtil::setFlag( _bits, other._bits ) }; }

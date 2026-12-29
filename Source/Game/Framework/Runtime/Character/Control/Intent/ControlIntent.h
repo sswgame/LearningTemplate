@@ -31,7 +31,6 @@ namespace sw
         /** @brief 서버 틱 @p serverTick 을 그린 화면을 보고 있습니다. 음수(아직 그리지 않음)는 0 입니다. */
         static ControlViewTick makeSeen( float64 serverTick );
 
-        bool isPresent() const { return _value == kPresentValue; }
         /** @brief 보던 서버 틱입니다. 지금을 보고 있으면 @p presentTick 입니다. */
         float64 getServerTick( float64 presentTick ) const { return isPresent() ? presentTick : static_cast<float64>( _value ) / static_cast<float64>( kUnitsPerTick ); }
 
@@ -41,6 +40,9 @@ namespace sw
 
         bool operator==( const ControlViewTick& other ) const { return _value == other._value; }
         bool operator!=( const ControlViewTick& other ) const { return _value != other._value; }
+
+    private:
+        bool isPresent() const { return _value == kPresentValue; }
 
     private:
         explicit ControlViewTick( uint64 value )
@@ -153,8 +155,6 @@ namespace sw
         void clampViewTicks( float64 lowestTick, float64 presentTick );
         /** @brief 버튼 번호가 있고 비트 범위 안인지입니다. */
         static bool isInRange( optional<int32> buttonIndex ) { return buttonIndex.has_value() && 0 <= *buttonIndex && *buttonIndex < kButtonCount; }
-        /** @brief 발동 사건의 번호가 있고 범위 안인지입니다. */
-        static bool isTriggerInRange( optional<int32> buttonIndex ) { return buttonIndex.has_value() && 0 <= *buttonIndex && *buttonIndex < kTriggerIndexCount; }
         /**
          * @brief 축 값 @p axis 를 칸 이동 방향(-1 · 0 · 1)으로 바꿉니다. 절댓값이 @p threshold 를 넘어야 움직인다(스틱 떨림을 고르기 · 칸 이동으로 읽지 않게).
          * @details 유니티 `Input.GetAxisRaw` 에 데드존을 건 값, 언리얼 축 → 이산 입력 바인딩과 같은 자리다. 메뉴 커서 · 카드 고르기 · 칸 커서가 쓴다.

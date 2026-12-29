@@ -65,23 +65,6 @@ namespace sw
     {
     }
 
-    void RetargetProfile::clear()
-    {
-        _chains.clear();
-        _bonePairs.clear();
-        _targetPoses.clear();
-        _sourceSkeletonPath.clear();
-        _targetSkeletonPath.clear();
-        _baseID.clear();
-        _sourceRoot          = hashed_string{};
-        _targetRoot          = hashed_string{};
-        _sourcePelvis        = hashed_string{};
-        _targetPelvis        = hashed_string{};
-        _heightRatioOverride = 0.0f;
-        _translationMode     = RetargetTranslationMode::ScaleByPelvisHeight;
-        _bMapSameNames       = SW_FALSE;
-    }
-
     void RetargetProfile::setRootAndPelvis( const hashed_string& sourceRoot, const hashed_string& targetRoot, const hashed_string& sourcePelvis,
                                             const hashed_string& targetPelvis, RetargetTranslationMode mode )
     {

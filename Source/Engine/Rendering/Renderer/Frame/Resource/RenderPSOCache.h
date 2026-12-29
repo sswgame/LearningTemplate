@@ -196,8 +196,6 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 3) 머티리얼 퍼뮤테이션 변형: 키는 `MaterialPSOKey`(패스 PSO, 퍼뮤테이션 해시, 뷰 모드, 정점 형식, 컬 반전)
         // ------------------------------------------------------------------------------
-        /** @brief 그 키의 항목이 어떤 상태로든(`Building` · `Ready` · `Failed`) 이미 있는지 반환합니다. */
-        bool hasMaterialPSO( const MaterialPSOKey& key ) const;
         /**
          * @brief 그 키가 처음이면 `Building` 항목을 올리고 true 를 반환합니다. 이미 있으면(만드는 중이든 끝났든) 아무것도 하지 않고 false 입니다.
          * @details 만드는 쪽이 "내가 만든다" 를 한 번에 정하는 자리다 — `hasMaterialPSO` 로 묻고 `setMaterialPSO` 로 넣는 두 걸음은 만드는 스레드가 둘이 되면 같은 키를 두 번 만든다.
@@ -252,8 +250,6 @@ namespace sw
          *          `_owned` 가 빈 변형은 패스 PSO 를 그대로 가리킬 뿐이라 놓을 것이 없습니다.
          */
         void releaseAll( IRHIDevice* pDevice );
-        /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
-        void clearAll();
         /**
          * @brief 셰이더 핫 리로드: 그 셰이더로 만든 PSO 만 칸에서 빼 맡아 둡니다(레이아웃 캐시는 그 셰이더 것만 버린다). 빈 자리는 `FramePSOManager::createPassPSOs` · 지연 생성이 다시 채웁니다.
          * @details 언리얼 셰이더 핫 리로드처럼 바뀐 셰이더를 쓰는 PSO 만 다시 만든다 — 패스 자원(상수 버퍼 · 풀 · 그리기 캐시)은 그대로다.
@@ -269,6 +265,12 @@ namespace sw
          * @return 파괴한 PSO 수입니다.
          */
         uint32 releaseMaterialPSOs( IRHIDevice* pDevice );
+
+    private:
+        /** @brief 그 키의 항목이 어떤 상태로든(`Building` · `Ready` · `Failed`) 이미 있는지 반환합니다. */
+        bool hasMaterialPSO( const MaterialPSOKey& key ) const;
+        /** @brief 디바이스가 이미 사라졌을 때 부릅니다. 핸들만 잊습니다. */
+        void clearAll();
 
     private:
         struct Impl;

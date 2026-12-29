@@ -187,22 +187,13 @@ namespace sw::editor
         [[nodiscard]] optional<string> findPath( const AssetGUID& guid ) const;
         /** @brief 에셋 id @p assetID 의 GUID 입니다. 정체성이 없으면 없음입니다. */
         [[nodiscard]] optional<AssetGUID> findGUID( string_view assetID ) const;
-        /** @brief 아는 파일 수입니다. */
-        size_t getFileCount() const { return _data._entryMap.size(); }
         /** @brief 한 번이라도 결과를 넣었으면 true 입니다. */
         bool isReady() const { return _bReady == SW_TRUE; }
-        /** @brief 마지막 전체 스캔이 읽은 텍스트 에셋 수입니다. */
-        uint32 getScannedFileCount() const { return _data._scannedFileCount; }
 
         /** @brief 참조를 훑는 텍스트 에셋이면 true 입니다. 확장자로 정한다(자동화 시나리오 · 리다이렉트 표는 참조자가 아니다). */
         static bool isTextAsset( string_view path );
         /** @brief 텍스트 하나에서 참조를 뽑아 @p outLinks 에 더합니다(비우지 않는다). 대상이 있는지는 보지 않는다. @p mountedDomains 은 프로젝트 도메인(`AssetReferenceFields::getDomains`) 밖의 붙인 디스크 도메인 이름이다. */
         static void extractLinks( string_view text, vector<EditorAssetLink>& outLinks, const vector<string>& mountedDomains = {} );
-        /**
-         * @brief 파일의 글에서 줄의 내용을 뽑습니다. @p pText 는 텍스트 에셋의 글, @p pMetaText 는 원본 곁 `.meta` 의 글이고, 없으면 nullptr 입니다. 아무 스레드에서나 부른다.
-         * @details 정체성은 곁의 `.meta` 에서 읽는다(`.meta` 는 목록의 파일이 아니다 — `EditorContentScan::isListedFile`).
-         */
-        static EditorAssetContent makeContent( const string* pText, const string* pMetaText, const vector<string>& mountedDomains = {} );
 
         /**
          * @brief @p changedID 가 바뀌었을 때(이 색인은 바뀐 파일을 이미 다시 읽은 것이어야 한다, `applyChanges`) 다시 읽을 참조자들을 의존 순서로 @p outOrders 에 담습니다(@p changedID 자신은 넣지 않는다). 먼저 출력 목록을 비운다.

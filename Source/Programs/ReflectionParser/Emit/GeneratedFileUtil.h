@@ -26,9 +26,6 @@ namespace sw
         /** @brief 출력 버퍼를 받아 이미터를 구성합니다. */
         explicit CodeEmit( CodeEmitBuffer& outBuffer ) noexcept;
 
-        /** @brief 내부 출력 버퍼를 반환합니다. */
-        CodeEmitBuffer& getBuffer() noexcept { return _out; }
-
         /** @brief 들여쓰기 단계를 올립니다. */
         CodeEmit& push( int32 levels = 1 );
         /** @brief 들여쓰기 단계를 내립니다. */
@@ -60,9 +57,6 @@ namespace sw
 
         /** @brief 빈 글이면 `nullptr`, 아니면 `quoted` 입니다(적지 않은 선택 글 칸을 서술자에 넣는 꼴). */
         static string quotedOrNull( const string_view value ) { return value.empty() ? string( "nullptr" ) : quoted( value ); }
-
-        /** @brief C++ 문자열 리터럴에 넣을 수 있도록 특수문자를 이스케이프합니다. */
-        static string escapeCppString( const string_view value );
 
         // ------------------------------------------------------------------------------
         // 4) emit — C++ 식 조각(실수 리터럴 · 플래그 OR 식 · 집합체 칸 · 글 표)
@@ -236,9 +230,6 @@ namespace sw
 
         /** @brief 이번 실행의 명령줄 해시입니다. 스탬프를 쓰는 쪽이 `GeneratedManifest::_argsHash` 에 적는다. */
         uint64 getArgsHash() const { return _argsHash; }
-
-        /** @brief 산출물을 정하는 명령줄(입력 목록 · 출력 폴더 · `--dump` · `--depfile` 을 뺀 모두)과 libclang 판(`clang_getClangVersion`)의 해시입니다. 순서도 본다(`--include` 순서는 찾는 순서다). */
-        static uint64 makeArgsHash( const ParserParams& params, string_view libclangVersion );
 
         /**
          * @brief 의존 파일의 쓰기 시각입니다(없으면 0). 경로마다 한 실행에 한 번만 stat 한다. 증분 판정과 파싱 워커들이 함께 부른다.

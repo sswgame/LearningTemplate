@@ -222,11 +222,6 @@ namespace sw
         startPlayback( nullopt, direction );
     }
 
-    void SequencePlayerComponent::playFromFrame( int32 frame, PlayDirection direction )
-    {
-        startPlayback( frame, direction );
-    }
-
     bool SequencePlayerComponent::playRemote( int32 frame )
     {
         startPlayback( frame, PlayDirection::Forward );

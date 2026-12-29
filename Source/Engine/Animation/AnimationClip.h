@@ -85,17 +85,13 @@ namespace sw
         /** @brief (IAnimationPlayable) 알림 트랙입니다. */
         const AnimationNotifyTrack* findNotifyTrack() const override { return _notifyTrack.isEmpty() ? nullptr : &_notifyTrack; }
 
-        const hashed_string&         getName() const { return _name; }
-        Duration                     getDuration() const { return _duration; }
-        uint32                       getTrackCount() const { return static_cast<uint32>( _trackNames.size() ); }
-        const vector<hashed_string>& getTrackNames() const { return _trackNames; }
-        AnimationCodecID             getCodecID() const { return _codecID; }
-        /** @brief 16 바이트 정렬된 블롭 시작입니다. */
-        const uint8*                      getCodecData() const { return reinterpret_cast<const uint8*>( _codecBlocks.data() ); }
+        const hashed_string&              getName() const { return _name; }
+        Duration                          getDuration() const { return _duration; }
+        uint32                            getTrackCount() const { return static_cast<uint32>( _trackNames.size() ); }
+        const vector<hashed_string>&      getTrackNames() const { return _trackNames; }
+        AnimationCodecID                  getCodecID() const { return _codecID; }
         const AnimationNotifyTrack&       getNotifyTrack() const { return _notifyTrack; }
         const vector<AnimationClipCurve>& getCurves() const { return _curves; }
-        /** @brief 이름으로 커브를 찾습니다. 없으면 nullptr 입니다. */
-        const AnimationClipCurve* findCurve( const hashed_string& name ) const;
         /** @brief 루트 모션을 뽑을 트랙입니다. -1 이면 루트 모션이 없습니다. */
         int32 getRootMotionTrack() const { return _rootMotionTrack; }
 
@@ -168,6 +164,8 @@ namespace sw
         BoneTransform sampleRootMotionTrack( float32 time, Pose& scratchTrackPose ) const;
         /** @brief 루트 모션 트랙의 시작(시각 0)과 끝 변환을 다시 구해 `_rootMotionStart` · `_rootMotionEnd` 에 둡니다. 트랙 · 블롭이 바뀐 뒤에 부릅니다. */
         void refreshRootMotionEnds();
+        /** @brief 16 바이트 정렬된 블롭 시작입니다. */
+        const uint8* getCodecData() const { return reinterpret_cast<const uint8*>( _codecBlocks.data() ); }
 
     private:
         hashed_string               _name;

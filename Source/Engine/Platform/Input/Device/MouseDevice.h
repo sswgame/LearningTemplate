@@ -74,11 +74,10 @@ namespace sw
         bool wasButtonReleased( MouseButton button ) const { return _buttons.wasReleased( static_cast<size_t>( button ) ); }
         bool wasAnyButtonPressed() const { return _buttons.wasAnyPressed(); }
 
-        int2   getPosition() const { return _mouse; }
-        int32  getPositionX() const { return _mouse._x; }
-        int32  getPositionY() const { return _mouse._y; }
-        int2   getDelta() const { return _delta; }
-        float2 getRawDelta() const { return _rawDelta; }
+        int2  getPosition() const { return _mouse; }
+        int32 getPositionX() const { return _mouse._x; }
+        int32 getPositionY() const { return _mouse._y; }
+        int2  getDelta() const { return _delta; }
         /**
          * @brief 이번 프레임의 이동량입니다. 원시 원천이 있으면 원시 델타(화면 경계에 막히지 않음)만 쓰고, 없으면 위치 차이입니다.
          * @details 원시 원천은 값이 아니라 출처로 정한다 — 플랫폼이 원시 입력을 등록했고(`setRawMotionSource`) 그 뒤 원시 이동 보고가 실제로
@@ -105,43 +104,15 @@ namespace sw
         /** @brief 가속과 스무딩을 적용한 이번 프레임의 이동량입니다. 프레임당 한 번 갱신합니다(`onEventsDispatched`). */
         float2 getSmoothDelta() const { return _smoothDelta; }
 
-        /**
-         * @brief 스무딩 설정값 [0, 0.99] 입니다. 0 이면 스무딩하지 않습니다.
-         * @details 값은 `kSmoothingReferenceSeconds`(1/60 초) 동안 이전 속도를 남기는 비율이다. 시간 상수는
-         *          τ = -kSmoothingReferenceSeconds / ln( factor ) 이고(0.5 → 24 ms, 0.9 → 158 ms), 한 프레임의 계수는
-         *          1 - exp( -dt / τ ) = 1 - factor^( dt / kSmoothingReferenceSeconds ) 이다. 60 Hz 에서는 계수가 1 - factor 이며,
-         *          프레임 레이트와 폴링 레이트에는 영향받지 않는다.
-         */
-        float32 getSmoothing() const { return _smoothingFactor; }
-        void    setSmoothing( float32 factor ) { _smoothingFactor = factor < 0.0f ? 0.0f : ( factor > kMaxSmoothing ? kMaxSmoothing : factor ); }
-        /**
-         * @brief 가속 지수입니다. 1 이면 가속하지 않습니다.
-         * @details 속도를 `kSmoothingReferenceSeconds` 당 픽셀로 측정한 값 s 가 1 보다 크면 이동에 s^( power - 1 ) 을 곱한다.
-         *          시간 기준이라 프레임 레이트와 폴링 레이트에는 영향받지 않는다.
-         */
-        float32 getAcceleration() const { return _accelerationPower; }
-        void    setAcceleration( float32 power ) { _accelerationPower = power < 1.0f ? 1.0f : power; }
-
         float32 getMouseWheel() const { return _mouseWheelDelta; }
-        float32 getMouseWheelHorizontal() const { return _mouseWheelHorizontalDelta; }
 
         bool isPointerInside() const { return _bPointerInside == SW_TRUE; }
-        bool wasPointerEntered() const { return _bPointerEntered == SW_TRUE; }
-        bool wasPointerLeft() const { return _bPointerLeft == SW_TRUE; }
 
         MouseLockMode getLockMode() const { return _lockMode; }
         void          setLockMode( MouseLockMode mode ) { _lockMode = mode; }
         bool          isCursorVisible() const { return _bCursorVisible == SW_TRUE; }
         void          setCursorVisible( bool bVisible ) { _bCursorVisible = bVisible ? SW_TRUE : SW_FALSE; }
 
-        void setClipSubRect( int32 left, int32 top, int32 right, int32 bottom )
-        {
-            _clipSubRectLeft   = left;
-            _clipSubRectTop    = top;
-            _clipSubRectRight  = right;
-            _clipSubRectBottom = bottom;
-            _bHasSubRect       = SW_TRUE;
-        }
         void clearClipSubRect()
         {
             _clipSubRectLeft   = 0;
@@ -203,10 +174,9 @@ namespace sw
         int2                           _previousMouse;             /**< 직전 프레임의 마우스 좌표입니다. 델타 계산에 씁니다. */
         int2                           _delta;                     /**< 이번 프레임의 좌표 이동량(_mouse - _previousMouse)입니다. 화면 경계에 막히면 실제 이동보다 작습니다. */
         float2                         _rawDelta;                  /**< OS 원시(Raw Input) 델타 누적값입니다. 화면 경계에 막히지 않는 실제 이동량이라 FPS 카메라 룩에 알맞습니다. */
-        float2                         _smoothDelta;               /**< 가속과 스무딩(EMA)을 적용한 이번 프레임 이동량입니다. getSmoothDelta() 가 반환하는 값입니다. */
+        float2                         _smoothDelta;               /**< 스무딩(EMA)을 적용한 이번 프레임 이동량입니다. getSmoothDelta() 가 반환하는 값입니다. */
         float2                         _smoothVelocity;            /**< 스무딩한 속도(픽셀/초)입니다. EMA 를 속도에 걸기 때문에 프레임 길이가 달라도 단위가 섞이지 않습니다. */
         float32                        _smoothingFactor;           /**< 스무딩 설정값 [0.0, 0.99] 입니다. 1/60 초 동안 남기는 비율이며, 0 이면 스무딩 없이 이동을 그대로 씁니다. */
-        float32                        _accelerationPower;         /**< 마우스 가속 지수입니다. 1.0 이면 가속이 없고, 클수록 빠르게 움직일 때 델타가 더 커집니다. */
         float32                        _mouseWheelDelta;           /**< 이번 프레임 세로 휠 회전량. getMouseWheel() 이 반환하는 값. */
         float32                        _mouseWheelHorizontalDelta; /**< 이번 프레임 가로 휠(틸트) 회전량. */
         int32                          _clipSubRectLeft;           /**< 마우스 클리핑 서브 영역입니다(클라이언트 좌표 기준, setClipSubRect 로 설정). */

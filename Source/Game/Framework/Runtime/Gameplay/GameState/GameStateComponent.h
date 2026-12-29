@@ -119,10 +119,7 @@ namespace sw
         const WorldClock&        getClock() const { return _clock; }
         WeatherState&            getWeather() { return _weather; }
         const WeatherState&      getWeather() const { return _weather; }
-        /** @brief 날씨가 씬의 빛 · 바람 · 소리에 쓰는 쪽입니다(읽기 — 감시 값). */
-        const WeatherSceneWriter& getWeatherScene() const { return _weatherScene; }
-        LandRegistry&             getLand() { return _land; }
-        const LandRegistry&       getLand() const { return _land; }
+        LandRegistry&            getLand() { return _land; }
 
         /** @brief 이번 틱에 시계가 넘은 경계 목록입니다. 읽기만 하며, 다음 틱 처음에 비웁니다. */
         const vector<WorldClockEvent>& getClockEvents() const { return _clockEvents; }
@@ -181,6 +178,8 @@ namespace sw
         const GameStateComponent* findOpenInOwnScene() const;
         /** @brief 날씨를 지금 판의 카탈로그에 다시 묶습니다. */
         void relinkWeatherCatalog();
+        /** @brief 날씨가 씬의 빛 · 바람 · 소리에 쓰는 쪽입니다(읽기 — 감시 값). */
+        const WeatherSceneWriter& getWeatherScene() const { return _weatherScene; }
 
     private:
         PROPERTY( RuntimeState )

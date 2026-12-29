@@ -40,17 +40,9 @@ namespace sw
         IPhysicsScene2D* findScene() const { return _motion.findScene(); }
 
         const vector<PhysicsShapeDesc2D>& getShapes() const { return _shapes; }
-        /** @brief 셰이프를 바꿉니다(바디를 다시 짓는다). */
-        void setShapes( const vector<PhysicsShapeDesc2D>& shapes );
         /** @brief 셰이프 하나로 바꿉니다. */
         void setShape( const PhysicsShapeDesc2D& shape );
 
-        /** @brief 이번 프레임 동안 힘을 줍니다(무게 중심, 뉴턴). 프레임의 스텝마다 듭니다. */
-        void addForce( const float2& force ) { _motion.addForce( force ); }
-        /** @brief 충격량을 줍니다(무게 중심, 뉴턴초). 다음 스텝에 한 번 듭니다. */
-        void addImpulse( const float2& impulse ) { _motion.addImpulse( impulse ); }
-        /** @brief 이번 프레임 동안 토크를 줍니다. */
-        void addTorque( float32 torque ) { _motion.addTorque( torque ); }
         /** @brief 선속도를 정합니다(다음 물리 프레임에). */
         void setLinearVelocity( const float2& velocity ) { _motion.setLinearVelocity( velocity ); }
         /** @brief 각속도를 정합니다. */

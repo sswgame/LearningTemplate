@@ -32,8 +32,7 @@ namespace sw
 
         UIOrientation getOrientation() const { return _orientation; }
         /** @brief 주축 방향을 바꿉니다. 바뀌면 Layout. */
-        void    setOrientation( UIOrientation orientation );
-        float32 getSpacing() const { return _spacing; }
+        void setOrientation( UIOrientation orientation );
         /** @brief 자식 사이 간격(UI 단위)을 바꿉니다. 바뀌면 Layout. */
         void setSpacing( float32 spacing );
         bool isChildOrderTopToBottom() const override { return _orientation == UIOrientation::Vertical && _spacing >= 0.0f; }

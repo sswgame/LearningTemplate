@@ -363,7 +363,6 @@ namespace sw
                                        const ProjectileCatalog* pProjectileCatalog );
         /** @brief 차를 추가하고 차 번호를 반환합니다(`Waiting` 단계에서만 가능합니다). 대기 단계가 아니거나 트랙이 없으면 이유를 돌려줍니다. 반환한 `KartRacer` 포인터는 다음 `addRacer` 까지만 유효합니다. */
         [[nodiscard]] expected<int32> addRacer( const KinematicVehicleSettings& vehicleSettings, bool bAI );
-        void                          setRacerAI( int32 racer, const KartAIRules& settings );
         /** @brief 차 @p racer 를 누가 모는지 바꿉니다(@p bAI 면 AI). 경기 중에도 바꿀 수 있고, 같으면 아무것도 하지 않습니다. */
         void setRacerAIControlled( int32 racer, bool bAI );
         /** @brief 차를 출발 격자에 세우고 카운트다운을 시작합니다. 차가 없으면 아무것도 하지 않습니다. */
@@ -410,10 +409,8 @@ namespace sw
         MatchPhase getPhase() const { return _phase; }
         float32    getRaceTime() const { return toSeconds( _raceStep ); }
         float32    getCountdown() const { return _countdown.getRemaining(); }
-        /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_lapStepCounts`)을 화면에 낼 때 쓴다. */
-        float32 toSeconds( KartStepCount steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
-        float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStepCount{ stepCount } ); }
-        int32   getRacerCount() const { return static_cast<int32>( _racers.size() ); }
+        float32    toSeconds( uint64 stepCount ) const { return toSeconds( KartStepCount{ stepCount } ); }
+        int32      getRacerCount() const { return static_cast<int32>( _racers.size() ); }
         /** @brief 풍선 배틀이면 true 입니다(`KartRaceRules::_balloonCount`). */
         bool isBattle() const { return _settings._balloonCount > 0; }
         /** @brief 순위가 확정된 차 수입니다(결승한 차, 시한에 끝낸 차, 탈락한 차). */
@@ -477,6 +474,8 @@ namespace sw
         void updateSlipstream( StepSeconds step );
         void resolveRaceEnd();
         void pushEvent( KartRaceEvent::Type type, optional<int32> racer, optional<int32> other, int32 value, float32 time );
+        /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_lapStepCounts`)을 화면에 낼 때 쓴다. */
+        float32 toSeconds( KartStepCount steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
 
     private:
         /// 차마다 Runtime 형식(KinematicVehicleMotor · KartAIDriver)과 트랙에 묶인 검사(체크포인트 수)를 가져 손 본문이 싣는다. 차 수는 설정이 정한다(expect).

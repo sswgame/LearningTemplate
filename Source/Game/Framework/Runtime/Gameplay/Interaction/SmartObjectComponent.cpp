@@ -90,18 +90,6 @@ namespace sw
         resolveDefinition();
     }
 
-    void SmartObjectComponent::setSmartObjectID( const hashed_string& id )
-    {
-        _smartObjectID = CatalogKey<SmartObjectDef>( id );
-        resolveDefinition();
-    }
-
-    void SmartObjectComponent::setCatalogPath( string_view path )
-    {
-        _catalogPath = path;
-        resolveDefinition();
-    }
-
     void SmartObjectComponent::setDefinition( const SmartObjectDef& def )
     {
         ScopedLock<mutex> lock{ _mutex };

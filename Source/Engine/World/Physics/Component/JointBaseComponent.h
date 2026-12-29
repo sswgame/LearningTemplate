@@ -33,7 +33,6 @@ namespace sw
 
         /** @brief 관절 핸들입니다(아직 없으면 무효). */
         PhysicsJointHandle getJointHandle() const { return _joint; }
-        PhysicsJointType   getJointType() const { return _jointType; }
         void               setJointType( PhysicsJointType type );
         /** @brief 한계를 바꿉니다(다음 물리 프레임에 관절을 다시 짓는다). */
         void setLimits( bool bEnabled, float32 minLimit, float32 maxLimit );
@@ -43,9 +42,6 @@ namespace sw
         /** @brief 차원 @p TDimension 씬에서 지금 관절 자리(Hinge 각 · Slider 거리 · Distance 길이)를 읽습니다. 씬 · 관절이 없으면 0 입니다. */
         template <typename TDimension>
         float32 getSceneJointPosition() const;
-        /** @brief 모터 값을 적고, 관절이 있으면 바로 넣습니다. */
-        template <typename TDimension>
-        void applyMotor( PhysicsMotorMode mode, float32 target, float32 maxForce );
         /** @brief 관절을 지우고 지은 바디를 비웁니다(다음 바디 비교가 거절 표시를 푼다). */
         template <typename TDimension>
         void destroyJoint( ScenePhysicsSubsystem& physics );
@@ -58,6 +54,8 @@ namespace sw
         /** @brief 도르래의 @p index 번째(0 = A, 1 = B) 짐입니다. 강체 @p TBody 를 가진 자식을 차례로 센다. 없으면 nullptr 입니다. */
         template <typename TBody>
         const TBody* findPulleyLoadBody( uint32 index ) const;
+
+        PhysicsJointType getJointType() const { return _jointType; }
 
     private:
         /** @brief 바디 B — 부모 사슬에서 가장 가까운 강체 @p TBody 입니다. 없거나 월드에 이으면 nullptr 입니다. */

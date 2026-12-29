@@ -290,6 +290,8 @@ namespace sw
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameType type, const uint8* pBody, int32 bodySize ) override;
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
+
+    private:
         void onNetRequest( NetRequestServer& server, const NetRequestContext& context );
 
     private:

@@ -59,7 +59,6 @@ namespace sw
 
         /** @brief 고리에서 @p index 번째 후보부터 찾은, 어느 생존자도 보지 못하는 자리입니다. 모두 보이면 없습니다. */
         optional<float3> findSpawnPoint( const GameObjectManager& manager, int32 index ) const;
-        int32            getSpawnedCount() const { return _spawnedCount; }
         int32            getWave() const { return _wave; }
         bool             isCleared() const { return _bCleared == SW_TRUE; }
 

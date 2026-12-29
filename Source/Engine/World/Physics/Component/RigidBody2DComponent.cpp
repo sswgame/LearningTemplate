@@ -30,12 +30,6 @@ namespace sw
     {
     }
 
-    void RigidBody2DComponent::setShapes( const vector<PhysicsShapeDesc2D>& shapes )
-    {
-        _shapes = shapes;
-        requestRebuild();
-    }
-
     void RigidBody2DComponent::setShape( const PhysicsShapeDesc2D& shape )
     {
         _shapes.assign( 1, shape );

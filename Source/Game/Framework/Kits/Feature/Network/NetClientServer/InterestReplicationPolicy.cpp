@@ -134,12 +134,6 @@ namespace sw
         return true;
     }
 
-    int32 InterestReplicationPolicy::getVisibleCount( int32 connectionID ) const
-    {
-        const Observer* pObserver = _observerTable.find( connectionID );
-        return pObserver != nullptr ? static_cast<int32>( pObserver->_visibleList.size() ) : 0;
-    }
-
     void InterestReplicationPolicy::prepareSnapshots( const vector<NetObjectState>& worldNetObjects )
     {
         _unpositionedIndices.clear();

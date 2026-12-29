@@ -64,12 +64,6 @@ namespace sw
         /** @brief 후보 목록을 해석합니다. 이 함수를 호출한 뒤부터 이번 해석의 테이블이 보입니다. */
         void endResolve();
 
-        /**
-         * @brief 유닛의 체형을 적용한 형상으로 표면 기준 소켓의 보정을 다시 계산합니다(바인드 형상과 같은 위상이어야 합니다).
-         * @details 체형 모프로 배가 나오면 허리 소켓이 앞으로 간다. 본 기준 소켓은 본 비율 보정이 옮긴 본을 따르므로 여기서 할 일이 없다.
-         */
-        void applyShapedGeometry( uint32 unitIndex, const AppearanceGeometry& shapedGeometry );
-
         /** @brief 슬롯 이름 @p prefix 의 소켓 @p name 이 이 표에서 갖는 이름(`prefix.name`)입니다. @p prefix 가 비면(몸) 소켓 이름 그대로입니다. */
         static hashed_string makeFullName( const hashed_string& prefix, const hashed_string& name );
         /** @brief 이름(접두어 포함)의 번호입니다. 한 번도 나온 적 없는 이름이면 `kInvalidSocketID` 입니다(꺼진 소켓은 번호가 있습니다). */
@@ -91,7 +85,7 @@ namespace sw
 
         /**
          * @brief 소켓(후보를 따라간 실제 소켓)의 부모 본 기준 로컬 변환입니다. 표면 기준 소켓은 체형 보정(`applyShapedGeometry`)을 더합니다.
-         * @details 후처리 리그처럼 부모 본과 로컬을 따로 받는 쪽이 쓴다. 체형을 바꾼 뒤에는 받는 쪽이 다시 읽어야 한다(`PoseModifierComponent::setSocketTable`).
+         * @details 후처리 리그처럼 부모 본과 로컬을 따로 받는 쪽이 쓴다. 체형을 바꾼 뒤에는 받는 쪽이 다시 읽어야 한다.
          * @return 꺼진 소켓이면 false 입니다.
          */
         bool tryComputeLocalTransform( SocketID socketID, float4x4& outLocalTransform ) const;
@@ -100,10 +94,6 @@ namespace sw
          * @param unitBones `getSocketUnit( resolveTarget( socketID ) )` 유닛의 지금 본 배열입니다.
          */
         bool tryComputeUnitTransform( SocketID socketID, const CharacterBoneArray& unitBones, float4x4& outUnitTransform ) const;
-        /** @brief 이름의 소켓 월드 변환을 반환합니다(후보를 따라가고, 그 유닛의 본과 월드 행렬을 @p pose 에서 찾습니다). */
-        bool tryGetSocketTransform( const hashed_string& fullName, const SocketPoseView& pose, float4x4& outWorldTransform ) const;
-        /** @brief 번호의 소켓 월드 변환입니다. */
-        bool tryGetSocketTransform( SocketID socketID, const SocketPoseView& pose, float4x4& outWorldTransform ) const;
 
     private:
         struct Slot

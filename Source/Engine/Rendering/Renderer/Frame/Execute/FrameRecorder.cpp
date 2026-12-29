@@ -172,6 +172,13 @@ namespace sw
                 context._passValues.setUint( EngineConstantNames::getBuiltin().get( countConstant ), count );
                 return true;
             }
+
+            /** @brief 그림자 캐시의 거르기(@p filter)가 이 배치를 그리게 하면 true 입니다(`GPUMeshBatch::_bStaticShadowCaster`). */
+            static bool shouldDrawCasterBatch( ShadowCasterFilter filter, const GPUMeshBatch& batch )
+            {
+                const bool bStatic = batch._bStaticShadowCaster != SW_FALSE;
+                return filter == ShadowCasterFilter::All || ( filter == ShadowCasterFilter::StaticOnly ) == bStatic;
+            }
         };
 
         /**
@@ -266,7 +273,6 @@ namespace sw
         , _baseFallbackPSOBatchCount{ 0 }
         , _meshletDrawCount{ 0 }
         , _meshletShadowDrawCount{ 0 }
-        , _disabledInputRoleMask{ 0 }
     {
         _pDebugChecks = IRenderDebugHook::create(); // 개발 도구가 등록한 만들기 함수가 없으면(배포 · 전용 서버) 비어 있다
     }
@@ -598,12 +604,6 @@ namespace sw
         const GPUShaderPermutation* pPermutation =
             ( batch._shaderPermutation == kInvalidShaderPermutation ) ? nullptr : _state._gpuScene.findShaderPermutation( batch._shaderPermutation );
         return filter.shouldDraw( pPermutation != nullptr ? &pPermutation->_defines : nullptr );
-    }
-
-    bool FrameRecorder::shouldDrawCasterBatch( ShadowCasterFilter filter, const GPUMeshBatch& batch )
-    {
-        const bool bStatic = batch._bStaticShadowCaster != SW_FALSE;
-        return filter == ShadowCasterFilter::All || ( filter == ShadowCasterFilter::StaticOnly ) == bStatic;
     }
 
     bool FrameRecorder::shouldDrawHighlightBatch( uint8 passHighlightStyles, const GPUMeshBatch& batch )
@@ -1605,15 +1605,6 @@ namespace sw
         _state._graph.addPlan( _scratchPassStates, forwardMap );
     }
 
-    void FrameRecorder::setInputRoleEnabled( EngineTextureRole role, bool bEnabled )
-    {
-        const uint64 bit = EnumUtil::bit<uint64>( role );
-        if ( bEnabled )
-            _disabledInputRoleMask &= ~bit;
-        else
-            _disabledInputRoleMask |= bit;
-    }
-
     EngineTextureRole FrameRecorder::resolveInputRole( EngineTextureRole role )
     {
         // Invalid 는 로드 검증이 첨부 역할로 받지 않는다(tryParseAttachmentRole). 닿으면 원본 색 칸으로 둔다.
@@ -1624,11 +1615,10 @@ namespace sw
     {
         for ( const RenderGraphPassDesc::ResolvedAttachment& input : passDesc._resolvedInputs )
         {
-            const EngineTextureRole role = input._role;
-            if ( ( _disabledInputRoleMask & EnumUtil::bit<uint64>( role ) ) != 0 || passDesc.usesAttachmentAsTarget( input._attachment ) )
+            if ( passDesc.usesAttachmentAsTarget( input._attachment ) )
                 continue;
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
-            registerPassTexture( context, resolveInputRole( role ), input._attachment );
+            registerPassTexture( context, resolveInputRole( input._role ), input._attachment );
         }
     }
 
@@ -2492,7 +2482,7 @@ namespace sw
             // 다음 배치를 읽는 판정은 번호가 이어질 때만 한다
             if ( nextBatchIndex != batchIndex + groupCount )
                 return DrawGroup{ groupCount, DrawGroupBreak::NotContiguous };
-            const bool           bNextExcluded = shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
+            const bool           bNextExcluded = FrameRecorderInternal::shouldDrawCasterBatch( state._casterFilter, state._batches[nextBatchIndex] ) == false ||
                                                  shouldDrawHighlightBatch( state._highlightStyleFilter, state._batches[nextBatchIndex] ) == false;
             const DrawGroupBreak groupBreak    = bNextExcluded ? DrawGroupBreak::Excluded : findDrawGroupBreak( state, batchIndex, nextBatchIndex );
             if ( groupBreak != DrawGroupBreak::None )
@@ -2517,7 +2507,7 @@ namespace sw
             const GPUMeshBatch&        head             = inoutState._batches[batchIndex];
             const GPUMeshBatchBinding& headBinding      = inoutState._bindings[batchIndex];
             const bool                 bHeadNotDrawable = headBinding.hasGeometry() == false || head.hasDrawSlots() == false || shouldDrawBatchInPass( *inoutState._pMaterialFilter, head, headBinding ) == false ||
-                                                          shouldDrawCasterBatch( inoutState._casterFilter, head ) == false || shouldDrawHighlightBatch( inoutState._highlightStyleFilter, head ) == false;
+                                                          FrameRecorderInternal::shouldDrawCasterBatch( inoutState._casterFilter, head ) == false || shouldDrawHighlightBatch( inoutState._highlightStyleFilter, head ) == false;
             if ( bHeadNotDrawable )
             {
                 ++orderIndex;

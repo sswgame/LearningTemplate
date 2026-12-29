@@ -241,7 +241,6 @@ namespace sw
         uint32 getEnemyCount() const { return static_cast<uint32>( _enemies.size() ); }
         /** @brief 스폰한 적 @p index 의 오브젝트입니다(스폰 순서). */
         GameObjectHandle getEnemyObject( uint32 index ) const { return _enemies[index]._object; }
-        float32          getArenaHalfSize() const { return _arenaHalfSize; }
         /** @brief 콘텐츠 규칙 `difficulty` 값마다 사람이 받는 피해 배율입니다. */
         const vector<float32>& getDifficultyScales() const { return _difficultyScales; }
         /** @brief 현재 웨이브입니다. 감독이 쌓기 단계로 돌아온 횟수에 1 을 더한 값입니다. */

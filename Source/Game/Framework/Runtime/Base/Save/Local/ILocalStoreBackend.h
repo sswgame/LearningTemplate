@@ -50,8 +50,6 @@ namespace sw
         uint64                _requestID{ 0 };
         LocalStoreOperation   _operation{ LocalStoreOperation::Read };
 
-        /** @brief 백엔드에 닿기 전에 거절할 요청이면(이름, 상한) Invalid 완료를 만들고 true 입니다. */
-        static bool                 tryMakeInvalidCompletion( const LocalStoreRequest& request, LocalStoreCompletion& outCompletion );
         static LocalStoreCompletion execute( LocalStoreRequest& request, ILocalStoreBackend& storage, const LocalSealContext& sealContext );
         static LocalStoreCompletion makeCompletion( const LocalStoreRequest& request, LocalStoreResult result );
     };

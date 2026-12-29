@@ -97,16 +97,6 @@ namespace sw
         int64                       _score{ 0 }; ///< Submit 과 StatChange 의 적용 뒤 값이다
         LeaderboardServiceResult    _result{ LeaderboardResult::Ok };
         LeaderboardOperation        _operation{ LeaderboardOperation::Submit };
-
-        /** @brief 요청 태그 · 종류 · 결과를 채운 완료입니다. 나머지 칸(목록 · 커서 · 기간)은 부르는 쪽이 채운다. */
-        static LeaderboardCompletion make( uint64 requestTag, LeaderboardOperation operation, LeaderboardServiceResult result )
-        {
-            LeaderboardCompletion completion;
-            completion._requestTag = requestTag;
-            completion._operation  = operation;
-            completion._result     = result;
-            return completion;
-        }
     };
 
     /**
@@ -250,8 +240,6 @@ namespace sw
          *          기간마다 정렬 집합이 쌓여 캐시를 채우지 않게 하는 것이다(Redis 순위표의 기간 키 + EXPIRE 관례).
          */
         Duration computeRankRetention( const LeaderboardDef& definition, uint64 periodID, UnixMilliseconds now ) const;
-        /** @brief 캐시 점수를 구합니다. 오름차순 보드는 부호를 뒤집으며 두 번 부르면 원래 값이 됩니다. */
-        static int64 toCacheScore( LeaderboardSortOrder order, int64 score ) { return order == LeaderboardSortOrder::Ascending ? -score : score; }
 
     private:
         /** @brief 저장소 일의 완료입니다. */

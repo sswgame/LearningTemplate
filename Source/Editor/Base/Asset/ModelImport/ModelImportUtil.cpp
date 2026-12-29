@@ -27,27 +27,61 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @struct ModelImportUtilInternal @brief 이 .cpp 만 쓰는 함수입니다. */
+        struct ModelImportUtilInternal
+        {
+            static void* allocate( void*, cgltf_size size )
+            {
+                return Memory::allocate( size );
+            }
+
+            static void free( void*, void* pAddress )
+            {
+                if ( pAddress != nullptr )
+                    Memory::free( pAddress );
+            }
+
+            /**
+             * @brief 원본 @p sourcePath 가 든 원본 트리입니다 — 가장 가까운 `models`(`ModelImporter::kImportFolder`) 조상의 부모(`Content/common/raw`).
+             *        그런 조상이 없으면 원본의 폴더다(`../` 를 받지 않는다).
+             */
+            static AbsolutePath findSourceTreeRoot( const AbsolutePath& sourcePath )
+            {
+                // 원본의 가장 가까운 `models` 조상의 부모다(`Content/<팩>/raw` · 붙인 작업 도메인의 그 자리). 원본이 가리키는 텍스처는 그 이웃 `textures/` 에 있다.
+                // 뿌리 표 · 붙인 도메인을 묻지 않는다 — 이 판정은 워커(임포트 · 스탬프)에서 돌아 서비스를 찾지 않는다.
+                AbsolutePath sourceFolder = sourcePath.getParent();
+                for ( AbsolutePath folder = sourceFolder; folder.empty() == false; )
+                {
+                    const AbsolutePath parent = folder.getParent();
+                    if ( StringUtil::equals( PathUtil::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
+                        return parent;
+                    if ( parent.empty() || parent.isSamePath( folder ) )
+                        break;
+                    folder = parent;
+                }
+                return sourceFolder;
+            }
+
+            /** @brief 회전을 엔진 공간으로 바꿉니다. X 거울상에서는 회전축의 Y, Z 성분이 뒤집히므로 q = (x, -y, -z, w) 입니다. */
+            static quaternion convertRotationToEngineSpace( const quaternion& value )
+            {
+                return quaternion{ value._x, -value._y, -value._z, value._w };
+            }
+        };
+    } // namespace
+
     bool ModelImportUtil::isSourceModel( string_view path )
     {
         return ISubsystemLocator::getSubsystemFrom<EngineDefaultAssetsSubsystem>( editor::EditorSubsystem::findHostSubsystems() ).getIdentityRules().isImportSource( ModelImporter::kImportFolder, path );
     }
 
-    void* ModelImportUtil::allocate( void* /*pUser*/, cgltf_size size )
-    {
-        return Memory::allocate( size );
-    }
-
-    void ModelImportUtil::free( void* /*pUser*/, void* pAddress )
-    {
-        if ( pAddress != nullptr )
-            Memory::free( pAddress );
-    }
-
     cgltf_options ModelImportUtil::makeParams()
     {
         cgltf_options params{};
-        params.memory.alloc_func = &ModelImportUtil::allocate;
-        params.memory.free_func  = &ModelImportUtil::free;
+        params.memory.alloc_func = &ModelImportUtilInternal::allocate;
+        params.memory.free_func  = &ModelImportUtilInternal::free;
         return params;
     }
 
@@ -70,30 +104,13 @@ namespace sw::editor
         }
         AbsolutePath resolved = FileUtil::makeCanonicalPath( *path ).value_or( *path );
         // 원본이 든 뿌리 밖(절대 경로 · 뿌리를 벗어난 `../` · 밖을 가리키는 링크)은 열지 않는다. 판정은 링크를 푼 실제 자리로 한다.
-        const AbsolutePath root = findSourceTreeRoot( sourcePath );
+        const AbsolutePath root = ModelImportUtilInternal::findSourceTreeRoot( sourcePath );
         if ( FileUtil::isPathUnderFolder( root, resolved ) == false )
         {
             SW_LOG_ERROR_ID( "ModelImporter.GlTFURIOutsideSourceTree", "glTF '%#' 의 URI '%#' 가 원본 뿌리 '%#' 밖을 가리켜 열지 않습니다", sourcePath.str(), decoded, root.str() );
             return {};
         }
         return resolved;
-    }
-
-    AbsolutePath ModelImportUtil::findSourceTreeRoot( const AbsolutePath& sourcePath )
-    {
-        // 원본의 가장 가까운 `models` 조상의 부모다(`Content/<팩>/raw` · 붙인 작업 도메인의 그 자리). 원본이 가리키는 텍스처는 그 이웃 `textures/` 에 있다.
-        // 뿌리 표 · 붙인 도메인을 묻지 않는다 — 이 판정은 워커(임포트 · 스탬프)에서 돌아 서비스를 찾지 않는다.
-        AbsolutePath sourceFolder = sourcePath.getParent();
-        for ( AbsolutePath folder = sourceFolder; folder.empty() == false; )
-        {
-            const AbsolutePath parent = folder.getParent();
-            if ( StringUtil::equals( PathUtil::getFileNamePart( folder.str() ), ModelImporter::kImportFolder, TextCase::IgnoreCase ) )
-                return parent;
-            if ( parent.empty() || parent.isSamePath( folder ) )
-                break;
-            folder = parent;
-        }
-        return sourceFolder;
     }
 
     bool ModelImportUtil::areBufferFilesConfined( const cgltf_data& data, const AbsolutePath& sourcePath )
@@ -159,11 +176,6 @@ namespace sw::editor
         return float3{ -value._x, value._y, value._z };
     }
 
-    quaternion ModelImportUtil::convertRotationToEngineSpace( const quaternion& value )
-    {
-        return quaternion{ value._x, -value._y, -value._z, value._w };
-    }
-
     float4x4 ModelImportUtil::convertMatrixToEngineSpace( const float32 ( &columnMajorArray )[kMatrixFloatCount] )
     {
         float4x4 matrix{ columnMajorArray };
@@ -180,7 +192,7 @@ namespace sw::editor
     {
         BoneTransform result{};
         result._translation = convertToEngineSpace( value._translation );
-        result._rotation    = convertRotationToEngineSpace( value._rotation );
+        result._rotation    = ModelImportUtilInternal::convertRotationToEngineSpace( value._rotation );
         result._scale       = value._scale;
         return result;
     }

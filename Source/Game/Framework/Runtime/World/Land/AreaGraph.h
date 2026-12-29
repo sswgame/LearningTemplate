@@ -195,8 +195,6 @@ namespace sw
         bool canTraverse( const hashed_string& fromID, const hashed_string& toID, const GameFlags& flags ) const;
         /** @brief @p position 을 담은 첫 방입니다. 없으면 nullptr 입니다. */
         const AreaDef* findAreaAt( const float2& position ) const;
-        /** @brief 두 방을 바로 잇는 첫 연결입니다(방향 · 잠금은 보지 않는다). 없으면 nullptr 입니다. */
-        const AreaLink* findLinkBetween( const hashed_string& firstID, const hashed_string& secondID ) const;
         /**
          * @brief 방 @p areaID 의 @p from 에서 @p delta 만큼 걷습니다. 사각형 밖의 자리가 지날 수 있는 이웃 방이면 넘어가고, 아니면 이 방 안에 멈춥니다(막은 연결이 있으면 답에 담는다).
          * @details 방은 변을 맞댄 사각형으로 놓는다. 넘어간 뒤의 탐색 상태(`enterArea`)는 부르는 쪽이 정한다.
@@ -223,6 +221,10 @@ namespace sw
         const vector<AreaDef>&  getAreas() const { return _catalog.getAll(); }
         const vector<AreaLink>& getLinks() const { return _links; }
         int32                   getVisitedCount() const { return _visitedCount; }
+
+    private:
+        /** @brief 두 방을 바로 잇는 첫 연결입니다(방향 · 잠금은 보지 않는다). 없으면 nullptr 입니다. */
+        const AreaLink* findLinkBetween( const hashed_string& firstID, const hashed_string& secondID ) const;
 
     private:
         static constexpr const utf8* kXMLRootName = "AreaGraph"; ///< 루트 원소(`XMLCatalog`)

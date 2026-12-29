@@ -137,8 +137,6 @@ namespace sw
          */
         template <typename T>
         [[nodiscard]] static bool readAttribute( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, T& inoutValue );
-        /** @brief `readAttribute<bool>` 의 `uint8` 표시(`SW_TRUE` · `SW_FALSE`) 판입니다. */
-        [[nodiscard]] static bool readFlag( const XMLNode& node, const utf8* pAttribute, Requirement requirement, ValidationContext& context, uint8& inoutFlag );
         /**
          * @brief `kSeparators` 로 나뉜 실수를 하나 이상 @p maxCount 개 이하로 읽습니다.
          * @details 하나도 없거나 @p maxCount 를 넘거나 숫자가 아닌 토큰이 있으면 false 이고 @p outValues 는 그대로입니다. 개수가 정해져 있으면 `readFloatList` · `parseFloat3` 을 쓴다.
@@ -149,8 +147,6 @@ namespace sw
          * @details 빠진 성분을 기본값으로 메우지 않으므로 호출부가 실패를 로드 오류로 올려야 한다.
          */
         [[nodiscard]] static bool parseFloat3( string_view text, float3& outValue );
-        /** @brief 속성 글의 모양이 @p pShape 와 다르다고 `Xml.AttributeShapeMismatch` 를 적고 false 를 돌려줍니다. 손 읽기(성분 수가 열린 꼴)도 이 글로 알린다. */
-        [[nodiscard]] static bool reportShapeMismatch( const XMLNode& node, const utf8* pAttribute, string_view text, const utf8* pShape, ValidationContext& context );
 
     private:
         /** @brief 문서 읽기의 몸통을 템플릿 밖에 두려고 읽기 함수를 지운 꼴입니다(`ValidationContext` 는 .cpp 에서만 완전하다). */

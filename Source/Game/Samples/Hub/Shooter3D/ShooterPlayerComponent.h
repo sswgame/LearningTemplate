@@ -274,16 +274,12 @@ namespace sw
         float32 computeWeaponKick( int32 weaponIndex, float32 timeSinceShot ) const;
         /** @brief 맞을 때마다 하나씩 오르는 수입니다(몸이 움찔 클립을 트는 신호). */
         uint32 getHitReactionCount() const { return _hitReactionCount; }
-        /** @brief 시점 카메라가 1인칭 프리셋이면 true 입니다. */
-        bool isFirstPerson() const { return _bFirstPerson == SW_TRUE; }
         /** @brief 지금 무기의 탄(탄창과 예비)이 탄창 네 개에 비해 얼마나 모자란지 반환합니다. 0(넉넉)부터 1(없음)까지이며 디렉터의 "탄 부족" 신호입니다. */
         float32 computeAmmoShortage() const;
         uint32  getShotCount() const { return _shotCount; }
         /** @brief 스폰해 둔 몸 오브젝트입니다. 없으면 nullptr 입니다. */
         const GameObject* findBodyObject() const;
-        /** @brief 위와 같되 쓰기 가능한 몸입니다 — 틱 밖 · 틱 뒤(`flushPending`)에서만 부른다(쓰기 가능한 매니저를 꺼낸다). */
-        GameObject* findMutableBodyObject();
-        uint32      getHitCount() const { return _hitCount; }
+        uint32            getHitCount() const { return _hitCount; }
         /** @brief 쏜 발 가운데 적을 맞힌 몫(0..1)입니다. 근접 적중은 빼고, 쏜 적이 없으면 0 입니다. */
         float64 computeShotAccuracy() const;
         /** @brief 매치 서버가 알려 준 체력입니다(아직 받지 않았으면 -1). */
@@ -299,6 +295,8 @@ namespace sw
     private:
         /** @brief 세운 모습을 모두 지웁니다(플레이 끝 · 다시 세울 때). 모습은 파생이라 상태를 실을 때 걷지 않는다(`SpawnLifetime::Derived`). */
         void despawnViews();
+        /** @brief 위와 같되 쓰기 가능한 몸입니다 — 틱 밖 · 틱 뒤(`flushPending`)에서만 부른다(쓰기 가능한 매니저를 꺼낸다). */
+        GameObject* findMutableBodyObject();
         /** @brief 이번 발의 탄도선 하나입니다. 틱이 끝난 뒤 디렉터의 풀에서 꺼냅니다. */
         struct TracerRequest
         {

@@ -63,10 +63,12 @@ namespace sw
 
         /** @brief 점을 변환합니다. */
         float2 transformPoint( const float2& point ) const;
-        /** @brief 방향(평행 이동 없이)을 변환합니다. */
-        float2 transformVector( const float2& vector ) const;
         /** @brief 이 변환 다음에 @p child 를 적용하는 변환(부모 ∘ 자식)을 만듭니다. */
         CanvasTransform makeConcatenated( const CanvasTransform& child ) const;
+
+    private:
+        /** @brief 방향(평행 이동 없이)을 변환합니다. */
+        float2 transformVector( const float2& vector ) const;
     };
 
     /**

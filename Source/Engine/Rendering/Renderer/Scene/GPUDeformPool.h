@@ -200,8 +200,6 @@ namespace sw
         const RHIStructuredBuffer& getSkinResultOffsetBuffer() const { return _skinResultOffsetBuffer; }
         /** @brief 칸 표의 칸 수(가장 큰 칸 + 1)입니다. */
         uint32 getSkinResultOffsetCount() const { return static_cast<uint32>( _skinResultOffsets.size() ); }
-        /** @brief 칸의 결과 시작입니다(진단 · 테스트 — 이번 프레임에 쓰는 벌). 없는 칸이거나 디스패치할 수 없으면 `kInvalidPoolBase` 입니다. */
-        uint32 getSkinResultStartOf( uint32 skinSlot ) const;
         /**
          * @brief 스킨 결과의 쓰는 벌을 바꿉니다. 프레임마다 한 번, `update` · `uploadSkinPalettes` 뒤 · 스키닝 디스패치 앞에 부릅니다.
          * @details 바꾸기 전 벌에 지난 프레임의 결과가 있는지(배치가 그대로이고 지난 프레임에 디스패치했는지)를 정한다(`getSkinPreviousShift`).
@@ -220,8 +218,6 @@ namespace sw
         const RHIStructuredBuffer& getRestBuffer() const { return _rest; }
         /** @brief 변형 프로그램 버퍼입니다(`updateDeformPrograms`). 모프 컴퓨트가 t1 로 읽습니다. 모프 메시가 없으면 비어 있습니다. */
         const RHIStructuredBuffer& getDeformProgramBuffer() const { return _deformProgram; }
-        /** @brief 풀에 든 결과 정점 수(모프와 스킨 인스턴스 — 스킨은 한 벌)입니다. */
-        uint32 getVertexCount() const { return _vertexCount; }
         /** @brief 결과 버퍼의 정점 용량(모프 + 스킨 두 벌)입니다. 정점 셰이더의 범위 검사 값입니다(g_SwMorphVertexCount). */
         uint32 getResultVertexCapacity() const { return _vertexCount + getSkinVertexCount(); }
         /** @brief 모프 구간(앞)의 길이(용량, 빈 자리 포함)입니다. 모프 컴퓨트가 이만큼 돕니다. */

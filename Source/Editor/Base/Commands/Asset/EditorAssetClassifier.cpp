@@ -38,6 +38,31 @@ namespace sw::editor
                         outIDs.push_back( std::move( displayID ) );
                 }
             }
+
+            /** @brief 에셋 id 목록을 종류별로 셉니다. 등록된 모든 종류가 한 줄씩 나옵니다(0 개 포함). */
+            static void countFiles( const vector<string>& assetIDs, EditorAssetTypeCounts& outCounts )
+            {
+                const uint32 typeCount = EditorAssetTypeRegistry::getTypeCount();
+                outCounts._typeCounts.clear();
+                outCounts._typeCounts.reserve( typeCount );
+                unordered_map<string, uint32> typeRowMap; // 종류 id → 줄 번호. 에셋마다 종류 열을 훑으면 에셋 수 × 종류 수다(같은 id 는 앞 줄)
+                for ( uint32 index = 0; index < typeCount; ++index )
+                {
+                    const EditorAssetTypeRegistration& registration = EditorAssetTypeRegistry::getTypeAt( index );
+                    typeRowMap.emplace( string{ registration.getType().getID() }, index );
+                    outCounts._typeCounts.push_back( EditorAssetTypeCount{ registration.getType(), registration._pBrowserLabel, 0 } );
+                }
+
+                for ( const string& assetID : assetIDs )
+                {
+                    if ( AssetPaths::findRootType( assetID ) == ContentRootType::Source )
+                        continue; // 원본과 그 산출물을 두 번 세지 않는다(`classifyAsset` 과 같은 규칙)
+                    const EditorAssetType type   = EditorAssetTypeRegistry::findType( assetID );
+                    const auto            itType = ContainerUtil::find( typeRowMap, type.getID() );
+                    if ( itType != typeRowMap.end() )
+                        ++outCounts._typeCounts[itType->second]._count;
+                }
+            }
         };
     } // namespace
 
@@ -114,37 +139,13 @@ namespace sw::editor
     {
         vector<string> displayPaths;
         index.collectDisplayPaths( displayPaths );
-        countFiles( displayPaths, outCounts );
-    }
-
-    void EditorAssetClassifier::countFiles( const vector<string>& assetIDs, EditorAssetTypeCounts& outCounts )
-    {
-        const uint32 typeCount = EditorAssetTypeRegistry::getTypeCount();
-        outCounts._typeCounts.clear();
-        outCounts._typeCounts.reserve( typeCount );
-        unordered_map<string, uint32> typeRowMap; // 종류 id → 줄 번호. 에셋마다 종류 열을 훑으면 에셋 수 × 종류 수다(같은 id 는 앞 줄)
-        for ( uint32 index = 0; index < typeCount; ++index )
-        {
-            const EditorAssetTypeRegistration& registration = EditorAssetTypeRegistry::getTypeAt( index );
-            typeRowMap.emplace( string{ registration.getType().getID() }, index );
-            outCounts._typeCounts.push_back( EditorAssetTypeCount{ registration.getType(), registration._pBrowserLabel, 0 } );
-        }
-
-        for ( const string& assetID : assetIDs )
-        {
-            if ( AssetPaths::findRootType( assetID ) == ContentRootType::Source )
-                continue; // 원본과 그 산출물을 두 번 세지 않는다(`classifyAsset` 과 같은 규칙)
-            const EditorAssetType type   = EditorAssetTypeRegistry::findType( assetID );
-            const auto            itType = ContainerUtil::find( typeRowMap, type.getID() );
-            if ( itType != typeRowMap.end() )
-                ++outCounts._typeCounts[itType->second]._count;
-        }
+        EditorAssetClassifierInternal::countFiles( displayPaths, outCounts );
     }
 
     void EditorAssetClassifier::collectTypeCounts( const AssetPaths& assetPaths, EditorAssetTypeCounts& outCounts, const StopToken& stopToken )
     {
         vector<string> ids;
         EditorAssetClassifierInternal::collectTreeIDs( assetPaths, ids, stopToken ); // 콘텐츠 루트가 없거나 그새 사라졌으면 모든 종류가 0 개다
-        countFiles( ids, outCounts );
+        EditorAssetClassifierInternal::countFiles( ids, outCounts );
     }
 } // namespace sw::editor

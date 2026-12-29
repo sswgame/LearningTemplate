@@ -230,9 +230,11 @@ namespace sw
             const bool bAccount = principal != kNone && ( principal & kSessionFlag ) == 0 && principal != kLocal;
             return bAccount ? principal : ( kSessionFlag | static_cast<uint64>( static_cast<uint32>( connectionID ) ) );
         }
-        static bool isSessionScoped( uint64 owner ) { return ( owner & kSessionFlag ) != 0; }
         /** @brief 세이브에 실을 값이면 true 입니다(계정 · 로컬 주체). */
         static bool isPersistent( uint64 owner ) { return owner != kNone && isSessionScoped( owner ) == false; }
+
+    private:
+        static bool isSessionScoped( uint64 owner ) { return ( owner & kSessionFlag ) != 0; }
     };
 
     /** @brief 편집 요청 하나입니다. 놓기는 `_candidate`, 치우기는 `_placementID`, 옮기기는 둘 다(부품 id 는 쓰지 않는다)를 씁니다. */

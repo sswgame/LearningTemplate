@@ -42,8 +42,6 @@ namespace sw
     /** @struct MixedBuildCodec @brief 혼합 빌드 사이의 A 코덱입니다. @p T 는 `REFLECT_BODY()` 와 레이아웃 스키마를 가진 타입입니다. */
     struct SW_GAME_API MixedBuildCodec
     {
-        /** @brief 모르는 이름만 건너뛰는 읽기 컨텍스트입니다(`setSkipUnknownProperties( true )`, `setSkipUnreadableProperties( false )`). */
-        static const SerializeContext& getReadContext();
 
         /** @brief @p version 머리와 @p value 를 @p outBytes 에 씁니다. 범위 밖이거나 실을 수 없는 필드가 있으면 오류 로그를 남기고 false 이며 @p outBytes 는 비어 있습니다. */
         template <typename T>
@@ -85,5 +83,7 @@ namespace sw
 
     private:
         static void logEncodeFailure( const hashed_string& typeFullyQualifiedName, uint32 version, bool bInRange );
+        /** @brief 모르는 이름만 건너뛰는 읽기 컨텍스트입니다(`setSkipUnknownProperties( true )`, `setSkipUnreadableProperties( false )`). */
+        static const SerializeContext& getReadContext();
     };
 } // namespace sw

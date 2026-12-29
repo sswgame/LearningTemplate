@@ -350,20 +350,6 @@ namespace sw
         return getOrCreateAction( action )._onTriggered.add( callback );
     }
 
-    Subscription InputMap::bindPhaseCallback( const hashed_string& action, ActionPhase phase, const ActionCallbackDelegate& callback )
-    {
-        if ( action.empty() || callback.isBound() == false )
-            return {};
-        return getOrCreateAction( action )._onPhaseArray[phase].add( callback );
-    }
-
-    Subscription InputMap::bindVector2DCallback( const hashed_string& action, const Vector2DCallbackDelegate& callback )
-    {
-        if ( action.empty() || callback.isBound() == false )
-            return {};
-        return getOrCreateAction( action, InputActionValueType::Axis2D )._onVector2D.add( callback );
-    }
-
     void InputMap::registerLayer( const hashed_string& name, int32 priority, bool bEnabled, bool bBlockLower, bool bAlwaysOn )
     {
         ensureLayer( name, priority, bEnabled, bBlockLower, bAlwaysOn );
@@ -448,16 +434,6 @@ namespace sw
         {
             if ( def._bEnabled == SW_TRUE )
                 outLayers.push_back( def._name );
-        }
-    }
-
-    void InputMap::enableOnlyLayer( const hashed_string& layer )
-    {
-        for ( LayerDef& def : _def._layerEntries )
-        {
-            if ( def._bAlwaysOn == SW_TRUE )
-                continue;
-            def._bEnabled = ( def._name == layer ) ? SW_TRUE : SW_FALSE;
         }
     }
 
@@ -1763,37 +1739,6 @@ namespace sw
         return getVector2D( getActionHandle( action ) );
     }
 
-    bool InputMap::isChordDown( const hashed_string& action ) const
-    {
-        return hasActiveChord( action, false );
-    }
-
-    bool InputMap::wasChordTriggered( const hashed_string& action ) const
-    {
-        return hasActiveChord( action, true );
-    }
-
-    bool InputMap::hasActiveChord( const hashed_string& action, bool bTriggerJustPressed ) const
-    {
-        const ActionEntry* pEntry = findAction( action );
-        if ( pEntry == nullptr || _pInput == nullptr )
-            return false;
-
-        for ( const BindingEntry& bindingEntry : pEntry->_bindings )
-        {
-            const ActionBinding& binding = bindingEntry._binding;
-            if ( binding._type == BindingType::Chord && isBindingLayerActive( binding ) )
-            {
-                const Key  modifierKey = static_cast<Key>( binding._slots[0]._controlIndex );
-                const Key  triggerKey  = static_cast<Key>( binding._slots[1]._controlIndex );
-                const bool bTriggerOk  = bTriggerJustPressed ? wasKeyboardKeyPressed( triggerKey ) : isKeyboardKeyDown( triggerKey );
-                if ( isKeyboardKeyDown( modifierKey ) && bTriggerOk )
-                    return true;
-            }
-        }
-        return false;
-    }
-
     bool InputMap::isActionToggled( const hashed_string& action ) const
     {
         const ActionEntry* pEntry = findAction( action );
@@ -2176,15 +2121,6 @@ namespace sw
         if ( _bKeyboardFocusIgnored == SW_TRUE )
             return isToolKeyboardHidden() == false && _pInput->getKeyboard() != nullptr && _pInput->getKeyboard()->isKeyDown( key );
         return _pInput->isKeyDown( key );
-    }
-
-    bool InputMap::wasKeyboardKeyPressed( Key key ) const
-    {
-        if ( _pInput == nullptr || usesKeyboardMouse() == false )
-            return false;
-        if ( _bKeyboardFocusIgnored == SW_TRUE )
-            return isToolKeyboardHidden() == false && _pInput->getKeyboard() != nullptr && _pInput->getKeyboard()->wasKeyPressed( key );
-        return _pInput->wasKeyPressed( key );
     }
 
     bool InputMap::isToolKeyboardHidden() const
@@ -2612,30 +2548,6 @@ namespace sw
         entry._action    = action;
         entry._timestamp = _elapsedSeconds;
         _commandHistories.push( entry );
-    }
-
-    void InputActionBuffer::bufferAction( const hashed_string& action, Duration expiration )
-    {
-        if ( action.empty() )
-            return;
-
-        BufferedActionItem item;
-        item._action = action;
-        item._expiry.start( expiration );
-        _bufferedActions.push( item );
-    }
-
-    bool InputActionBuffer::consumeBufferedAction( const hashed_string& action )
-    {
-        for ( BufferedActionItem& item : _bufferedActions )
-        {
-            if ( item._action == action && item._expiry.isActive() )
-            {
-                item._expiry.clear();
-                return true;
-            }
-        }
-        return false;
     }
 
     bool InputActionBuffer::wasCommandSequenceTriggered( const vector<hashed_string>& sequences, Duration maxWindow ) const

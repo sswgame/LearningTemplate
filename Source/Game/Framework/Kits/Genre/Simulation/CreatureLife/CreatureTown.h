@@ -212,8 +212,7 @@ namespace sw
         CreatureAbilityResult useAbility( const hashed_string& speciesID, const hashed_string& abilityID, int32 x, int32 y, Inventory& yieldInventory );
 
         /** @brief 빈 셀에 집을 짓고 집 index 를 반환합니다. 밖이거나 셀이 차 있거나 공유 땅이 남의 것이면 비어 있습니다. */
-        optional<int32>     placeHouse( int32 x, int32 y, int32 capacity );
-        CreatureHouseResult assignHouse( const hashed_string& speciesID, int32 houseIndex );
+        optional<int32> placeHouse( int32 x, int32 y, int32 capacity );
         /** @brief 집 없는 생물을 온 순서대로, 자리가 남은 가장 가까운 집(서식지 기준 맨해튼 거리이며 같으면 앞 집)에 넣고, 넣은 수를 반환합니다. */
         int32 assignHomeless();
 
@@ -233,21 +232,12 @@ namespace sw
         const vector<CreatureHouse>& getHouses() const { return _houses; }
         /** @brief 그 레시피의 서식지 수를 반환합니다. */
         int32 countHabitats( const hashed_string& habitatID ) const;
-        /** @brief 서식지에 머무는 생물 수를 반환합니다. */
-        int32 countResidents( uint32 habitatInstanceID ) const;
         /** @brief 오늘 남은 능력 횟수를 반환합니다. 모르면 0 입니다. */
         int32         countAbilityUsesLeft( const hashed_string& speciesID, const hashed_string& abilityID ) const;
         int32         getFriendship( const hashed_string& speciesID ) const;
         hashed_string getFriendshipTier( const hashed_string& speciesID ) const;
-        /** @brief 사는 생물의 호감도 평균을 반환합니다(없으면 0). */
-        float32 computeAverageFriendship() const;
-        /** @brief 매력도 점수를 반환합니다(서식지 종류 수, 생물 수, 호감도 평균을 반영합니다). */
-        float32 computeAppealScore() const;
         /** @brief 매력도 단계 번호를 반환합니다(단계가 없으면 -1). */
-        int32         getAppealTierIndex() const { return _appealTier; }
-        hashed_string getAppealTierName() const;
-        /** @brief 빌린 시계의 날을 반환합니다. */
-        int32 getDay() const;
+        int32 getAppealTierIndex() const { return _appealTier; }
         int32 getWidth() const { return _topology._width; }
         int32 getHeight() const { return _topology._height; }
 
@@ -281,7 +271,17 @@ namespace sw
         int2 computeCreatureAnchor( const TownCreature& creature ) const;
         bool isBlockingObject( const hashed_string& object ) const;
         /** @brief 읽은 서식지, 생물, 집, 부탁이 서로와 카탈로그에 맞는지 반환합니다. `readState` 가 사본에 부릅니다. */
-        [[nodiscard]] bool isEveryLinkValid() const;
+        [[nodiscard]] bool  isEveryLinkValid() const;
+        CreatureHouseResult assignHouse( const hashed_string& speciesID, int32 houseIndex );
+        /** @brief 서식지에 머무는 생물 수를 반환합니다. */
+        int32 countResidents( uint32 habitatInstanceID ) const;
+        /** @brief 사는 생물의 호감도 평균을 반환합니다(없으면 0). */
+        float32 computeAverageFriendship() const;
+        /** @brief 매력도 점수를 반환합니다(서식지 종류 수, 생물 수, 호감도 평균을 반영합니다). */
+        float32       computeAppealScore() const;
+        hashed_string getAppealTierName() const;
+        /** @brief 빌린 시계의 날을 반환합니다. */
+        int32 getDay() const;
 
     private:
         PROPERTY( CustomState )

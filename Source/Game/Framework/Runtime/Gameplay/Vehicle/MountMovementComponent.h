@@ -106,10 +106,6 @@ namespace sw
         /** @brief 걸음새 상한입니다. 유대가 낮은 말이나 짐을 실은 말에 씁니다. */
         void      setMaxGait( MountGait gait ) { _maxGait = gait; }
         MountGait getMaxGait() const { return _maxGait; }
-        /** @brief 걸음새의 목표 속도입니다(m/s). */
-        float32 computeGaitSpeed( MountGait gait ) const;
-        /** @brief 걸음새의 조향 속도입니다(rad/s). */
-        float32 computeGaitTurnRate( MountGait gait ) const;
         /** @brief 이동 크기(0..1)와 질주 버튼을 걸음새로 바꿉니다. 상한과 질주 허용은 아직 적용하지 않은 값입니다. */
         static MountGait computeRequestedGait( float32 moveAmount, bool bSprint );
 
@@ -125,6 +121,12 @@ namespace sw
         void setState( const MountMoveState& state, const float3& displayPosition );
         /** @brief @p state 에서 의도 @p intent 로 한 걸음(@p deltaTime)의 다음 상태입니다(순수 — 멤버를 바꾸지 않는다). */
         MountMoveState simulate( const MountMoveState& state, const ControlIntent& intent, float32 deltaTime ) const;
+
+    private:
+        /** @brief 걸음새의 목표 속도입니다(m/s). */
+        float32 computeGaitSpeed( MountGait gait ) const;
+        /** @brief 걸음새의 조향 속도입니다(rad/s). */
+        float32 computeGaitTurnRate( MountGait gait ) const;
 
     private:
         /** @brief 걸음새 하나의 조절 칸(속도 · 조향 속도)을 가리키는 줄입니다(표는 .cpp 의 `getGaitTuning`). 걸음새를 더하고 줄을 빠뜨리면 컴파일되지 않는다. */

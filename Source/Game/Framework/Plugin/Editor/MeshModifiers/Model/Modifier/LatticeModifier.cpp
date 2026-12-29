@@ -64,6 +64,9 @@ namespace sw::editor
                 outY = ( index / countX ) % countY;
                 outZ = index / ( countX * countY );
             }
+
+            /** @brief 축 하나의 해상도를 [`kMinResolution`, `kMaxResolution`] 로 자릅니다(`FFD2DModifier` 도 쓴다). */
+            static int32 clampResolution( int32 count ) { return LatticeDeform::clampResolution( count ); }
         };
 
         /** @brief 해상도 @p TResolution 의 격자입니다. FFD 2x2x2(삼선형) · 3x3x3(2차) · 4x4x4(3차)는 시작 해상도만 다른 같은 모디파이어라 파생 형식 없이 등록 id 만 나눈다. */
@@ -85,7 +88,7 @@ namespace sw::editor
         , _countY{ 0 }
         , _countZ{ 0 }
     {
-        const int32   clamped = clampResolution( resolution );
+        const int32   clamped = LatticeModifierInternal::clampResolution( resolution );
         const float32 value   = static_cast<float32>( clamped );
         _resolutionXParam     = addParam( MeshModifierParamDef{
             "Resolution X", MeshModifierParamType::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
@@ -158,7 +161,7 @@ namespace sw::editor
         const int32 countX             = extra._resolutions[0];
         const int32 countY             = extra._resolutions[1];
         const int32 countZ             = extra._resolutions[2];
-        const bool  bValidSize         = clampResolution( countX ) == countX && clampResolution( countY ) == countY && clampResolution( countZ ) == countZ;
+        const bool  bValidSize         = LatticeModifierInternal::clampResolution( countX ) == countX && LatticeModifierInternal::clampResolution( countY ) == countY && LatticeModifierInternal::clampResolution( countZ ) == countZ;
         if ( bExtraRead == false || bValidSize == false )
             return false;
         if ( extra._controlPoints.size() != MathUtil::multiplySize( countX, countY, countZ, 3 ) )
@@ -184,9 +187,9 @@ namespace sw::editor
 
     void LatticeModifier::setResolution( int32 countX, int32 countY, int32 countZ )
     {
-        const int32 newX                 = clampResolution( countX );
-        const int32 newY                 = clampResolution( countY );
-        const int32 newZ                 = clampResolution( countZ );
+        const int32 newX                 = LatticeModifierInternal::clampResolution( countX );
+        const int32 newY                 = LatticeModifierInternal::clampResolution( countY );
+        const int32 newZ                 = LatticeModifierInternal::clampResolution( countZ );
         const bool  bResolutionUnchanged = newX == _countX && newY == _countY && newZ == _countZ;
         if ( bResolutionUnchanged )
         {
@@ -292,18 +295,6 @@ namespace sw::editor
             if ( bSelected == false )
                 moveControlPoint( *mirrorIndex, mirroredDelta );
         }
-    }
-
-    int32 LatticeModifier::getControlPointIndex( int32 indexX, int32 indexY, int32 indexZ ) const
-    {
-        return LatticeModifierInternal::makeIndex( indexX, indexY, indexZ, _countX, _countY );
-    }
-
-    void LatticeModifier::setControlPoint( int32 index, const float3& normalizedPosition )
-    {
-        if ( index < 0 || getControlPointCount() <= index )
-            return;
-        _controlPoints[static_cast<size_t>( index )] = normalizedPosition;
     }
 
     float3 LatticeModifier::getIdentityControlPoint( int32 index ) const
@@ -516,8 +507,8 @@ namespace sw::editor
                 .withLayout( "Lattice", pTooltip );
         }
 
-        int32 getCountX() const { return LatticeModifier::clampResolution( getInt( _resolutionXParam ) ); }
-        int32 getCountY() const { return LatticeModifier::clampResolution( getInt( _resolutionYParam ) ); }
+        int32 getCountX() const { return LatticeModifierInternal::clampResolution( getInt( _resolutionXParam ) ); }
+        int32 getCountY() const { return LatticeModifierInternal::clampResolution( getInt( _resolutionYParam ) ); }
 
     private:
         uint32 _resolutionXParam;

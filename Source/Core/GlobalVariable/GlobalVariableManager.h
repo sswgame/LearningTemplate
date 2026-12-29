@@ -735,8 +735,6 @@ namespace sw
         {
             return findVariableByStorage( GlobalVariableUtil::getData( variable ) );
         }
-        /** @brief 값 칸 주소(`GlobalVariableInfo::_pData`)로 찾습니다. 템플릿 `findVariableOf( variable )` 이 부릅니다. */
-        GlobalVariableInfo* findVariableByStorage( const void* pData );
 
         /**
          * @brief 등록된 변수의 포인터를 @p outVariables 에 채웁니다(먼저 비운다, 순서 없음, 스레드 안전).
@@ -755,6 +753,8 @@ namespace sw
         [[nodiscard]] bool registerStorage( const GlobalVariableDesc& desc );
         /** @brief `collectVariables` 의 몸통입니다. 잠금은 부른 쪽이 쥐었다(`registerToCommandLine` 은 명령줄 포인터를 함께 바꾸려고 배타 잠금을 쥔다). */
         void collectVariablesLocked( vector<GlobalVariableInfo*>& outVariables ) const SW_REQUIRES_SHARED_LOCK( _mutex );
+        /** @brief 값 칸 주소(`GlobalVariableInfo::_pData`)로 찾습니다. 템플릿 `findVariableOf( variable )` 이 부릅니다. */
+        GlobalVariableInfo* findVariableByStorage( const void* pData );
 
     private:
         mutable shared_mutex _mutex;
@@ -819,6 +819,10 @@ namespace sw
         {
         }
 
+        /** @brief 아직 아무도 가져가지 않은 등록자들의 리스트 헤드입니다(Engine.dll 이 가집니다). 가져가서 등록한 쪽이 nullptr 로 비웁니다. */
+        static RegistrationChain<GlobalVariableAutoRegister>& getChain();
+
+    private:
         /** @brief 정의 매크로가 막 초기화한 @p variable 의 값을 기본값 저장 타입으로 읽습니다. 글 변수는 `get` 으로만 읽힌다. */
         template <typename TStorage>
         static typename GlobalVariableTraits<typename GlobalVariableValueOf<TStorage>::Type>::StorageType readDefault( const TStorage& variable )
@@ -829,9 +833,6 @@ namespace sw
             else
                 return static_cast<typename GlobalVariableTraits<Value>::StorageType>( static_cast<Value>( variable ) );
         }
-
-        /** @brief 아직 아무도 가져가지 않은 등록자들의 리스트 헤드입니다(Engine.dll 이 가집니다). 가져가서 등록한 쪽이 nullptr 로 비웁니다. */
-        static RegistrationChain<GlobalVariableAutoRegister>& getChain();
     };
 
 } // namespace sw

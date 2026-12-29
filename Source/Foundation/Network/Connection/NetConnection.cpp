@@ -54,6 +54,12 @@ namespace sw
 
             /** @brief @p size 바이트 신뢰 메시지가 나뉘는 조각 수입니다(빈 메시지도 조각 하나). 조각 하나가 신뢰 ID 하나다. */
             static int32 computeFragmentCount( int32 size ) { return MathUtil::max( 1, ( size + NetConnection::kMaxSingleMessageSize - 1 ) / NetConnection::kMaxSingleMessageSize ); }
+
+            /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
+            static int32 getMaxMessageSize( NetChannelType channel )
+            {
+                return channel == NetChannelType::ReliableOrdered ? NetConnection::kMaxReliableMessageSize : NetConnection::kMaxSingleMessageSize;
+            }
         };
     } // namespace
 
@@ -238,16 +244,11 @@ namespace sw
         }
     }
 
-    int32 NetConnection::getMaxMessageSize( NetChannelType channel )
-    {
-        return channel == NetChannelType::ReliableOrdered ? kMaxReliableMessageSize : kMaxSingleMessageSize;
-    }
-
     bool NetConnection::reportOversizeMessage( NetChannelType channel, int32 size )
     {
-        if ( size <= getMaxMessageSize( channel ) )
+        if ( size <= NetConnectionInternal::getMaxMessageSize( channel ) )
             return false;
-        SW_LOG_ERROR_ID( "Net.MessageTooLarge", "NetConnection: a %# byte message exceeds the %# byte limit of channel %# - not sent", size, getMaxMessageSize( channel ),
+        SW_LOG_ERROR_ID( "Net.MessageTooLarge", "NetConnection: a %# byte message exceeds the %# byte limit of channel %# - not sent", size, NetConnectionInternal::getMaxMessageSize( channel ),
                          static_cast<int32>( channel ) );
         return true;
     }

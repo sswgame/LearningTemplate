@@ -18,6 +18,16 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 종류 이름, 같으면 에셋 id 순입니다. */
+        bool isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs )
+        {
+            const int32 byType = StringUtil::compare( lhs._typeLabel, rhs._typeLabel, TextCase::IgnoreCase );
+            return byType != 0 ? byType < 0 : StringUtil::compare( lhs._assetID, rhs._assetID ) < 0;
+        }
+    } // namespace
+
     CatalogFileSession::CatalogFileSession( CommandStack& stack, DataInheritanceSource* pInheritanceSource, CatalogDocument::InteractionDelegate readInteraction )
         : _document{ stack, std::move( readInteraction ) }
         , _pInheritanceSource{ pInheritanceSource }
@@ -165,12 +175,6 @@ namespace sw::editor
             SW_LOG_INFO_ID( "CatalogPanel.CatalogValidationFailedWarnings", "Catalog validation failed (%#): %# warnings", _typeLabel.c_str(), _warnings.size() );
     }
 
-    bool CatalogFileRow::isBefore( const CatalogFileRow& lhs, const CatalogFileRow& rhs )
-    {
-        const int32 byType = StringUtil::compare( lhs._typeLabel, rhs._typeLabel, TextCase::IgnoreCase );
-        return byType != 0 ? byType < 0 : StringUtil::compare( lhs._assetID, rhs._assetID ) < 0;
-    }
-
     CatalogFileList::CatalogFileList()
         : _rows{}
         , _groups{}
@@ -183,7 +187,7 @@ namespace sw::editor
     void CatalogFileList::setRows( vector<CatalogFileRow>&& rows )
     {
         _rows = std::move( rows );
-        VectorUtil::sort( _rows, &CatalogFileRow::isBefore );
+        VectorUtil::sort( _rows, &isBefore );
         _bGroupsStale = SW_TRUE;
     }
 

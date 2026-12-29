@@ -18,6 +18,22 @@ namespace sw
     namespace
     {
         [[maybe_unused]] constexpr int32 kNanosecondsPerTimerTick = 100;
+
+        /** @brief OS 카운터의 현재 값입니다(단위는 `getCountsPerSecond`). */
+        int64 readCounter()
+        {
+#if defined( SW_PLATFORM_WINDOWS )
+            LARGE_INTEGER counter{};
+            QueryPerformanceCounter( &counter );
+            return static_cast<int64>( counter.QuadPart );
+#elif defined( SW_PLATFORM_POSIX )
+            timespec time{};
+            clock_gettime( CLOCK_MONOTONIC, &time );
+            return static_cast<int64>( time.tv_sec ) * constant::time::kNanosecondsPerSecond + static_cast<int64>( time.tv_nsec );
+#else
+    #error "Unsupported platform"
+#endif
+        }
     } // namespace
 
     MonotonicNanoseconds SystemMonotonicClock::now() const noexcept
@@ -28,21 +44,6 @@ namespace sw
     void SystemMonotonicClock::sleep( Duration duration ) noexcept
     {
         MonotonicClock::sleepUntil( MonotonicClock::now() + duration );
-    }
-
-    int64 MonotonicClock::readCounter() noexcept
-    {
-#if defined( SW_PLATFORM_WINDOWS )
-        LARGE_INTEGER counter{};
-        QueryPerformanceCounter( &counter );
-        return static_cast<int64>( counter.QuadPart );
-#elif defined( SW_PLATFORM_POSIX )
-        timespec time{};
-        clock_gettime( CLOCK_MONOTONIC, &time );
-        return static_cast<int64>( time.tv_sec ) * constant::time::kNanosecondsPerSecond + static_cast<int64>( time.tv_nsec );
-#else
-    #error "Unsupported platform"
-#endif
     }
 
     int64 MonotonicClock::getCountsPerSecond() noexcept

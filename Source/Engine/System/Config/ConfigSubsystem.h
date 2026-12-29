@@ -368,8 +368,6 @@ namespace sw
          * @details 예전에는 작업 폴더 → 프로젝트 → 실행 파일 폴더를 차례로 찾았다(띄운 자리에 따라 다른 설정 파일을 읽었다). 있는지는 묻지 않는다 - 읽기가 답한다.
          */
         [[nodiscard]] static AbsolutePath resolveConfigPath( const string& filePath );
-        /** @brief 프로젝트 루트(`ProcessRoots::_project`) 아래의 @p relativePath 입니다(`readConfig`). 루트 표 헤더를 이 헤더에 들이지 않으려고 .cpp 에 둔다. */
-        [[nodiscard]] static AbsolutePath resolveProjectPath( string_view relativePath );
 
         /**
          * @brief 자리가 정해진 설정(`ConfigFileID` — 파일 하나 또는 파일 안의 섹션 하나)을 읽습니다. 자리가 곧 형식이라 모르는 키 · 빠진 필수 칸 · 범위 밖 값 · 형식의 규칙(`validate`)이 모두 오류입니다(`parseConfig`).
@@ -416,10 +414,6 @@ namespace sw
          *          구조체 필드 안의 모르는 키는 바깥 필드 이름과 본문으로 표시된다.
          */
         [[nodiscard]] static bool readConfigJSON( void* pInstance, const TypeInfo& typeInfo, string_view jsonString, const utf8* pSourceLabel );
-        /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 오류 값으로 돌려줍니다(`ValidationContext::toExpected`). 템플릿이 ValidationContext 정의를 끌어오지 않게 .cpp 에 둔다. */
-        [[nodiscard]] static expected<void> validateConfig( const void* pConfig, void ( *pfnValidate )( const void*, ValidationContext& ), const utf8* pSourceLabel );
-        /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 결과를 로그로 냅니다(`ValidationContext::report`). 오류가 없으면 true 입니다. */
-        [[nodiscard]] static bool reportConfigValidation( const void* pConfig, void ( *pfnValidate )( const void*, ValidationContext& ), const utf8* pSourceLabel );
         /**
          * @brief 설정 XML 요소 하나(`<Engine _windowTitle="…"/>` — 속성과 자식이 칸)를 @p pInstance 에 엄격하게 읽습니다.
          * @details 모르는 속성 · 자식, 읽지 못한 값, 빠진 필수 칸(`PROPERTY( Required )`, 맨 위 칸만), 범위 밖 숫자를 모두 오류 로그에 남기고 false 를 반환한다.
@@ -584,6 +578,12 @@ namespace sw
         }
         /** @brief `gv_renderQuality` 의 변경 훅 — `applyRenderQuality` 를 부릅니다. */
         void onRenderQualityChanged( GlobalVariableInfo* pInfo );
+        /** @brief 프로젝트 루트(`ProcessRoots::_project`) 아래의 @p relativePath 입니다(`readConfig`). 루트 표 헤더를 이 헤더에 들이지 않으려고 .cpp 에 둔다. */
+        [[nodiscard]] static AbsolutePath resolveProjectPath( string_view relativePath );
+        /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 오류 값으로 돌려줍니다(`ValidationContext::toExpected`). 템플릿이 ValidationContext 정의를 끌어오지 않게 .cpp 에 둔다. */
+        [[nodiscard]] static expected<void> validateConfig( const void* pConfig, void ( *pfnValidate )( const void*, ValidationContext& ), const utf8* pSourceLabel );
+        /** @brief 설정 형식의 검사(@p pfnValidate)를 돌려 결과를 로그로 냅니다(`ValidationContext::report`). 오류가 없으면 true 입니다. */
+        [[nodiscard]] static bool reportConfigValidation( const void* pConfig, void ( *pfnValidate )( const void*, ValidationContext& ), const utf8* pSourceLabel );
 
     private:
         unordered_map<uint32, unique_ptr<IConfig>> _configMap;

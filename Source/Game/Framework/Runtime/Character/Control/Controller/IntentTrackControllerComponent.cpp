@@ -82,11 +82,6 @@ namespace sw
             possess( pawn );
     }
 
-    void IntentTrackControllerComponent::setTrack( const vector<ControlIntent>& intents )
-    {
-        setTrack( vector<ControlIntent>( intents ) );
-    }
-
     void IntentTrackControllerComponent::setTrack( vector<ControlIntent>&& intents )
     {
         _intents        = std::move( intents );

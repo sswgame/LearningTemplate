@@ -121,6 +121,44 @@ namespace sw
                 }
                 return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding option (mode, format, converter)", key } );
             }
+
+            /**
+             * @brief 식 @p text 를 해석합니다.
+             * @return 형식이 틀리면(중괄호, 모르는 종류, 빈 경로, 모르는 키, 모르는 mode) 그 이유(영어)입니다.
+             */
+            static expected<void> parse( string_view text, UIBindingExpression& outExpression )
+            {
+                outExpression                  = UIBindingExpression{};
+                const string_view whole        = StringUtil::trim( text );
+                const bool        bNotEnclosed = whole.size() < 2 || whole.front() != '{' || whole.back() != '}';
+                if ( bNotEnclosed )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "binding expression must be enclosed in { }", whole } );
+                const string_view body  = whole.substr( 1, whole.size() - 2 );
+                const size_t      colon = body.find( ':' );
+                if ( colon == string_view::npos )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has no type (bind:, poll:, setting:)", whole } );
+                const string_view type = StringUtil::trim( body.substr( 0, colon ) );
+                if ( UIBindingManagerInternal::tryParseSource( type, outExpression._source ) == false )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding type (bind, poll, setting)", type } );
+                if ( outExpression._source == UIBindingSource::Setting )
+                    outExpression._mode = UIBindingMode::TwoWay;
+
+                string_view rest    = body.substr( colon + 1 );
+                size_t      comma   = rest.find( ',' );
+                outExpression._path = string( StringUtil::trim( rest.substr( 0, comma ) ) );
+                if ( outExpression._path.empty() )
+                    return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has an empty path", whole } );
+                while ( comma != string_view::npos )
+                {
+                    rest                      = rest.substr( comma + 1 );
+                    comma                     = rest.find( ',' );
+                    const string_view option  = StringUtil::trim( rest.substr( 0, comma ) );
+                    expected<void>    applied = UIBindingManagerInternal::applyOption( option, outExpression );
+                    if ( applied.has_value() == false )
+                        return applied;
+                }
+                return {};
+            }
         };
     } // namespace
 
@@ -272,7 +310,7 @@ namespace sw
         binding._skipSerial   = 0;
         binding._bPollKnown   = false;
         binding._bDirty       = SW_FALSE;
-        expected<void> parsed = UIBindingExpression::parse( desc._expression, binding._expression );
+        expected<void> parsed = UIBindingManagerInternal::parse( desc._expression, binding._expression );
         if ( parsed.has_value() == false )
             return parsed;
         Widget* pWidget = _pScreen->getTree().findWidgetByID( desc._widget );
@@ -545,39 +583,5 @@ namespace sw
             _pViewModel->notifyFieldChanged( binding._sourceField );
             binding._skipSerial = _pViewModel->getChangeSerial();
         }
-    }
-
-    expected<void> UIBindingExpression::parse( string_view text, UIBindingExpression& outExpression )
-    {
-        outExpression                  = UIBindingExpression{};
-        const string_view whole        = StringUtil::trim( text );
-        const bool        bNotEnclosed = whole.size() < 2 || whole.front() != '{' || whole.back() != '}';
-        if ( bNotEnclosed )
-            return unexpected( Error{ ErrorType::InvalidArgument, "binding expression must be enclosed in { }", whole } );
-        const string_view body  = whole.substr( 1, whole.size() - 2 );
-        const size_t      colon = body.find( ':' );
-        if ( colon == string_view::npos )
-            return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has no type (bind:, poll:, setting:)", whole } );
-        const string_view type = StringUtil::trim( body.substr( 0, colon ) );
-        if ( UIBindingManagerInternal::tryParseSource( type, outExpression._source ) == false )
-            return unexpected( Error{ ErrorType::InvalidArgument, "unknown binding type (bind, poll, setting)", type } );
-        if ( outExpression._source == UIBindingSource::Setting )
-            outExpression._mode = UIBindingMode::TwoWay;
-
-        string_view rest    = body.substr( colon + 1 );
-        size_t      comma   = rest.find( ',' );
-        outExpression._path = string( StringUtil::trim( rest.substr( 0, comma ) ) );
-        if ( outExpression._path.empty() )
-            return unexpected( Error{ ErrorType::InvalidArgument, "binding expression has an empty path", whole } );
-        while ( comma != string_view::npos )
-        {
-            rest                      = rest.substr( comma + 1 );
-            comma                     = rest.find( ',' );
-            const string_view option  = StringUtil::trim( rest.substr( 0, comma ) );
-            expected<void>    applied = UIBindingManagerInternal::applyOption( option, outExpression );
-            if ( applied.has_value() == false )
-                return applied;
-        }
-        return {};
     }
 } // namespace sw

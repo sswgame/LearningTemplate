@@ -619,6 +619,12 @@ namespace sw
             }
 
             static constexpr int32 kHashPlaceholderDigits = 8; ///< 32 비트 해시의 16 진 자리 수
+
+            /** @brief 8 비트 격자 번호(`unorm8::fromFloat( 채널 ).getRaw()` 로 쓴 값)를 색 채널로 바꿉니다. 바깥 값이라 격자 끝으로 자른다. */
+            static float32 dequantizeColorChannel( uint32 step )
+            {
+                return unorm8::fromRaw( static_cast<uint8>( MathUtil::min<uint32>( step, unorm8::kMaxRaw ) ) ).toFloat();
+            }
         };
     } // namespace
 
@@ -657,7 +663,7 @@ namespace sw
 
     float32 CustomizationParamDef::readColorChannel( BitReader& reader )
     {
-        return dequantizeColorChannel( reader.readBits( CustomizationSchemaDefInternal::kColorBits ) );
+        return CustomizationSchemaDefInternal::dequantizeColorChannel( reader.readBits( CustomizationSchemaDefInternal::kColorBits ) );
     }
 
     const CustomizationOptionDef* CustomizationParamDef::findOption( const hashed_string& option ) const
@@ -823,11 +829,6 @@ namespace sw
     float32 CustomizationParamDef::dequantizeSlider( uint32 step ) const
     {
         return _min + ( _max - _min ) * unorm16::fromRaw( static_cast<uint16>( MathUtil::min<uint32>( step, unorm16::kMaxRaw ) ) ).toFloat();
-    }
-
-    float32 CustomizationParamDef::dequantizeColorChannel( uint32 step )
-    {
-        return unorm8::fromRaw( static_cast<uint8>( MathUtil::min<uint32>( step, unorm8::kMaxRaw ) ) ).toFloat();
     }
 
     expected<void> CustomizationSchemaDef::normalize( const CustomizationValueSet& values, CustomizationValueSet& outValues, vector<hashed_string>* pOutDroppedList ) const

@@ -43,24 +43,6 @@ namespace sw::editor
                 _bOpen = SW_FALSE;
         }
 
-        /** @brief 팝업 열림/닫힘 상태를 토글합니다. */
-        void toggle()
-        {
-            if ( _bOpen == SW_TRUE )
-                close();
-            else
-                open();
-        }
-
-        /** @brief 팝업 열림 상태를 직접 설정합니다. */
-        void setOpen( bool bOpen )
-        {
-            if ( bOpen )
-                open();
-            else
-                close();
-        }
-
         /**
          * @brief 팝업을 그리는 진입점입니다(열려 있으면 drawContent 를 부릅니다).
          * @details ImGui 의 `p_open` 에는 이 프레임의 복사본을 넘기고, 창이 그것을 false 로 쓰면 `close()` 로 닫는다.

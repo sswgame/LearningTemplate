@@ -33,6 +33,22 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 해시 로그 한 줄의 JSON 본문을 만듭니다(`{"side":…,"id":…,"events":…,"hash":…,"name":…}`). 비교 스크립트가 읽습니다. */
+        string formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName )
+        {
+            constexpr int32                          kHashHexDigits = static_cast<int32>( sizeof( record._hash ) * 2 ); ///< 64 비트 해시의 16 진수 자리 수
+            StringBuilder<constant::buffer::kMax256> text;
+            string                                   escapedName;
+            StringUtil::appendJSONEscaped( escapedName, objectName );
+            text.appendFormat( "{\"%#\":\"%#\",\"%#\":%#,\"%#\":%#,\"%#\":\"%#\",\"%#\":\"%#\"}", DestructionHashLineKey::kSide, side == NetPeerRole::Server ? "server" : "client", DestructionHashLineKey::kNetID,
+                               record._netID, DestructionHashLineKey::kEvents, record._eventCount, DestructionHashLineKey::kHash,
+                               Fmt( record._hash, Format( kHashHexDigits, Format::Padding::Zero ).hex() ), DestructionHashLineKey::kName, escapedName );
+            return string( text.c_str(), text.size() );
+        }
+    } // namespace
+
     DestructionNetSessionComponent::DestructionNetSessionComponent( GameObject& owner )
         : NetSessionComponent{ owner }
         , _session{}
@@ -263,18 +279,6 @@ namespace sw
     {
         const auto it = _entryIndexMap.find( netID );
         return it != _entryIndexMap.end() ? string_view{ _entries[it->second]._name } : string_view{};
-    }
-
-    string DestructionNetSession::formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName )
-    {
-        constexpr int32                          kHashHexDigits = static_cast<int32>( sizeof( record._hash ) * 2 ); ///< 64 비트 해시의 16 진수 자리 수
-        StringBuilder<constant::buffer::kMax256> text;
-        string                                   escapedName;
-        StringUtil::appendJSONEscaped( escapedName, objectName );
-        text.appendFormat( "{\"%#\":\"%#\",\"%#\":%#,\"%#\":%#,\"%#\":\"%#\",\"%#\":\"%#\"}", DestructionHashLineKey::kSide, side == NetPeerRole::Server ? "server" : "client", DestructionHashLineKey::kNetID,
-                           record._netID, DestructionHashLineKey::kEvents, record._eventCount, DestructionHashLineKey::kHash,
-                           Fmt( record._hash, Format( kHashHexDigits, Format::Padding::Zero ).hex() ), DestructionHashLineKey::kName, escapedName );
-        return string( text.c_str(), text.size() );
     }
 
     void DestructionNetSession::recordChangedHashes()

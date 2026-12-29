@@ -64,8 +64,6 @@ namespace sw
         int32                   getEnemyHP() const { return requireBattle().getEnemy()._hp; }
         int32                   getHandCount() const { return requireBattle().getHand().getCount(); }
         int32                   getEnergy() const { return requireBattle().getEnergy(); }
-        int32                   getDrawPileCount() const { return requireBattle().getDrawPile().getCount(); }
-        int32                   getExhaustPileCount() const { return requireBattle().getExhaustPile().getCount(); }
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(전투가 아직 없다). */
         FUNCTION( Watch = "CardBattle.Phase", Tooltip = "MatchResult name of the deck battle" )
         optional<MatchResult> findPhase() const { return _battle.transform( &CardBattle::getPhase ); }
@@ -105,7 +103,9 @@ namespace sw
         /** @brief 턴을 마치고 상대의 차례 결과의 소리를 쌓습니다. */
         void applyEndTurn();
         /** @brief 승패가 났으면 로그를 남기고 결과 보이기를 시작합니다. */
-        void settle();
+        void  settle();
+        int32 getDrawPileCount() const { return requireBattle().getDrawPile().getCount(); }
+        int32 getExhaustPileCount() const { return requireBattle().getExhaustPile().getCount(); }
 
     private:
         PROPERTY( Category = "Battle", DisplayName = "Deck", Required, Tooltip = "Deck id in the catalog" )

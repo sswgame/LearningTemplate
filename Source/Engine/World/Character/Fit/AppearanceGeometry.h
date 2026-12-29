@@ -72,21 +72,12 @@ namespace sw
         bool isSkinned() const { return _skins.empty() == false && _skins.size() == _positions.size(); }
         /** @brief 배열 길이가 서로 맞고 인덱스가 정점 안을 가리키면 true 를 반환합니다. */
         bool isValid() const;
-        /** @brief 인덱스가 정점 안을 가리키고 모프 위치 델타가 정점 수와 같으면 true 입니다(정점 번호로 바로 읽어도 된다). 선택 배열의 길이는 보지 않습니다 — 맞지 않으면 없는 것으로 친다. */
-        bool hasValidVertexIndices() const;
         /** @brief 이름의 정점 그룹 번호입니다. 없으면 비어 있습니다(`kNoGroup` 은 정점마다 적는 표의 칸 값이다). */
         optional<uint16> findGroup( const hashed_string& name ) const;
         /** @brief 이름의 모프 대상입니다. 없으면 nullptr 입니다. */
         const GeometryMorphTarget* findMorph( const hashed_string& name ) const;
-        /** @brief 위치에서 면적 가중 정점 법선을 다시 계산합니다. */
-        void computeVertexNormals();
         /** @brief 체형의 모프 가중치를 위치(와 법선)에 겁니다. 형상에 없는 모프는 건너뜁니다. GPU 모프 풀과 같은 일을 CPU 에서 해 피팅 · 소켓 보정이 체형을 본다. */
         void applyMorphs( vector_reference<const BodyMorphWeight> morphWeights );
-        /**
-         * @brief 이 바인드 형상을 다른 포즈(본 비율을 적용한 레퍼런스 포즈나 애니메이션 포즈)로 선형 블렌드 스키닝해 @p outGeometry 에 씁니다.
-         * @details 스킨 행렬 = 바인드 모델의 역 × 포즈 모델(행 벡터)이다. 스킨이 없는 형상은 그대로 복사한다. 법선도 같은 행렬로 돌린다.
-         */
-        void skinToPose( const CharacterBoneArray& bindBones, const CharacterBoneArray& poseBones, AppearanceGeometry& outGeometry ) const;
         /** @brief 정점과 삼각형을 모두 비웁니다. */
         void clear();
 
@@ -114,6 +105,10 @@ namespace sw
         static uint32 createCaps( const AppearanceGeometry& geometry, AppearanceGeometry& outCap, const vector<uint8>* pSeamVertexFlags = nullptr );
         /** @brief 같은 위치의 정점을 하나로 보고(용접), 모든 모서리를 정확히 두 삼각형이 나누면 true 를 반환합니다(닫힌 형상). */
         static bool isClosed( const AppearanceGeometry& geometry );
+
+    private:
+        /** @brief 인덱스가 정점 안을 가리키고 모프 위치 델타가 정점 수와 같으면 true 입니다(정점 번호로 바로 읽어도 된다). 선택 배열의 길이는 보지 않습니다 — 맞지 않으면 없는 것으로 친다. */
+        bool hasValidVertexIndices() const;
     };
 
     /**

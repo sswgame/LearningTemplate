@@ -1418,6 +1418,20 @@ namespace sw
                     return text;
                 }
             };
+
+            /** @brief @p graph 의 출력 노드가 `PostProcessOutput` 이면 true 입니다 — 후처리 머티리얼(화면 입력을 읽고 풀스크린으로 그린다)이다. */
+            static bool isPostProcessGraph( const MaterialGraphDef& graph )
+            {
+                for ( const MaterialGraphNodeDef& node : graph._nodes )
+                {
+                    // 출력 노드의 영역이 정한다(종류 이름을 견주지 않는다). 모르는 종류는 검사(`validateNodes`)가 따로 알린다.
+                    const MaterialGraphNodeType* pType   = MaterialGraphNodeRegistry::find( node._type );
+                    const bool                   bOutput = pType != nullptr && pType->getRole() == MaterialGraphNodeRole::Output;
+                    if ( bOutput && pType->getDomain() == MaterialGraphNodeDomain::PostProcess )
+                        return true;
+                }
+                return false;
+            }
         };
     } // namespace
 
@@ -1433,7 +1447,7 @@ namespace sw
         cutoff._defaultValue = "0.5";
         session._properties.push_back( std::move( cutoff ) );
 
-        session._bPostProcess = isPostProcessGraph( graph );
+        session._bPostProcess = MaterialGraphCompileResultInternal::isPostProcessGraph( graph );
         vector<MaterialGraphCompileResultInternal::NamedValue> unusedList;
         const bool                                             bEmitted = session.emitGraph( graph, {}, {}, true, unusedList );
         const vector<const MaterialGraphVaryingInfo*>          varyings = session.makeUsedVaryingList();
@@ -1504,19 +1518,6 @@ namespace sw
         outResult._bPostProcess = session._bPostProcess;
         outResult._contentHash  = static_cast<uint32>( Hash::compute( hlsl, TextCase::Exact ) & 0xFFFFFFFFu );
         return true;
-    }
-
-    bool MaterialGraphCompileResult::isPostProcessGraph( const MaterialGraphDef& graph )
-    {
-        for ( const MaterialGraphNodeDef& node : graph._nodes )
-        {
-            // 출력 노드의 영역이 정한다(종류 이름을 견주지 않는다). 모르는 종류는 검사(`validateNodes`)가 따로 알린다.
-            const MaterialGraphNodeType* pType   = MaterialGraphNodeRegistry::find( node._type );
-            const bool                   bOutput = pType != nullptr && pType->getRole() == MaterialGraphNodeRole::Output;
-            if ( bOutput && pType->getDomain() == MaterialGraphNodeDomain::PostProcess )
-                return true;
-        }
-        return false;
     }
 
     bool MaterialGraphCompileResult::isSubgraph( const MaterialGraphDef& graph )

@@ -107,10 +107,6 @@ namespace sw::editor
         const ContentBrowserHistoryEntry* stepBack();
         /** @brief 다음 항목으로 옮기고 그 항목을 반환합니다. 나아갈 곳이 없으면 nullptr 입니다. 유효 기간은 `stepBack` 과 같습니다. */
         const ContentBrowserHistoryEntry* stepForward();
-        /** @brief 적어 둔 항목 수를 반환합니다. */
-        uint32 getEntryCount() const { return static_cast<uint32>( _entries.size() ); }
-        /** @brief 지금 위치를 반환합니다. 비어 있으면 -1 입니다. */
-        int32 getCurrentIndex() const { return _currentIndex; }
 
     private:
         vector<ContentBrowserHistoryEntry> _entries;

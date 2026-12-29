@@ -58,6 +58,53 @@ namespace sw
                 outUp      = zAxis.cross( xAxis );
                 outForward = zAxis;
             }
+
+            /** @brief 회전 행렬의 위 3x3 에서 쿼터니언을 뽑습니다. 스케일이 섞인 행렬이면 decomposeLossy() 를 쓰십시오. */
+            static quaternion makeFromRotationMatrix( const float4x4& matrix )
+            {
+                const float32 trace = matrix._11 + matrix._22 + matrix._33;
+                if ( trace > 0.f )
+                {
+                    const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, trace + 1.0f ) ); // 가장 큰 성분의 두 배
+                    const float32 s    = root * 2.f;
+                    const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
+                    return quaternion{
+                        ( matrix._23 - matrix._32 ) * invS,
+                        ( matrix._31 - matrix._13 ) * invS,
+                        ( matrix._12 - matrix._21 ) * invS,
+                        root * 0.5f };
+                }
+                if ( matrix._11 >= matrix._22 && matrix._11 >= matrix._33 )
+                {
+                    const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._11 - matrix._22 - matrix._33 ) );
+                    const float32 s    = root * 2.f;
+                    const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
+                    return quaternion{
+                        root * 0.5f,
+                        ( matrix._12 + matrix._21 ) * invS,
+                        ( matrix._13 + matrix._31 ) * invS,
+                        ( matrix._23 - matrix._32 ) * invS };
+                }
+                if ( matrix._22 >= matrix._33 )
+                {
+                    const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._22 - matrix._11 - matrix._33 ) );
+                    const float32 s    = root * 2.f;
+                    const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
+                    return quaternion{
+                        ( matrix._12 + matrix._21 ) * invS,
+                        root * 0.5f,
+                        ( matrix._23 + matrix._32 ) * invS,
+                        ( matrix._31 - matrix._13 ) * invS };
+                }
+                const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._33 - matrix._11 - matrix._22 ) );
+                const float32 s    = root * 2.f;
+                const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
+                return quaternion{
+                    ( matrix._13 + matrix._31 ) * invS,
+                    ( matrix._23 + matrix._32 ) * invS,
+                    root * 0.5f,
+                    ( matrix._12 - matrix._21 ) * invS };
+            }
         };
     } // namespace
 
@@ -95,52 +142,6 @@ namespace sw
     quaternion quaternion::makeFromYawPitchRoll( const float3& angles ) noexcept
     {
         return makeFromYawPitchRoll( angles._y, angles._x, angles._z );
-    }
-
-    quaternion quaternion::makeFromRotationMatrix( const float4x4& matrix ) noexcept
-    {
-        const float32 trace = matrix._11 + matrix._22 + matrix._33;
-        if ( trace > 0.f )
-        {
-            const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, trace + 1.0f ) ); // 가장 큰 성분의 두 배
-            const float32 s    = root * 2.f;
-            const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
-            return quaternion{
-                ( matrix._23 - matrix._32 ) * invS,
-                ( matrix._31 - matrix._13 ) * invS,
-                ( matrix._12 - matrix._21 ) * invS,
-                root * 0.5f };
-        }
-        if ( matrix._11 >= matrix._22 && matrix._11 >= matrix._33 )
-        {
-            const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._11 - matrix._22 - matrix._33 ) );
-            const float32 s    = root * 2.f;
-            const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
-            return quaternion{
-                root * 0.5f,
-                ( matrix._12 + matrix._21 ) * invS,
-                ( matrix._13 + matrix._31 ) * invS,
-                ( matrix._23 - matrix._32 ) * invS };
-        }
-        if ( matrix._22 >= matrix._33 )
-        {
-            const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._22 - matrix._11 - matrix._33 ) );
-            const float32 s    = root * 2.f;
-            const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
-            return quaternion{
-                ( matrix._12 + matrix._21 ) * invS,
-                root * 0.5f,
-                ( matrix._23 + matrix._32 ) * invS,
-                ( matrix._31 - matrix._13 ) * invS };
-        }
-        const float32 root = MathUtil::sqrt( MathUtil::max( 0.0f, 1.0f + matrix._33 - matrix._11 - matrix._22 ) );
-        const float32 s    = root * 2.f;
-        const float32 invS = s > MathUtil::kEpsilon ? ( 1.f / s ) : 1.f;
-        return quaternion{
-            ( matrix._13 + matrix._31 ) * invS,
-            ( matrix._23 + matrix._32 ) * invS,
-            root * 0.5f,
-            ( matrix._12 - matrix._21 ) * invS };
     }
 
     quaternion quaternion::rotateTowards( const quaternion& from, const quaternion& to, float32 maxAngle ) noexcept
@@ -215,7 +216,7 @@ namespace sw
         float3 f{};
         MatrixMathInternal::computeBasisFromForwardUp( direction, up, r, u, f );
         const float4x4 m{ r._x, r._y, r._z, 0.f, u._x, u._y, u._z, 0.f, f._x, f._y, f._z, 0.f, 0.f, 0.f, 0.f, 1.f };
-        return makeFromRotationMatrix( m );
+        return MatrixMathInternal::makeFromRotationMatrix( m );
     }
 
     float32 quaternion::getAngleBetween( const quaternion& lhs, const quaternion& rhs ) noexcept
@@ -315,7 +316,6 @@ namespace sw
 
     float3 quaternion::getEulerAngles() const noexcept
     {
-
         const float32 sinp = 2.f * ( _w * _x - _y * _z );
         // 짐벌 잠금(피치 ±90°): 요와 롤이 한 축이 되어 평소 식의 두 atan2 가 (0, 0) 근처 잡음을 받는다 — 롤을 0 으로 두고 합친 회전을 요로 낸다(감사 C-1,
         // 언리얼 FQuat::Rotator 의 특이점 처리). 이 꼴(요 → 피치 → 롤)에서는 두 극 모두 요 = 2·atan2( y, w ) 다. 문턱은 float 의 sin 해상도다.
@@ -656,7 +656,7 @@ namespace sw
         rotMat._43 = 0.f;
         rotMat._44 = 1.f;
 
-        outRotation = quaternion::makeFromRotationMatrix( rotMat );
+        outRotation = MatrixMathInternal::makeFromRotationMatrix( rotMat );
         return true;
     }
 
@@ -970,5 +970,4 @@ namespace sw
     {
         return float4x4{ -_11, -_12, -_13, -_14, -_21, -_22, -_23, -_24, -_31, -_32, -_33, -_34, -_41, -_42, -_43, -_44 };
     }
-
 } // namespace sw

@@ -11,6 +11,19 @@
 
 namespace sw
 {
+    namespace
+    {
+        /**
+         * @brief 첨부 하나의 쉰 프레임 수를 한 프레임 나아가게 합니다. 놓을 때가 되면 true 입니다(그 프레임에 한 번).
+         * @param inoutIdleFrames 쉰 프레임 수입니다. 이번 프레임에 쓰였으면 0 으로 돌아간다.
+         */
+        bool advanceIdleFrames( uint32& inoutIdleFrames, bool bUsedThisFrame )
+        {
+            inoutIdleFrames = bUsedThisFrame ? 0u : inoutIdleFrames + 1u;
+            return inoutIdleFrames == TransientAttachmentPool::kIdleFramesBeforeRelease;
+        }
+    } // namespace
+
     TransientAttachmentPool::TransientAttachmentPool()
         : _attachmentMap{}
         , _forwardMap{}

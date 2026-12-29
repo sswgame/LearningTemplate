@@ -99,10 +99,5 @@ namespace sw
         [[nodiscard]] static bool verifyHeader( const void*        pData,
                                                 size_t             dataSize,
                                                 CompressionHeader& outHeader );
-
-        /**
-         * @brief 버퍼의 FNV-1a 32비트 체크섬을 구합니다.
-         */
-        static uint32 computeChecksum( const void* pData, size_t dataSize );
     };
 } // namespace sw

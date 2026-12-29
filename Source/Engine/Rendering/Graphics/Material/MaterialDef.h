@@ -188,8 +188,6 @@ namespace sw
 
         /** @brief 늘 켜는 define 에 @p define 이 있으면 true 입니다. */
         [[nodiscard]] SW_API bool hasAlwaysDefine( string_view define ) const;
-        /** @brief 정적 스위치를 이름으로 찾습니다. @p bMatchKeyword 면 켬 키워드도 이름으로 받습니다(`Material::setStaticSwitch` · 인스턴스 `enableKeyword`). 없으면 nullptr 입니다. */
-        [[nodiscard]] SW_API const MaterialStaticSwitch* findSwitch( const hashed_string& name, bool bMatchKeyword ) const;
         /** @brief `findSwitch` 의 고칠 수 있는 판입니다. */
         [[nodiscard]] MaterialStaticSwitch* findSwitch( const hashed_string& name, bool bMatchKeyword )
         {
@@ -202,6 +200,10 @@ namespace sw
         [[nodiscard]] bool collectCookedRuntimeSwitches( vector<size_t>& outIndices ) const;
         /** @brief 쿠킹되는 런타임 스위치 중 켠 것이 있으면 true 입니다. 그런 머티리얼만 지금 조합과 다른 기본 변형(모두 끔)을 가진다. */
         [[nodiscard]] bool hasEnabledCookedRuntimeSwitch() const;
+
+    private:
+        /** @brief 정적 스위치를 이름으로 찾습니다. @p bMatchKeyword 면 켬 키워드도 이름으로 받습니다(`Material::setStaticSwitch` · 인스턴스 `enableKeyword`). 없으면 nullptr 입니다. */
+        [[nodiscard]] SW_API const MaterialStaticSwitch* findSwitch( const hashed_string& name, bool bMatchKeyword ) const;
     };
 
     /// @brief 머티리얼 에셋의 디스크립터입니다(셰이더 경로, 프로퍼티, 퍼뮤테이션).

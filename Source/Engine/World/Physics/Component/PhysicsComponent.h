@@ -129,8 +129,6 @@ namespace sw
 
         /** @brief 등록된 씬의 물리입니다(등록 전이면 nullptr). */
         ScenePhysicsSubsystem* findScenePhysics() const { return _pScenePhysics; }
-        /** @brief 고정 스텝 그룹 안의 단계입니다(바디 Early → 관절 Normal → 캐릭터 Late — `FixedStepTickList` 의 차례). */
-        TickPhase getFixedStepPhase() const;
         /**
          * @brief 시뮬레이션에 들 상태인지입니다 — 시작했고, 켜졌고, 지워지는 중이 아니고, 바닥 없는 스트리밍 셀 위라 쥐지 않았다(`_bStreamingHeld`).
          * @details 물리 아닌 공간 판정(지역 볼륨 후보 `ZoneOccupantIndex`)도 이것으로 고른다 — 바디를 놓은 물체는 물리 트리거에서 나가므로 지역에서도 같이 나간다(트리거 계약 한 규칙).
@@ -239,6 +237,8 @@ namespace sw
     private:
         /** @brief 일괄 함수 @p pFunction 을 이 컴포넌트의 그룹 @p group 으로 고정 스텝 목록에 넣습니다(`registerFixedStep`). 이미 있으면 오류를 남깁니다. */
         void registerFixedStepFunction( GameObjectManager& manager, FixedStepGroup group, FixedStepBatchFunction pFunction );
+        /** @brief 고정 스텝 그룹 안의 단계입니다(바디 Early → 관절 Normal → 캐릭터 Late — `FixedStepTickList` 의 차례). */
+        TickPhase getFixedStepPhase() const;
 
     private:
         ScenePhysicsSubsystem* _pScenePhysics;

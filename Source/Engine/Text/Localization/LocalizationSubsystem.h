@@ -65,10 +65,6 @@ namespace sw
         const utf8* getEntryName() const { return _pProjectPath; }
         /** @brief 등록 목록입니다. 함수 정적이라 다른 DLL 의 정적 등록자가 먼저 와도 비어 있는 채로 선다. 모듈 로더 스레드가 올려 잠금을 든다. */
         static LockedRegistrationList<const LocalizationModuleProject>& getEntries();
-        /** @brief 올라온 프로젝트 경로입니다(올린 순서, 사본). */
-        static vector<string> collectProjectPaths();
-        /** @brief 등록 목록이 바뀔 때마다(올리기 · 빼기) 오르는 번호입니다. 맞추는 쪽(`LocalizationSubsystem::syncModuleProjects`)이 앞에 본 번호와 비교해 다시 맞출 때를 안다. */
-        [[nodiscard]] static uint32 getRegistrationGeneration();
     };
 
     /** @brief 키트 모듈이 두는 현지화 프로젝트 정적 등록자입니다(모듈이 내려가면 뺀다). */
@@ -108,18 +104,12 @@ namespace sw
         // ------------------------------------------------------------------------------
         // 1) 초기화와 해제
         // ------------------------------------------------------------------------------
-        /** @brief 프로젝트, 낱개 테이블, 지금 언어, 콜백, 빠진 키 기록을 비웁니다. 문화권 테이블은 남깁니다. */
-        void clear();
 
         // ------------------------------------------------------------------------------
         // 2) 데이터: 문화권 테이블, 프로젝트, 낱개 테이블
         // ------------------------------------------------------------------------------
         /** @brief 문화권 테이블(`*.cultures.xml`)을 읽습니다. 의사 문화권의 테이블도 다시 만듭니다. */
         [[nodiscard]] bool loadCultureTable( const AssetID& assetID );
-        /** @brief 문화권 테이블을 XML 텍스트에서 읽습니다(테스트와 도구). */
-        [[nodiscard]] bool loadCultureTableFromDetachedText( string_view xmlText );
-        /** @brief @p culture 의 형식 데이터를 값으로 반환합니다(없으면 부모, 끝까지 없으면 기본값). */
-        CultureInfo resolveCulture( string_view culture ) const;
         /** @brief 시간대 표(`TimeZoneTable`)를 읽어 바꿉니다. 실패하면 오류를 남기고 false 이며 지금 표는 그대로입니다. */
         [[nodiscard]] bool loadTimeZoneTable( const AssetID& assetID );
         /** @brief 이름(IANA, 대소문자 구분)의 시간대를 @p outZone 에 복사합니다. 표에 없으면 false 이고 @p outZone 은 그대로입니다. */

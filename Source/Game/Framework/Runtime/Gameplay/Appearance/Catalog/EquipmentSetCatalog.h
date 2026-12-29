@@ -112,12 +112,6 @@ namespace sw
     public:
         /** @brief @p source 는 그 파일의 경로와 원문이다(`SlotCatalog::load`). */
         [[nodiscard]] bool load( const XMLNode& root, ValidationContext& context, const XMLSourceText& source );
-        void               clear()
-        {
-            _setCatalog.clear();
-            _exclusiveList.clear();
-            _tagSets.clear();
-        }
 
         const EquipmentSetDef*               findSet( const hashed_string& id ) const { return _setCatalog.find( id ); }
         const vector<EquipmentSetDef>&       getSets() const { return _setCatalog.getAll(); }
@@ -158,6 +152,14 @@ namespace sw
         void                 collectSetItems( const hashed_string& setID, vector<hashed_string>& outItemIDs ) const override;
         bool                 isExclusive( const hashed_string& itemA, const hashed_string& itemB ) const override;
         void                 collectBonusEffects( const vector<EquipmentSlot>& slots, const hashed_string& bodyType, const ItemCatalog& catalog, vector<EquipmentWornEffect>& outEffects ) const override;
+
+    private:
+        void clear()
+        {
+            _setCatalog.clear();
+            _exclusiveList.clear();
+            _tagSets.clear();
+        }
 
     private:
         GameCatalog<EquipmentSetDef>  _setCatalog{};

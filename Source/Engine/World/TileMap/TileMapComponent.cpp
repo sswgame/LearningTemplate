@@ -439,19 +439,6 @@ namespace sw
         }
     }
 
-    optional<int32> TileMapComponent::getDisplayedCell( int32 x, int32 y ) const
-    {
-        const TileVisual* pVisual = getTileSet().resolveVisual( _brushIndices, _map._width, _map._height, x, y );
-        return ( pVisual != nullptr ) ? pVisual->computeCellAt( _animationElapsed ) : nullopt;
-    }
-
-    float3 TileMapComponent::computeCellCenter( int32 x, int32 y ) const
-    {
-        const float32 size = getTileSet().getTileSize();
-        const float3  local{ ( static_cast<float32>( x ) + 0.5f ) * size, -( static_cast<float32>( y ) + 0.5f ) * size, 0.0f };
-        return float3::transform( local, getWorldMatrix() );
-    }
-
     void TileMapComponent::computeWorldOutline( vector<float4>& outSegments, vector<float2>& outOutwardList ) const
     {
         outSegments.clear();
@@ -472,14 +459,6 @@ namespace sw
     {
         constexpr uint8 kEmptyCost = 10;
         TileGridUtil::makeNavCosts( getTileSet(), _brushIndices, kEmptyCost, outCosts );
-    }
-
-    void TileMapComponent::setSorting( const hashed_string& layerName, int32 orderInLayer )
-    {
-        _sortingLayer = layerName;
-        _orderInLayer = orderInLayer;
-        TileMapComponentInternal::forEachBatch( _chunkBatches, [this]( SpriteInstanceBatch& batch )
-        { batch.setSorting( _sortingLayer, _orderInLayer ); } );
     }
 
     void TileMapComponent::refreshCellEntry( int32 x, int32 y )

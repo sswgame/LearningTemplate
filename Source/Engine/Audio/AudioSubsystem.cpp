@@ -118,6 +118,25 @@ namespace sw
                 outRegistrations.push_back( registry.registerHandler( "audio.speakerMode", SW_DELEGATE_FUNCTION( UserSettingHandlerDelegate, &AudioSubsystemInternal::applySpeakerMode ),
                                                                       SW_DELEGATE_FUNCTION( UserSettingValueFilterDelegate, &AudioSubsystemInternal::isSpeakerModeName ) ) );
             }
+
+            /**
+             * @brief 이 빌드가 담은 플랫폼 장치 백엔드(`AudioBackendAutoRegister` 로 오른 것 — Windows XAudio2 · 리눅스 ALSA · Android AAudio · 웹 AudioWorklet)를 만듭니다.
+             * @details 등록된 백엔드가 없거나 둘 이상이면 기동을 멈춘다(장치 없는 오디오로 몰래 바꾸지 않는다). 장치를 열지 않을 쪽(전용 서버 · 테스트)은 `createNull` 을 부른다.
+             */
+            static unique_ptr<AudioSubsystem> create()
+            {
+                // 플랫폼 클라이언트 빌드는 백엔드 하나를 담는다 — 구성 단계가 먼저 막는다(Source/Engine/CMakeLists.txt). 여기 닿으면 링크가 등록자를 버린 것이다(장치 없는 오디오로 몰래 바꾸지 않는다).
+                const AudioBackendAutoRegister* pAutoRegister = AudioSubsystemInternal::getAutoRegisterChain().findSingle( "audio device backends" );
+                if ( pAutoRegister == nullptr )
+                    reportFatalError( "No audio device backend is registered in this build (%#) - a client build links Audio/Windows, Audio/Linux, Audio/Android or Audio/Web", build::kTargetName );
+                return make_unique<AudioSubsystem>( pAutoRegister->_pCreate );
+            }
+
+            /** @brief 장치를 열지 않는 오디오 시스템입니다(전용 서버, 테스트). 소리 요청은 받아서 버리고, 믹서와 음량 상태는 그대로 유지합니다. */
+            static unique_ptr<AudioSubsystem> createNull()
+            {
+                return make_unique<AudioSubsystem>( nullptr ); // 장치 없음 — 소리 요청은 받아 오프라인으로 렌더한다(5.1 · 7.1 결정적 렌더 · 리스너가 이 길을 쓴다)
+            }
         };
     } // namespace
 
@@ -128,20 +147,6 @@ namespace sw
         , _pCreate{ pCreate }
         , _pNext{ AudioSubsystemInternal::getAutoRegisterChain().pushFront( this ) }
     {
-    }
-
-    unique_ptr<AudioSubsystem> AudioSubsystem::create()
-    {
-        // 플랫폼 클라이언트 빌드는 백엔드 하나를 담는다 — 구성 단계가 먼저 막는다(Source/Engine/CMakeLists.txt). 여기 닿으면 링크가 등록자를 버린 것이다(장치 없는 오디오로 몰래 바꾸지 않는다).
-        const AudioBackendAutoRegister* pAutoRegister = AudioSubsystemInternal::getAutoRegisterChain().findSingle( "audio device backends" );
-        if ( pAutoRegister == nullptr )
-            reportFatalError( "No audio device backend is registered in this build (%#) - a client build links Audio/Windows, Audio/Linux, Audio/Android or Audio/Web", build::kTargetName );
-        return make_unique<AudioSubsystem>( pAutoRegister->_pCreate );
-    }
-
-    unique_ptr<AudioSubsystem> AudioSubsystem::createNull()
-    {
-        return make_unique<AudioSubsystem>( nullptr ); // 장치 없음 — 소리 요청은 받아 오프라인으로 렌더한다(5.1 · 7.1 결정적 렌더 · 리스너가 이 길을 쓴다)
     }
 
     AudioSubsystem::AudioSubsystem( AudioOutputDeviceCreateFunction pCreateDevice )
@@ -505,14 +510,6 @@ namespace sw
         return _pEngine->playClip( hashed_string( path ), bus, params );
     }
 
-    bool AudioSubsystem::preload( string_view path )
-    {
-        const ScopedMemoryTag memoryScope{ kSubsystemMemoryTag };
-        if ( path.empty() )
-            return false;
-        return _pEngine->getClipStore().loadClip( hashed_string( path ) ) != nullptr;
-    }
-
     bool AudioSubsystem::playMusic( const AssetID& assetID )
     {
         const string_view path = assetID.view();
@@ -641,11 +638,6 @@ namespace sw
         return true;
     }
 
-    float32 AudioSubsystem::getEffectiveMasterVolume() const
-    {
-        return _bMuted ? 0.0f : getBusVolume( hashed_string( AudioMixerDef::kBusMaster ) );
-    }
-
     void AudioSubsystem::setBusVolume( const hashed_string& bus, float32 volume )
     {
         const float32 clamped = MathUtil::clamp( volume, 0.0f, 1.0f );
@@ -655,12 +647,6 @@ namespace sw
             pBusVolume->_volume = clamped;
         else
             _busVolumes.push_back( AudioBusVolume{ bus, clamped } );
-    }
-
-    float32 AudioSubsystem::getBusVolume( const hashed_string& bus ) const
-    {
-        const AudioBusVolume* const pBusVolume = VectorUtil::findBy<&AudioBusVolume::_bus>( _busVolumes, bus );
-        return pBusVolume != nullptr ? pBusVolume->_volume : 1.0f;
     }
 
     void AudioSubsystem::setMute( bool bMute )
@@ -742,7 +728,7 @@ namespace sw
     {
         const engine::EngineStartupContext& setup     = *build._pStartupContext;
         const bool                          bNoDevice = overlapsHostMask( build._host, EngineSubsystemHost::kServer ) || setup._bHeadlessRequested || setup._bScenarioPlayback;
-        AudioSubsystem&                     audio     = scope.addSubsystem( bNoDevice ? AudioSubsystem::createNull() : AudioSubsystem::create() );
+        AudioSubsystem&                     audio     = scope.addSubsystem( bNoDevice ? AudioSubsystemInternal::createNull() : AudioSubsystemInternal::create() );
         [[maybe_unused]] const bool         bExposed  = scope.exposeMember<IEngineAudio>( audio, audio.getEngineAudio() ) && scope.exposeMember<ISoundPlayer>( audio, audio.getSoundPlayer() );
         SW_ASSERT( bExposed );
     } );

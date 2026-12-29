@@ -27,8 +27,6 @@ namespace sw::editor
      */
     struct SW_EDITOR_API EditSnapshotBytes
     {
-        /** @brief 반사 타입 @p type 의 값 @p pInstance 의 바이너리 직렬화 크기입니다. 직렬화가 실패하면 그 오류를 남기고 0 입니다. */
-        static uint64 measureReflected( const TypeInfo& type, const void* pInstance );
 
         /** @brief @p T 를 이 형식이 셀 수 있으면 true 입니다. */
         template <typename T>
@@ -73,6 +71,10 @@ namespace sw::editor
                 return 0;
             }
         }
+
+    private:
+        /** @brief 반사 타입 @p type 의 값 @p pInstance 의 바이너리 직렬화 크기입니다. 직렬화가 실패하면 그 오류를 남기고 0 입니다. */
+        static uint64 measureReflected( const TypeInfo& type, const void* pInstance );
 
     private:
         template <typename T, typename = void>
@@ -130,8 +132,6 @@ namespace sw::editor
             _measure = std::move( measure );
             bindHistory( std::move( capture ), std::move( apply ), std::move( readInteraction ) );
         }
-        /** @brief 명령이 올라가는 스택입니다. 창이 Ctrl+Z 를 이리 보낸다(`EditorPanel::findPanelCommandStack`). */
-        CommandStack& getStack() const { return _recorder.getStack(); }
         /** @brief Model 의 편집 함수가 쓰는 창구입니다(`UndoRecorder::getEditRecorder` — `edit` 이 mutate 앞에서 전 값을 잡는다). */
         const DocumentEditRecorder& getEditRecorder() const { return _recorder.getEditRecorder(); }
         /** @brief 쥔 끄는 구간이 있고 위젯 · 기즈모를 놓았으면 한 단계로 올립니다. 패널이 그리기마다 부른다. */

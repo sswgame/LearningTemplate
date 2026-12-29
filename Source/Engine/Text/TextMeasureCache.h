@@ -132,7 +132,6 @@ namespace sw
 
         /** @brief 든 항목 수입니다. 언제나 `getCapacity` 이하입니다. */
         size_t getCount() const { return _map.size(); }
-        size_t getCapacity() const { return _capacity; }
 
     private:
         /** @brief 칸 하나입니다. 해시로 찾은 뒤 글 · 문맥 해시가 같을 때만 `_size` 가 답입니다. */

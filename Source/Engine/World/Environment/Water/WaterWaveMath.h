@@ -57,7 +57,5 @@ namespace sw
          */
         static float32 computeSurfaceHeight( const float2& position, float32 time, float32 gravity, const float4 ( &waves )[kMaxWaveCount], uint32 iterationCount = 4,
                                              float2* pOutOrigin = nullptr );
-        /** @brief 파도 수(진폭 > 0 인 슬롯)를 반환합니다. 가파름 Q 를 나누는 수입니다. */
-        static uint32 countActiveWaves( const float4 ( &waves )[kMaxWaveCount] );
     };
 } // namespace sw

@@ -81,12 +81,6 @@ namespace sw
          * @details 누운 자세는 싣지 않는다. 바디 자세는 리플레이 키의 물리 상태가, 섞기 전 애니메이션 포즈는 애니메이터 상태가 되돌린다.
          */
         SW_DECLARE_STATE_IO_IN_PLACE();
-        /**
-         * @brief 머리말 없이 상태 칸만 싣습니다(상태 · 움찔 레이어 번호와 경과 · 바디별 남은 반응 시간 · 가라앉음 · 기상 · 부분 래그돌 · 돌아가기). 읽으면 바로 적용한다.
-         * @details 상태 바이트로 몸을 싣는 감독(사격장 적 — 씬 스냅숏에 없는 파생 오브젝트)도 이것을 부른다. 움찔 레이어 번호는 애니메이터가 코드 레이어를 같은 차례로
-         *          다시 달아 그대로 맞는다(`SkeletalAnimatorComponent::restorePlayback`). 언리얼 리플레이가 래그돌을 바디 상태와 Physical Animation 프로필 가중치로 복제하는 자리다.
-         */
-        void serializeSimulationState( StateIO& io );
 
         /** @brief 물리 에셋 경로를 바꿉니다(바디를 다시 만듭니다). */
         void setPhysicsAssetPath( string_view path );
@@ -198,6 +192,12 @@ namespace sw
         void applyDetachedBones( IPhysicsScene3D& scene );
         /** @brief 래그돌 동안 관절 모터를 섞기 전 애니메이션 포즈로 끌고(`_poweredMaxTorque` > 0), 벗어나면 끕니다. */
         void drivePoweredMotors( IPhysicsScene3D& scene );
+        /**
+         * @brief 머리말 없이 상태 칸만 싣습니다(상태 · 움찔 레이어 번호와 경과 · 바디별 남은 반응 시간 · 가라앉음 · 기상 · 부분 래그돌 · 돌아가기). 읽으면 바로 적용한다.
+         * @details 상태 바이트로 몸을 싣는 감독(사격장 적 — 씬 스냅숏에 없는 파생 오브젝트)도 이것을 부른다. 움찔 레이어 번호는 애니메이터가 코드 레이어를 같은 차례로
+         *          다시 달아 그대로 맞는다(`SkeletalAnimatorComponent::restorePlayback`). 언리얼 리플레이가 래그돌을 바디 상태와 Physical Animation 프로필 가중치로 복제하는 자리다.
+         */
+        void serializeSimulationState( StateIO& io );
 
     private:
         PROPERTY( Category = "Ragdoll", DisplayName = "Physics Asset", Tooltip = "Bodies, joints and hit zones (*.physics.xml)" )

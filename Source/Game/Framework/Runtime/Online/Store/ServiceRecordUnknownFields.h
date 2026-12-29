@@ -19,7 +19,5 @@ namespace sw
     struct ServiceRecordUnknownFields
     {
         vector<SchemaOrphanValue> _values{};
-
-        bool isEmpty() const { return _values.empty(); }
     };
 } // namespace sw

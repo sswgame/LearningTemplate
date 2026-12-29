@@ -47,8 +47,6 @@ namespace sw::editor
     public:
         /** @brief 빈 GameObject 를 만들고 SceneComponent 를 붙인 뒤 선택합니다. */
         static GameObject* create( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pParent = nullptr );
-        /** @brief XML 스냅샷으로 복제해 같은 부모 아래에 붙입니다. */
-        static GameObject* duplicate( EditorTransaction& transaction, GameObjectManager* pManager, GameObject* pOriginal );
         /** @brief pChild 를 pNewParent 아래로 옮깁니다. 순환이 생기면 false 입니다. */
         static bool reparent( EditorTransaction& transaction, GameObject* pChild, GameObject* pNewParent, string_view undoLabel = "Reparent GameObject" );
         /** @brief 부모에서 분리해 루트로 만듭니다. */

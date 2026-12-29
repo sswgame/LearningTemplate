@@ -83,6 +83,12 @@ namespace sw
                     text += ", ...";
                 return text;
             }
+
+            /** @brief `find` 의 까닭을 질의의 결과 종류로 옮깁니다. */
+            static AutomationTargetLookup classifyLookupError( const Error& error )
+            {
+                return error.type() == ErrorType::NotFound ? AutomationTargetLookup::Missing : AutomationTargetLookup::Rejected;
+            }
         };
     } // namespace
 
@@ -193,11 +199,6 @@ namespace sw
         return find( engine::ActiveSceneUtil::findActiveObjectManager(), target );
     }
 
-    AutomationTargetLookup AutomationTarget::classifyLookupError( const Error& error )
-    {
-        return error.type() == ErrorType::NotFound ? AutomationTargetLookup::Missing : AutomationTargetLookup::Rejected;
-    }
-
     unexpected<Error> AutomationTarget::failComponent( const utf8* pMessage, string_view target, const TypeInfo* pType )
     {
         return AutomationWatchRegistryInternal::fail( ErrorType::NotFound, pMessage, "'%#' %#", target, pType != nullptr ? pType->_name.c_str() : "(type unloaded)" );
@@ -235,7 +236,7 @@ namespace sw
         }
         else
         {
-            query._targetLookup  = AutomationTarget::classifyLookupError( found.error() );
+            query._targetLookup  = AutomationWatchRegistryInternal::classifyLookupError( found.error() );
             query._targetProblem = toString( found.error() );
         }
         return query;

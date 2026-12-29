@@ -42,7 +42,6 @@ namespace sw
         ~TriggerWeightOverrideComponent() override = default;
 
         float32 getWeight() const { return _weight; }
-        void    setWeight( float32 weight ) { _weight = weight; }
 
     private:
         PROPERTY( Category = "Gimmick", DisplayName = "Weight", Min = 0.0, Units = kg )
@@ -89,8 +88,6 @@ namespace sw
         /** @brief 아직 회로가 읽지 않은 피해와 사용 수입니다. 둘 다 없으면 쓰는 것이 없습니다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
 
-        /** @brief 겹친 것으로 인정할 오브젝트인지 판정합니다. 필요한 태그를 모두 가지고 있으면 true 이고, 필요한 태그가 없으면 모든 오브젝트를 인정합니다. */
-        bool canAcceptOccupant( const GameObject& object ) const;
         /** @brief 바깥(테스트나 게임 규칙)이 겹친 것을 직접 추가하거나 뺍니다. 겹침 사건과 같은 목록 · 겹침 색인을 씁니다(`_occupants` 를 바꾸는 유일한 길). */
         void addOccupant( const GameObject& object );
         void removeOccupant( GameObjectHandle handle );
@@ -130,6 +127,8 @@ namespace sw
 
         /** @brief 겹침 색인입니다(등록된 동안 있다). `_occupants` 는 `addOccupant` · `removeOccupant` 로만 바꿔 색인과 같이 간다. */
         OccupantIndex* findOccupantIndex() const;
+        /** @brief 겹친 것으로 인정할 오브젝트인지 판정합니다. 필요한 태그를 모두 가지고 있으면 true 이고, 필요한 태그가 없으면 모든 오브젝트를 인정합니다. */
+        bool canAcceptOccupant( const GameObject& object ) const;
 
     private:
         PROPERTY( Interface = IOverlapOccupantSource )

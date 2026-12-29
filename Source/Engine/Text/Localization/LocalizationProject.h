@@ -198,13 +198,15 @@ namespace sw
         [[nodiscard]] expected<void> loadFromDetachedText( string_view xmlText, string_view sourceName );
         /** @brief 파일을 읽습니다. 못 읽거나 틀리면 그 까닭입니다. */
         [[nodiscard]] expected<void> loadFromFile( const DiskPath& absolutePath );
-        string                       saveToString() const;
         [[nodiscard]] bool           saveToFile( const AbsolutePath& absPath ) const;
         /** @brief 문화권 코드를 정규 표기로 적습니다(`CultureTable::normalizeCode`). */
         void setCulture( string_view culture );
 
         /** @brief @p pSource 원문에 대한 @p key 번역의 상태입니다(@p pSource 가 nullptr 이면 원문 테이블에 없는 키입니다). */
         TranslationState computeState( string_view key, const SourceTextEntry* pSource ) const;
+
+    private:
+        string saveToString() const;
     };
 
     /** @brief 에셋 규칙이 모은 속성 값의 뜻입니다(규칙의 `type`, 열거자 이름 그대로). */

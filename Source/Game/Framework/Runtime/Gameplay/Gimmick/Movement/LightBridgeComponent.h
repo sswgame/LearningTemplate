@@ -31,7 +31,6 @@ namespace sw
 
         void onTick( TickContext& context ) override;
 
-        float32 getLength() const { return _length; }
         /** @brief 길이 @p length 인 판의 반 크기와 방출구 기준 중심입니다. 판은 방출구에서 +Z 로 뻗습니다. */
         static void computeSlab( float32 length, float32 width, float32 thickness, float3& outHalfExtents, float3& outCenter );
 
