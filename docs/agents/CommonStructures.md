@@ -68,7 +68,7 @@
 | 넣은 차례 링(최근 N 개 · 스레드 사이) / 틱 · 시퀀스로 칸을 찾는 링 | `RingBuffer<T, 용량, RingThreading>` / `KeyedRingBuffer`(감기는 키는 `NetSequence` 정책) | Core/Container/RingBuffer.h · KeyedRingBuffer.h | 손 머리 · 꼬리 번호, 칸의 키를 안 보는 `틱 % N` |
 | 쓴 순서로 내보내는 캐시 | `LRUCache<Key, T>`(`find` · `touch` · `insertOrAssign`, 남길 양은 주인이 정한다) | Core/Container/LRUCache.h | 맵 + 손 순서 목록 |
 | 두 값을 함께 드는 칸(빈 함수 객체 — 해시 · 비교자 — 도) | `sw::pair`(`first` · `second`. 빈 형식은 0 바이트이고 std 구성은 std::pair 별칭이라 압축만 빠진다) | Core/Container/pair.h | 압축 전용 쌍 형식, 빈 기반 상속(EBO) |
-| 위상 정렬 · 순환 찾기 | `DependencyGraph`(`addDependency` → `sortInDataOrder` · `sortByName` · `sortDepthFirst` · `findCycle`, 실패는 `DependencyGraph::Order::_listCycle`), 손 탐색의 색은 `DepthFirstMark` | Core/Container/DependencyGraph.h | 형식마다 Kahn · 깊이 우선 정렬 |
+| 위상 정렬 · 순환 찾기 | `DependencyGraph`(`addDependency` → `sortInDataOrder` · `sortByName` · `sortDepthFirst` · `findCycle`, 실패는 `DependencyGraph::Order::_listCycle`) | Core/Container/DependencyGraph.h | 형식마다 Kahn · 깊이 우선 정렬 · 손 고리 찾기 |
 | 서로소 집합 | `UnionFind`(`unite` · `findRoot`, 작은 번호가 루트라 결정적) | Core/Container/UnionFind.h | 손 부모 배열 |
 | 넣은 차례 + 겹침 없음 | `UniqueList<T, TKey>`(`add` · `contains`) | Core/Container/UniqueList.h | 차례 `vector` + 검사 집합 두 칸 |
 | 실행 중 크기가 정해지는 비트 집합 | `DynamicBitset` | Core/Container/DynamicBitset.h | 손 `uint64` 블록(`vector<bool>` 은 컴파일이 막는다) |
