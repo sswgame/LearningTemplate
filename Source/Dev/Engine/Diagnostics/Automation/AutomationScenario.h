@@ -277,6 +277,8 @@ namespace sw
         optional<bool> _bAllowsShaderCompile{};
         PROPERTY( Name = "needsModule", Tooltip = "Modules that must all be enabled, comma separated" )
         optional<string> _requiredModules{}; ///< 적었는지가 뜻이다(적고 비우면 오류)
+        PROPERTY( Tooltip = "Sequential ctest chain (Scenario.<pack>.<chain>) that runs this scenario one backend at a time instead of the game chain" )
+        string _chain{}; ///< 구성(Test/Integration/Scenario/CMakeLists.txt)만 읽고 실행기는 읽지 않는다
     };
 
     /**

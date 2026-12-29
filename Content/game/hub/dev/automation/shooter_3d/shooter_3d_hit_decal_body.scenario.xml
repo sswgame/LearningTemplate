@@ -9,7 +9,7 @@
      차이 단언은 두지 않고, 결정적 시뮬레이션의 맞힌 뒤 사진을 골든과 견준다(골든은 통합 때 기록한다 — -scenario-record-missing-golden).
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_hit_decal_body.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_hit_decal_body" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_hit_decal_body" fixedDelta="0.0166667" timeoutFrames="2400" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 사격장 골든의 시야각 -->
 	<Variable name="gv_hubAutoPlay" value="0"/>

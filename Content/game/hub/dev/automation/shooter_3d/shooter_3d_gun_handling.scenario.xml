@@ -3,7 +3,7 @@
   사격장 총기 조작 — 정조준 · 영점 · 손전등 · 투척 · 저격탄의 비행 · 부착물을 입력 맵 액션 이름과 감시 값으로 확인한다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_gun_handling.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_gun_handling" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_gun_handling" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<WaitUntil watch="Object.Y" target="Player" near="1.69" tolerance="0.05" timeoutFrames="30"/>

@@ -8,7 +8,7 @@
   사진은 궤도 카메라로 발을 보이게 찍는다(골든은 통합 때 기록).
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_foot_placement.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_foot_placement" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_foot_placement" fixedDelta="0.0166667" timeoutFrames="900" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d_footplacement"/>
 	<Variable name="gv_cameraFieldOfView" value="80"/> <!-- 골든은 시야각 80 으로 찍었다(옛 게임 팩의 기본값) -->
 	<Variable name="gv_hubAutoPlay" value="0"/>

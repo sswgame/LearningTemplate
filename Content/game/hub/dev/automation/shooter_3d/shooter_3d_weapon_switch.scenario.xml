@@ -6,7 +6,7 @@
   무기를 바꿀 때마다 그 총의 적응형 방아쇠 효과(무기 표의 <TriggerEffect>)가 패드에 걸리고, 총을 내리거나(손전등) 일시정지 메뉴를 열면 풀리는지도 본다(감시 값 Input.TriggerEffect).
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_weapon_switch.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_weapon_switch" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_weapon_switch" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>
 	<Expect watch="Shooter.WeaponIndex" equals="0"/>

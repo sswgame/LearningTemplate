@@ -6,7 +6,7 @@
   카메라가 들었다면 궤도 거리만큼 달라진다. 값으로 판정한다(골든 없음).
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_audio_listener.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_audio_listener" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_audio_listener" fixedDelta="0.0166667" timeoutFrames="600" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<DevCommand line="camera.preset orbit"/>
 	<Variable name="gv_hubAutoPlay" value="0"/>

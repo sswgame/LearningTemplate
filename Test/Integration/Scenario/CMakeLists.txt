@@ -65,7 +65,7 @@ function(sw_get_scenario_file_internal scenario_id out)
 	sw_log(Test FATAL_ERROR "Scenario: '${scenario_id}' is not a dev/<domain>/… asset id (domains: ${list_scenario_domain})")
 endfunction()
 
-# 체인 구성의 선언 표 — 차례로 도는 체인(`_sequentialChains`) · 맨 뒤에 둘 시나리오(`_runLast`) · 혼자 도는 항목 가운데 겹쳐 돌아도 되는 것(`_overlap`).
+# 체인 구성의 선언 표 — 맨 뒤에 둘 시나리오(`_runLast`) · 혼자 도는 항목 가운데 겹쳐 돌아도 되는 것(`_overlap`). 차례로 도는 체인의 소속은 시나리오 머리의 `chain` 이다(아래 게임 체인).
 # 이름 · 접두로 고르면 이름을 바꾼 시나리오가 조용히 다른 체인 · 다른 차례로 간다.
 set(scenario_chains_file "${CMAKE_SOURCE_DIR}/Config/Verify/ScenarioChains.json")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${scenario_chains_file}")
@@ -330,26 +330,29 @@ if(active_game_target)
 	# SPLIT independent: 그린 화소 · 기록 · 렌더러 값을 판정하지 않는 시나리오(게임 규칙 · UI 흐름)는 백엔드를 날마다 돌아가며 하나에서만 돈다 — 언리얼은 기능 테스트를 RHI 하나에서, 스크린샷
 	# 테스트만 RHI 마다 돈다(유니티 PlayMode 대 Graphics Test Framework 도 같다). 허브 게임 하나가 모든 시나리오를 안으면서 체인이 길이 × 백엔드 수로 자랐다.
 	# 체인을 샤드로 더 쪼개지 않는다 — 항목이 슬롯을 백엔드 수만큼 쥐어(`PROCESSORS`) 한 기계에서는 샤드가 겹쳐 돌지 못한다(나눌 러너가 있을 때의 일이다).
-	# 차례로 도는 묶음은 선언 표(`_sequentialChains`)가 정한다. 표의 시나리오가 게임 체인이 줍는 것이 아니면(옮겼거나 지웠다) 구성을 세운다.
-	sw_require_json_value(sequential_count "${scenario_chains_file}" LENGTH _sequentialChains)
-	if(sequential_count GREATER 0)
-		math(EXPR sequential_index_last "${sequential_count} - 1")
-		foreach(sequential_index RANGE ${sequential_index_last})
-			sw_require_json_value(sequential_name "${scenario_chains_file}" _sequentialChains ${sequential_index} name)
-			sw_require_json_value(sequential_length "${scenario_chains_file}" LENGTH _sequentialChains ${sequential_index} scenarios)
-			set(list_sequential_scenario "")
-			math(EXPR sequential_scenario_last "${sequential_length} - 1")
-			foreach(sequential_scenario_index RANGE ${sequential_scenario_last})
-				sw_require_json_value(sequential_path "${scenario_chains_file}" _sequentialChains ${sequential_index} scenarios ${sequential_scenario_index})
-				if(NOT sequential_path IN_LIST list_scenario)
-					sw_log(Test FATAL_ERROR "Scenario: ${scenario_chains_file}: '${sequential_path}' (${sequential_name}) is not a scenario of the game chain - moved or removed? fix the line")
-				endif()
-				list(APPEND list_sequential_scenario "${sequential_path}")
-			endforeach()
-			list(REMOVE_ITEM list_scenario ${list_sequential_scenario})
-			sw_add_scenario_chain_internal(Scenario.${pack}.${sequential_name} 300 LINUX SLOTS 1 SPLIT independent SCENARIOS ${list_sequential_scenario})
-		endforeach()
-	endif()
+	# 차례로 도는 묶음은 시나리오 머리의 `chain="<이름>"`(`AutomationScenarioRoot::_chain`)이 정하고 항목은 `Scenario.<팩>.<이름>` 이다. 게임 체인이 줍지 않는 시나리오에 적으면 아무 일도 하지 않으므로 구성을 세운다.
+	# 소속을 옮기면 다시 구성하게 모든 시나리오 파일에 기댄다. 머리는 한 줄이다(`<Launch>` 처럼 줄 단위로 읽는다).
+	sw_glob_scenarios_internal(list_every_scenario RECURSE "automation/*.scenario.xml")
+	set(list_sequential_name "")
+	foreach(scenario IN LISTS list_every_scenario)
+		sw_get_scenario_file_internal("${scenario}" scenario_file)
+		set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${scenario_file}")
+		file(STRINGS "${scenario_file}" root_line REGEX "^<Scenario ")
+		if(NOT root_line MATCHES " chain=\"([^\"]*)\"")
+			continue()
+		endif()
+		set(sequential_name "${CMAKE_MATCH_1}")
+		if(NOT sequential_name MATCHES "^[a-z0-9_]+$" OR NOT scenario IN_LIST list_scenario)
+			sw_log(Test FATAL_ERROR "Scenario: '${scenario}': chain=\"${sequential_name}\" needs a lower-case name (a-z, 0-9, _) and a scenario the game chain picks up (automation/<group>/<name>.scenario.xml)")
+		endif()
+		list(APPEND list_sequential_name "${sequential_name}")
+		list(APPEND list_chain_member_${sequential_name} "${scenario}")
+	endforeach()
+	list(REMOVE_DUPLICATES list_sequential_name)
+	foreach(sequential_name IN LISTS list_sequential_name)
+		list(REMOVE_ITEM list_scenario ${list_chain_member_${sequential_name}})
+		sw_add_scenario_chain_internal(Scenario.${pack}.${sequential_name} 300 LINUX SLOTS 1 SPLIT independent SCENARIOS ${list_chain_member_${sequential_name}})
+	endforeach()
 	# 쇼케이스 — 쇼케이스 씬 하나를 정해진 시각에 찍는 시나리오. 제 씬을 `<Launch>` 로 열어 게임 체인에 든다. Linux 골든은 없으므로 그 플랫폼의 게임 체인(라벨 linux-chain)에는 넣지 않고 따로 둔다.
 	list(TRANSFORM list_automation_dir APPEND "/showcase/*.scenario.xml" OUTPUT_VARIABLE list_showcase_glob)
 	sw_glob_scenarios_internal(list_showcase_scenario ${list_showcase_glob})

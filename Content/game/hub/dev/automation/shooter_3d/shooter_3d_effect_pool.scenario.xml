@@ -4,7 +4,7 @@
   자동 플레이가 쏘게 두고 값만 본다.
   실행: App -scenario=dev/game/automation/shooter_3d/shooter_3d_effect_pool.scenario.xml -unattended (체인: ctest -R Scenario.hub.shooter3d)
 -->
-<Scenario name="game.shooter_3d.shooter_3d_effect_pool" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+<Scenario name="game.shooter_3d.shooter_3d_effect_pool" fixedDelta="0.0166667" timeoutFrames="1500" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive" chain="shooter3d">
 	<Launch variable="gv_firstMinigame" value="shooter3d"/>
 	<WaitUntil watch="Shooter.EffectCreatedCount" equals="128" timeoutFrames="60"/>
 	<Variable name="gv_hubAutoPlay" value="1"/>
