@@ -19,6 +19,7 @@ namespace sw
     {
         static const AssetRef<MeshAssetFormat>& getBakedSurface( const WaterBodyComponent& self ) { return self._bakedSurface; }
         static const hashed_string&             getBakedSection( const WaterBodyComponent& self ) { return self._bakedSection; }
+        static void                             setFlowObstacle( WaterBodyComponent& self, const WaterFlowObstacle& obstacle ) { self._listFlowObstacle = { obstacle }; }
         static void                             rebuildSurface( WaterBodyComponent& self ) { self.rebuildSurface(); }
         static bool                             tryComputeSurfaceHeight( const WaterBodyComponent& self, float32 worldX, float32 worldZ, float32& outHeight, float32 time = -1.0f ) { return self.tryComputeSurfaceHeight( worldX, worldZ, outHeight, time ); }
         static bool                             isUnderwater( const WaterBodyComponent& self, const float3& worldPosition, float32& outDepth ) { return self.isUnderwater( worldPosition, outDepth ); }

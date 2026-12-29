@@ -194,6 +194,62 @@ SW_TEST_CASE( WaterTest, LakeQueriesAndUnderwater )
     SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, 12.0f, -4.0f ) == pWater );
 }
 
+/**
+ * @brief [WaterTest] 장애물 둘레의 흐름 — 면에서는 접선만 남고, 멀리서는 그대로이며, 흐름을 따라간 점은 벽을 뚫지 않고 돌아 지나간다
+ */
+SW_TEST_CASE( WaterTest, CurrentGoesAroundObstacles )
+{
+    GameObjectManager   manager;
+    WaterBodyComponent* pWater = manager.createGameObject( hashed_string( "Lake" ) )->addComponent<WaterBodyComponent>();
+    pWater->setLocalPosition( float3{ 100.0f, 0.0f, 50.0f } );
+    pWater->setSize( float2{ 40.0f, 20.0f } );
+    pWater->setFlow( 1.0f, 0.0f );
+    WaterBodyComponentTestAccess::rebuildSurface( *pWater );
+    const auto getFlowAt = [pWater]( const float2& local )
+    {
+        float3 velocity{};
+        SW_EXPECT_TRUE( pWater->tryComputeFlowVelocity( 100.0f + local._x, 50.0f + local._y, velocity ) );
+        return float2{ velocity._x, velocity._z };
+    };
+
+    // 기둥: 면 바로 밖에서 법선 성분이 없고, 옆구리는 막히지 않은 물보다 빠르며, 영향 밖과 기둥 속은 각각 그대로 · 0 이다.
+    WaterBodyComponentTestAccess::setFlowObstacle( *pWater, WaterFlowObstacle{ float2{}, float2{}, 2.0f } );
+    constexpr uint32 kProbeCount = 12;
+    for ( uint32 probe = 0; probe < kProbeCount; ++probe )
+    {
+        const float32 angle = MathUtil::kTwoPi * static_cast<float32>( probe ) / static_cast<float32>( kProbeCount );
+        const float2  normal{ MathUtil::cos( angle ), MathUtil::sin( angle ) };
+        SW_EXPECT_NEAR( 0.0f, getFlowAt( normal * 2.001f ).dot( normal ), 2.0e-3f );
+    }
+    SW_EXPECT_TRUE( getFlowAt( float2{ 0.0f, 2.1f } )._x > 1.5f );
+    SW_EXPECT_NEAR( 1.0f, getFlowAt( float2{ 0.0f, 4.5f } )._x, 1.0e-5f );
+    SW_EXPECT_NEAR( 0.0f, getFlowAt( float2{ 0.0f, 1.0f } ).getLength(), 1.0e-6f );
+
+    // 물길을 가로막은 벽: 상류의 점이 벽 끝을 돌아 하류로 간다. 둑에 붙은 벽(한 끝이 물 밖)은 물이 모두 열린 끝으로 돈다.
+    const auto driftPast = [&getFlowAt]( float2 local, float32& outClosest, const WaterFlowObstacle& wall )
+    {
+        constexpr float32 kStep      = 0.02f;
+        constexpr uint32  kStepCount = 4000;
+        outClosest                   = MathUtil::kMaxFloat;
+        for ( uint32 step = 0; step < kStepCount && local._x < 8.0f; ++step )
+        {
+            const float2 middle = local + getFlowAt( local ) * ( 0.5f * kStep );
+            local               = local + getFlowAt( middle ) * kStep;
+            outClosest          = MathUtil::min( outClosest, MathUtil::sqrt( float2::getDistanceSquaredToSegment( local, wall._start, wall._end ) ) );
+        }
+        return local;
+    };
+    float32                 closest{ 0.0f };
+    const WaterFlowObstacle freeWall{ float2{ 0.0f, -3.0f }, float2{ 0.0f, 3.0f }, 0.25f };
+    WaterBodyComponentTestAccess::setFlowObstacle( *pWater, freeWall );
+    SW_EXPECT_TRUE( driftPast( float2{ -8.0f, 0.5f }, closest, freeWall )._x >= 8.0f );
+    SW_EXPECT_TRUE( closest > freeWall._radius );
+    const WaterFlowObstacle bankWall{ float2{ 0.0f, -11.0f }, float2{ 0.0f, -4.0f }, 0.25f };
+    WaterBodyComponentTestAccess::setFlowObstacle( *pWater, bankWall );
+    SW_EXPECT_TRUE( driftPast( float2{ -8.0f, -8.0f }, closest, bankWall )._x >= 8.0f );
+    SW_EXPECT_TRUE( closest > bankWall._radius );
+}
+
 /** @brief [WaterTest] 겹친 물(위 · 아래)은 점 위의 가장 낮은 수면을 고른다 — 예전에는 높이를 보지 않고 첫 물을 골랐다 */
 SW_TEST_CASE( WaterTest, StackedWatersChooseByHeight )
 {

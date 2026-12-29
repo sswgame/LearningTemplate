@@ -262,7 +262,7 @@ namespace sw
                         // 폭이 한 칸이면 두 가장자리가 전부라 띠 전체가 비치므로 두지 않는다.
                         const bool    bSideEdge = acrossCells > 1 && ( across == 0 || across == acrossCells );
                         const float32 encoded   = bSideEdge ? turbulence * 2.0f : turbulence;
-                        listGrid.push_back( makeVertex( local, sample._tangent * speedScale, encoded, depth ) );
+                        listGrid.push_back( makeVertex( local, water.deflectFlow( float2{ local._x, local._z }, sample._tangent * speedScale ), encoded, depth ) );
                     }
                 }
                 for ( size_t sampleIndex = 0; sampleIndex + 1 < listSample.size(); ++sampleIndex )
