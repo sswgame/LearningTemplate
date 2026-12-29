@@ -62,15 +62,15 @@ export async function generateMock(host: Host, uri: string, position: Position, 
     if (!model) return emptyResult('커서 위치에서 클래스를 찾지 못했습니다');
     const { document, symbol } = model;
     const start = document.lines.offsetAt(symbol.range.start);
-    const record = nodeAt(await treeOf(session, document), document.lines.offsetAt(symbol.selectionRange.start), undefined, t => t.kind === 'CXXRecord');
+    const record = nodeAt(await treeOf(session, document), document.lines.offsetAt(symbol.selectionRange.start), undefined, t => t.nodeType === 'CXXRecord');
     const wrap = (type: string): string => (/,/.test(type) ? `( ${type} )` : type);
     const methods: string[] = [];
     for (const method of record?.children ?? []) {
         const arcana = method.node.arcana ?? '';
-        if (method.kind !== 'CXXMethod' || !/ virtual\b|Overrides:/.test(arcana) || method.node.detail?.startsWith('operator') || method.start < 0) continue;
+        if (method.nodeType !== 'CXXMethod' || !/ virtual\b|Overrides:/.test(arcana) || method.node.detail?.startsWith('operator') || method.start < 0) continue;
         const signature = typeOf(method);
         const returns = signature.slice(0, signature.indexOf('(')).trim();
-        const params = method.children.filter(c => c.kind === 'FunctionProto').flatMap(c => c.children.filter(p => p.kind === 'ParmVar'))
+        const params = method.children.filter(c => c.nodeType === 'FunctionProto').flatMap(c => c.children.filter(p => p.nodeType === 'ParmVar'))
             .map(p => wrap(typeOf(p)));
         const tail = signature.slice(signature.lastIndexOf(')') + 1);
         const qualifiers = [/\bconst\b/.test(tail) && 'const', /\bnoexcept\b/.test(tail) && 'noexcept', 'override'].filter(Boolean);
@@ -124,11 +124,11 @@ function parameterType(value: Tree): string {
 /** 결과를 쓰는 자리에서 반환 형식을 정한다. 모르면 undefined. */
 function expectedType(use: Tree): string | undefined {
     let t = use;
-    while (t.parent && ['ImplicitCast', 'Paren', 'ExprWithCleanups'].includes(t.parent.kind)) t = t.parent;
+    while (t.parent && ['ImplicitCast', 'Paren', 'ExprWithCleanups'].includes(t.parent.nodeType)) t = t.parent;
     const parent = t.parent;
-    if (!parent || parent.kind === 'Compound') return 'void';
-    if (parent.kind === 'Var') return typeOf(parent);
-    if (parent.kind === 'Return') {
+    if (!parent || parent.nodeType === 'Compound') return 'void';
+    if (parent.nodeType === 'Var') return typeOf(parent);
+    if (parent.nodeType === 'Return') {
         const fn = ancestor(parent, isFunctionNode);
         return fn && typeOf(fn).split('(')[0].trim();
     }
@@ -136,7 +136,7 @@ function expectedType(use: Tree): string | undefined {
         const left = typeOf(parent.children[0]);
         return /dependent/.test(left) ? undefined : left;
     }
-    return ['If', 'While'].includes(parent.kind) || /^(&&|\|\||!)$/.test(parent.node.detail ?? '') ? 'bool' : undefined;
+    return ['If', 'While'].includes(parent.nodeType) || /^(&&|\|\||!)$/.test(parent.node.detail ?? '') ? 'bool' : undefined;
 }
 
 /** 선언이 없는 이름의 사용에서 자유 함수 · 멤버 함수 · 멤버 변수 선언을 만든다. */
@@ -146,18 +146,18 @@ export async function generateFromUsage(host: Host, uri: string, position: Posit
     const root = await treeOf(session, document);
     const offset = document.lines.offsetAt(position);
     const eol = eolOf(document.text);
-    const unknown = nodeAt(root, offset, offset, t => t.kind === 'UnresolvedLookup' || t.kind === 'Recovery' && t.children.length === 1);
+    const unknown = nodeAt(root, offset, offset, t => t.nodeType === 'UnresolvedLookup' || t.nodeType === 'Recovery' && t.children.length === 1);
     if (!unknown) return emptyResult('선언이 없는 함수 호출 · 멤버 접근에 커서를 두세요');
-    const member = unknown.kind === 'Recovery';
+    const member = unknown.nodeType === 'Recovery';
     const text = document.text.slice(unknown.start, unknown.end);
     const name = /[A-Za-z_]\w*$/.exec(text)?.[0];
     if (!name) return emptyResult('이름을 읽지 못했습니다');
-    const call = member ? (unknown.parent?.kind === 'Call' && unknown.parent.children[0] === unknown ? unknown.parent : undefined) : unknown.parent;
+    const call = member ? (unknown.parent?.nodeType === 'Call' && unknown.parent.children[0] === unknown ? unknown.parent : undefined) : unknown.parent;
     const args = call ? call.children.slice(1).filter(isExpression) : [];
     if (args.some(a => [...walk(a)].some(t => /dependent|<overloaded/.test(typeOf(t))))) return emptyResult('인자의 형식을 알 수 없습니다');
     const names = new Set<string>();
     const params = args.map((a, i) => {
-        let param = written(a).kind === 'DeclRef' ? written(a).node.detail! : `arg${i + 1}`;
+        let param = written(a).nodeType === 'DeclRef' ? written(a).node.detail! : `arg${i + 1}`;
         if (names.has(param)) param = `${param}${i + 1}`;
         names.add(param);
         return `${parameterType(a)} ${param}`;
@@ -168,7 +168,7 @@ export async function generateFromUsage(host: Host, uri: string, position: Posit
     if (!member) {
         const returns = expectedType(call!) ?? 'void';
         let top: Tree = unknown;
-        while (top.parent && top.parent.kind !== 'TranslationUnit' && top.parent.kind !== 'Namespace') top = top.parent;
+        while (top.parent && top.parent.nodeType !== 'TranslationUnit' && top.parent.nodeType !== 'Namespace') top = top.parent;
         edits.insert(document, linesBefore(document.text, top.start, `${document.lines.indentAt(top.start)}${returns} ${name}${list};${eol}${eol}`));
         return edits.finish();
     }
@@ -178,7 +178,7 @@ export async function generateFromUsage(host: Host, uri: string, position: Posit
     // 객체 식의 형식이 선언된 곳: 선언 → 그 선언의 형식 이름
     const receiver = written(unknown.children[0]);
     const [owner] = await session.locations('textDocument/typeDefinition', document.uri,
-        document.lines.positionAt(receiver.kind === 'Member' ? receiver.end - (receiver.node.detail?.length ?? 1) : receiver.start));
+        document.lines.positionAt(receiver.nodeType === 'Member' ? receiver.end - (receiver.node.detail?.length ?? 1) : receiver.start));
     if (!owner) return emptyResult(`'${object}' 의 정의를 찾지 못했습니다`);
     const where: Document = await session.document(owner.uri);
     const model = await classAt(session, where.uri, owner.range.start);
@@ -187,7 +187,7 @@ export async function generateFromUsage(host: Host, uri: string, position: Posit
         insertPublic(edits, model, [`${expectedType(call) ?? 'void'} ${name}${list};`], indentUnit);
     } else {
         let t = unknown;
-        while (t.parent && t.parent.kind === 'ImplicitCast') t = t.parent;
+        while (t.parent && t.parent.nodeType === 'ImplicitCast') t = t.parent;
         const assigned = t.parent?.node.detail === '=' && t.parent.children[0] === t ? bareTypeName(typeOf(written(t.parent.children[1]))) : expectedType(unknown);
         if (!assigned || assigned === 'void') return emptyResult('멤버의 형식을 정할 수 없습니다');
         insertPublic(edits, model, [`${assigned} ${name}{};`], indentUnit);

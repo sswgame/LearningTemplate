@@ -27,7 +27,7 @@ namespace sw::editor
             static constexpr int32 kVisualizerOrder = 900;
 
             /**
-             * @brief 창이 고른 자기 유닛 대상에 뷰포트 기즈모를 그리고, 끌기 · 놓기를 명령으로 내 Model 에 적용합니다(RigEditing R2).
+             * @brief 창이 고른 자기 유닛 대상에 뷰포트 기즈모를 그리고, 끌기 · 놓기를 명령으로 내 Model 에 적용합니다.
              * @details 조작은 워크스페이스의 이동 · 회전을 따른다(크기는 이동). 마우스 양보는 모으기가 한다.
              */
             static void process( const EditorViewportVisualizerArgs& args )

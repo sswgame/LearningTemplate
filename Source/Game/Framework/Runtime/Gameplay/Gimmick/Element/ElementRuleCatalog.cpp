@@ -148,13 +148,13 @@ namespace sw
         return static_cast<int32>( _listMaterial.size() ) - 1;
     }
 
-    optional<int32> ElementRuleCatalog::addStatus( const hashed_string& id, ElementStatusType type, int32 steps )
+    optional<int32> ElementRuleCatalog::addStatus( const hashed_string& id, ElementStatusMode mode, int32 steps )
     {
         if ( findStatus( id ).has_value() || static_cast<int32>( _listStatus.size() ) >= kMaxStatusCount )
             return nullopt;
         ElementStatusDef status;
         status._id    = id;
-        status._type  = type;
+        status._mode  = mode;
         status._steps = steps;
         _listStatus.push_back( status );
         return static_cast<int32>( _listStatus.size() ) - 1;
@@ -324,7 +324,7 @@ namespace sw
     bool ElementRuleCatalog::loadStatus( const XMLNode& node, ValidationContext& context )
     {
         auto [status, bRead] = XMLFields::readProperties<ElementStatusDef>( node, context ); // 종류는 ENUM() 이름 · steps >= 1
-        if ( addStatus( status._id, status._type, status._steps ).has_value() == false )
+        if ( addStatus( status._id, status._mode, status._steps ).has_value() == false )
         {
             context.addWarning( "ElementRuleCatalog.DuplicateStatusMoreStatuses", "duplicate status or more than %# statuses", kMaxStatusCount );
             return false;

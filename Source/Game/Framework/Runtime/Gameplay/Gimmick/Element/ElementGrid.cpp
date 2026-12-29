@@ -133,7 +133,7 @@ namespace sw
         const int32             status = *foundStatus;
         const ElementStatusDef& def    = _pTable->getStatuses()[static_cast<size_t>( status )];
         cell._statusBits |= static_cast<uint8>( 1u << static_cast<uint32>( status ) );
-        cell._arrStatusValue[status] = def._type == ElementStatusType::Countdown
+        cell._arrStatusValue[status] = def._mode == ElementStatusMode::Countdown
                                          ? static_cast<uint8>( MathUtil::clamp( def._steps, 1, ElementGridInternal::kMaxStatusValue ) )
                                          : static_cast<uint8>( 0 );
     }
@@ -252,7 +252,7 @@ namespace sw
                 if ( ( cell._statusBits & ( 1u << status ) ) == 0 )
                     continue;
                 uint8& value = cell._arrStatusValue[status];
-                if ( listStatus[status]._type == ElementStatusType::Age )
+                if ( listStatus[status]._mode == ElementStatusMode::Age )
                 {
                     if ( value < ElementGridInternal::kMaxStatusValue )
                         ++value;

@@ -28,7 +28,7 @@ test('템플릿 꺾쇠의 쉼표는 인자를 나누지 않고 비교는 나눈�
 test('초기화 목록을 읽고 앞 쉼표 · 한 줄에 하나로 다시 쓴다', () => {
     const code = 'Foo::Foo( int a ) noexcept( true ) : Base( a ), _x( a ) // x\n{\n}\n';
     const ctor = parseConstructor(code, code.indexOf('Foo(', 3))!;
-    assert.equal(ctor.kind, 'definition');
+    assert.equal(ctor.type, 'definition');
     assert.deepEqual(names(ctor.entries), ['Base', '_x']);
     assert.equal(ctor.entries[1].after, '// x');
     const edit = renderInitializerList(code, ctor, ctor.entries, DEFAULT_STYLE);
@@ -67,8 +67,8 @@ test('뒤 쉼표 설정', () => {
 });
 
 test('선언만 · = default 는 정의가 아니다', () => {
-    assert.equal(parseConstructor('Foo( int a );', 0)!.kind, 'declaration');
-    assert.equal(parseConstructor('Foo() = default;', 0)!.kind, 'defaulted');
+    assert.equal(parseConstructor('Foo( int a );', 0)!.type, 'declaration');
+    assert.equal(parseConstructor('Foo() = default;', 0)!.type, 'defaulted');
 });
 
 test('빠진 항목은 선언 순서 자리에, 정렬은 모르는 이름이면 거절', () => {

@@ -23,13 +23,13 @@ export async function introduceField(host: Host, uri: string, range: Range, name
     const [start, end] = spanOf(document, range);
     const edits = new Edits();
     const eol = eolOf(document.text);
-    const variable = start === end ? nodeAt(root, start, end, t => t.kind === 'Var') : undefined;
+    const variable = start === end ? nodeAt(root, start, end, t => t.nodeType === 'Var') : undefined;
     const selected = variable ? undefined : nodeAt(root, start, end, t => isExpression(t) && t.start === start && t.end === end);
     const target = variable ?? (selected && written(selected));
     if (!target) return emptyResult('식 전체를 선택하거나 지역 변수 선언에 커서를 두세요');
     const method = ancestor(target, isFunctionNode);
-    if (!method || !['CXXMethod', 'CXXConstructor', 'CXXDestructor'].includes(method.kind)) return emptyResult('멤버 함수 안에서만 멤버를 만듭니다');
-    if (ancestor(target, t => t.kind === 'Lambda')) return emptyResult('람다 안의 식은 멤버로 만들지 않습니다');
+    if (!method || !['CXXMethod', 'CXXConstructor', 'CXXDestructor'].includes(method.nodeType)) return emptyResult('멤버 함수 안에서만 멤버를 만듭니다');
+    if (ancestor(target, t => t.nodeType === 'Lambda')) return emptyResult('람다 안의 식은 멤버로 만들지 않습니다');
     if (/ static\b/.test(method.node.arcana ?? '')) return emptyResult('static 함수에는 객체가 없습니다');
     if (/\)\s*const\b/.test(typeOf(method))) return emptyResult('const 함수에서는 멤버에 대입할 수 없습니다');
     const type = typeOf(target).replace(/^const\s+/, '');
@@ -37,7 +37,7 @@ export async function introduceField(host: Host, uri: string, range: Range, name
 
     // 클래스: 안에서 정의했으면 부모, 밖이면 선언을 따라간다
     let owner = document;
-    let record = ancestor(method, t => t.kind === 'CXXRecord');
+    let record = ancestor(method, t => t.nodeType === 'CXXRecord');
     if (!record) {
         const nameAt = new RegExp(`(~?\\b${(method.node.detail ?? '').replace(/^~/, '') || '\\w+'})\\s*\\(`).exec(maskCode(document.text).slice(method.start));
         const [declared] = nameAt
@@ -45,14 +45,14 @@ export async function introduceField(host: Host, uri: string, range: Range, name
         if (!declared) return emptyResult('함수의 클래스를 찾지 못했습니다');
         owner = await session.document(declared.uri);
         const at = owner.lines.offsetAt(declared.range.start);
-        record = nodeAt(await treeOf(session, owner), at, at, t => t.kind === 'CXXRecord');
+        record = nodeAt(await treeOf(session, owner), at, at, t => t.nodeType === 'CXXRecord');
     }
     if (!record) return emptyResult('함수의 클래스를 찾지 못했습니다');
-    if (record.children.some(c => c.kind === 'Field' && c.node.detail === name)) return emptyResult(`'${name}' 멤버가 이미 있습니다`);
+    if (record.children.some(c => c.nodeType === 'Field' && c.node.detail === name)) return emptyResult(`'${name}' 멤버가 이미 있습니다`);
 
     if (variable) {
         const statement = variable.parent!;
-        if (statement.kind !== 'Decl' || statement.children.length > 1 || statement.parent?.kind !== 'Compound') {
+        if (statement.nodeType !== 'Decl' || statement.children.length > 1 || statement.parent?.nodeType !== 'Compound') {
             return emptyResult('블록 안에 선언 하나로 적은 지역 변수만 멤버로 만듭니다');
         }
         const local = variable.node.detail!;
@@ -79,20 +79,20 @@ export async function introduceField(host: Host, uri: string, range: Range, name
     } else {
         // 선언하는 문장 앞에 대입을 넣는다. 반복 조건 · 단락 평가 안이면 평가 횟수가 바뀐다
         let statement: Tree = selected!;
-        while (statement.parent && statement.parent.kind !== 'Compound') {
+        while (statement.parent && statement.parent.nodeType !== 'Compound') {
             const parent: Tree = statement.parent;
-            if (['While', 'For', 'Do', 'ConditionalOperator', 'CXXForRange', 'Case', 'Default'].includes(parent.kind)
+            if (['While', 'For', 'Do', 'ConditionalOperator', 'CXXForRange', 'Case', 'Default'].includes(parent.nodeType)
                 || /^(&&|\|\|)$/.test(parent.node.detail ?? '')) {
                 return emptyResult('반복 · 단락 평가 · ?: · case 안의 식은 평가하는 조건이 바뀌어 옮기지 않습니다');
             }
             // if 의 가지(중괄호 없음)를 벗어나면 조건과 상관없이 평가된다. 가지는 조건 뒤의 자식이다
             const branches = /\bhas_else\b/.test(parent.node.arcana ?? '') ? 2 : 1;
-            if (parent.kind === 'If' && parent.children.indexOf(statement) >= parent.children.length - branches) {
+            if (parent.nodeType === 'If' && parent.children.indexOf(statement) >= parent.children.length - branches) {
                 return emptyResult('중괄호 없는 if 가지 안의 식은 옮기지 않습니다');
             }
             statement = parent;
         }
-        if (!statement.parent || method.kind === 'CXXConstructor' && statement.start < 0) return emptyResult('식이 든 문장을 찾지 못했습니다');
+        if (!statement.parent || method.nodeType === 'CXXConstructor' && statement.start < 0) return emptyResult('식이 든 문장을 찾지 못했습니다');
         const indent = document.lines.indentAt(statement.start);
         const value = document.text.slice(start, end);
         if (statement === selected || written(statement) === target) {
@@ -104,7 +104,7 @@ export async function introduceField(host: Host, uri: string, range: Range, name
     }
 
     const masked = maskCode(owner.text);
-    const fields = record.children.filter(c => c.kind === 'Field');
+    const fields = record.children.filter(c => c.nodeType === 'Field');
     const classIndent = owner.lines.indentAt(record.start);
     const initial = /^[*]|\*$/.test(type) ? '{ nullptr }' : '{}';
     if (fields.length) {
@@ -121,7 +121,7 @@ export async function introduceField(host: Host, uri: string, range: Range, name
 /** 선언이 놓인 자리(TU 나 namespace 의 직접 자식) */
 function topLevel(tree: Tree): Tree {
     let t = tree;
-    while (t.parent && t.parent.kind !== 'TranslationUnit' && t.parent.kind !== 'Namespace') t = t.parent;
+    while (t.parent && t.parent.nodeType !== 'TranslationUnit' && t.parent.nodeType !== 'Namespace') t = t.parent;
     return t;
 }
 
@@ -177,18 +177,18 @@ export async function introduceNamespaceAlias(host: Host, uri: string, position:
     const root = await treeOf(session, document);
     const fn = nodeAt(root, at, at, isFunctionNode);
     const header = isHeader(document.uri);
-    if (header && !fn?.children.some(c => c.kind === 'Compound')) return emptyResult('헤더의 namespace 범위에는 별칭을 만들지 않습니다(함수 안에서 쓰세요)');
+    if (header && !fn?.children.some(c => c.nodeType === 'Compound')) return emptyResult('헤더의 namespace 범위에는 별칭을 만들지 않습니다(함수 안에서 쓰세요)');
     const eol = eolOf(document.text);
     const edits = new Edits();
     let insert: number;
     let limit = document.text.length;
     if (header) {
-        const body = fn!.children.find(c => c.kind === 'Compound')!;
+        const body = fn!.children.find(c => c.nodeType === 'Compound')!;
         const first = body.children.find(c => c.start >= 0)!;
         insert = first.start;
         limit = body.end;
     } else {
-        const scope = topLevel(nodeAt(root, at, at, t => t.start >= 0 && t.kind !== 'Namespace' && t.kind !== 'TranslationUnit')!);
+        const scope = topLevel(nodeAt(root, at, at, t => t.start >= 0 && t.nodeType !== 'Namespace' && t.nodeType !== 'TranslationUnit')!);
         insert = scope.start;
     }
     const pattern = new RegExp(`(?<![\\w:])(::)?${written.replace(/^::/, '').split('::').join('\\s*::\\s*')}(?=\\s*::)`, 'g');

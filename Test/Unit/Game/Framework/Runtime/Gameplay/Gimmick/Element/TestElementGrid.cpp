@@ -30,7 +30,7 @@ namespace
     {
         static constexpr string_view kXML = R"(<ElementRules stepTime="0.25">
             <Flag id="Flammable"/><Flag id="Conductive"/>
-            <Status id="Burning" type="Age"/><Status id="Charged" type="Countdown" steps="2"/>
+            <Status id="Burning" mode="Age"/><Status id="Charged" mode="Countdown" steps="2"/>
             <Material id="Empty"/><Material id="Grass" flags="Flammable" burnSteps="2"/><Material id="Wood" flags="Flammable" burnSteps="9"/>
             <Material id="Metal" flags="Conductive"/><Material id="Ice"/><Material id="Water"/>
             <Stimulus id="Fire"><On elementMaterial="Ice" setMaterial="Water" event="Melted"/><On flag="Flammable" without="Burning" addStatus="Burning" event="Ignited"/></Stimulus>

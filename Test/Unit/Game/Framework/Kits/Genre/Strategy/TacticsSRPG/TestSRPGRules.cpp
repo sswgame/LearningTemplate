@@ -2113,7 +2113,7 @@ SW_TEST_CASE( SRPGSurfaceTest, ShoveFallAndBurning )
     const sw::test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( domain.makeDiskPath( "rules.elements.xml" ), R"(<ElementRules stepTime="0.25">
   <Flag id="Flammable"/>
-  <Status id="Burning" type="Age"/>
+  <Status id="Burning" mode="Age"/>
   <Material id="Empty"/>
   <Material id="Grass" flags="Flammable" burnSteps="4"/>
   <Stimulus id="Fire"><On flag="Flammable" without="Burning" addStatus="Burning"/></Stimulus>

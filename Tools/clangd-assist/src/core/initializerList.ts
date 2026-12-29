@@ -25,7 +25,7 @@ export interface Initializer {
 export interface Constructor {
     declarator: Declarator;
     /** `;` 선언만 · `= default/delete` · 본문 있음 */
-    kind: 'declaration' | 'defaulted' | 'definition';
+    type: 'declaration' | 'defaulted' | 'definition';
     /** 선언자(noexcept 등 포함) 끝 */
     headEnd: number;
     /** 본문 `{` 또는 `try` */
@@ -56,7 +56,7 @@ export function parseConstructor(text: string, nameStart: number): Constructor |
         const c = masked[i];
         if (c === undefined) return undefined;
         if (c === ';' || c === '=') {
-            return { declarator, kind: c === ';' ? 'declaration' : 'defaulted', headEnd, bodyStart: i, entries: [], tail: [], hasPreprocessor: false };
+            return { declarator, type: c === ';' ? 'declaration' : 'defaulted', headEnd, bodyStart: i, entries: [], tail: [], hasPreprocessor: false };
         }
         if (c === '{' || (c === ':' && masked[i + 1] !== ':') || /^try\b/.test(masked.slice(i, i + 4))) break;
         const word = /^\w+/.exec(masked.slice(i, i + 256))?.[0];
@@ -116,7 +116,7 @@ export function parseConstructor(text: string, nameStart: number): Constructor |
     } else {
         tail = commentsIn(text.slice(headEnd, i));
     }
-    return { declarator, kind: 'definition', headEnd, bodyStart: i, entries, tail, hasPreprocessor };
+    return { declarator, type: 'definition', headEnd, bodyStart: i, entries, tail, hasPreprocessor };
 }
 
 function commentsIn(gap: string): string[] {

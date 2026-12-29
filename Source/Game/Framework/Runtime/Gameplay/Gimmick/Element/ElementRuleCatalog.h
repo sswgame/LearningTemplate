@@ -9,8 +9,8 @@
  *       <Flag id="Flammable"/><Flag id="Conductive"/><Flag id="Updraft"/>
  *       <Material id="Empty"/>
  *       <Material id="Grass" flags="Flammable,Updraft" burnSteps="4"/>
- *       <Status id="Burning" type="Age"/>
- *       <Status id="Charged" type="Countdown" steps="2"/>
+ *       <Status id="Burning" mode="Age"/>
+ *       <Status id="Charged" mode="Countdown" steps="2"/>
  *       <Stimulus id="Fire">
  *         <On elementMaterial="Ice" setMaterial="Water" event="Melted"/>
  *         <On flag="Flammable" without="Burning" addStatus="Burning" event="Ignited"/>
@@ -47,7 +47,7 @@ namespace sw
 
     /** @brief 상태 값이 스텝마다 어떻게 바뀌는지 나타냅니다. */
     ENUM()
-    enum class ElementStatusType : uint8
+    enum class ElementStatusMode : uint8
     {
         Age = 0,   ///< 붙은 뒤 지난 스텝 수. 0 부터 늘어나고 255 에서 멈춘다. 타는 중 상태에 쓴다
         Countdown, ///< 남은 스텝 수. 붙을 때 `_steps` 로 시작하고 0 이면 사라진다. 대전 상태에 쓴다
@@ -84,7 +84,7 @@ namespace sw
         PROPERTY( Min = 1 )
         int32 _steps{ 1 }; ///< Countdown 이 붙을 때의 스텝 수
         PROPERTY()
-        ElementStatusType _type{ ElementStatusType::Age };
+        ElementStatusMode _mode{ ElementStatusMode::Age };
     };
 
     /** @brief 규칙표 루트(`<ElementRules stepTime>`)의 칸입니다. 적지 않은 칸은 이 선언의 기본값이다(`XMLFields::readProperties`). */
@@ -188,7 +188,7 @@ namespace sw
         /** @brief 재질을 추가하고 재질 번호를 반환합니다. 겹치는 이름 · 넘치는 개수 · 추가하지 않은 플래그 이름이면 비어 있습니다. */
         optional<int32> addMaterial( const hashed_string& id, const vector<hashed_string>& listFlag );
         /** @brief 상태를 추가하고 번호를 반환합니다. 겹치는 이름이거나 개수가 넘치면 비어 있습니다. */
-        optional<int32> addStatus( const hashed_string& id, ElementStatusType type, int32 steps );
+        optional<int32> addStatus( const hashed_string& id, ElementStatusMode mode, int32 steps );
         int32           addStimulus( const hashed_string& id );
         void            addStimulusRule( int32 stimulus, const ElementStimulusRule& rule );
         void            addStepRule( const ElementStepRule& rule );

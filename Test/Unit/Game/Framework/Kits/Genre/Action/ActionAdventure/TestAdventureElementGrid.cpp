@@ -51,7 +51,7 @@ namespace
     {
         sw::string text = R"(<ElementRules stepTime="0.25">
   <Flag id="Flammable"/><Flag id="Updraft"/>
-  <Status id="Burning" type="Age"/><Status id="Charged" type="Countdown" steps="2"/>)";
+  <Status id="Burning" mode="Age"/><Status id="Charged" mode="Countdown" steps="2"/>)";
         text += pMaterials;
         text += R"(<Stimulus id="Fire"><On flag="Flammable" without="Burning" addStatus="Burning" event="Ignited"/></Stimulus>
   <Stimulus id="Ice"/><Stimulus id="Electric"/>

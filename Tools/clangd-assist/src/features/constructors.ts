@@ -20,7 +20,7 @@ async function definitions(session: Session, model: ClassModel, result: FeatureR
         const report = (reason: string): void => {
             result.unresolved.push({ uri: document.uri, position: document.lines.positionAt(at), reason });
         };
-        if (ctor?.kind === 'declaration') {
+        if (ctor?.type === 'declaration') {
             const found = await session.locations('textDocument/definition', document.uri, symbol.selectionRange.start);
             const target = found.find(l => session.host.canonical(l.uri) !== document.uri || l.range.start.line !== symbol.selectionRange.start.line);
             if (!target) {
@@ -33,7 +33,7 @@ async function definitions(session: Session, model: ClassModel, result: FeatureR
         }
         if (!ctor) report('생성자를 읽지 못했습니다(매크로 · function-try-block)');
         else if (ctor.hasPreprocessor) report('초기화 목록에 전처리 지시문이 있어 건드리지 않았습니다');
-        else if (ctor.kind === 'definition' && !ctor.entries.some(e => e.name === model.name)) sites.push({ document, ctor });
+        else if (ctor.type === 'definition' && !ctor.entries.some(e => e.name === model.name)) sites.push({ document, ctor });
     }
     return sites;
 }

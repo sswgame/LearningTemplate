@@ -1364,7 +1364,7 @@ class MemoryJobsTest(unittest.TestCase):
         (self.root / "Scripts/verify").mkdir(parents=True)
         self.slots = self.make_slots(16)   # 이 기계에서 도는 작업자의 토큰과 섞지 않는다
 
-    def test_three_kinds_of_chain_fit_together(self) -> None:
+    def test_three_types_of_chain_fit_together(self) -> None:
         """네 백엔드 체인 · 백엔드 하나 몫 · 차례로 도는 체인이 함께 들어간다. 모자라면 ctest 가 네 자리를 기다리는 체인을 뒤로 밀고 좁은 항목만 돌린다(gpu-release 가 그렇게 23 분을 돌았다)."""
         root = get_project_root()
         every_backend = next(len(row["scenario_backends"]) for row in json.loads((root / "Config/Build/CookContract.json").read_text(encoding="utf-8"))["platform_rhi_backends"] if row["platform"] == "Windows")

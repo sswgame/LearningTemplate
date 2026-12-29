@@ -354,9 +354,9 @@ def find_facility_ban_problems(code: str, relative: str) -> list[Finding]:
     if "find(" in code and "end()" in code:
         matches += [("contains", match.start()) for match in DISCARDED_FIND.finditer(code)]
     matches += [("epsilon", match.start()) for match in LOCAL_EPSILON.finditer(code)]
-    for kind, start in matches:
-        name, facility = BANNED_FACILITY[kind]
-        list_finding.append((get_line_of(code, start), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", f"{relative}|{kind}"))
+    for facility_type, start in matches:
+        name, facility = BANNED_FACILITY[facility_type]
+        list_finding.append((get_line_of(code, start), f"{name} 대신 {facility} 를 쓴다{hint}", "_facilityOwner", f"{relative}|{facility_type}"))
     list_finding += [(get_line_of(code, start), f"손으로 쓴 split 반복 대신 StringUtil::split · forEachToken · forEachLine 을 쓴다{hint}", "_facilityOwner", f"{relative}|split")
                      for start in _find_hand_split_loops(code)]
     return list_finding

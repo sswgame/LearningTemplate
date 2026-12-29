@@ -7,7 +7,9 @@ Scripts/lint/source_facts.py
 from __future__ import annotations
 
 import functools
+import io
 import re
+import tokenize
 from pathlib import Path
 from typing import Iterator, NamedTuple, Sequence
 
@@ -545,6 +547,52 @@ def collect_script_declarations(path: str, text: str) -> list[tuple[str, str]]:
 
 def is_cmake_path(path: str) -> bool:
     return path.endswith((".cmake", "CMakeLists.txt"))
+
+
+TOOL_SOURCE_SUFFIXES = (".ts", ".js", ".mjs")   # `Tools/` 의 VS Code 확장 — 선언 이름은 보지 않고 식별자만 본다(`collect_identifiers`)
+#: 셸 · CMake 의 주석 · 따옴표 글
+SCRIPT_SKIPPED = re.compile(r"""(?<![\w$\\])#[^\n]*|"(?:\\.|[^"\\])*"|'[^'\n]*'""", re.S)
+#: JS · TS 의 주석 · 문자열 · 템플릿 · 정규식 글자
+JS_SKIPPED = re.compile(r"""//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'|`(?:\\.|[^`\\])*`"""
+                        r"""|(?:(?<=[(,=:\[!&|?{};>])|(?<=return))[ \t]*/(?![/*])(?:\\.|\[(?:\\.|[^\]\\\n])*\]|[^/\\\[\n])+/""", re.S)
+JS_TOKEN = re.compile(r"[A-Za-z_$][\w$]*|\?\.|\.\.\.|\S")
+
+
+def _iterate_python_identifiers(text: str) -> Iterator[str]:
+    list_token = [token for token in tokenize.generate_tokens(io.StringIO(text).readline) if token.type in (tokenize.NAME, tokenize.OP)]
+    for index, token in enumerate(list_token):
+        if token.type != tokenize.NAME:
+            continue
+        if index == 0 or list_token[index - 1].string != "." or (index + 1 < len(list_token) and list_token[index + 1].string in ("=", ":")):
+            yield token.string
+
+
+def _iterate_js_identifiers(text: str) -> Iterator[str]:
+    list_token = JS_TOKEN.findall(JS_SKIPPED.sub(" ", text))
+    list_open: list[str] = []
+    for index, token in enumerate(list_token):
+        if token in ("(", "[", "{"):
+            list_open.append(token)
+        elif token in (")", "]", "}") and list_open:
+            list_open.pop()
+        if not (token[0].isalpha() or token[0] in "_$"):
+            continue
+        previous = list_token[index - 1] if index else ""
+        following = "".join(list_token[index + 1:index + 3])
+        member = previous in (".", "?.")
+        key = list_open[-1:] == ["{"] and previous in ("{", ",", ";", "}", "readonly") and following.startswith((":", "?:"))
+        if not (member or key):
+            yield token
+
+
+def collect_identifiers(path: str, text: str) -> list[str]:
+    """스크립트 · 도구 파일의 식별자(나온 차례, 겹침 없음) — 주석 · 문자열 글은 뺀다. 남의 칸 이름이 오는 자리(`x.name` 접근, JS 의 `{ name: … }` 속성 이름)는
+    바깥 API(VS Code · LSP · clang AST · libclang)의 철자라 뺀다(그 자리의 대입 `self.name = …` 은 본다)."""
+    if path.endswith(".py"):
+        return list(dict.fromkeys(_iterate_python_identifiers(text)))
+    if path.endswith(TOOL_SOURCE_SUFFIXES):
+        return list(dict.fromkeys(_iterate_js_identifiers(text)))
+    return list(dict.fromkeys(re.findall(r"[A-Za-z_]\w*", SCRIPT_SKIPPED.sub(" ", text))))
 
 
 def split_lower_words(name: str, category: str) -> list[str]:

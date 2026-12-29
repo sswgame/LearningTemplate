@@ -5,7 +5,7 @@ import { AstNode, Document, Session, SymbolKind, symbolPath, contains } from './
 
 export interface Tree {
     node: AstNode;
-    kind: string;
+    nodeType: string;
     parent?: Tree;
     children: Tree[];
     /** 매크로 안이라 범위가 없으면 -1 */
@@ -17,7 +17,7 @@ export async function treeOf(session: Session, document: Document): Promise<Tree
     const root = await session.ast(document.uri);
     const build = (node: AstNode, parent?: Tree): Tree => {
         const tree: Tree = {
-            node, kind: node.kind, parent, children: [],
+            node, nodeType: node.kind, parent, children: [],
             start: node.range ? document.lines.offsetAt(node.range.start) : -1,
             end: node.range ? document.lines.offsetAt(node.range.end) : -1,
         };
@@ -48,21 +48,21 @@ export const ancestor = (tree: Tree, test: (t: Tree) => boolean): Tree | undefin
 };
 
 export const isExpression = (tree: Tree): boolean => tree.node.role === 'expression';
-export const isStatementParent = (tree: Tree): boolean => tree.kind === 'Compound';
+export const isStatementParent = (tree: Tree): boolean => tree.nodeType === 'Compound';
 export const isFunctionNode = (tree: Tree): boolean =>
-    tree.node.role === 'declaration' && ['Function', 'CXXMethod', 'CXXConstructor', 'CXXDestructor', 'CXXConversion'].includes(tree.kind);
+    tree.node.role === 'declaration' && ['Function', 'CXXMethod', 'CXXConstructor', 'CXXDestructor', 'CXXConversion'].includes(tree.nodeType);
 
 /** 암시 변환 · 임시 객체 감싸개를 벗긴 식(사람이 적은 것). */
 export function written(tree: Tree): Tree {
     let t = tree;
-    while (['ImplicitCast', 'ExprWithCleanups', 'MaterializeTemporary', 'CXXBindTemporary'].includes(t.kind) && t.children.length === 1) t = t.children[0];
+    while (['ImplicitCast', 'ExprWithCleanups', 'MaterializeTemporary', 'CXXBindTemporary'].includes(t.nodeType) && t.children.length === 1) t = t.children[0];
     return t;
 }
 
 /** 감싸개를 건너뛴 부모 */
 export function outerParent(tree: Tree): Tree | undefined {
     let t = tree.parent;
-    while (t && ['ImplicitCast', 'ExprWithCleanups', 'MaterializeTemporary', 'CXXBindTemporary'].includes(t.kind)) t = t.parent;
+    while (t && ['ImplicitCast', 'ExprWithCleanups', 'MaterializeTemporary', 'CXXBindTemporary'].includes(t.nodeType)) t = t.parent;
     return t;
 }
 
@@ -83,14 +83,14 @@ export const isScalarType = (type: string): boolean =>
     /[*]$/.test(type) || /^((un)?signed |long |short )*(bool|char|int|long|short|float|double|unsigned|signed|wchar_t|char16_t|char32_t|size_t)( int| double)?$/.test(type);
 
 const isAssignment = (tree: Tree): boolean =>
-    tree.kind === 'CompoundAssignOperator' || (tree.kind === 'BinaryOperator' && tree.node.detail === '=')
-    || (tree.kind === 'UnaryOperator' && (tree.node.detail === '++' || tree.node.detail === '--'));
+    tree.nodeType === 'CompoundAssignOperator' || (tree.nodeType === 'BinaryOperator' && tree.node.detail === '=')
+    || (tree.nodeType === 'UnaryOperator' && (tree.node.detail === '++' || tree.node.detail === '--'));
 
 /** 두 번 평가하거나 순서를 바꾸면 결과가 달라질 수 있는 식. 함수가 순수한지는 알 수 없어 호출은 모두 센다. */
 export function hasSideEffects(tree: Tree): boolean {
     for (const t of walk(tree)) {
-        if (isAssignment(t) || ['Call', 'CXXMemberCall', 'CXXOperatorCall', 'CXXNew', 'CXXDelete', 'CXXThrow'].includes(t.kind)) return true;
-        if ((t.kind === 'CXXConstruct' || t.kind === 'CXXTemporaryObject') && !/const (\w+::)*\w+ &\)/.test(t.node.arcana ?? '')) return true;
+        if (isAssignment(t) || ['Call', 'CXXMemberCall', 'CXXOperatorCall', 'CXXNew', 'CXXDelete', 'CXXThrow'].includes(t.nodeType)) return true;
+        if ((t.nodeType === 'CXXConstruct' || t.nodeType === 'CXXTemporaryObject') && !/const (\w+::)*\w+ &\)/.test(t.node.arcana ?? '')) return true;
     }
     return false;
 }
@@ -98,9 +98,9 @@ export function hasSideEffects(tree: Tree): boolean {
 /** 이 이름 참조가 값을 읽기만 하는가. 아니면 쓰기 · 주소 · 참조 결합일 수 있다. */
 export function isRead(reference: Tree): boolean {
     let t = reference;
-    while (t.parent?.kind === 'Paren') t = t.parent;
+    while (t.parent?.nodeType === 'Paren') t = t.parent;
     const parent = t.parent;
-    if (!parent || parent.kind !== 'ImplicitCast') return false;
+    if (!parent || parent.nodeType !== 'ImplicitCast') return false;
     return parent.node.detail === 'LValueToRValue' || (parent.node.detail === 'NoOp' && /^const\b/.test(typeOf(parent)));
 }
 
@@ -109,12 +109,12 @@ const ATOMIC = new Set(['DeclRef', 'IntegerLiteral', 'FloatingLiteral', 'StringL
 const TIGHT = new Set(['BinaryOperator', 'CompoundAssignOperator', 'UnaryOperator', 'Member', 'ArraySubscript', 'ConditionalOperator', 'CStyleCast',
     'CXXOperatorCall', 'CXXMemberCall']);
 
-export const isAtomic = (expression: Tree): boolean => ATOMIC.has(written(expression).kind);
+export const isAtomic = (expression: Tree): boolean => ATOMIC.has(written(expression).nodeType);
 
 /** expression 의 글을 use 자리에 넣을 때 괄호가 필요한가 */
 export function substituted(expression: Tree, text: string, use: Tree): string {
     const parent = outerParent(use);
-    return !isAtomic(expression) && parent && TIGHT.has(parent.kind) ? `( ${text} )` : text;
+    return !isAtomic(expression) && parent && TIGHT.has(parent.nodeType) ? `( ${text} )` : text;
 }
 
 /** offset 이 함수 꼴 매크로의 인자 안인가(인자는 여러 번 평가되거나 문자열이 될 수 있다). */
@@ -196,10 +196,10 @@ export function withLeadingComments(text: string, start: number): number {
 export function capturedName(value: Tree, scope: Tree | undefined): string | undefined {
     if (!scope) return undefined;
     for (const t of walk(value)) {
-        if (t.kind !== 'DeclRef' && t.kind !== 'Member' || t.kind === 'DeclRef' && / ParmVar /.test(t.node.arcana ?? '') && ancestor(t, a => a === scope)) continue;
+        if (t.nodeType !== 'DeclRef' && t.nodeType !== 'Member' || t.nodeType === 'DeclRef' && / ParmVar /.test(t.node.arcana ?? '') && ancestor(t, a => a === scope)) continue;
         const name = t.node.detail;
         const id = / (?:Var|ParmVar) (0x\w+)/.exec(t.node.arcana ?? '')?.[1];
-        const other = [...walk(scope)].some(n => (n.kind === 'Var' || n.kind === 'ParmVar') && n.node.detail === name
+        const other = [...walk(scope)].some(n => (n.nodeType === 'Var' || n.nodeType === 'ParmVar') && n.node.detail === name
             && !(id && n.node.arcana?.includes(` ${id} `)));
         if (name && other) return name;
     }
@@ -211,7 +211,7 @@ export function conditionallyEvaluated(tree: Tree, root: Tree): boolean {
     for (let t = tree; t !== root && t.parent; t = t.parent) {
         const parent = t.parent;
         const index = parent.children.indexOf(t);
-        if (parent.kind === 'ConditionalOperator' && index > 0 || /^(&&|\|\|)$/.test(parent.node.detail ?? '') && index > 0) return true;
+        if (parent.nodeType === 'ConditionalOperator' && index > 0 || /^(&&|\|\|)$/.test(parent.node.detail ?? '') && index > 0) return true;
     }
     return false;
 }

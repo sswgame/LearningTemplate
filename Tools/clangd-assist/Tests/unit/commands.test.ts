@@ -6,8 +6,8 @@ import { renderCommandTables, renderManifest, renderReadme } from '../../src/man
 import { editSignature } from '../../src/ui';
 import { fakeUi } from '../fakeUi';
 
-const symbol = (name: string, kind: number, from: number, to: number, children: DocumentSymbol[] = []): DocumentSymbol => ({
-    name, kind, children,
+const symbol = (name: string, symbolType: number, from: number, to: number, children: DocumentSymbol[] = []): DocumentSymbol => ({
+    name, kind: symbolType, children,
     range: { start: { line: from, character: 0 }, end: { line: to, character: 80 } },
     selectionRange: { start: { line: from, character: 7 }, end: { line: from, character: 7 + name.length } },
 });
