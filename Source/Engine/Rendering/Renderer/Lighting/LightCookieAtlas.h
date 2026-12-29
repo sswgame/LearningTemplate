@@ -21,6 +21,7 @@ namespace sw
 {
     struct GPULightCookie;
 
+    class FramePSOManager;
     class IRHIDevice;
     struct RHIPipelineStateDesc;
     class Texture2D;
@@ -36,8 +37,8 @@ namespace sw
     class SW_API LightCookieAtlas
     {
     public:
-        /** @brief 칸에 옮겨 그리는 PSO 의 서술입니다 — 전체 화면 블릿 셰이더 @p shaderPath 를 @p atlasFormat 으로(PSO 는 `FramePSOManager::getOrCreateGlobalPSO` 가 서술로 찾거나 만든다). */
-        [[nodiscard]] static RHIPipelineStateDesc makeCellPSODesc( const string& shaderPath, RHIFormat atlasFormat );
+        /** @brief 칸에 옮겨 그리는 PSO 의 서술입니다 — 전체 화면 블릿 셰이더를 아틀라스 포맷으로(PSO 는 `FramePSOManager` 가 서술로 찾거나 만든다). */
+        [[nodiscard]] static RHIPipelineStateDesc makeCellPSODesc();
 
         /** @brief 그릴 칸 하나입니다. */
         struct CellDraw
@@ -51,8 +52,13 @@ namespace sw
         LightCookieAtlas( const LightCookieAtlas& )            = delete;
         LightCookieAtlas& operator=( const LightCookieAtlas& ) = delete;
 
+        /** @brief 쿠키가 있는 프레임(@p bHasCookies)의 칸 PSO 를 청해 둡니다(`assignCells` 앞). 만드는 중이면 `assignCells` 가 새 칸을 다음 프레임으로 미룬다. */
+        void ensurePSO( FramePSOManager& psoManager, bool bHasCookies );
+        /** @brief 이번 프레임의 칸 PSO 입니다. 만드는 중이거나 못 만들었으면 0 이고, 그때는 그릴 칸도 없습니다. */
+        RHIPipelineStateHandle getCellPSO() const { return _cellPSO; }
         /**
          * @brief 이번 프레임의 쿠키에 칸을 나누고 @p inoutListLight 의 그 원소에 칸 번호(`_extra.w`)를 적습니다. 아틀라스 렌더 타깃이 없으면 만듭니다.
+         * @details 칸 PSO 가 없으면(`ensurePSO`) 아직 그리지 않은 칸은 번호를 적지 않는다 — 빛이 빈 칸을 읽지 않고, 그 칸은 PSO 가 선 프레임에 그릴 목록에 오른다.
          * @param listCookie `GPULightBuffer::collectSceneLights` 가 모은 쿠키 목록(원소 번호 · 경로)
          */
         void assignCells( IRHIDevice* pDevice, const vector<GPULightCookie>& listCookie, vector<GPULight>& inoutListLight );
@@ -90,6 +96,7 @@ namespace sw
         vector<Entry>             _listEntry;
         vector<CellDraw>          _listPendingDraw;
         unique_ptr<Texture2D>     _atlas;
+        RHIPipelineStateHandle    _cellPSO{ 0 };          ///< 이번 프레임의 칸 PSO(`ensurePSO`)
         RHITextureHandle          _drawnAtlasHandle{ 0 }; ///< 칸을 그린 때의 아틀라스 핸들 — 디바이스 교체로 바뀌면(내용이 비었다) 모든 칸을 다시 그린다
         uint8                     _bHasCookies{ SW_FALSE };
         uint8                     _bOverflowReported{ SW_FALSE };

@@ -2,6 +2,7 @@
 
 #include "Engine/Rendering/Renderer/Frame/Resource/RenderPSOCache.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/atomic.h"
@@ -37,6 +38,16 @@ namespace sw
         unordered_map<uint64, RHIPipelineState> _mapOutputPSO;
         /// @brief 코드가 짓는 PSO 입니다(키 = 서술체 지문 `RHIPipelineStateDesc::computeHash`).
         unordered_map<uint64, RHIPipelineState> _mapGlobalPSO;
+        /** @brief 만드는 중인 코드 PSO 하나입니다. 빌더를 비운 뒤 다시 넣을 값을 든다(`discardBuilds`). */
+        struct PendingGlobalPSO
+        {
+            RHIPipelineStateDesc _desc{};
+            IRHIDevice*          _pDevice{ nullptr };
+            const utf8*          _pPurpose{ nullptr };
+            TaskExecutionThread  _placement{ TaskExecutionThread::Worker };
+        };
+        /// @brief 만드는 중인 코드 PSO 입니다(키 = 서술체 지문, 렌더 스레드만 쓴다). 결과를 합치면 지운다.
+        unordered_map<uint64, PendingGlobalPSO> _mapPendingGlobalPSO;
         /// @brief 렌더 파이프라인 그래픽스 패스의 PSO 입니다(키 = 패스 이름). 머티리얼 변형의 패스 PSO 이기도 하다.
         unordered_map<hashed_string, RHIPipelineState> _mapPipelinePassPSO;
         /// @brief 렌더 파이프라인 컴퓨트 패스의 PSO 입니다(키 = 패스 이름).
@@ -126,6 +137,7 @@ namespace sw
             releaseMap( pDevice, _mapPreviousOutputPSO );
             releaseMap( pDevice, _mapGlobalPSO );
             releaseMap( pDevice, _mapPreviousGlobalPSO );
+            _mapPendingGlobalPSO.clear();
             releaseMap( pDevice, _mapPipelineComputePSO );
             releaseMap( pDevice, _mapPreviousPipelineComputePSO );
         }
@@ -298,6 +310,52 @@ namespace sw
             removeLayouts( listReleased );
         }
 
+        /** @brief 만드는 중인 코드 PSO 를 빌더의 급한 줄에 넣는다. */
+        void submitGlobalPSO( uint64 descHash, const PendingGlobalPSO& pending )
+        {
+            MaterialPSOBuilder::Job job{};
+            job._desc           = pending._desc;
+            job._globalDescHash = descHash;
+            _materialPSOBuilder.submit( pending._pDevice, std::move( job ), Priority::High, pending._placement );
+        }
+
+        /** @brief 빌더에 맡긴 작업을 모두 무효로 하고 만드는 중인 코드 PSO 만 새로 넣는다 — 변형은 다음 셋업이 다시 청하지만 코드 PSO 는 셋업에서 한 번만 청한 것이 있다(디퍼드 타일). */
+        void discardBuilds()
+        {
+            _materialPSOBuilder.discardPending();
+            for ( const auto& [descHash, pending] : _mapPendingGlobalPSO )
+            {
+                submitGlobalPSO( descHash, pending );
+            }
+        }
+
+        /** @brief 빌더가 끝낸 코드 PSO @p result 를 @p owner(이 저장소)에 합칩니다. 새 PSO 가 섰으면 true 입니다. */
+        bool storeGlobalResult( RenderPSOCache& owner, IRHIDevice* pDevice, MaterialPSOBuilder::Result& result )
+        {
+            const auto        itPending = _mapPendingGlobalPSO.find( result._globalDescHash );
+            const utf8* const pPurpose  = itPending != _mapPendingGlobalPSO.end() ? itPending->second._pPurpose : "";
+            const bool        bCreated  = result._pso.isValid();
+            if ( bCreated )
+            {
+                SW_ASSERT( result._pLayout != nullptr );
+                owner.linkLayout( result._pso._handle, *result._pLayout, std::move( result._desc ) );
+                owner.setGlobalPSO( pDevice, result._globalDescHash, std::move( result._pso ) );
+            }
+            else if ( owner.restoreGlobalPSO( result._globalDescHash, result._pLayout ) != nullptr )
+            {
+                // 셰이더 핫 리로드가 맡아 둔 같은 서술의 옛 PSO 를 칸에 되돌렸다 — 다음 조회는 만들기를 되풀이하지 않는다.
+                SW_LOG_ERROR_ID( "RenderPSOCache.GlobalPSOKeptPrevious", "%# PSO 를 셰이더 리로드 뒤에 '%#' 로 다시 만들지 못했다(위 셰이더 오류 참고) - 앞서 만든 PSO 로 계속 그린다", pPurpose, result._desc._pixelShaderPath );
+                owner.notifyKeptPrevious( result._desc, pPurpose );
+            }
+            else
+            {
+                SW_LOG_ERROR_ID( "RenderPSOCache.GlobalPSOFailed", "The %# PSO could not be created from '%#' (see the shader error above) - it is not drawn", pPurpose, result._desc._pixelShaderPath );
+                owner.setGlobalPSO( pDevice, result._globalDescHash, RHIPipelineState{} ); // 실패도 적는다 — 같은 컴파일을 되풀이하지 않는다
+            }
+            _mapPendingGlobalPSO.erase( result._globalDescHash );
+            return bCreated;
+        }
+
         /** @brief 놓은 핸들의 레이아웃 · desc 를 지운다. */
         void removeLayouts( vector_reference<const RHIPipelineStateHandle> listReleased )
         {
@@ -418,9 +476,20 @@ namespace sw
         return _impl->restorePrevious( _impl->_mapGlobalPSO, _impl->_mapPreviousGlobalPSO, descHash, pNewLayout );
     }
 
-    bool RenderPSOCache::tryGetGlobalPSO( uint64 descHash, RHIPipelineStateHandle& outPipelineState ) const
+    RenderPSOCache::PSOLookup RenderPSOCache::findGlobalPSO( uint64 descHash ) const
     {
-        return Impl::tryGetHandle( _impl->_mapGlobalPSO, descHash, outPipelineState );
+        RHIPipelineStateHandle pso{ 0 };
+        if ( Impl::tryGetHandle( _impl->_mapGlobalPSO, descHash, pso ) )
+            return PSOLookup{ pso != nullptr ? AsyncLoadState::Ready : AsyncLoadState::Failed, pso };
+        (void)Impl::tryGetHandle( _impl->_mapPreviousGlobalPSO, descHash, pso ); // 맡아 둔 옛 PSO 가 없으면 0 그대로다
+        return PSOLookup{ ContainerUtil::contains( _impl->_mapPendingGlobalPSO, descHash ) ? AsyncLoadState::Pending : AsyncLoadState::Idle, pso };
+    }
+
+    void RenderPSOCache::requestGlobalPSO( IRHIDevice* pDevice, const RHIPipelineStateDesc& desc, uint64 descHash, const utf8* pPurpose, const TaskExecutionThread placement )
+    {
+        const auto [itPending, bInserted] = _impl->_mapPendingGlobalPSO.try_emplace( descHash, Impl::PendingGlobalPSO{ desc, pDevice, pPurpose, placement } );
+        if ( bInserted )
+            _impl->submitGlobalPSO( descHash, itPending->second );
     }
 
     void RenderPSOCache::setPipelinePassPSO( IRHIDevice* pDevice, const hashed_string& passName, RHIPipelineState&& pso )
@@ -537,13 +606,13 @@ namespace sw
         return storedState;
     }
 
-    RenderPSOCache::MaterialPSOLookup RenderPSOCache::findMaterialPSO( const MaterialPSOKey& key ) const
+    RenderPSOCache::PSOLookup RenderPSOCache::findMaterialPSO( const MaterialPSOKey& key ) const
     {
         shared_lock<spin_lock>  lock{ _impl->_materialPSOMutex };
         const MaterialPSOEntry* pEntry = Impl::findEntry( _impl->_mapMaterialPSO, key );
         if ( pEntry == nullptr )
-            return MaterialPSOLookup{};
-        return MaterialPSOLookup{ pEntry->_state, pEntry->_state == AsyncLoadState::Ready ? pEntry->_pso : RHIPipelineStateHandle{ 0 } };
+            return PSOLookup{};
+        return PSOLookup{ pEntry->_state, pEntry->_state == AsyncLoadState::Ready ? pEntry->_pso : RHIPipelineStateHandle{ 0 } };
     }
 
     void RenderPSOCache::requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const Priority priority, const TaskExecutionThread placement )
@@ -573,6 +642,11 @@ namespace sw
             {
                 // 핫 리로드 앞에 시작한 생성이다 — 옛 바이트코드일 수 있고 그 키의 항목은 이미 지웠거나 새로 만드는 중이다.
                 result._pso.release( pDevice );
+                continue;
+            }
+            if ( result._globalDescHash != 0 )
+            {
+                readyCount += impl.storeGlobalResult( *this, pDevice, result ) ? 1u : 0u;
                 continue;
             }
             if ( result._pso.isValid() == false )
@@ -667,8 +741,6 @@ namespace sw
         uint32 movedCount = static_cast<uint32>( listMovedPass.size() + listMovedOther.size() );
 
         // 3) 머티리얼 변형. 제 셰이더가 바뀌었거나 제 패스 PSO 를 뺀 변형만 다시 만든다 — 다 만든 것은 맡아 두고, 실패 · 만드는 중인 것은 지운다.
-        // 만드는 중인 것은 모두 무효로 한다 — 옛 바이트코드를 집었을 수 있다. 다음 셋업이 다시 넣는다.
-        impl._materialPSOBuilder.discardPending();
         {
             scoped_lock<spin_lock> lock{ impl._materialPSOMutex };
             impl.markChanged();
@@ -698,13 +770,16 @@ namespace sw
         // 4) 그 셰이더의 레이아웃 캐시. 맡아 둔 PSO 의 레이아웃 · desc 는 남긴다 — 되돌리면 그대로 쓰고,
         //    레이아웃 캐시는 뺀 항목을 캐시 수명 동안 들고 있다(`ShaderBindingLayoutCache::invalidateByShaderPath`).
         impl._bindingLayoutCache.invalidateByShaderPath( shaderPath );
+
+        // 5) 만드는 중인 것은 모두 무효로 한다 — 옛 바이트코드를 집었을 수 있다. 변형은 다음 셋업이 다시 넣고, 코드 PSO 는 여기서 다시 넣는다(레이아웃 캐시를 비운 뒤라야 새 레이아웃을 집는다).
+        impl.discardBuilds();
         return movedCount;
     }
 
     uint32 RenderPSOCache::releaseMaterialPSOs( IRHIDevice* pDevice )
     {
         Impl& impl = *_impl;
-        impl._materialPSOBuilder.discardPending(); // 만드는 중인 결과가 지운 키로 돌아오지 않게
+        impl.discardBuilds(); // 만드는 중인 결과가 지운 키로 돌아오지 않게
         vector<RHIPipelineStateHandle> listReleased;
         {
             scoped_lock<spin_lock> lock{ impl._materialPSOMutex };

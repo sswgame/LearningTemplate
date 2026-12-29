@@ -30,6 +30,8 @@
 #include "Engine/Rendering/Renderer/Scene/GPUScene.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
+#include "Unit/Engine/Base/Subsystem/ScopedDeterministicRunPolicy.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Compile/ScopedFakeShaderBytecode.h"
@@ -366,16 +368,16 @@ SW_TEST_CASE( RenderPSOCacheTest, FindMaterialPSOReturnsHandleAndStateInOneLooku
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 2 ) ) );
     cache.setMaterialPSO( nullptr, makeVariantKey( 4 ), RenderPSOCache::MaterialPSOEntry::makeFailed( nullptr ) );
 
-    const RenderPSOCache::MaterialPSOLookup absent = cache.findMaterialPSO( makeVariantKey( 1 ) );
+    const RenderPSOCache::PSOLookup absent = cache.findMaterialPSO( makeVariantKey( 1 ) );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, absent._pso );
     SW_EXPECT_TRUE( absent._state == AsyncLoadState::Idle );
-    const RenderPSOCache::MaterialPSOLookup building = cache.findMaterialPSO( makeVariantKey( 2 ) );
+    const RenderPSOCache::PSOLookup building = cache.findMaterialPSO( makeVariantKey( 2 ) );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, building._pso );
     SW_EXPECT_TRUE( building._state == AsyncLoadState::Pending );
-    const RenderPSOCache::MaterialPSOLookup ready = cache.findMaterialPSO( makeVariantKey( 3 ) );
+    const RenderPSOCache::PSOLookup ready = cache.findMaterialPSO( makeVariantKey( 3 ) );
     SW_EXPECT_EQUAL( kReadyPSO, ready._pso );
     SW_EXPECT_TRUE( ready._state == AsyncLoadState::Ready );
-    const RenderPSOCache::MaterialPSOLookup failed = cache.findMaterialPSO( makeVariantKey( 4 ) );
+    const RenderPSOCache::PSOLookup failed = cache.findMaterialPSO( makeVariantKey( 4 ) );
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, failed._pso );
     SW_EXPECT_TRUE( failed._state == AsyncLoadState::Failed );
 }
@@ -386,7 +388,8 @@ SW_TEST_CASE( RenderPSOCacheTest, FindMaterialPSOReturnsHandleAndStateInOneLooku
  */
 SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReload )
 {
-    test::FakeRHIDevice device;
+    const test::ScopedDeterministicRunPolicy deterministic{ true }; // 앞단까지 부른 스레드가 그 자리에서 끝낸다
+    test::FakeRHIDevice                      device;
 
     RenderPSOCache cache;
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
@@ -401,17 +404,18 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, DiscardsVariantsQueuedBeforeReloa
 }
 
 /**
- * @brief [RenderPSOCacheTest] 부른 스레드의 생성은 급한 줄 → 미리 만들기 줄의 넣은 차례로 결과를 낸다 — 예산이 없어 한 번에 꺼내도, 예산으로 여러 번에 나눠도 같다
- * @details 가짜 장치는 앞단을 묶지 않아 생성이 실패 결과로 끝난다(차례만 본다). 변이: 한 번에 꺼낼 때 미리 만들기 줄을 먼저 옮기면 첫 묶음이 진다.
- *          만드는 중 수를 덜 빼면 남은 수 단언이 진다. 작업 풀이 없는 테스트라 레이아웃 구간은 직렬로 돈다(병렬 차례는 이 테스트가 보지 않는다).
+ * @brief [RenderPSOCacheTest] 결정적 실행에서 부른 스레드의 생성은 급한 줄 → 미리 만들기 줄의 넣은 차례로 한 번에 끝난다
+ * @details 가짜 장치는 앞단을 묶지 않아 생성이 실패 결과로 끝난다(차례만 본다). 변이: 미리 만들기 줄을 먼저 꺼내면 차례 단언이 진다.
+ *          만드는 중 수를 덜 빼면 남은 수 단언이 진다. 작업 풀이 없는 테스트라 앞단은 직렬로 돈다(병렬 차례는 이 테스트가 보지 않는다).
  */
 SW_TEST_CASE( RenderPSOCacheTest, CallerBuildKeepsUrgentThenLowSubmitOrder )
 {
     SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
-    test::FakeRHIDevice      device;
-    ShaderBindingLayoutCache layoutCache;
-    MaterialPSOBuilder       builder{ layoutCache };
-    const vector<uint64>     listExpected{ 2, 4, 1, 3 };
+    const test::ScopedDeterministicRunPolicy deterministic{ true };
+    test::FakeRHIDevice                      device;
+    ShaderBindingLayoutCache                 layoutCache;
+    MaterialPSOBuilder                       builder{ layoutCache };
+    const vector<uint64>                     listExpected{ 2, 4, 1, 3 };
 
     submitUrgentAndLowJobs( builder, device );
     FrameTimeBudget unlimited{};
@@ -420,18 +424,120 @@ SW_TEST_CASE( RenderPSOCacheTest, CallerBuildKeepsUrgentThenLowSubmitOrder )
     vector<uint64> listOrder;
     appendResultOrder( builder, listOrder );
     SW_EXPECT_TRUE( listOrder == listExpected );
+}
 
-    // 1 us 예산은 부를 때마다 하나 이상 만들고 끊긴다 — 몇 개씩 끊기든 모은 차례는 같아야 한다.
+/**
+ * @brief [RenderPSOCacheTest] 결정적 실행이 아니면 앞단은 빌더 스레드가 짓고 부른 스레드는 앞단이 선 것만 만든다 — 1 us 예산으로 나눠 불러도 넣은 작업이 하나씩 모두 끝난다
+ * @details 급한 것 우선은 줄에 함께 있을 때의 차례라, 넣는 사이 빌더 스레드가 먼저 꺼내면 달라진다 — 여기서는 빠짐 · 되풀이가 없는지만 본다.
+ *          변이: 예산이 찬 채로 부른 호출이 하나도 만들지 않거나 빌더 스레드가 앞단을 넘기지 않으면 대기가 시한까지 가 진다.
+ */
+SW_TEST_CASE( RenderPSOCacheTest, CallerBuildFinishesEveryJobAcrossBudgetedCalls )
+{
+    SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
+    const test::ScopedDeterministicRunPolicy deterministic{ false };
+    test::FakeRHIDevice                      device;
+    ShaderBindingLayoutCache                 layoutCache;
+    MaterialPSOBuilder                       builder{ layoutCache };
+
     submitUrgentAndLowJobs( builder, device );
-    listOrder.clear();
-    for ( uint32 call = 0; call < listExpected.size() && builder.getPendingCount() > 0; ++call )
+    vector<uint64> listOrder;
+    SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&builder, &listOrder]()
     {
         FrameTimeBudget budget = FrameTimeBudget::fromMicroseconds( 1 );
-        SW_EXPECT_TRUE( builder.createOnCaller( budget ) > 0u );
+        (void)builder.createOnCaller( budget );
         appendResultOrder( builder, listOrder );
-    }
-    SW_EXPECT_EQUAL( 0u, builder.getPendingCount() );
-    SW_EXPECT_TRUE( listOrder == listExpected );
+        return builder.getPendingCount() == 0;
+    } ) );
+    VectorUtil::sort( listOrder );
+    SW_EXPECT_TRUE( listOrder == ( vector<uint64>{ 1, 2, 3, 4 } ) );
+}
+
+/**
+ * @brief [RenderPSOCacheShaderReleaseTest] 코드 PSO 요청은 합치기 전까지 `Pending` 이고, 리로드 뒤에는 새 PSO 가 설 때까지 옛 핸들을 함께 낸다. 새 PSO 가 지면 옛것을 되돌리고 서면 놓는다
+ * @details 변이: 만드는 중인 요청을 다시 넣으면 남은 수가 2 라 진다. 조회가 맡아 둔 표를 보지 않으면 리로드 뒤의 옛 핸들 단언이 진다(그동안 그림이 사라진다).
+ */
+SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, GlobalRequestKeepsThePreviousPSOUntilTheRebuildIsStored )
+{
+    SW_EXPECT_LOG( "RenderPSOCache.GlobalPSOKeptPrevious" );
+    const test::ScopedDeterministicRunPolicy deterministic{ true };
+    test::FakeRHIDevice                      device;
+    device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() );
+    const test::ScopedFakeShaderBytecode shaders;
+    RHIPipelineStateDesc                 desc     = makeGraphicsDesc( "engine/shaders/surface/toon.hlsl" );
+    desc._renderTargetCount                       = 1;
+    const uint64                         descHash = desc.computeHash();
+
+    RenderPSOCache     cache;
+    KeptNotifications  notifications;
+    const Subscription notificationSubscription = collectKeptPrevious( cache, notifications );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._state == AsyncLoadState::Idle );
+    cache.requestGlobalPSO( &device, desc, descHash, "test", TaskExecutionThread::CallingThread );
+    cache.requestGlobalPSO( &device, desc, descHash, "test", TaskExecutionThread::CallingThread ); // 만드는 중이면 더하지 않는다
+    SW_EXPECT_EQUAL( 1u, RenderPSOCacheTestAccess::getPendingMaterialPSOBuilds( cache ) );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._state == AsyncLoadState::Pending );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findGlobalPSO( descHash )._pso );
+    SW_EXPECT_EQUAL( 1u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
+    const RenderPSOCache::PSOLookup first = cache.findGlobalPSO( descHash );
+    SW_EXPECT_TRUE( first._state == AsyncLoadState::Ready );
+    SW_REQUIRE_TRUE( first._pso != nullptr );
+
+    // 리로드: 다시 만드는 동안 옛 핸들을 내고, 생성이 지면 그것을 되돌리고 알린다.
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( desc._pixelShaderPath ) );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._state == AsyncLoadState::Idle );
+    SW_EXPECT_EQUAL( first._pso, cache.findGlobalPSO( descHash )._pso );
+    device._bFailPipelineState = SW_TRUE;
+    cache.requestGlobalPSO( &device, desc, descHash, "test", TaskExecutionThread::CallingThread );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._state == AsyncLoadState::Pending );
+    SW_EXPECT_EQUAL( first._pso, cache.findGlobalPSO( descHash )._pso );
+    SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._state == AsyncLoadState::Ready );
+    SW_EXPECT_EQUAL( first._pso, cache.findGlobalPSO( descHash )._pso );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
+    SW_REQUIRE_TRUE( notifications._listLabel.size() == 1 );
+    SW_EXPECT_TRUE( notifications._listLabel[0] == "test" );
+
+    // 고친 뒤의 리로드: 새 PSO 가 서고 옛 PSO 를 놓는다.
+    device._bFailPipelineState = SW_FALSE;
+    SW_EXPECT_EQUAL( 1u, cache.invalidatePSOsUsingShader( desc._pixelShaderPath ) );
+    cache.requestGlobalPSO( &device, desc, descHash, "test", TaskExecutionThread::CallingThread );
+    SW_EXPECT_EQUAL( 1u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._pso != first._pso );
+    SW_EXPECT_TRUE( device._listDestroyedPipelineState == vector<RHIPipelineStateHandle>{ first._pso } );
+    cache.releaseAll( &device );
+}
+
+/**
+ * @brief [RenderPSOCacheShaderReleaseTest] 만드는 중인 코드 PSO 는 리로드 · 변형 놓기가 줄을 비워도 다시 들어가 끝난다. 맡아 둔 것이 없는 실패는 `Failed` 이고 다음 리로드가 지운다
+ * @details 변이: 줄만 비우고 다시 넣지 않으면 셋업에서 한 번만 청하는 PSO(디퍼드 타일 조명)가 영영 `Pending` 이라 진다. 실패를 적지 않으면 같은 컴파일을 프레임마다 되풀이한다(`Failed` 단언이 진다).
+ */
+SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, PendingGlobalPSOSurvivesDiscardedBuilds )
+{
+    SW_EXPECT_LOG( "RenderPSOCache.GlobalPSOFailed" );
+    const test::ScopedDeterministicRunPolicy deterministic{ true };
+    test::FakeRHIDevice                      device;
+    device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() );
+    const test::ScopedFakeShaderBytecode shaders;
+    RHIPipelineStateDesc                 desc     = makeGraphicsDesc( "engine/shaders/surface/toon.hlsl" );
+    desc._renderTargetCount                       = 1;
+    const uint64                         descHash = desc.computeHash();
+
+    RenderPSOCache cache;
+    cache.requestGlobalPSO( &device, desc, descHash, "test", TaskExecutionThread::CallingThread );
+    SW_EXPECT_EQUAL( 0u, cache.invalidatePSOsUsingShader( desc._pixelShaderPath ) );
+    SW_EXPECT_EQUAL( 0u, cache.releaseMaterialPSOs( &device ) );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._state == AsyncLoadState::Pending );
+    SW_EXPECT_EQUAL( 1u, RenderPSOCacheTestAccess::getPendingMaterialPSOBuilds( cache ) );
+    device._bFailPipelineState = SW_TRUE;
+    SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._state == AsyncLoadState::Failed );
+
+    device._bFailPipelineState = SW_FALSE;
+    SW_EXPECT_EQUAL( 0u, cache.invalidatePSOsUsingShader( desc._pixelShaderPath ) );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._state == AsyncLoadState::Idle );
+    cache.requestGlobalPSO( &device, desc, descHash, "test", TaskExecutionThread::CallingThread );
+    SW_EXPECT_EQUAL( 1u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( descHash )._state == AsyncLoadState::Ready );
+    cache.releaseAll( &device );
 }
 
 /**
@@ -473,7 +579,8 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousPSOWhenRebuild
     SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, cache.findEnginePSO( "Shadow" ) );
     SW_EXPECT_FALSE( cache.tryGetPipelinePassPSO( passName, found ) );
     SW_EXPECT_FALSE( cache.tryGetOutputPSO( "Present", RHIFormat::R8G8B8A8_UNORM, found ) );
-    SW_EXPECT_FALSE( cache.tryGetGlobalPSO( kGlobalDescHash, found ) );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( kGlobalDescHash )._state == AsyncLoadState::Idle );
+    SW_EXPECT_EQUAL( kGlobalPSO, cache.findGlobalPSO( kGlobalDescHash )._pso ); // 새 PSO 가 설 때까지 옛것으로 그린다
     SW_EXPECT_FALSE( cache.tryGetPipelineComputePSO( computeName, foundCompute ) );
 
     // 새 PSO 를 만들지 못했다 — 칸마다 옛 PSO 를 되돌려 받고, 같은 칸을 다시 되돌리면 0 이다.
@@ -490,8 +597,8 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, RestoresThePreviousPSOWhenRebuild
     SW_EXPECT_EQUAL( kPassPSO, found );
     SW_REQUIRE_TRUE( cache.tryGetOutputPSO( "Present", RHIFormat::R8G8B8A8_UNORM, found ) );
     SW_EXPECT_EQUAL( kOutputPSO, found );
-    SW_REQUIRE_TRUE( cache.tryGetGlobalPSO( kGlobalDescHash, found ) );
-    SW_EXPECT_EQUAL( kGlobalPSO, found );
+    SW_EXPECT_TRUE( cache.findGlobalPSO( kGlobalDescHash )._state == AsyncLoadState::Ready );
+    SW_EXPECT_EQUAL( kGlobalPSO, cache.findGlobalPSO( kGlobalDescHash )._pso );
     SW_REQUIRE_TRUE( cache.tryGetPipelineComputePSO( computeName, foundCompute ) );
     SW_EXPECT_EQUAL( kComputePSO, foundCompute._pso );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
@@ -599,7 +706,8 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildKeepsThePreviou
 {
     SW_EXPECT_LOG( "RHI.PipelineFrontUnbound" );
     SW_EXPECT_LOG( "RenderPSOCache.MaterialPSOVariantKept" );
-    test::FakeRHIDevice device;
+    const test::ScopedDeterministicRunPolicy deterministic{ true }; // 앞단까지 부른 스레드가 그 자리에서 끝낸다
+    test::FakeRHIDevice                      device;
 
     const RHIPipelineStateHandle kVariantPSO{ 72 };
     RenderPSOCache               cache;
@@ -612,7 +720,7 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildKeepsThePreviou
     SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 7 ) ) );
     cache.requestMaterialPSO( &device, makeVariantKey( 7 ), makeGraphicsDesc( "shaders/surface/toon.hlsl" ), Priority::High, TaskExecutionThread::CallingThread );
     SW_EXPECT_EQUAL( 0u, cache.pollMaterialPSOBuilds( &device, TaskExecutionThread::CallingThread, 0u ) );
-    const RenderPSOCache::MaterialPSOLookup kept = cache.findMaterialPSO( makeVariantKey( 7 ) );
+    const RenderPSOCache::PSOLookup kept = cache.findMaterialPSO( makeVariantKey( 7 ) );
     SW_EXPECT_TRUE( kept._state == AsyncLoadState::Ready );
     SW_EXPECT_EQUAL( kVariantPSO, kept._pso );
     SW_EXPECT_TRUE( device._listDestroyedPipelineState.empty() );
@@ -665,8 +773,9 @@ SW_TEST_CASE( RenderPSOCacheShaderReleaseTest, FailedVariantBuildComparesTheNewM
     SW_EXPECT_LOG( "RenderPSOCache.PreviousPSOLayoutChanged" );
     SW_EXPECT_LOG( "RenderPSOCache.MaterialPSOVariantFailed" );
     SW_EXPECT_LOG( "RenderPSOCache.MaterialPSOVariantKept" );
-    constexpr uint32    kNewElementBytes = 32;
-    test::FakeRHIDevice device;
+    constexpr uint32                         kNewElementBytes = 32;
+    const test::ScopedDeterministicRunPolicy deterministic{ true };
+    test::FakeRHIDevice                      device;
     device.bindResourceFront( RHIBackend::Vulkan, device.getCapabilities() );
     device._bFailPipelineState = SW_TRUE;
     const test::ScopedFakeShaderBytecode shaders{ make_unique<MaterialShaderProvider>( kNewElementBytes ) };

@@ -146,9 +146,8 @@ namespace sw
         vector<ExtensionFramePass> _listPass;
         /// @brief 이번 프레임의 합친 선언입니다(레지스트리 것, `collectFrame` ~ `releaseFrame` 에서만 가리킨다). 임시 텍스처 요청(`ExtensionPassBuilder::createTexture`)도 여기 있다.
         const ExtensionPassBuilder* _pDeclaration{ nullptr };
-        /// @brief 받아들일 패스 · 프로그램 서술 · 프록시를 고르는 프레임마다의 임시 목록입니다(용량을 남겨 쓴다).
+        /// @brief 받아들일 패스 · 프록시를 고르는 프레임마다의 임시 목록입니다(용량을 남겨 쓴다).
         vector<AcceptedPass>          _listScratchAccepted;
-        vector<RHIPipelineStateDesc>  _listScratchProgramDesc;
         vector<IExtensionSceneProxy*> _listScratchProxy;
         /// @brief 선언 차례마다의 검사 결과입니다(`updatePassCheck`). 프레임을 넘어 남는다.
         vector<PassDeclarationCheck> _listPassCheck;

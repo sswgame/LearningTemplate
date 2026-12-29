@@ -379,7 +379,9 @@ namespace sw
         // 그리는 프레임마다 렌더러 시계를 한 번 민다. 결정적 실행은 고정 프레임 시간으로 나아간다(LOD 전환 · 인스턴스 회전 · 모프가 같은 값을 본다).
         _state._frameClock.advance( DeterministicRunUtil::getRunPolicy().getFixedFrameDelta().toSecondsFloat32() );
         _state._temporalJitter.advanceFrame();
-        _pDevice                               = pDevice;
+        _pDevice = pDevice;
+        // 지난 프레임까지 빌더가 끝낸 PSO 를 합친다. 합치면 셰이더 핫 리로드가 맡아 둔 옛 PSO 를 놓으므로, 이 프레임이 PSO 핸들을 받기(쿠키 · 확장 · 후처리)보다 먼저다.
+        _psoManager.pollMaterialPSOBuilds();
         _state._outputRenderTarget             = packet._outputRenderTarget;
         _state._extractedAttachment            = _host._pRenderTargets != nullptr ? _host._pRenderTargets->beginFrame() : packet._extractedAttachment; // 주 렌더러는 렌더 타깃 창이 보는 첨부, 화면 밖 렌더러는 찍는 첨부
         _state.getMainView()._settings         = packet._mainView;
@@ -419,6 +421,7 @@ namespace sw
         // 비어 있으면 셰이더는 앰비언트만 더한다 — 라이트 컴포넌트가 없는 씬은 어둡다(키 라이트로 대신 비추지 않는다).
         {
             SW_PROFILE_SCOPE( "RT.Packet.lights" );
+            _state._cookieAtlas.ensurePSO( _psoManager, packet._listLightCookie.empty() == false );
             _state._cookieAtlas.assignCells( pDevice, packet._listLightCookie, packet._listLight );
             std::swap( _state._listFrameRealtimeProbe, packet._listRealtimeProbe ); // 맞바꾸기 — 복사는 프레임마다 프로브 요청의 shared_ptr 참조 수를 올리고 내린다
             std::swap( _state._listFrameLensFlare, packet._listLensFlare );
@@ -802,15 +805,13 @@ namespace sw
         _state._engineCbRing.reserveForRecording();
 
         // 머티리얼 퍼뮤테이션 PSO 도 같은 이유로 여기서 정한다. 기록 중에는 만들 수 없고, 패스들은 병렬로 기록된다.
-        // 만드는 일은 빌더 스레드가 한다(`MaterialPSOBuilder`) — 먼저 지난 프레임까지 끝난 결과를 캐시에 합치고, 이번 프레임에 필요한 키를 줄에 넣는다.
-        _psoManager.pollMaterialPSOBuilds();
+        // 만드는 일은 빌더 스레드가 한다(`MaterialPSOBuilder`) — 이번 프레임에 필요한 키를 줄에 넣고, 끝난 결과는 다음 프레임 첫머리(`executePacket`)가 캐시에 합친다.
         const uint32 viewModeMask = collectFrameViewModeMask();
         _psoManager.ensureMaterialPSOs( viewModeMask );
         // 아직 씬에 없는 고정 머티리얼(프리로드)의 PSO 도 같은 자리에서 미리 만든다(급하지 않은 줄). 줄은 하나라 주 렌더러만 꺼낸다 — 미리보기 렌더러가 꺼내 가면 주 렌더러가 만들지 못한다.
         if ( _host._pPinnedMaterials != nullptr )
             _psoManager.warmPinnedMaterialPSOs( *_host._pPinnedMaterials, viewModeMask );
-        // 빌더 스레드를 쓰지 않는 경로(GL · `-gv_psoAsync=0`)는 방금 넣은 줄을 이 자리에서 만들어 같은 프레임에 그린다.
-        _psoManager.pollMaterialPSOBuilds();
+        _psoManager.finishFrameMaterialPSOs(); // 결정적 실행만 방금 넣은 줄을 끝내고 같은 프레임에 그린다
         // 이번 프레임의 PSO 가 정해졌다 — 드로우가 잠금 없이 읽을 표로 푼다.
         _psoManager.populateBatchPSOTable( viewModeMask );
 
@@ -846,7 +847,7 @@ namespace sw
         _watchValues._strandHairStrands.store( _state._strandHairRenderer.computeSimulatedStrandCount() );
         _watchValues._strandHairShadowDraws.store( _state._strandHairRenderer.getShadowDrawCount() );
         _watchValues._waterRippleSources.store( _state._waterRipple.getSourceCount() );
-        _lastPendingPSOBatchCount  = _passExecutor.getPendingPSOBatchCount();
+        _lastPendingPSOBatchCount  = _passExecutor.getPendingPSOBatchCount() + _psoManager.takePendingGlobalPSOCount();
         _lastBuildingPSOBatchCount = _passExecutor.getBuildingPSOBatchCount();
         _lastFailedBatchCount      = _passExecutor.getFailedBatchCount();
         // 물체가 빠진 면이 반사에 들어가지 않게 한다(다른 캡처의 `CaptureReadiness::isFrameComplete` 와 같은 까닭). 만드는 중인 배치만 세므로 끝나면 0 이다.
@@ -1159,7 +1160,7 @@ namespace sw
 
     void FrameRenderer::createFeaturePSOs()
     {
-        // 기능이 서술을 든 PSO 다 — 패스 PSO 를 만든 뒤에 짓고(조명 타일은 조명 패스의 서술 위에), 처음 그리는 프레임에 만드는 PSO 는 셰이더만 데운다.
+        // 기능이 서술을 든 PSO 다 — 패스 PSO 를 만든 뒤에 짓고(조명 타일은 조명 패스의 서술 위에), 처음 그리는 프레임에 쓸 PSO 는 빌더 스레드에 미리 맡긴다.
         runFeaturePhase( FrameFeaturePhase::CreateDeviceResources, _pDevice );
         runFeaturePhase( FrameFeaturePhase::CollectWarmPSODescs, _pDevice );
     }
@@ -2083,8 +2084,7 @@ namespace sw
         // --- PSO 서술을 든 기능 ---
         static void warmLightCookieAtlas( FrameRenderer& /*renderer*/, vector<RHIPipelineStateDesc>& inoutListDesc )
         {
-            // 아틀라스 포맷은 셰이더 바이트코드에 들지 않는다(RT 수만 든다, `RHIShaderRequest::resolveGraphics`). 그래서 아틀라스와 같은 RGBA8 로 데운다.
-            inoutListDesc.push_back( LightCookieAtlas::makeCellPSODesc( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), RHIFormat::R8G8B8A8_UNORM ) );
+            inoutListDesc.push_back( LightCookieAtlas::makeCellPSODesc() );
         }
         static void releaseLightCookieAtlas( FrameRenderer& renderer, IRHIDevice* pDevice ) { renderer._state._cookieAtlas.release( pDevice ); }
         static void createDeferredTileLighting( FrameRenderer& renderer, IRHIDevice& device ) { renderer._state._deferredTilePSOs.create( renderer._psoManager, renderer._pipelineResource, device ); }
@@ -2186,14 +2186,14 @@ namespace sw
             return;
         if ( phase == FrameFeaturePhase::CollectWarmPSODescs )
         {
-            // 처음 그리는 프레임에 만드는 PSO 의 셰이더를 한 묶음으로 데운다 — 그 프레임에는 드라이버 생성만 남는다.
+            // 처음 그리는 프레임에 쓸 PSO 를 빌더 스레드에 미리 맡긴다 — 그 프레임이 만드는 중이라 비지 않는다.
             vector<RHIPipelineStateDesc> listWarm;
             for ( const FeatureHooks::Row& row : FeatureHooks::kArrRow )
             {
                 if ( row._pCollectWarmPSODescs != nullptr )
                     row._pCollectWarmPSODescs( *this, listWarm );
             }
-            _psoManager.warmGraphicsShaders( listWarm );
+            _psoManager.warmGlobalPSOs( listWarm, "feature" );
             return;
         }
         // 프레임 단계는 업로드 토큰을 받는 쪽(`runFrameFeaturePhase`)이다. 여기 오면 부른 쪽의 결함이다.

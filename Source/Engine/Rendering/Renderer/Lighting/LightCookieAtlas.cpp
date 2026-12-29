@@ -10,20 +10,28 @@
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 #include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/FramePSOManager.h"
 #include "Engine/Rendering/Renderer/Lighting/GPULightBuffer.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 namespace sw
 {
-    RHIPipelineStateDesc LightCookieAtlas::makeCellPSODesc( const string& shaderPath, RHIFormat atlasFormat )
-    {
-        return RHIPipelineStateDesc::makeFullScreen( shaderPath, atlasFormat, 1 );
-    }
-
     namespace
     {
         /** @brief 아틀라스 렌더 타깃의 이름입니다(텍스처 캐시 밖 — 렌더러가 소유한다). */
-        constexpr string_view kAtlasName = "lightcookieatlas";
+        constexpr string_view kAtlasName   = "lightcookieatlas";
+        constexpr RHIFormat   kAtlasFormat = RHIFormat::R8G8B8A8_UNORM;
     } // namespace
+
+    RHIPipelineStateDesc LightCookieAtlas::makeCellPSODesc()
+    {
+        return RHIPipelineStateDesc::makeFullScreen( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), kAtlasFormat, 1 );
+    }
+
+    void LightCookieAtlas::ensurePSO( FramePSOManager& psoManager, bool bHasCookies )
+    {
+        _cellPSO = bHasCookies ? psoManager.requestGlobalPSO( makeCellPSODesc(), "2D light cookie atlas" )._pso : RHIPipelineStateHandle{ 0 };
+    }
 
     LightCookieAtlas::LightCookieAtlas() = default;
 
@@ -68,7 +76,7 @@ namespace sw
         if ( bAtlasMissing && _atlasCreate.canAttempt() )
         {
             _atlas = make_unique<Texture2D>();
-            if ( _atlas->createRenderTarget( pDevice, kAtlasName, shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize, RHIFormat::R8G8B8A8_UNORM,
+            if ( _atlas->createRenderTarget( pDevice, kAtlasName, shaderslot::kLightCookieAtlasSize, shaderslot::kLightCookieAtlasSize, kAtlasFormat,
                                              RenderTargetColorSpace::Linear ) ==
                  false )
             {
@@ -79,9 +87,15 @@ namespace sw
         }
         const Texture2D* pAtlas = findAtlas();
         // 디바이스가 바뀌어 아틀라스를 새로 만들었으면 내용이 비었다 — 모든 칸을 다시 그린다.
-        const RHITextureHandle atlasHandle     = pAtlas != nullptr ? pAtlas->getHandle() : RHITextureHandle{ 0 };
-        const bool             bAtlasRecreated = atlasHandle != _drawnAtlasHandle;
-        _drawnAtlasHandle                      = atlasHandle;
+        const RHITextureHandle atlasHandle = pAtlas != nullptr ? pAtlas->getHandle() : RHITextureHandle{ 0 };
+        if ( atlasHandle != _drawnAtlasHandle )
+        {
+            for ( Entry& entry : _listEntry )
+            {
+                entry._drawnHandle = RHITextureHandle{ 0 };
+            }
+        }
+        _drawnAtlasHandle = atlasHandle;
 
         const auto isDrawable = [pAtlas, &inoutListLight]( const GPULightCookie& cookie )
         { return pAtlas != nullptr && cookie._lightIndex < inoutListLight.size(); };
@@ -131,14 +145,19 @@ namespace sw
                                  pEntry->_load.getError().c_str() );
                 pEntry->_bFailureReported = SW_TRUE;
             }
-            if ( pEntry->findReadyTexture() == nullptr )
+            const Texture2D* pReady = pEntry->findReadyTexture();
+            if ( pReady == nullptr )
                 continue; // 읽는 중이거나 못 읽었다 — 칸 번호를 적지 않아 그 빛은 쿠키 없이 그린다
+            if ( _cellPSO == nullptr && pReady->getHandle() != pEntry->_drawnHandle )
+                continue; // 칸을 그릴 PSO 가 아직 없다 — 그리지 않은 칸을 빛이 읽지 않게 한다
             inoutListLight[cookie._lightIndex]._extra._w = static_cast<float32>( pEntry->_cell );
             _bHasCookies                                 = SW_TRUE;
         }
         // 부족이 풀린 뒤 다시 모자라면 또 알린다. 모자란 동안은 한 번만 남긴다.
         _bOverflowReported = bOverflow ? SW_TRUE : SW_FALSE;
 
+        if ( _cellPSO == nullptr )
+            return; // 그린 핸들을 적지 않는다 — PSO 가 선 프레임에 아래 목록에 오른다
         // 그릴 칸 — 새 칸, 텍스처가 다시 읽힌 칸(핸들이 바뀜), 아틀라스가 새로 만들어진 프레임의 모든 칸.
         for ( Entry& entry : _listEntry )
         {
@@ -147,7 +166,7 @@ namespace sw
                 continue;
             const RHITextureHandle handle = pTexture->getHandle();
             // 내용이 바뀌면(밉 올리기 · 핫 리로드 · 장치 교체) 텍스처 핸들이 바뀐다 — SRV 번호는 그대로라 핸들로 견준다. 전역 다시 읽기 세대는 보지 않는다.
-            const bool bChanged = bAtlasRecreated || handle != entry._drawnHandle;
+            const bool bChanged = handle != entry._drawnHandle;
             const bool bRedraw  = bChanged || entry._bRedrawNextFrame == SW_TRUE;
             if ( bRedraw && handle != nullptr )
             {
@@ -167,6 +186,7 @@ namespace sw
         if ( _atlas != nullptr && pDevice != nullptr )
             _atlas->releaseRHI( pDevice );
         _atlas.reset();
+        _cellPSO          = nullptr;
         _drawnAtlasHandle = nullptr;
         _bHasCookies      = SW_FALSE;
         _atlasCreate.reset();

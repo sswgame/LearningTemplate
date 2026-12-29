@@ -184,9 +184,7 @@ namespace sw
         vector<hashed_string> _listPassPSOOwner;
         /// @brief 머티리얼 PSO 변형(배치 조건 · 변형 생성 · 비동기 빌더 · 배치 PSO 표)입니다. 위 저장소 · 패스 PSO 주인을 참조로 읽는다.
         MaterialPSOVariantManager _variants;
-        /// @brief `warmGraphicsShaders` 가 지었고 `getOrCreateGlobalPSO` 가 아직 꺼내지 않은 코드 PSO 의 앞단입니다(키 = 서술 지문, 렌더 스레드만 쓴다).
-        ///        핫 리로드 · 해제가 비운다 — 옛 바이트코드 · 버린 레이아웃을 들고 있다.
-        unordered_map<uint64, PreparedGraphicsPSO> _mapPreparedGlobalPSO;
+        uint32                    _pendingGlobalRequestCount; ///< `takePendingGlobalPSOCount` 뒤로 `Pending` 을 돌려준 `requestGlobalPSO` 수
         Impl( IRHIDevice* const& pDevice, const RenderPipelineAsset& pipeline, const GPUScene& gpuScene, const RenderFrameSettings& frameSettings )
             : _pDevice{ pDevice }
             , _pipeline{ pipeline }
@@ -196,7 +194,7 @@ namespace sw
             , _pCache{ &_cache }
             , _listPassPSOOwner{}
             , _variants{ pDevice, _pCache, pipeline, gpuScene, frameSettings, _listPassPSOOwner }
-            , _mapPreparedGlobalPSO{}
+            , _pendingGlobalRequestCount{ 0 }
         {
         }
 
@@ -545,7 +543,7 @@ namespace sw
 
         // 2) 앞단 — 스테이지 컴파일 · 정점 리플렉션 · 바인딩 레이아웃을 작업 풀이 나눈다. 렌더 스레드에서 하면 그 하나하나가 디스크 금지 범위라 셰이더 로드 스레드를 기다린다.
         //    본문은 제 잡의 서술을 읽고 제 칸만 쓴다(공유 쓰기는 셰이더 · 레이아웃 캐시 안의 잠금). 기능이 서술을 든 PSO(조명 타일 · 입자 · 쿠키 아틀라스 · 층 굽기)는
-        //    그 기능이 `warmGraphicsShaders` 로 데운다.
+        //    그 기능이 `requestGlobalPSO` 로 빌더 스레드에 맡긴다.
         {
             SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
             const IRHIDevice&         device  = *_impl->_pDevice;
@@ -651,12 +649,10 @@ namespace sw
         // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 놓는다 — 다른 미리보기 창과 주 시점이 아직 그 PSO 로 그린다.
         if ( hasOwnCache() )
             _impl->_pCache->releaseAll( _impl->_pDevice );
-        _impl->_mapPreparedGlobalPSO.clear(); // 레이아웃 표가 비었다 — 앞단의 레이아웃 포인터를 남기지 않는다
     }
 
     void FramePSOManager::onShaderRecompiled( string_view shaderPath )
     {
-        _impl->_mapPreparedGlobalPSO.clear(); // 옛 바이트코드다 — 다음 데우기 · 생성이 새로 짓는다(어느 셰이더인지 가리지 않는다, 핫 리로드는 드물다)
         // 빌려 쓰는 저장소(미리보기 씬 렌더러)는 소유자인 주 렌더러가 이미 뺐다 — 빌린 쪽은 자기 파이프라인에서 빠진 것만 채운다(`createPassPSOs`).
         if ( hasOwnCache() )
             (void)_impl->_pCache->invalidatePSOsUsingShader( shaderPath ); // 뺀 수는 쓰지 않는다 — 빈 자리는 createPassPSOs · 지연 생성이 채우고, 만들지 못하면 옛 PSO 를 되돌린다
@@ -721,94 +717,45 @@ namespace sw
         return pso;
     }
 
-    RHIPipelineStateHandle FramePSOManager::getOrCreateGlobalPSO( const RHIPipelineStateDesc& desc, const utf8* pPurpose )
+    RenderPSOCache::PSOLookup FramePSOManager::requestGlobalPSO( const RHIPipelineStateDesc& desc, const utf8* pPurpose )
     {
         if ( _impl->_pDevice == nullptr )
-            return nullptr;
-        const uint64           descHash = desc.computeHash();
-        RHIPipelineStateHandle existing{ 0 };
-        if ( _impl->_pCache->tryGetGlobalPSO( descHash, existing ) )
-            return existing;
-        // 데운 앞단이 있으면 드라이버 생성만 남았다(`warmGraphicsShaders`). 없으면 앞단부터 이 스레드가 한다.
-        PreparedGraphicsPSO prepared;
-        const auto          itPrepared = _impl->_mapPreparedGlobalPSO.find( descHash );
-        if ( itPrepared != _impl->_mapPreparedGlobalPSO.end() )
-        {
-            prepared = std::move( itPrepared->second );
-            _impl->_mapPreparedGlobalPSO.erase( itPrepared );
-        }
-        else
-        {
-            SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
-            prepared.prepare( *_impl->_pDevice, desc, _impl->_pCache->getBindingLayoutCache() );
-        }
-        RHIPipelineState                 pso     = prepared.create( *_impl->_pDevice );
-        const ShaderBindingLayout* const pLayout = prepared.findLayout( pso );
-        const RHIPipelineStateHandle     handle  = pso._handle;
-        if ( pLayout == nullptr )
-        {
-            // 셰이더 핫 리로드가 맡아 둔 같은 서술의 옛 PSO 가 있으면 그것으로 계속 그린다 — 칸에 되돌려 두므로 다음 조회는 만들기를 되풀이하지 않는다.
-            const RHIPipelineStateHandle previous = _impl->_pCache->restoreGlobalPSO( descHash, prepared._pLayout );
-            if ( previous != nullptr )
-            {
-                SW_LOG_ERROR_ID( "FramePSOManager.GlobalPSOKeptPrevious", "%# PSO 를 셰이더 리로드 뒤에 '%#' 로 다시 만들지 못했다(위 셰이더 오류 참고) - 앞서 만든 PSO 로 계속 그린다", pPurpose, desc._pixelShaderPath );
-                _impl->_pCache->notifyKeptPrevious( desc, pPurpose );
-                return previous;
-            }
-            SW_LOG_ERROR_ID( "FramePSOManager.GlobalPSOCouldNot", "The %# PSO could not be created from '%#' (see the shader error above) - it is not drawn", pPurpose, desc._pixelShaderPath );
-        }
-        else
-        {
-            _impl->_pCache->linkLayout( handle, *pLayout, desc );
-        }
-        _impl->_pCache->setGlobalPSO( _impl->_pDevice, descHash, std::move( pso ) );
-        return handle;
+            return RenderPSOCache::PSOLookup{};
+        const uint64              descHash = desc.computeHash();
+        RenderPSOCache::PSOLookup lookup   = _impl->_pCache->findGlobalPSO( descHash );
+        if ( lookup.isFinished() )
+            return lookup;
+        if ( lookup._state == AsyncLoadState::Idle )
+            _impl->_variants.requestGlobalPSO( desc, descHash, pPurpose );
+        _impl->_variants.finishFrameBuilds(); // 결정적 실행만 여기서 끝낸다
+        lookup = _impl->_pCache->findGlobalPSO( descHash );
+        if ( lookup._state == AsyncLoadState::Pending )
+            ++_impl->_pendingGlobalRequestCount;
+        return lookup;
     }
 
-    void FramePSOManager::warmGraphicsShaders( const vector<RHIPipelineStateDesc>& listDesc )
+    void FramePSOManager::warmGlobalPSOs( const vector<RHIPipelineStateDesc>& listDesc, const utf8* pPurpose )
     {
         if ( _impl->_pDevice == nullptr )
             return;
-        struct WarmSlot
-        {
-            const RHIPipelineStateDesc* _pDesc{ nullptr };
-            uint64                      _descHash{ 0 };
-            PreparedGraphicsPSO         _prepared{};
-        };
-        vector<WarmSlot>      listSlot;
-        unordered_set<uint64> uniqueQueued;
         for ( const RHIPipelineStateDesc& desc : listDesc )
         {
-            const uint64           descHash = desc.computeHash();
-            RHIPipelineStateHandle existing{ 0 };
-            const bool             bPending = ContainerUtil::contains( _impl->_mapPreparedGlobalPSO, descHash );
-            const bool             bKnown   = bPending || _impl->_pCache->tryGetGlobalPSO( descHash, existing );
-            if ( bKnown || uniqueQueued.insert( descHash ).second == false )
-                continue; // 이미 PSO 나 앞단이 있거나 이번 목록에 먼저 나왔다
-            WarmSlot& slot = listSlot.emplace_back();
-            slot._pDesc    = &desc;
-            slot._descHash = descHash;
-        }
-        if ( listSlot.empty() )
-            return;
-        // 앞단(컴파일 · 정점 리플렉션 · 레이아웃)만 작업 풀이 나눈다. PSO 는 기능이 `getOrCreateGlobalPSO` 로 제 차례에 만든다 — 만드는 차례가 바뀌지 않아 핸들 값이 그대로다.
-        {
-            SW_PROFILE_SCOPE( "RT.PSO.compileStages" );
-            const IRHIDevice&         device  = *_impl->_pDevice;
-            ShaderBindingLayoutCache& layouts = _impl->_pCache->getBindingLayoutCache();
-            EngineThreadAccess::parallelFor( span<WarmSlot>( listSlot ), ParallelSchedule::byCost(), [&device, &layouts]( uint32, WarmSlot& slot )
-            { slot._prepared.prepare( device, *slot._pDesc, layouts ); } );
-        }
-        for ( WarmSlot& slot : listSlot )
-        {
-            _impl->_mapPreparedGlobalPSO.insert_or_assign( slot._descHash, std::move( slot._prepared ) );
+            const uint64 descHash = desc.computeHash();
+            if ( _impl->_pCache->findGlobalPSO( descHash )._state == AsyncLoadState::Idle )
+                _impl->_variants.requestGlobalPSO( desc, descHash, pPurpose );
         }
     }
 
-    RHIPipelineStateHandle FramePSOManager::findGlobalPSO( uint64 descHash ) const
+    uint32 FramePSOManager::takePendingGlobalPSOCount()
     {
-        RHIPipelineStateHandle pso{ 0 };
-        return _impl->_pCache->tryGetGlobalPSO( descHash, pso ) ? pso : RHIPipelineStateHandle{ 0 };
+        const uint32 count                = _impl->_pendingGlobalRequestCount;
+        _impl->_pendingGlobalRequestCount = 0;
+        return count;
+    }
+
+    RenderPSOCache::PSOLookup FramePSOManager::findGlobalPSO( uint64 descHash ) const
+    {
+        return _impl->_pCache->findGlobalPSO( descHash );
     }
 
     void FramePSOManager::ensureMaterialPSOs( uint32 viewModeMask )
@@ -824,6 +771,11 @@ namespace sw
     void FramePSOManager::pollMaterialPSOBuilds()
     {
         _impl->_variants.pollMaterialPSOBuilds();
+    }
+
+    void FramePSOManager::finishFrameMaterialPSOs()
+    {
+        _impl->_variants.finishFrameBuilds();
     }
 
     void FramePSOManager::populateBatchPSOTable( uint32 viewModeMask )

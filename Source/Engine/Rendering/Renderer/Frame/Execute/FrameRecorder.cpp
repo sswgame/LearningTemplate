@@ -2870,16 +2870,9 @@ namespace sw
     {
         const vector<LightCookieAtlas::CellDraw>& listDraw       = _state._cookieAtlas.getPendingDraws();
         const Texture2D*                          pAtlas         = _state._cookieAtlas.findAtlas();
+        const RHIPipelineStateHandle              pso            = _state._cookieAtlas.getCellPSO(); // 셋업이 청했다(`LightCookieAtlas::ensurePSO`). 없으면 그릴 칸도 없다
         const bool                                bNothingToDraw = listDraw.empty() || pAtlas == nullptr || _pDevice == nullptr || _pCmd == nullptr;
         if ( bNothingToDraw )
-        {
-            _state._cookieAtlas.clearPendingDraws();
-            return;
-        }
-
-        // 칸에 옮겨 그리는 PSO(전체 화면 블릿 셰이더, 아틀라스 포맷)는 PSO 관리자가 저장소에 둔다 — 디바이스를 바꾸면 저장소가 비고 다시 만든다.
-        const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( LightCookieAtlas::makeCellPSODesc( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderFullscreenBlit.get(), pAtlas->getFormat() ), "2D light cookie atlas" );
-        if ( pso == nullptr )
         {
             _state._cookieAtlas.clearPendingDraws();
             return;
@@ -2958,9 +2951,14 @@ namespace sw
                 textures.deferLayerBake( std::move( request ) ); // 읽는 중이거나 디바이스 교체로 다시 만드는 중 — 다음 프레임에 다시
                 continue;
             }
-            const RHIPipelineStateHandle pso = _psoManager.getOrCreateGlobalPSO( TextureLayerBakeRequest::makePSODesc( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), arrTarget[1][0]->getFormat() ), "UV layer bake" );
+            const RenderPSOCache::PSOLookup bake = _psoManager.requestGlobalPSO( TextureLayerBakeRequest::makePSODesc( engine::EngineScopeUtil::getSubsystem<EngineDefaultAssets>()._shaderLayerBake.get(), arrTarget[1][0]->getFormat() ), "UV layer bake" );
+            const RHIPipelineStateHandle    pso  = bake._pso;
             if ( pso == nullptr )
-                continue; // 못 만든 까닭은 PSO 관리자가 남겼다
+            {
+                if ( bake._state == AsyncLoadState::Pending )
+                    textures.deferLayerBake( std::move( request ) ); // 만드는 중 — 다음 프레임에 다시
+                continue;                                            // 못 만든 까닭은 PSO 관리자가 남겼다
+            }
 
             const uint32     width          = arrTarget[1][0]->getWidth();
             const uint32     height         = arrTarget[1][0]->getHeight();

@@ -143,7 +143,8 @@ namespace sw
     {
         // PSO 를 만드는 스레드는 하나라(`MaterialPSOBuilder.h`) 그 안에서 셰이더를 처음 컴파일하면 변형들의 컴파일(한 건 수백 ms)이 한 줄로 선다 — 셰이더는 백그라운드 로드 워커가 나눠 얻고,
         // 만드는 쪽은 같은 요청에 합류해 남은 것만 기다린다(언리얼도 셰이더 컴파일 작업과 PSO 생성을 나눈다).
-        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
+        // 결정적 실행은 빌더가 앞단을 작업 풀로 나눠 짓고 기다린다(`MaterialPSOBuilder::createOnCaller`) — 미리 청해도 나눠지는 것이 없다.
+        if ( engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false || DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
             return;
         vector<ShaderCompileDesc> listShader;
         RHIShaderRequest::appendGraphicsStages( _pDevice->getBackendType(), _pDevice->getCapabilities(), desc, listShader );
@@ -460,7 +461,7 @@ namespace sw
 
     bool MaterialPSOVariantManager::usesAsyncMaterialPSOBuilder() const
     {
-        // GL 은 컨텍스트가 스레드에 묶여 빌더 스레드에서 만들 수 없다 — 렌더 스레드가 같은 줄을 예산 안에서 만든다.
+        // GL 은 컨텍스트가 스레드에 묶여 빌더 스레드에서 만들 수 없다 — 빌더 스레드가 앞단을 짓고 렌더 스레드가 예산 안에서 만든다.
         // 결정적 실행(`DeterministicRunPolicy::shouldFinishAssetJobsEachFrame`)은 빌더 스레드를 쓰지 않는다 — 변형이 언제 준비되느냐가 컴파일 시간(셰이더 캐시가 비었는가)에 달린다.
         return _frameSettings._bPSOAsync != SW_FALSE && DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() == false && _pDevice != nullptr && _pDevice->getCapabilities()._bThreadSafeResourceCreation != SW_FALSE;
     }
@@ -476,11 +477,23 @@ namespace sw
             return;
         SW_PROFILE_SCOPE( "RT.PSO.pumpBuilds" );
         submitHeldPSORequests();
-        // 빌더 스레드를 쓰지 않을 때: `-gv_psoAsync=0` 은 전부(옛 동작, A/B 측정), 그 밖(GL)은 프레임당 시간 예산(줄이 있으면 최소 하나)이다.
+        // 렌더 스레드가 드라이버 생성을 할 때: `-gv_psoAsync=0` 은 앞단이 선 것 전부(A/B 측정), 그 밖(GL)은 프레임당 시간 예산(선 것이 있으면 최소 하나)이다.
         // 예산은 `EngineConfig::_render`(Config/Engine/EngineConfig.json)가 정본이다 — 0 이면 로드의 범위 검사(Min 1)가 막는다.
         const bool   bBuildAll          = _frameSettings._bPSOAsync == SW_FALSE; // 결정적 실행은 캐시의 `FrameTimeBudget` 이 예산을 무제한으로 바꾼다
         const uint32 budgetMicroseconds = bBuildAll ? 0u : engine::EngineScopeUtil::getSubsystem<EngineConfig>()._render._psoBuildBudgetMicroseconds;
         (void)_pCache->pollMaterialPSOBuilds( _pDevice, getMaterialPSOBuildPlacement(), budgetMicroseconds );
+    }
+
+    void MaterialPSOVariantManager::finishFrameBuilds()
+    {
+        if ( DeterministicRunUtil::getRunPolicy().shouldFinishAssetJobsEachFrame() )
+            pollMaterialPSOBuilds();
+    }
+
+    void MaterialPSOVariantManager::requestGlobalPSO( const RHIPipelineStateDesc& desc, const uint64 descHash, const utf8* pPurpose )
+    {
+        requestShaders( desc );
+        _pCache->requestGlobalPSO( _pDevice, desc, descHash, pPurpose, getMaterialPSOBuildPlacement() );
     }
 
     void MaterialPSOVariantManager::submitHeldPSORequests()
@@ -521,8 +534,8 @@ namespace sw
 
         // `Ready` 가 아닌 변형(만드는 중 · 실패 · 없음)은 그리지 않는다 — 패스 PSO 로 바꿔 그리면 머티리얼 · 보기 모드가 다른 그림이 된다. ensureMaterialPSOs 가 기록 전에
         // 채우므로 동기 생성에서는 항상 `Ready` 나 `Failed` 이고(`Failed` 는 그때 오류를 남겼다), `Pending` 은 빌더 스레드가 아직 못 끝낸 배치다.
-        MaterialPSOKey                          key{ passPSO, permutationHash, viewMode, request._vertexFormat, request._bReverseCulling };
-        const RenderPSOCache::MaterialPSOLookup found = _pCache->findMaterialPSO( key );
+        MaterialPSOKey                  key{ passPSO, permutationHash, viewMode, request._vertexFormat, request._bReverseCulling };
+        const RenderPSOCache::PSOLookup found = _pCache->findMaterialPSO( key );
         if ( found._state != AsyncLoadState::Pending )
             return makeBatchPSO( found._pso, found._state );
         // 런타임 스위치로 새 변형이 막 생긴 배치는 빌더가 끝낼 때까지 직전 변형으로 그린다(사라짐 대신 늦은 전환). 직전 변형도 `Ready` 가 아니면 그리지 않는다.

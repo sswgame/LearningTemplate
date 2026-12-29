@@ -121,7 +121,7 @@ namespace sw
         //    실행 콜백은 프레임마다 새로 와서 결과를 통째로 다시 쓸 수 없다 — 선언 검사(첨부 포맷 찾기 · 이름 intern · 선언 해시)만 선언이 그대로면 지난 결과를 쓴다.
         refreshPassChecks();
 
-        // 2-1) 선언을 검사해 받아들일 패스를 모은다. 프로그램 PSO 는 아래 2-2 가 셰이더를 한 번에 데운 뒤 2-3 이 차례로 만든다.
+        // 2-1) 선언을 검사해 받아들일 패스를 모은다. 프로그램 PSO 는 아래 2-2 가 청한다.
         vector<AcceptedPass>&                      listAccepted = _listScratchAccepted;
         const vector<ExtensionPassBuilder::Entry>& listEntry    = builder.getEntries();
         // 받아들인 패스가 검사 결과의 선언 첨부 번호를 가리키므로, 이 구간 안에서 검사 목록이 자라 옮겨지지 않게 미리 키운다.
@@ -165,32 +165,21 @@ namespace sw
             accepted._declarationHash        = check._declarationHash;
         }
 
-        // 2-2) 처음 보는 프로그램의 셰이더를 워커가 한 번에 데운다 — 렌더 스레드가 하나씩 컴파일하지 않는다(`FramePSOManager::createPassPSOs` 와 같은 모양).
-        vector<RHIPipelineStateDesc>& listProgramDesc = _listScratchProgramDesc;
-        listProgramDesc.clear();
-        for ( const AcceptedPass& accepted : listAccepted )
-        {
-            const ExtensionPassParams& params = *accepted._pass._pParams;
-            if ( params._program._shaderPath.empty() == false )
-                listProgramDesc.push_back( params._program.makePSODesc( accepted._colorFormat, params._depthAttachment.empty() == false ) );
-        }
-        _psoManager.warmGraphicsShaders( listProgramDesc );
-
-        // 2-3) 프로그램 PSO 를 차례로 만들고(드라이버 생성은 직렬이다) 받아들인다.
+        // 2-2) 프로그램 PSO 를 청하고 받아들인다. 만드는 중인 패스는 이번 프레임에 넣지 않는다 — 끝난 프레임에 서명이 바뀌어 그래프를 다시 묶는다.
         uint64 signature{ 0 };
-        size_t programIndex{ 0 }; // 2-2 가 프로그램이 있는 패스마다 차례로 지은 서술(같은 조건) — 다시 짓지 않는다
         for ( AcceptedPass& accepted : listAccepted )
         {
             ExtensionFramePass&        pass   = accepted._pass;
             const ExtensionPassParams& params = *pass._pParams;
             if ( params._program._shaderPath.empty() == false )
             {
-                pass._pso = _psoManager.getOrCreateGlobalPSO( listProgramDesc[programIndex++], "extension program" );
-                if ( pass._pso == nullptr )
-                {
+                const RenderPSOCache::PSOLookup program =
+                    _psoManager.requestGlobalPSO( params._program.makePSODesc( accepted._colorFormat, params._depthAttachment.empty() == false ), "extension program" );
+                if ( program._state == AsyncLoadState::Failed )
                     logFailureOnce( "pass", params._name, "pass program PSO could not be created" );
+                if ( program._pso == nullptr )
                     continue;
-                }
+                pass._pso = program._pso;
             }
             signature = Hash::compute<HashAlgorithm::Local>( signature, accepted._declarationHash ); // 선언 해시는 검사 결과와 함께 다시 쓴다(글을 프레임마다 해시하지 않는다)
             _listPass.push_back( pass );
@@ -356,7 +345,6 @@ namespace sw
         // 모듈이 넣은 콜백(람다)의 소멸 코드는 모듈에 있다 — 모듈 구간(ScopedExtensionRender) 안에서 놓는다. 그래프 노드(이름뿐)는 남아도 모듈 코드를 가리키지 않는다.
         _listPass.clear();
         _listScratchAccepted.clear();
-        _listScratchProgramDesc.clear();
         _drawCollector.clear();
         _pDeclaration   = nullptr;
         _frameSignature = 0;

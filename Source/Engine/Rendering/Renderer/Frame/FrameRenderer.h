@@ -91,7 +91,7 @@ namespace sw
     enum class FrameFeaturePhase : uint8
     {
         CreateDeviceResources,  ///< 셋업 — 패스 PSO 를 만든 뒤(첫 셋업 · 백버퍼 형식 변경 · 셰이더 리로드). 기능 PSO 를 짓는다
-        CollectWarmPSODescs,    ///< 셋업 — 처음 그리는 프레임에 만들 PSO 의 서술을 내어 셰이더를 한 묶음으로 데운다
+        CollectWarmPSODescs,    ///< 셋업 — 처음 그리는 프레임에 쓸 PSO 의 서술을 내어 빌더 스레드에 미리 맡긴다
         BeginRenderFrame,       ///< 프레임 — GPU 씬을 올린 뒤, PSO 준비 앞(라이트 버퍼 · 볼륨 안개 · 실시간 프로브)
         PreRenderFrame,         ///< 프레임 — 이번 프레임의 PSO 가 정해진 뒤, 기록 앞(캔버스 · 입자)
         ReleaseDeviceResources, ///< 디바이스 자원 해제(백엔드 교체 · 종료)
@@ -272,7 +272,7 @@ namespace sw
         /** @brief Ready 상태면 true 입니다. 어느 스레드에서 불러도 됩니다. */
         bool isReady() const { return _status == FrameRendererStatus::Ready; }
 
-        /** @brief 마지막 프레임에서 머티리얼 PSO 가 아직 만드는 중이라 그리지 못한 배치 묶음 수입니다. 캡처는 0 인 프레임만 읽는다(`SceneCapture`). */
+        /** @brief 마지막 프레임에서 PSO 가 아직 만드는 중이라 그리지 못한 배치 묶음 · 코드 PSO 요청(`FramePSOManager::takePendingGlobalPSOCount`) 수입니다. 캡처는 0 인 프레임만 읽는다(`SceneCapture`). */
         uint32 getLastPendingPSOBatchCount() const { return _lastPendingPSOBatchCount; }
         /** @brief 마지막 프레임에서 머티리얼 PSO 를 아직 만드는 중이던 배치 묶음 수입니다(`FrameRecorder::getBuildingPSOBatchCount` — 직전 변형으로 대신 그린 것도 센다). */
         uint32 getLastBuildingPSOBatchCount() const { return _lastBuildingPSOBatchCount; }
@@ -424,7 +424,7 @@ namespace sw
         [[nodiscard]] bool rebuildPipeline( const RenderPipelineRequest& pipeline );
         /** @brief 패스용 상주 GPU 자원을 확보합니다. 패스 CB 링, 정점 변형 컴퓨트 CB(`FrameMeshDeformState::createConstantBuffers`), 엔진 PSO, Present 변형이 해당합니다. */
         void ensurePassResources();
-        /** @brief 기능 표의 셋업 단계(기능 PSO 짓기 · 셰이더 데우기)를 돕니다. 패스 PSO 를 만든 뒤에 부른다. */
+        /** @brief 기능 표의 셋업 단계(기능 PSO 짓기 · 미리 맡기기)를 돕니다. 패스 PSO 를 만든 뒤에 부른다. */
         void createFeaturePSOs();
         /** @brief 렌더러 기능 표(라이트 버퍼 · 안개 · 프로브 · 캔버스 · 입자 …)입니다. 기능은 단계마다 훅을 걸고, 기능끼리의 차례는 한 훅 안의 호출 순서로 적는다(FrameRenderer.cpp). */
         struct FeatureHooks;
