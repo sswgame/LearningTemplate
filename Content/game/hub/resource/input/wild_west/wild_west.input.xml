@@ -54,4 +54,8 @@
 	<action name="Hub.PickUp" layer="Bag" trigger="Pressed">
 		<bind source="Keyboard" code="L"/>
 	</action>
+	<!-- 길든 생물의 명령 바꾸기. 공통 Taming.Order 의 N 은 말 걸기(West.Greet)와 같은 폰에서 겹친다. 길들이기 · 먹이는 공통 Taming.Tame(Y) · Taming.Feed(U) 그대로다. -->
+	<action name="Hub.CreatureOrder" layer="Bag" trigger="Pressed">
+		<bind source="Keyboard" code="J"/>
+	</action>
 </InputMap>

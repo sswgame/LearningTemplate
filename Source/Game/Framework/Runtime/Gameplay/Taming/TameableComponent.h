@@ -1,7 +1,7 @@
 /**
  * @file TameableComponent.h
  * @brief 길들일 수 있는 야생 생물입니다(몬스터 · 동물). 시도 · 먹이 주기 · 길든 뒤의 조종 편 바꾸기를 맡습니다.
- * @details 시도 · 먹이 · 명령은 상태를 정하는 월드(혼자 하는 판 · 서버)가 판정합니다. 접속한 클라이언트는 `TamerComponent` 의 버튼 의도만 보냅니다.
+ * @details 시도 · 먹이 · 명령은 상태를 정하는 월드(혼자 하는 판 · 서버)가 판정합니다. 접속한 클라이언트는 `TamerComponent` 의 버튼 의도만 보내고, 게임의 복제가 받은 상태를 `applyReplicated` 로 사본에 적습니다.
  *          길든 사실(`_bTamed` · 주인 · 호감 · 충성도)만 상태이고, 팀과 조종자는 거기서 다시 세운다(세이브를 읽은 뒤에도 같다). 규칙은 `TamingCatalog` 데이터입니다.
  *          보관 · 소환은 주인의 `TamingRosterComponent` 가 합니다.
  *          탈것은 같은 오브젝트의 `VehicleSeatComponent` 입니다. 야생은 아무도, 길든 뒤에는 주인만 앉고, 타고 있는 동안은 보관 · 진화하지 않습니다.
@@ -36,7 +36,10 @@ namespace sw
     class GameObjectManager;
     struct float3;
 
-    /** @brief 길든 생물 하나를 다시 세울 값입니다(보관 · 진화). 오브젝트 핸들이 아니라 값이라 세이브에 그대로 실린다. */
+    /**
+     * @brief 길든 생물 하나를 다시 세울 값입니다(보관 · 진화). 오브젝트 핸들이 아니라 값이라 세이브에 그대로 실린다.
+     * @details `Replicated` 칸은 접속한 클라이언트의 사본에 보이는 상태다(`TameableComponent::applyReplicated`). 레벨은 싣지 않는다. 같은 프리팹의 성장 곡선이 경험치에서 같은 레벨을 낸다.
+     */
     REFLECT()
     struct SW_GAME_API TamedCreatureRecord
     {
@@ -44,15 +47,15 @@ namespace sw
 
         PROPERTY()
         hashed_string _speciesID{};
-        PROPERTY( Min = 0.0, Max = 1.0 )
+        PROPERTY( Replicated, Min = 0.0, Max = 1.0, Step = 0.01 )
         float32 _healthRatio{ 1.0f };
-        PROPERTY( Min = 0 )
+        PROPERTY( Replicated, Min = 0 )
         int64 _experience{ 0 }; ///< 누적 경험치
-        PROPERTY( Min = 0 )
+        PROPERTY( Replicated, Min = 0, Max = 100 )
         int32 _affinity{ 0 };
-        PROPERTY( Min = 0 )
+        PROPERTY( Replicated, Min = 0, Max = 100 )
         int32 _loyalty{ 0 };
-        PROPERTY()
+        PROPERTY( Replicated )
         PartyOrder _order{ PartyOrder::Attack };
         PROPERTY( Min = 0 )
         int32 _level{ 0 }; ///< 담을 때의 성장 레벨(성장이 없으면 0). 보관함의 진화 조건이 본다
@@ -64,7 +67,7 @@ namespace sw
 
     /**
      * @class TameableComponent
-     * @brief 생물 오브젝트에 하나 붙습니다. 체력은 같은 오브젝트의 `AbilitySystemComponent`, 먹이 · 도구는 길들이는 쪽의 `InventoryComponent` 를 봅니다.
+     * @brief 생물 오브젝트에 하나 붙습니다. 체력은 같은 오브젝트의 `AbilitySystemComponent`, 먹이 · 도구는 길들이는 쪽의 가방(`IItemCollector::findForTarget`)을 봅니다.
      * @details 확률은 결정적 난수(`DeterministicRandom32`)이고 조건을 모두 통과한 시도만 한 번 굴립니다. 시도 · 먹이 · 명령은 게임 스레드, 틱 밖에서만 부른다(`TamerComponent` · 개발 명령).
      */
     REFLECT( Category = "Gameplay", DisplayName = "Tameable", Tooltip = "Wild creature that can be weakened, fed and tamed; once tamed it follows and fights for its owner" )
@@ -96,6 +99,12 @@ namespace sw
          */
         static GameObject* spawnFromRecord( GameObjectManager& manager, const TamingSpeciesDef& species, const TamedCreatureRecord& record, const GameObjectHandle& owner,
                                             const float3& position, const utf8* pName );
+        /**
+         * @brief 서버가 보낸 상태를 접속한 클라이언트의 사본에 적습니다. 같은 값을 프레임마다 불러도 됩니다. 게임 스레드, 틱 밖.
+         * @details 사본은 조종자를 세우지 않고 판정하지 않는다(언리얼 시뮬레이티드 프록시의 `OnRep_` 자리). 경험치는 늘어난 만큼만 더하므로, 경험치가 줄어드는 다른 개체는 부르는 쪽이 사본을 새로 세운다.
+         * @param tamer 이 월드에서 주인의 모습입니다. 주인이 보이지 않으면 빈 핸들입니다.
+         */
+        void applyReplicated( const GameObjectHandle& tamer, const TamedCreatureRecord& record, bool bTamed );
         FUNCTION( Watch = "Taming.Order", Tooltip = "PartyOrder of the tamed creature on target" )
         PartyOrder getOrder() const { return _order; }
         /** @brief 이 생물을 기록(보관)이나 새 몸(진화)으로 넘긴 뒤 조종자와 함께 지웁니다. @p undo 는 되감기가 넘긴 것을 거두는 일입니다. */

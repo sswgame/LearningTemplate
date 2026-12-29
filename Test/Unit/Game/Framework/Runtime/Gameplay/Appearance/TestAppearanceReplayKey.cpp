@@ -518,11 +518,17 @@ SW_TEST_CASE( AppearanceReplayKeyTest, PickUpCommandRefusesItemsOutOfReach )
     manager.update( GameSeconds{ 1.0f / 60.0f } );
 
     SW_EXPECT_TRUE( pBag->pickUpItem( "Pile" ) == InventoryCommandResult::OutOfReach );
-    SW_EXPECT_EQUAL( 0, pBag->countBagItem( hashed_string( "potion" ) ) );
+    SW_EXPECT_EQUAL( 0, pBag->countItem( hashed_string( "potion" ) ) );
     SW_EXPECT_EQUAL( 2, pItem->getItem()._count );
     pSpot->setWorldPosition( float3{ 2.5f, 0.0f, 0.0f } );
     SW_EXPECT_TRUE( pBag->pickUpItem( "Pile" ) == InventoryCommandResult::Ok );
-    SW_EXPECT_EQUAL( 2, pBag->countBagItem( hashed_string( "potion" ) ) );
+    SW_EXPECT_EQUAL( 2, pBag->countItem( hashed_string( "potion" ) ) );
+    // 길들이기의 먹이처럼 가방에서 값을 치르는 쪽은 주인의 형식을 모르고 계약으로 쓴다(조종자 가방이 없는 서버 폰도 치른다).
+    IItemCollector* const pCollector = IItemCollector::findForTarget( *pKnight );
+    SW_REQUIRE_NOT_NULL( pCollector );
+    SW_EXPECT_FALSE( pCollector->consumeItem( hashed_string( "potion" ), 3 ) );
+    SW_EXPECT_TRUE( pCollector->consumeItem( hashed_string( "potion" ), 1 ) );
+    SW_EXPECT_EQUAL( 1, pCollector->countItem( hashed_string( "potion" ) ) );
     manager.endPlay();
 }
 

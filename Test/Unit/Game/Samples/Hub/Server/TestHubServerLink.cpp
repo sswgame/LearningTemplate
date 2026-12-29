@@ -723,7 +723,7 @@ SW_TEST_CASE( HubNetSessionTest, BagStateAndResultsReachOnlyTheOwner )
     serverBag.holdRemoteTarget( fixture._server.registerEquipment( fixture._arrClient[0].getPlayerController()._avatarID, fixture.getConnectionID( 0 ), serverBag ) );
     SW_REQUIRE_TRUE( serverBag.receiveItem( kPotion, 3 ) == ItemGrantResult::Granted );
     fixture.run( fixture._server, 0.2f );
-    SW_EXPECT_EQUAL( 3, ownBag.countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( 3, ownBag.countItem( kPotion ) );
 
     // 보낸 명령은 여기 가방을 바꾸지 않는다. 답이 와야 바뀐다.
     SW_EXPECT_FALSE( ownBag.splitItem( 0, 1 ).has_value() );
@@ -778,7 +778,7 @@ SW_TEST_CASE( HubNetSessionTest, BagSurvivesReconnect )
     fixture.run( fixture._server, 0.3f );
     CharacterEquipmentComponent& secondPawn = world.makeEquipment( "SecondPawn" );
     secondPawn.holdRemoteTarget( fixture._server.registerEquipment( agent._avatarID, connectionID, secondPawn ) );
-    SW_EXPECT_EQUAL( 3, secondPawn.countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( 3, secondPawn.countItem( kPotion ) );
     fixture.run( fixture._server, 0.1f );
     SW_EXPECT_EQUAL( 1, HubServerLinkTestAccess::getOnlineCount( fixture._server ) );
 }
@@ -834,7 +834,7 @@ SW_TEST_CASE( HubNetSessionTest, DroppedItemIsSavedWithTheBagAndSurvivesRestart 
     test._fixture.run( restarted, 0.5f );
     SW_EXPECT_EQUAL( 3, test.countGroundPotions() );
     CharacterEquipmentComponent& pawn = test.makePawn( "Again", restarted );
-    SW_EXPECT_EQUAL( 0, pawn.countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( 0, pawn.countItem( kPotion ) );
 
     PickupComponent* pPickup = nullptr;
     for ( PickupComponent* const pFound : test._world._pManager->getComponentRegistry().getAll<PickupComponent>() )
@@ -846,7 +846,7 @@ SW_TEST_CASE( HubNetSessionTest, DroppedItemIsSavedWithTheBagAndSurvivesRestart 
     test._fixture.run( restarted, 0.1f );
     SW_REQUIRE_TRUE( pawn.pickUpItem( pPickup->getOwner().getName().view() ) == InventoryCommandResult::Ok );
     test._fixture.run( restarted, 0.1f );
-    SW_EXPECT_EQUAL( 3, pawn.countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( 3, pawn.countItem( kPotion ) );
     SW_EXPECT_TRUE( test.readStoredGround()._listItem.empty() );
     restarted.shutdown();
 }
@@ -857,24 +857,24 @@ SW_TEST_CASE( HubNetSessionTest, FelledAndGatheredGiveItems )
     HubGroundTestServer test( true );
     test._fixture.defeat( test._fixture._server, 0, kNearCreatureID );
     SW_EXPECT_EQUAL( 2, test.countGroundPotions() );
-    SW_EXPECT_EQUAL( 3, test._pPawn->countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( 3, test._pPawn->countItem( kPotion ) );
     const HubGroundRecord ground = test.readStoredGround();
     SW_REQUIRE_EQUAL( size_t{ 1 }, ground._listItem.size() );
     SW_EXPECT_NEAR( 2.0, ground._listItem[0]._position._x, 1e-3 );
 
     SW_EXPECT_NOT_EQUAL( 0u, test._fixture._arrClient[0].callServerFunction( "gatherHerb", { ReflectedValue::make( kNearHerbID ) } ) );
     test._fixture.run( test._fixture._server, 0.2f );
-    SW_EXPECT_EQUAL( 4, test._pPawn->countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( 4, test._pPawn->countItem( kPotion ) );
     SW_EXPECT_EQUAL( 2, test.countGroundPotions() );
 
     while ( test._pPawn->receiveItem( kPotion, 1 ) == ItemGrantResult::Granted )
     {
     }
-    const int32 fullCount = test._pPawn->countBagItem( kPotion );
+    const int32 fullCount = test._pPawn->countItem( kPotion );
     test._fixture.run( test._fixture._server, 5.2f ); // 버섯이 다시 난다
     SW_EXPECT_NOT_EQUAL( 0u, test._fixture._arrClient[0].callServerFunction( "gatherHerb", { ReflectedValue::make( kNearHerbID ) } ) );
     test._fixture.run( test._fixture._server, 0.2f );
-    SW_EXPECT_EQUAL( fullCount, test._pPawn->countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( fullCount, test._pPawn->countItem( kPotion ) );
     SW_EXPECT_EQUAL( 3, test.countGroundPotions() );
     SW_EXPECT_EQUAL( size_t{ 2 }, test.readStoredGround()._listItem.size() );
 }
@@ -920,7 +920,7 @@ SW_TEST_CASE( HubNetSessionTest, FailedDropReturnsToTheStoredBag )
     SW_REQUIRE_EQUAL( size_t{ 1 }, listLoad.size() );
     CharacterEquipmentComponent& stored = test._world.makeEquipment( "Stored" );
     stored.getDeferredStateRestore().receive( stored, std::move( listLoad[0]._profile._bag ) );
-    SW_EXPECT_EQUAL( 3, stored.countBagItem( kPotion ) );
+    SW_EXPECT_EQUAL( 3, stored.countItem( kPotion ) );
 }
 
 /** @brief [HubNetSessionTest] 수명이 지난 바닥의 아이템은 서버가 다시 서도 남지 않고 레코드에서도 빠진다 */

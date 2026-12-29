@@ -171,6 +171,12 @@ namespace sw
         return pBag != nullptr && pBag->removeStack( stack );
     }
 
+    bool CharacterEquipmentComponent::consumeItem( const hashed_string& item, int32 count )
+    {
+        Inventory* const pBag = findStartedBag();
+        return pBag != nullptr && pBag->consumeItem( item, count );
+    }
+
     optional<int32> CharacterEquipmentComponent::findBagSlotCount( int32 bagSlot ) const
     {
         if ( _bag.has_value() == false )

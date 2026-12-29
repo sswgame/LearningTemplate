@@ -3,6 +3,7 @@
   허브 서버 두 프로세스 — 재접속(클라이언트). `hub_first.scenario.xml` 의 클라이언트가 나간 뒤 같은 서버 실행에 같은 계정으로 다시 붙는다(`py -3 -m Scripts login-connect-session mmo`).
   서버는 앞 연결이 끝날 때 진행을 저장했고(`Hub.ProfileSaved`), 이 접속에서 그 진행을 읽어 아바타를 세운다 — 레벨 2 · 경험 135 · 동전 10 · 버섯 1 · 처치 2 가 그대로다.
   가방도 그대로이고(고기 2), 앞 접속이 버린 버섯이 바닥에 남아 있어 주우면 가방에 든다.
+  고기 둘로 평원의 늑대를 길들이고 먹인다 — 판정은 서버가 하고, 길든 사실 · 충성도 · 레벨 · 명령이 이 클라이언트의 모습(HubRemoteCreature)에 보인다. 길든 늑대는 다가온다.
   이어 한 프레임에 원격 호출 60 번을 쏟는다. 서버는 연결마다 한꺼번에 20 번까지만 몸을 부르고(hub.scene.xml `_remoteCallBurstCount`) 나머지는 RateLimited 로 거절한다 — 끊지는 않는다.
 -->
 <Scenario name="game.testbed.netpair.hub_return" fixedDelta="0.0166667" timeoutFrames="7200" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -21,6 +22,21 @@
 	<Tap slot="Key.L" hold="2"/>
 	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="fen_mushroom" equals="1" timeout="10"/>
 	<WaitUntil watch="Object.Exists" target="HubRemotePickup" equals="0" timeout="10"/>
+	<WaitUntil watch="Hub.PawnPredicted" equals="1" timeout="10"/>
+	<WaitUntil watch="Object.Exists" target="HubRemoteCreature" equals="1" timeout="10"/>
+	<Expect watch="Taming.Tamed" target="HubRemoteCreature" equals="0"/>
+	<Tap slot="Key.Y" hold="2"/>
+	<WaitUntil watch="Taming.Tamed" target="HubRemoteCreature" equals="1" timeout="10"/>
+	<Expect watch="Taming.Loyalty" target="HubRemoteCreature" equals="50"/>
+	<Expect watch="Taming.Driven" target="HubRemoteCreature" equals="0"/>
+	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="salvage_meat" equals="1" timeout="10"/>
+	<WaitUntil watch="Object.X" target="HubRemoteCreature" atLeast="-7" timeout="20"/>
+	<Tap slot="Key.U" hold="2"/>
+	<WaitUntil watch="Taming.Loyalty" target="HubRemoteCreature" equals="60" timeout="10"/>
+	<WaitUntil watch="Growth.Level" target="HubRemoteCreature" equals="2" timeout="10"/>
+	<WaitUntil watch="Equipment.ItemCount" target="HubServer" key="salvage_meat" equals="0" timeout="10"/>
+	<Tap slot="Key.J" hold="2"/>
+	<WaitUntil watch="Taming.Order" target="HubRemoteCreature" is="Wait" timeout="10"/>
 	<Expect watch="Log.SimulationCount" key="Hub.CallRejected" equals="0"/>
 	<DevCommand line="hub.flood 60"/>
 	<WaitUntil watch="Hub.ResultCount" atLeast="20" timeout="20"/>

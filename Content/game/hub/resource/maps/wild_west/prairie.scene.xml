@@ -250,6 +250,10 @@
 							<item>West.Calm</item>
 							<item>West.Provoke</item>
 							<item>West.Switch</item>
+							<!-- 길들이기는 허브 서버의 폰이 읽는다(hub_pawn 의 TamerComponent). 폰의 버튼 차례가 이 목록이라 여기 적는다. -->
+							<item>Taming.Tame</item>
+							<item>Taming.Feed</item>
+							<item>Hub.CreatureOrder</item>
 						</_listButton>
 						<_listAnalog />
 					</PawnComponent>

@@ -59,6 +59,8 @@ namespace sw
 
         [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return receiveItem( stack._itemID, stack._count ); }
         [[nodiscard]] bool            removeStack( const InventorySlot& /*stack*/ ) { return false; }
+        int32                         countItem( const hashed_string& item ) const { return item == _lastItem ? _received : 0; }
+        [[nodiscard]] bool            consumeItem( const hashed_string& /*item*/, int32 /*count*/ ) { return false; }
     };
 } // namespace sw
 

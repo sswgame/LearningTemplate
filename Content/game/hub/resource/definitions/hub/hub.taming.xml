@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 허브에 접속해 길들이는 생물(HubPawnReplicationComponent 의 _listWildCreature). 짐승 고기 하나면 다가가 길들이고, 먹이 하나마다 충성도 10 과 경험치 100 을 얻는다(첫 먹이에 레벨 2).
+     진화 분기는 두지 않는다. 진화는 다른 몸을 세우는데 서버의 칸은 자리의 생물 하나를 따라간다. -->
+<Taming>
+	<Species id="plains_wolf" creaturePrefab="guid:021e0ae794fa42edad672d9ce80a943f" controllerPrefab="guid:4f405dc2fb906cd835e06714e4f23679" food="salvage_meat" maxHealthRatio="1" baseChance="1" startLoyalty="50" loyaltyPerFeed="10" fightLoyalty="30" experiencePerFeed="100" reach="15" loyaltyLossOnDown="10"/>
+</Taming>

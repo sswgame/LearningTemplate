@@ -36,7 +36,9 @@ namespace sw
             ItemGrantResult receiveItem( const hashed_string& item, int32 count ) override { return addItemToBag( &_bag, item, count ); }
             ItemGrantResult receiveStack( const InventorySlot& stack ) override { return addStackToBag( &_bag, stack ); }
             /** @brief 월드 아이템이 찾는 받는 쪽이 아니라 되감기로 거둘 일이 없다 — 거둘 수 없다고 답한다. */
-            bool removeStack( const InventorySlot& /*stack*/ ) override { return false; }
+            bool  removeStack( const InventorySlot& /*stack*/ ) override { return false; }
+            int32 countItem( const hashed_string& item ) const override { return _bag.getItemCount( item ); }
+            bool  consumeItem( const hashed_string& item, int32 count ) override { return _bag.consumeItem( item, count ); }
 
         private:
             Inventory& _bag;

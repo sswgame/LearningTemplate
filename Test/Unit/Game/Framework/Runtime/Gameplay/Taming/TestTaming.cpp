@@ -17,6 +17,7 @@
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
+#include "Game/Framework/Runtime/Gameplay/Progression/Growth/CharacterGrowthComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TameableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Taming/TamingRosterComponent.h"
@@ -50,7 +51,7 @@ namespace
     struct TamingTestUtil
     {
         static constexpr const utf8* kCatalogText =
-            "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" "
+            "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"common/prefabs/taming/tamed_controller.prefab.xml\" "
             "food=\"taming_meat\" tool=\"taming_rope\" maxHealthRatio=\"0.5\" baseChance=\"0.25\" chancePerAffinity=\"0.01\"/></Taming>";
 
         static TamedCreatureRecord makeRecord( int32 affinity, int32 loyalty )
@@ -105,7 +106,7 @@ SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesTime )
 {
     TamingCatalog catalog;
     SW_EXPECT_TRUE( catalog.loadFromDetachedText(
-        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\">"
+        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"common/prefabs/taming/tamed_controller.prefab.xml\" food=\"taming_meat\">"
         "<Evolve to=\"wolf\" friendship=\"25\" material=\"taming_meat\" revertible=\"true\"/></Species></Taming>",
         "test" ) );
     const TamingSpeciesDef* pSpecies = catalog.findSpecies( hashed_string( "wolf" ) );
@@ -115,7 +116,7 @@ SW_TEST_CASE( TamingTest, CatalogReadsEvolutionAndRefusesTime )
     SW_EXPECT_LOG( "TamingCatalog.EvolutionConditionUnsupported" );
     TamingCatalog refused;
     SW_EXPECT_FALSE( refused.loadFromDetachedText(
-        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\">"
+        "<Taming><Species id=\"wolf\" creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"common/prefabs/taming/tamed_controller.prefab.xml\" food=\"taming_meat\">"
         "<Evolve to=\"wolf\" time=\"Night\"/></Species></Taming>",
         "test" ) );
 }
@@ -232,6 +233,60 @@ SW_TEST_CASE( TamingTest, WorldWithoutAuthorityDoesNotJudge )
     SW_EXPECT_TRUE( pRoster->getStoredCount() == 0 );
 }
 
+/** @brief [TamingTest] 접속한 클라이언트의 사본은 서버가 보낸 길든 상태 · 성장을 그대로 보이고, 같은 상태를 거듭 받아도 경험치가 늘지 않으며 조종자를 세우지 않는다 */
+SW_TEST_CASE( TamingTest, ReplicatedCopyShowsTheServerState )
+{
+    GameObjectManager               manager;
+    const GameObjectHandle          owner     = manager.createGameObject( hashed_string( "Owner" ) )->getHandle();
+    GameObject* const               pCreature = manager.createGameObject( hashed_string( "Creature" ) );
+    CharacterGrowthComponent* const pGrowth   = pCreature->addComponent<CharacterGrowthComponent>();
+    TameableComponent* const        pTameable = pCreature->addComponent<TameableComponent>();
+    manager.getSubsystem<SceneNetContextSubsystem>().markServerWorld();
+    manager.beginPlay();
+
+    TamedCreatureRecord record = Util::makeRecord( 10, 60 );
+    record._order              = PartyOrder::Wait;
+    record._healthRatio        = 0.5f;
+    record._experience         = 100;
+    for ( int32 frame = 0; frame < 3; ++frame )
+    {
+        pTameable->applyReplicated( owner, record, true );
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+    }
+    SW_EXPECT_TRUE( pTameable->isTamed() && pTameable->getTamer() == owner );
+    SW_EXPECT_EQUAL( 10, pTameable->getAffinity() );
+    SW_EXPECT_EQUAL( 60, pTameable->getLoyalty() );
+    SW_EXPECT_TRUE( pTameable->getOrder() == PartyOrder::Wait );
+    SW_EXPECT_TRUE( pTameable->findHealthRatio() == 0.5f );
+    SW_EXPECT_TRUE( pTameable->makeRecord( 1.0f )._experience == 100 );
+    SW_EXPECT_EQUAL( 2, pGrowth->getLevel() );
+    SW_EXPECT_EQUAL( 0, pTameable->getDrivenValue() );
+
+    record._experience = 130; // 늘어난 30 만 더한다
+    pTameable->applyReplicated( GameObjectHandle{}, record, true ); // 주인이 관심 영역 밖이어도 길든 것은 안다
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_TRUE( pTameable->isTamed() && pTameable->getTamer().isValid() == false );
+    SW_EXPECT_TRUE( pTameable->makeRecord( 1.0f )._experience == 130 );
+}
+
+/** @brief [TamingTest] 결함: 길든 생물이 사라져도 그 생물을 쥐려고 세운 조종자 오브젝트가 씬에 남았다 */
+SW_TEST_CASE( TamingTest, ControllerGoesWithTheCreature )
+{
+    GameObjectManager manager;
+    GameObject* const pController = manager.createGameObject( hashed_string( "TamedController" ) );
+    pController->addComponent<FollowOwnerAIControllerComponent>();
+    GameObject* const        pCreature = manager.createGameObject( hashed_string( "Creature" ) );
+    TameableComponent* const pTameable = pCreature->addComponent<TameableComponent>();
+    manager.beginPlay();
+    const GameObjectHandle controller                                         = pController->getHandle();
+    test::ReflectedFieldRead::edit<GameObjectHandle>( *pTameable, "_controller" ) = controller;
+
+    manager.destroyGameObject( pCreature );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    manager.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_NULL( manager.resolveGameObject( controller ) );
+}
+
 /** @brief [TamingTest] 주인이 아니면 먹이 · 명령을 할 수 없다 */
 SW_TEST_CASE( TamingTest, OnlyOwnerFeedsAndOrders )
 {
@@ -252,7 +307,7 @@ SW_TEST_CASE( TamingTest, EvolutionSelectionAndRejectedData )
 {
     const auto makeText = []( const utf8* pEvolve )
     {
-        static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"dev/editor/prefabs/gameplay/tamed_controller.prefab.xml\" food=\"taming_meat\"";
+        static constexpr const utf8* kPrefabs = "creaturePrefab=\"dev/editor/prefabs/gameplay/taming_wolf.prefab.xml\" controllerPrefab=\"common/prefabs/taming/tamed_controller.prefab.xml\" food=\"taming_meat\"";
         fixed_string<1024> text;
         (void)formatstring( text, "<Taming><Species id=\"cub\" %#>%#</Species><Species id=\"grown\" %#/></Taming>", kPrefabs, pEvolve, kPrefabs );
         return text;
