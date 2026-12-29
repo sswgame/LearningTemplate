@@ -49,7 +49,7 @@ from common.cpp_text import (CPP_IDENTIFIER, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV
 from common.git import get_main_working_tree
 from common.content_layout import SCENARIO_SUFFIX, find_scenario_uses
 from common.project_constants import CPP_TEXT_SUFFIXES
-from common.project_paths import EDITOR_FOLDER, SOURCE_ROOT, UNIT_TEST_ROOT, is_test_path
+from common.project_paths import EDITOR_FOLDER, SOURCE_FOLDER, SOURCE_ROOT, UNIT_TEST_ROOT, is_test_path
 from common.file_store import replace_text_atomically
 from assets.asset_guid import META_EXTENSION, ImportedFolder, find_asset_id, iterate_imported_sources, make_import_source_id, make_source_disk_path, parse_meta
 
@@ -374,7 +374,7 @@ def _read_type_text(project_root: Path, path: str) -> str:
         text = _read_texts([file])
         set_member_of = {span.name.split("::")[-2] for span in find_function_spans(strip_code(text)) if "::" in span.name and "#" not in span.name}
         for include in QUOTED_INCLUDE.findall(text) if set_member_of else ():
-            header = project_root / "Source" / include
+            header = project_root / SOURCE_FOLDER / include
             if header not in list_file and header.is_file() and set_member_of & set(TYPE_DEFINITION.findall(strip_comments_and_strings(_read_texts([header])))):
                 list_file += [found for found in _list_type_files(header) if found not in list_file]
     return _read_texts(list_file)
@@ -398,7 +398,7 @@ def _find_components(project_root: Path, path: str, text: str, map_folder: dict[
 
 def _read_source_uses(project_root: Path, cache_file: Path | None) -> dict[str, SourceUses]:
     """`Source` 의 C++ 파일(저장소 기준) → 뽑은 낱말. 바뀌지 않은 파일은 @p cache_file 의 것을 쓴다(캐시 없이 파일 6900 개를 읽으면 7~15 초)."""
-    map_path = {file.relative_to(project_root).as_posix(): file for file in (project_root / "Source").rglob("*") if file.suffix in CPP_TEXT_SUFFIXES}
+    map_path = {file.relative_to(project_root).as_posix(): file for file in (project_root / SOURCE_FOLDER).rglob("*") if file.suffix in CPP_TEXT_SUFFIXES}
 
     def extract(path: str, text: str) -> list:
         uses = _extract_source_uses(text)
@@ -575,7 +575,7 @@ def _list_included_sources(path: str, tree_root: Path) -> list[str]:
     if not file.is_file():
         return []
     return [f"{SOURCE_ROOT}{include}" for include in QUOTED_INCLUDE.findall(file.read_text(encoding="utf-8", errors="replace"))
-            if Path(include).suffix.lower() in HEADER_SUFFIXES and (tree_root / "Source" / include).is_file()]
+            if Path(include).suffix.lower() in HEADER_SUFFIXES and (tree_root / SOURCE_FOLDER / include).is_file()]
 
 
 def _add_start(map_start: dict[str, tuple[int, str]], header: str, distance: int, origin: str) -> None:

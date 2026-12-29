@@ -28,7 +28,7 @@ from common.include_graph import (FORCED_INCLUDE_PATTERN, HEADER_EXTENSIONS, INC
                                   rewrite_command, split_unity_entry, unquote_argument, validate_skipped)
 from common.key_tables import DevConfigSection, ScriptMember, ShaderPlanKey
 from common.project_constants import DEV_CONFIG_FILE, DIR_CACHE, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
-from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir, get_build_dir
+from common.project_paths import BIN_THIRD_PARTY_FOLDER, SOURCE_FOLDER, get_bin_dir, get_build_dir
 from common.run_process import ExitCode, map_in_threads, run_process
 from common.script_command import Command, CommandError, ScriptContext
 from common.tool_download import load_search_paths
@@ -64,7 +64,7 @@ def _clang_tidy_path(main_root: Path) -> Path:
 def load_database(main_root: Path, tree_root: Path, preset: str) -> list[dict]:
     """본 트리 컴파일 DB 의 Source TU 를 이 트리 경로로 바꿔 돌려준다(빌드가 만든 생성 소스는 뺀다)."""
     list_carried = list_carried_inputs(main_root, tree_root, preset)
-    source_root = (main_root / "Source").as_posix().lower() + "/"
+    source_root = (main_root / SOURCE_FOLDER).as_posix().lower() + "/"
     list_entry = []
     for entry in (split for unity in read_database(main_root, preset) for split in split_unity_entry(unity)):
         file_path = entry["file"].replace("\\", "/")
@@ -226,7 +226,7 @@ class TidyCommand(Command):
         skip_failed = False
         if args.changed is not None or args.files:
             list_file = changed_files(tree_root, args.changed) if args.changed is not None else [path if path.is_absolute() else tree_root / path for path in args.files]
-            list_entry, list_skipped = select_entries(list_entry, list_file, tree_root / "Source", main_root / TIDY_CACHE_DIR / INCLUDE_INDEX_FOLDER_NAME)
+            list_entry, list_skipped = select_entries(list_entry, list_file, tree_root / SOURCE_FOLDER, main_root / TIDY_CACHE_DIR / INCLUDE_INDEX_FOLDER_NAME)
             for path in list_skipped:
                 print(f"[tidy] 건너뜀(컴파일 DB 에 TU 가 없다): {path}")
 

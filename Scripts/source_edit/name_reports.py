@@ -15,6 +15,7 @@ from pathlib import Path
 from typing import Iterable
 
 from common.git import run_git_or_raise, search_tracked_files
+from common.project_paths import SOURCE_FOLDER
 from common.repo_index import make_whole_scope
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
@@ -204,7 +205,7 @@ def find_overlaps(map_ref_names: dict[str, list[NewName]]) -> dict[tuple[str, st
 
 
 def _collect_existing_names(project_root: Path, base: str) -> set[str]:
-    text = search_tracked_files(project_root, "-ohE", r"\b[a-z][A-Za-z0-9]*\s*\(", base, "--", "Source")
+    text = search_tracked_files(project_root, "-ohE", r"\b[a-z][A-Za-z0-9]*\s*\(", base, "--", SOURCE_FOLDER)
     return {re.sub(r"^[^:]*:", "", line).split("(")[0].strip() for line in text.splitlines()}
 
 

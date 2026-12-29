@@ -17,7 +17,7 @@ from pathlib import Path
 from typing import Callable, Iterable
 
 from common.config_file import ConfigError, describe_path, require_config
-from common.project_paths import list_relative_files_under
+from common.project_paths import SOURCE_FOLDER, list_relative_files_under
 from common.key_tables import ModuleManifestKey, ScriptMember
 
 MANIFEST_SUFFIX = ".module.json"
@@ -176,7 +176,7 @@ def read_enum_names(header_text: str, enum_name: str) -> list[str]:
     match = re.search(r"enum class " + re.escape(enum_name) + r"[^{]*{([^}]*)}", header_text)
     names = [found.group(1) for line in (match.group(1).splitlines() if match else []) if (found := ENUMERATOR.match(line))]
     if not names:
-        raise ConfigError(Path("Source") / CATALOG_HEADER, f"enum class {enum_name} 가 없거나 비었다 — 매니페스트 낱말을 여기서 읽는다")
+        raise ConfigError(Path(SOURCE_FOLDER) / CATALOG_HEADER, f"enum class {enum_name} 가 없거나 비었다 — 매니페스트 낱말을 여기서 읽는다")
     return names
 
 

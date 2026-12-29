@@ -25,7 +25,7 @@ from common.cpp_text import (CPP_TOKEN, DEV_COMMAND, DEV_HUD, DEV_STEP, DEV_WATC
 from common.file_store import lock_shared_file
 from common.project_constants import (CONTENT_FOLDERS_FILE, DIR_CONFIG, DIR_RUNTIME_GAME_PRESET, ENGINE_CPP_TABLE_SUFFIXES, FILE_CATALOG_REFERENCE_TABLE, GAME_NAME,
                                       SHADER_SOURCE_EXTENSIONS)
-from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, TEST_ROOT, THIRD_PARTY_FOLDER, is_test_path
+from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_FOLDER, SOURCE_ROOT, TEST_ROOT, THIRD_PARTY_FOLDER, is_test_path
 from common.repo_index import (Facts, LintScope, compute_version, expand_facts, fold_facts, get_cache_root, get_index_keys, get_repo_digest, list_repo_files, open_facts,
                                read_staged_renames, read_text, write_json)
 from assets.asset_guid import (CONTENT_FOLDER, GUID_LENGTH, META_EXTENSION, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id,
@@ -1662,7 +1662,7 @@ class KillOrderPart(RulePart):
         Content · Source 의 셰이더 함수 — 함수마다의 요약 행(`_fold_functions`)만 읽어 버리기 · 미분 닫힘을 내고(역방향 간선), 버리기에 닿는 함수의 판정은
         `result.json` 에 둔다. 본문(사실)은 판정이 없는(바뀐 파일 · 닫힘 소속이 바뀐 이름을 부르는) 함수의 파일만 읽는다(`_evaluate_incremental`).
         """
-        if not scope.whole_repo and not scope.touches(("Content", "Source"), EXTENSIONS):
+        if not scope.whole_repo and not scope.touches(("Content", SOURCE_FOLDER), EXTENSIONS):
             return []
         list_path = [path for path in list_repo_files(self.root)
                     if path.startswith(("Content/", SOURCE_ROOT)) and path.endswith(EXTENSIONS) and THIRD_PARTY_FOLDER not in path.split("/")]

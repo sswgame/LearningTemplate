@@ -19,7 +19,7 @@ from common.git import list_tracked_files
 from common.key_tables import ScriptMember
 from common.module_manifest import GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, read_module_manifests
 from common.project_constants import DIR_RUNTIME_GAME_PRESET
-from common.project_paths import get_project_root
+from common.project_paths import SOURCE_FOLDER, get_project_root
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from generators.generator_output import GeneratorError
@@ -383,7 +383,7 @@ def _require_content_modules(project_root: Path, inputs_path: Path) -> int:
     코드가 이름으로 찾는다), `editor/` 는 엔진과 `EditorModule`, `engine/` 은 엔진만(모든 호스트 — 서버 · 도구도 읽는다).
     """
     # 게임 매니페스트도 전체 읽기에서 받는다 — 적지 않은 키트 의존이 거기서 더해진다(`add_game_kit_dependencies`).
-    list_manifest = read_module_manifests(project_root / "Source")
+    list_manifest = read_module_manifests(project_root / SOURCE_FOLDER)
     map_manifest_by_name = {manifest.name: manifest for manifest in list_manifest if manifest.category != "Game"}
     map_game_manifest = {manifest.path.parent: manifest for manifest in list_manifest if manifest.category == "Game"}
     map_owner = _read_type_owners(inputs_path)

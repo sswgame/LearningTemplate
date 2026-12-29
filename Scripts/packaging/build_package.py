@@ -24,7 +24,7 @@ from common.git import list_tree_changes, read_head_commit
 from common.host_platform import HOST, executable_name, is_windows_host
 from common.project_constants import (ANDROID_RELEASE_PRESET, ANDROID_SHIPPING_PRESET, CMAKE_PRESETS_FILE, DIR_CACHE, GAME_NAME, HOST_SHIPPING_CLIENT_PRESET,
                                       HOST_SHIPPING_SERVER_PRESET, WEB_SHIPPING_PRESET)
-from common.project_paths import BIN_THIRD_PARTY_FOLDER, get_bin_dir
+from common.project_paths import BIN_THIRD_PARTY_FOLDER, SOURCE_FOLDER, get_bin_dir
 from common.run_process import ExitCode, run_process
 from common.script_command import Command, CommandError, ScriptContext, collect_preset_variables, run_cmake
 from common.tool_download import load_search_paths, resolve_tools_subdir
@@ -513,7 +513,7 @@ LIST_LIBRARY_SUFFIX: tuple[str, ...] = () if is_windows_host() else (HOST.shared
 LIST_COOK_ONLY_LIBRARY_STEM: tuple[str, ...] = ("dxcompiler", "dxil", "dxildll")
 #: 서버 실행 파일과 팩을 만드는 입력(저장소 기준). 여기에 고친 것 · 새 파일이 있으면 그 산출물은 HEAD 커밋의 것이 아니다. 문서 · 테스트와 저장소 안에 복사해 둔 팩은 보지 않는다.
 LIST_BUILD_INPUT_PATH: tuple[str, ...] = (
-    "Source", "Content", "Config", "cmake", "Scripts", "ThirdParty", "Tools", "CMakeLists.txt", "CMakePresets.json", "vcpkg.json",
+    SOURCE_FOLDER, "Content", "Config", "cmake", "Scripts", "ThirdParty", "Tools", "CMakeLists.txt", "CMakePresets.json", "vcpkg.json",
 )
 #: 모드 설치 폴더(실행 파일 옆)와 배포 형태의 파일 — `ModSession` · `ModManifest::kFileName` · `ModPackBuilder::kPackFileName` 과 같은 이름.
 MOD_FOLDER_NAME = "Mods"

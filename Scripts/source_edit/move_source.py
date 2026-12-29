@@ -14,7 +14,7 @@ from typing import Callable
 
 from common.git import list_tracked_files, move_tracked_file
 from common.project_constants import CMAKE_PRESETS_FILE, CPP_TEXT_SUFFIXES, SHADER_SOURCE_EXTENSIONS
-from common.project_paths import SOURCE_ROOT, TEST_ROOT
+from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from lint.lint_rule import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT, get_table_path
@@ -33,7 +33,7 @@ BANNED_NAMES_PATH = get_table_path("naming-words", "BannedNames")     # 이름 �
 TEXT_SUFFIX = {".h", ".hpp", ".inl", ".cpp", ".c", ".cmake", ".txt", ".md", ".json", ".in", ".py", ".toml", ".xxx", ".natvis", ".hlsl", ".hlsli", ".xml", ".po", ".tpl",
                ".manifest", ".sh", ".js"}   # .js — `Tools/` 의 우리 VS Code 확장(launch-args · comment-fold · asset-guid · shader-assist)
 CPP_SUFFIX = frozenset(CPP_TEXT_SUFFIXES)
-SCAN_ROOT = ["Source", "Content", "Source/Programs/ReflectionParser", "Source/Programs/OnlineLoadBot", "cmake", "Scripts", "Tools", "docs", "Config", "Test", "ThirdParty",
+SCAN_ROOT = [SOURCE_FOLDER, "Content", "cmake", "Scripts", "Tools", "docs", "Config", TEST_FOLDER, "ThirdParty",
              "CMakeLists.txt", CMAKE_PRESETS_FILE, "AGENTS.md", "CLAUDE.md", ".claude/skills", ".claude/hooks"]
 SKIP_SCAN_PART = "/vcpkg-port/"   # ThirdParty 는 우리 감싸기 CMake 만 — vcpkg 포트는 남의 코드다
 #: 소스 이름 바꾸기에서 문자열을 건너뛰는 C 계열 형식(`rename_symbol`) — 파일 줄기 바꾸기도 이 형식은 짧은 이름 규칙을 쓰지 않는다.
@@ -537,7 +537,7 @@ class MoveSourceCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("pair", nargs="*", help="--base 기준 old=new (파일 또는 폴더)")
         parser.add_argument("--pairs-file", type=Path, help="old=new 를 한 줄에 하나씩 적은 파일(명령줄 쌍에 더한다)")
-        parser.add_argument("--base", default="Source", help="경로의 기준 폴더(저장소 루트 기준, 기본 Source — 루트는 `.`)")
+        parser.add_argument("--base", default=SOURCE_FOLDER, help=f"경로의 기준 폴더(저장소 루트 기준, 기본 {SOURCE_FOLDER} — 루트는 `.`)")
         parser.add_argument("--dry-run", action="store_true",
                             help="옮기지 않고 옮길 파일 목록, 고칠 글 파일 수, 고친 뒤에도 옛 폴더 이름이 남는 줄(손으로 볼 곳)을 찍는다")
 

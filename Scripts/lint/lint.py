@@ -18,8 +18,8 @@ from pathlib import Path
 from typing import Any, IO, Sequence
 
 from assets.rewrite_localization import list_lint_problems as list_localization_problems
-from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, LINT_TARGET_REL_DIRS, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
-from common.project_paths import SOURCE_ROOT, get_project_root
+from common.project_constants import CPP_ALL_EXTENSIONS, DIR_CACHE, DIR_STATE, NOT_OUR_DIR_NAMES, SHADER_SOURCE_EXTENSIONS
+from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, get_project_root
 from common.repo_index import (FactsStore, LintScope, validate_stored_summaries, clear_read_cache, list_imported_module_files, list_staged_with_unstaged_changes,
                                make_changed_scope, make_file_scope, make_staged_scope, make_whole_scope)
 from common.run_process import ExitCode, run_process, run_until_non_zero
@@ -32,6 +32,7 @@ from lint.lint_rule import LintRule, TABLE_FOLDER, find_orphan_tables, find_rule
 # ------------------------------------------------------------------------------
 # 포맷 대상 고르기와 일괄 실행 — 고치는 명령(`format`) · 커밋 훅 · 이름 바꾸기 도구가 함께 쓴다. 대상은 git 이 아는 파일이다(빌드 산출물 · 받아 온 외부 트리를 줍지 않는다).
 # ------------------------------------------------------------------------------
+LINT_TARGET_REL_DIRS = (SOURCE_FOLDER,)   # clang-format 이 보는 C++ 뿌리. 프로그램(리플렉션 파서 · 부하 봇)도 `Source/Programs` 아래라 따로 적지 않는다
 CPP_SUFFIXES = tuple(sorted(CPP_ALL_EXTENSIONS))
 SHADER_SUFFIXES = tuple(sorted(SHADER_SOURCE_EXTENSIONS))
 

@@ -21,6 +21,7 @@ from common.host_platform import is_windows_host
 from common.include_graph import SOURCE_EXTENSIONS, expand_unity_entries, iterate_files, read_database, read_other_platform_folders
 from common.key_tables import DevConfigSection, ScriptMember
 from common.project_constants import DEBUG_PRESET, DEV_CONFIG_FILE, DIR_CACHE
+from common.project_paths import SOURCE_FOLDER
 from common.run_process import ExitCode
 from common.script_command import Command, CommandError, ScriptContext
 from generators.generator_output import write_generated_file
@@ -41,7 +42,7 @@ def find_missing_sources(main_root: Path, list_entry: list[dict]) -> list[str]:
     other_platform_folders = read_other_platform_folders(main_root)
     set_file = {entry["file"].replace("\\", "/").lower() for entry in list_entry}
     list_missing = []
-    for found in iterate_files(main_root / "Source", SOURCE_EXTENSIONS):
+    for found in iterate_files(main_root / SOURCE_FOLDER, SOURCE_EXTENSIONS):
         relative = Path(found.path).relative_to(main_root)
         if other_platform_folders.isdisjoint(relative.parent.parts) and (main_root / relative).as_posix().lower() not in set_file:
             list_missing.append(relative.as_posix())

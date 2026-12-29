@@ -17,7 +17,7 @@ from common.cpp_text import strip_code
 from common.include_graph import ANY_INCLUDE_PATTERN
 from common.module_manifest import GAME_DEPENDENCY_KEY, ModuleManifest, collect_dependency_closure, fill_kit_manifest, read_module_manifests
 from common.project_constants import CPP_HEADER_SUFFIXES, DEV_FOLDERS_FILE
-from common.project_paths import CODE_ROOTS, DEV_FOLDER, EDITOR_FOLDER, SOURCE_ROOT, TEST_FRAMEWORK_ROOT, TEST_ROOT, collect_folders, get_project_root, is_test_path, to_source_form
+from common.project_paths import CODE_ROOTS, DEV_FOLDER, EDITOR_FOLDER, SOURCE_FOLDER, SOURCE_ROOT, TEST_FRAMEWORK_ROOT, TEST_ROOT, collect_folders, get_project_root, is_test_path, to_source_form
 
 
 # ------------------------------------------------------------------------------
@@ -540,7 +540,7 @@ def read_target_rules(project_root: Path, list_file: Sequence[str], list_module:
     rule_file = project_root / TARGET_LAYERS_FILE
     table = require_config(rule_file)
     if list_module is None:
-        list_module = read_module_manifests(project_root / "Source")
+        list_module = read_module_manifests(project_root / SOURCE_FOLDER)
     map_rule = read_guard_rules(table, rule_file, project_root, list_module)
     map_folder = require_value(table, "guardFolder", dict, rule_file)
     list_source_file = [path[len(SOURCE_ROOT):] for path in list_file if path.startswith(SOURCE_ROOT)]

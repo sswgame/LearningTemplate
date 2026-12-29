@@ -22,7 +22,7 @@ from common.git import find_merge_base, list_changed_files, run_git
 from common.host_platform import is_windows_host, list_platform_folders
 from common.project_constants import DIR_BUILD, DIR_CACHE, PUSHED_BASE
 from common.file_store import file_sha256, make_path_alternative, replace_text_atomically, to_cache_key
-from common.project_paths import SOURCE_ROOT
+from common.project_paths import SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER
 
 
 # ------------------------------------------------------------------------------
@@ -32,11 +32,11 @@ from common.project_paths import SOURCE_ROOT
 #: 컴파일 DB 를 뜬 호스트의 플랫폼 폴더 — 나머지 플랫폼 폴더의 파일은 이 DB 에 없는 것이 맞다.
 HOST_PLATFORM_FOLDER = "Windows"
 #: 빌드가 컴파일하는 C++ 폴더. 테스트 TU(`Test/Unit/…`)도 모듈 대상(`<모듈>_layerN_objects`)에 들어 함께 컴파일되므로 역 포함 표(`make_include_index`)는 둘 다 본다.
-BUILT_CXX_FOLDERS = ("Source", "Test")
+BUILT_CXX_FOLDERS = (SOURCE_FOLDER, TEST_FOLDER)
 #: 컴파일하지 않고 리플렉션 파서에만 넣는 사례 폴더(`Test/Integration/ReflectionParser/RunParserFixture.cmake`, 소문자). 여기 새 파일은 TU 에 닿지 않는 것이 맞다.
 PARSER_FIXTURE_FOLDER = "test/integration/reflectionparser/fixtures/"
 #: clang-tidy 가 보는 폴더. 검사 묶음과 `HeaderFilterRegex` 가 Source 만 겨눈다(`.clang-tidy`).
-TIDY_FOLDERS = ("Source",)
+TIDY_FOLDERS = (SOURCE_FOLDER,)
 SOURCE_EXTENSIONS = {".cpp", ".cc", ".cxx"}
 HEADER_EXTENSIONS = {".h", ".hpp"}
 #: 명령의 포함 폴더(-I · /I) — 붙여 쓴 꼴(`-ID:\…`)이다. 강제 포함은 `FORCED_INCLUDE_PATTERN`. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.
@@ -94,7 +94,7 @@ def find_missing_forced_headers(list_command: list[str], main_root: Path, tree_r
     PCH 를 푼 헤더와 빌드가 만든 층 pch(`<빌드>/…/pch.h`)는 본 트리를 구성한 커밋의 헤더를 적는다. 워크트리가 그보다 옛 커밋이면
     새 헤더(예: `Core/Base/PassKey.h`)가 이 트리에 없어 TU 마다 같은 이유로 진다 — 돌기 전에 한 번 보고 멈추게 한다.
     """
-    source_dir = tree_root / "Source"
+    source_dir = tree_root / SOURCE_FOLDER
     set_top = {path.name for path in source_dir.iterdir() if path.is_dir()} if source_dir.is_dir() else set()
     set_missing: set[str] = set()
     for forced in {unquote_argument(match) for command in list_command for match in FORCED_INCLUDE_PATTERN.findall(command)}:

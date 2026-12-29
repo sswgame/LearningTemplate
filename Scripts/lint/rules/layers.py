@@ -25,7 +25,7 @@ from common.layer_rules import (EDITOR_ROOT_LAYER, GRID_FILE, LayerGrid, MODULE_
                                 read_target_rules)
 from common.module_manifest import MANIFEST_SUFFIX, ModuleManifest, add_default_dependencies
 from common.project_constants import CPP_HEADER_SUFFIXES, CPP_LAYERED_SUFFIXES, CPP_TEXT_SUFFIXES, DEV_FOLDERS_FILE
-from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, TEST_ROOT, to_source_form
+from common.project_paths import SKIP_THIRD_PARTY, SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, TEST_ROOT, to_source_form
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, make_whole_scope, open_facts, read_staged_renames
 from common.script_command import CommandError
 from lint.source_facts import compute_closure, open_include_facts, read_edges, resolve_edges
@@ -144,7 +144,7 @@ class SameLayerCyclePart(RulePart):
         """커밋 훅은 그 모듈의 C++ 이 바뀌었을 때만 돈다."""
         list_problem: list[str] = []
         for module in ("Foundation", "Engine"):
-            if not scope.whole_repo and not scope.touches((f"Source/{module}",), CPP_LAYERED_SUFFIXES):
+            if not scope.whole_repo and not scope.touches((f"{SOURCE_ROOT}{module}",), CPP_LAYERED_SUFFIXES):
                 continue
             table = read_layer_table(module, self.root)
             map_layer: dict[str, int] = table["layer"]
@@ -169,7 +169,7 @@ class TargetIncludePart(RulePart):
     key = "targets"
 
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
-        if not scope.whole_repo and not (scope.touches(("Source", "Test"), CPP_LAYERED_SUFFIXES) or scope.touches(("Source",), (".module.json",))):
+        if not scope.whole_repo and not (scope.touches((SOURCE_FOLDER, TEST_FOLDER), CPP_LAYERED_SUFFIXES) or scope.touches((SOURCE_FOLDER,), (".module.json",))):
             return []
         # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 줄도 읽지 않는다.
         list_file = list_repo_files(self.root)
@@ -557,7 +557,7 @@ class HeaderIncludeLimitsRule(LintRule):
     def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
         # 상한은 헤더의 포함 사슬만 본다 — .cpp 만 바뀐 커밋은 수가 바뀌지 않는다
         baseline = Baseline.load(self.root, self.id)
-        if not scope.whole_repo and not scope.touches(roots=("Source",), suffixes=CPP_HEADER_SUFFIXES, files=(baseline.path,)):
+        if not scope.whole_repo and not scope.touches(roots=(SOURCE_FOLDER,), suffixes=CPP_HEADER_SUFFIXES, files=(baseline.path,)):
             return []
         # 상한을 올렸는지는 기준선이 바뀐 커밋과 저장소 전체 실행만 본다(바뀌지 않은 기준선은 HEAD 의 것이다 — 헤더 커밋마다 `git show` 를 띄웠다).
         list_raised = _find_raised(_read_head_baseline(self.root, baseline.path), baseline) if scope.whole_repo or scope.touches(roots=(), files=(baseline.path,)) else []

@@ -34,7 +34,7 @@ from common import app_run
 from common.config_file import require_config_copy
 from common.run_process import ExitCode
 from common.project_constants import DIR_CACHE, ENV_SW_USER_DATA_ROOT
-from common.project_paths import get_project_root
+from common.project_paths import SOURCE_FOLDER, get_project_root
 from common.key_tables import NetWireVersionLineKey, ScriptMember
 from network_sessions.process_session import (ChildProcess, CtestItem, DEFAULT_PRESET, HUB_SERVER_CONFIG, Launch, MATCH_MINIGAME, MultiProcessSession, NET_LISTENING_ID,
                                               PAIR_SCENARIO_FOLDER, RESPCacheServer, SESSION_EVENT_SECONDS, SESSION_SCENARIO_SECONDS, finish_session, report)
@@ -241,7 +241,7 @@ _CARDS_SCENARIOS = (_scenario("hub_cards_return"), _scenario("hub_cards_partner"
 
 # 부하 봇 — 샤드 하나에 엔진 기본 연결 상한(16)보다 많은 수를 함께 붙인다(결함: 서버 설정이 상한을 옮기지 않아 샤드마다 16 명만 받았다).
 _BOT_COUNT = 32
-_BOT_SCENARIO = Path("Source") / "Programs" / "OnlineLoadBot" / "Scenarios" / "game_udp_session.json"
+_BOT_SCENARIO = Path(SOURCE_FOLDER) / "Programs" / "OnlineLoadBot" / "Scenarios" / "game_udp_session.json"
 _DEV_CERTIFICATE = Path(DIR_CACHE) / "Certificates" / "devserver.pem"  # 개발 서버가 만드는 인증서(C++ `NetSecurity::kDevCertificateFolder` · `kDevCertificateBundleFile`)
 
 CTEST_ITEMS = (

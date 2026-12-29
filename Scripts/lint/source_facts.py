@@ -15,7 +15,7 @@ from common.content_layout import LAYOUT
 from common.cpp_text import CPP_IDENTIFIER, find_param_list_end, get_line_of, match_brace, strip_comments_and_strings
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import CPP_TEXT_SUFFIXES, ENGINE_CPP_SUFFIXES, SHADER_SOURCE_EXTENSIONS
-from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SOURCE_ROOT, THIRD_PARTY_FOLDER
+from common.project_paths import CODE_ROOTS, SCRIPT_TEST_ROOT, SOURCE_FOLDER, SOURCE_ROOT, TEST_FOLDER, THIRD_PARTY_FOLDER
 from common.repo_index import Facts, LintScope, list_repo_files, open_facts, read_texts
 
 
@@ -528,7 +528,7 @@ SHELL_FUNCTION = re.compile(r"^[ \t]*(?:function[ \t]+)?([A-Za-z_]\w*)[ \t]*\(\)
 CMAKE_FUNCTION = re.compile(r"\b(?:function|macro)\s*\(\s*([A-Za-z_]\w*)", re.I)
 CMAKE_OPTION = re.compile(r"\boption\s*\(\s*([A-Za-z_]\w*)", re.I)
 CMAKE_FUNCTION_SHAPE = re.compile(r"sw_[a-z0-9]+(?:_[a-z0-9]+)*")
-CMAKE_OUTSIDE_ROOTS = ("Source", "Test", "ThirdParty")   # cmake/ 밖의 CMake — 함수 꼴만 본다(파일 · 폴더 이름은 그 뿌리의 규칙이 본다)
+CMAKE_OUTSIDE_ROOTS = (SOURCE_FOLDER, TEST_FOLDER, THIRD_PARTY_FOLDER)   # cmake/ 밖의 CMake — 함수 꼴만 본다(파일 · 폴더 이름은 그 뿌리의 규칙이 본다)
 FOREIGN_CMAKE_PART = "vcpkg-port"                        # 받아 온 vcpkg 포트는 남의 코드다
 GENERATED_SHADER_HASH = re.compile(r"_[0-9a-f]{8}$")     # `<줄기>_<내용 해시>.hlsl`(`MaterialGraphCooker::makeShaderPath`)
 
