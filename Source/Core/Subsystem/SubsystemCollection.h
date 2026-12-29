@@ -59,6 +59,15 @@ namespace sw
     inline constexpr bool kIsAbsentSubsystem<T, std::void_t<typename T::DevService>> = build::IsAbsentInShipping<typename T::DevService>::kValue;
 
     /**
+     * @brief @p T 가 `static constexpr bool kPublishedByMany = true;` 를 둔 인터페이스인지입니다. 한 범위의 서브시스템 여럿이 같은 @p T 로 공개해도 되고, 쓰는 쪽은 하나를 찾지 않고
+     *        `SubsystemCollection::visitMounted` 로 모두 부른다. 두지 않은 인터페이스는 구현이 하나라 겹친 공개를 거절한다.
+     */
+    template <typename T, typename = void>
+    inline constexpr bool kIsPublishedByMany = false;
+    template <typename T>
+    inline constexpr bool kIsPublishedByMany<T, std::enable_if_t<T::kPublishedByMany>> = true;
+
+    /**
      * @class ISubsystemLocator
      * @brief 범위 하나의 읽기 전용 조회 창구입니다. 타입 해시로 이 범위만 찾고, 상위 범위를 알려 줍니다.
      */
@@ -257,13 +266,13 @@ namespace sw
          * @details 낮은 층이 높은 층의 구현을 받는 자리(공개 슬롯)다. 함수 칸 · 정적 포인터를 두고 높은 층이 채우게 하는 대신, 높은 층의 서브시스템이 자기 모듈 범위에서
          *          인터페이스를 공개하고 낮은 층은 그 인터페이스 타입으로 찾는다(언리얼 `IModularFeatures` 의 구현 등록과 같은 자리). @p TInterface 가 이미 같은 객체로
          *          걸려 있으면(소유한 서브시스템의 제 타입) 공개 표시만 더한다.
-         * @return 같은 타입이 다른 객체로 이미 걸려 있으면 false 입니다.
+         * @return 같은 타입이 다른 객체로 이미 걸려 있으면 false 입니다(여럿이 공개하는 인터페이스 `kIsPublishedByMany` 는 거절하지 않는다).
          */
         template <class TInterface, class TObject>
         [[nodiscard]] bool publish( TObject& object )
         {
             static_assert( std::is_base_of_v<TInterface, TObject>, "SubsystemCollection::publish needs a base interface" );
-            return publishEntry( Hash::computeTypeKey<TInterface>(), static_cast<TInterface*>( &object ), findOwner( Hash::computeTypeKey<TObject>() ) );
+            return publishEntry( Hash::computeTypeKey<TInterface>(), static_cast<TInterface*>( &object ), findOwner( Hash::computeTypeKey<TObject>() ), kIsPublishedByMany<TInterface> );
         }
 
         /**
@@ -291,6 +300,19 @@ namespace sw
         SubsystemCollection* findChildScope( string_view name ) const;
         /** @brief 매단 자식이 공개한 칸에서만 찾습니다(이 컬렉션 자신의 칸 · 상위 범위는 보지 않는다). 모듈에 넘기는 "모듈이 공개한 것" 창구가 쓴다. 없으면 nullptr 입니다. */
         void* findInMounted( uint64 typeHash ) const;
+        /** @brief 매단 자식이 @p T 로 공개한 객체마다 @p visit( T& ) 를 부릅니다(매단 순서, 한 자식 안은 공개한 순서). 할당이 없어 프레임마다 불러도 된다. @p visit 안에서 범위를 매달거나 떼지 않는다. */
+        template <class T, class TVisit>
+        void visitMounted( TVisit&& visit ) const
+        {
+            for ( const ScopedMount& mounted : _listMounted )
+            {
+                for ( const Entry& entry : mounted._scope->_listEntry )
+                {
+                    if ( entry._bPublished && entry._typeHash == Hash::computeTypeKey<T>() )
+                        visit( *static_cast<T*>( entry._pObject ) );
+                }
+            }
+        }
 
         /**
          * @brief 소유하지 않는 객체를 타입 @p T 로 겁니다. 객체는 컬렉션보다 오래 살아야 하고, 먼저 사라지면 `unbind` 합니다.
@@ -528,8 +550,8 @@ namespace sw
         void destroyMountedScopes();
         /** @brief 칸을 더합니다. 이 컬렉션의 칸에 같은 타입이 이미 있으면 false 입니다. */
         [[nodiscard]] bool registerEntry( uint64 typeHash, void* pObject, Subsystem* pOwner, SubsystemVisibility visibility = SubsystemVisibility::ScopeOnly );
-        /** @brief 칸을 공개합니다. 같은 객체로 이미 걸렸으면 표시만 더하고, 다른 객체로 걸렸으면 false 입니다. */
-        [[nodiscard]] bool publishEntry( uint64 typeHash, void* pObject, Subsystem* pOwner );
+        /** @brief 칸을 공개합니다. 같은 객체로 이미 걸렸으면 표시만 더하고, 다른 객체로 걸렸으면 @p bAllowMany 일 때만 칸을 하나 더한다(아니면 false). */
+        [[nodiscard]] bool publishEntry( uint64 typeHash, void* pObject, Subsystem* pOwner, bool bAllowMany = false );
         /** @brief 이 컬렉션 자신의 칸에서만 찾습니다(자식 · 상위는 보지 않는다). */
         const Entry* findOwnEntry( uint64 typeHash ) const;
         /** @brief 공개한 칸을 이 컬렉션과 그 자식에서 찾습니다(매단 부모가 부른다). */

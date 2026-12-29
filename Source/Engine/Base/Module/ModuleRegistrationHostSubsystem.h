@@ -4,6 +4,7 @@
  * @details 엔진이 서비스 범위에 둔다(`Engine::initialize`). 모듈을 올리고 내리는 길(`Module/ModuleAutoRegisterHeads.cpp`)의 상태는 모두 여기 있다(정적 맵을 두지 않는다).
  *          모듈을 올리는 길(`engine::ModuleRegistrationUtil::registerModuleTypes`)이 그 모듈의 등록자 사슬을 넘기면 고른 범위
  *          (프로세스 · 엔진)에 모듈 이름의 자식 범위를 매달아 서브시스템을 세우고, 내리는 길(`engine::ModuleRegistrationUtil::unregisterModuleTypes`)이 그 자식 범위째 걷는다.
+ *          게임 인스턴스 범위의 등록자는 모듈이 올라와 있는 동안 들고 있다가 인스턴스가 설 때마다 그 범위에 세운다(`mountGameInstance`).
  *          Shipping 은 모듈을 내리지 않는다 — 자식 범위는 그것을 매단 범위가 사라질 때 함께 사라진다(`SubsystemCollection::destroyAll` 이 자식을 먼저 지운다).
  *          조회 창구(`ISubsystemLocator`)는 매단 자식이 공개한 칸만 본다 — 모듈에 넘기는 서비스 범위가 이것을 부모로 두어(`GameHostLoop::fillModuleSubsystemScope`)
  *          게임 모듈이 호스트 전용 서비스는 못 보고 모듈이 공개한 구현(암호 제공자 …)만 찾게 한다. 에디터 모듈의 창구(`getHostModuleLocator`)는 거기에 더해
@@ -83,6 +84,14 @@ namespace sw
         [[nodiscard]] bool mountModule( string_view moduleName, const ModuleSubsystemAutoRegister* pHead );
         /** @brief 모듈 @p moduleName 의 자식 범위를 모든 범위에서 떼고 지웁니다(그 서브시스템을 종료 · 역순 소멸). 없으면 아무것도 하지 않습니다. */
         void unmountModule( string_view moduleName );
+        /**
+         * @brief 올라온 모듈이 게임 인스턴스 범위로 등록한 서브시스템(`ModuleSubsystemScope::GameInstance`)을 @p gameScope 에 매달아 세웁니다. 게임 인스턴스가 기동에서 한 번 부른다.
+         * @details `unmountGameInstance` 까지 올라오고 내려가는 모듈의 것도 그 범위에 더하고 뺀다.
+         * @return 하나라도 초기화에 실패하면 false 입니다(오류를 남긴다). 선 것은 `unmountGameInstance` 가 걷는다.
+         */
+        [[nodiscard]] bool mountGameInstance( SubsystemCollection& gameScope );
+        /** @brief `mountGameInstance` 가 @p gameScope 에 매단 것을 매단 역순으로 걷습니다. 매달지 않은 범위면 아무것도 하지 않습니다. */
+        void unmountGameInstance( const SubsystemCollection& gameScope );
 
         /** @brief 모듈 하나가 마지막으로 걷은 타입 · 열거형 등록자 머리입니다(핫 리로드가 같은 모듈을 다시 올릴 때 쓴다). */
         struct HeadRecord
@@ -164,9 +173,18 @@ namespace sw
             ModuleLocatorType                      _type;
         };
 
+        /** @brief 모듈 하나가 게임 인스턴스 범위로 등록한 줄입니다. 인스턴스마다 다시 세우므로 모듈이 내려갈 때까지 든다. */
+        struct GameInstanceModule
+        {
+            string                                     _name;             ///< 모듈 이름
+            vector<const ModuleSubsystemAutoRegister*> _listAutoRegister; ///< 만든 순서
+        };
+
     private:
-        /** @brief @p scope 의 범위입니다. */
-        SubsystemCollection& resolveScope( ModuleSubsystemScope scope ) const;
+        /** @brief @p scope 의 범위입니다. 게임 인스턴스가 없으면 `GameInstance` 는 nullptr 입니다. */
+        SubsystemCollection* findTargetScope( ModuleSubsystemScope scope ) const;
+        /** @brief @p target 에 모듈 @p moduleName 의 자식 범위를 매달고 @p listAutoRegister 를 세웁니다. 실패하면 오류를 남기고 걷은 뒤 false 입니다. */
+        [[nodiscard]] bool mountInto( SubsystemCollection& target, string_view moduleName, const vector<const ModuleSubsystemAutoRegister*>& listAutoRegister ) const;
         /**
          * @brief @p type 창구의 모듈이 보는 칸에서 @p typeHash 를 찾습니다 — 매단 자식이 공개한 칸(프로세스 범위의 자식이 먼저), 호스트 모듈이면 이어서
          *        엔진 범위부터 상위로 호스트 모듈에 보인다고 선언한 서브시스템. 없으면 nullptr 입니다.
@@ -181,6 +199,8 @@ namespace sw
     private:
         SubsystemCollection*                                     _pProcessScope;                                                 ///< 프로세스 범위(엔진보다 오래 산다)
         SubsystemCollection*                                     _pEngineScope;                                                  ///< 엔진 범위(엔진 기동 단계)
+        SubsystemCollection*                                     _pGameInstanceScope;                                            ///< 지금 게임 인스턴스의 범위(`mountGameInstance`, 없으면 nullptr)
+        vector<GameInstanceModule>                               _listGameInstanceModule;                                        ///< 올라온 모듈이 게임 인스턴스 범위로 등록한 줄(올라온 순서)
         SubsystemHostMask                                        _hostMask;                                                      ///< 자식 서브시스템을 세울 호스트 종류
         MulticastDelegate<void( string_view )>                   _arrPhaseSubscriber[static_cast<uint32>( ModulePhase::Count )]; ///< 단계마다의 구독자(`subscribeModulePhase`)
         unordered_map<string, HeadRecord>                        _mapHead;                                                       ///< 모듈 이름 → 마지막으로 걷은 등록자 머리

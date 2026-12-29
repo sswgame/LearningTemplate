@@ -2,7 +2,6 @@
 
 #include "Core/File/PathUtil.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
@@ -10,8 +9,8 @@
 #include "Engine/World/Scene/Scene.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
-#include "Game/Framework/Runtime/Base/Flow/IGame.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/TickableGameInstanceSubsystem.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestPrefabField.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestScene.h"
 #include "Game/Samples/Hub/Client/Dev/StressTestSceneSettings.h"
@@ -22,12 +21,15 @@ namespace sw
     /**
      * @class HubClientSubsystem
      * @brief 빈 게임의 클라이언트 전용 부분입니다 — 측정 벤치(`StressTestScene`)와 모듈 렌더 확장 시연(`TestbedRenderDemo`)을 든다.
-     * @details 게임 인스턴스가 기동에 하나 만들어 들고(`IGameClientSubsystem`), 같이 사라진다. 전용 서버와 배포 구성은 이 소스(Client/Dev/)를 짓지 않는다.
+     * @details 게임 인스턴스가 기동에 세우고(`IGameClientSubsystem`), 종료에서 내린다. 전용 서버와 배포 구성은 이 소스(Client/Dev/)를 짓지 않는다.
      */
     class HubClientSubsystem final : public IGameClientSubsystem
     {
     public:
-        bool initialize() override
+        static constexpr SubsystemSimulationState kSimulationState = SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 측정 벤치 · 렌더 시연
+
+        SW_SUBSYSTEM_NAME( "HubClientSubsystem", MemoryTag::Game );
+        SubsystemInitResult initializeSubsystem() override
         {
             // 모듈 렌더 확장 시연: 렌더 스레드 확장 객체(패스 둘)와 큐브 프록시를 등록한다. 패스의 셰이더는 파이프라인
             // `dev/engine/pipelines/extension_pass_pipeline.xml` 의 `_listExtensionShader` 가 선언한다 — 확장 셰이더를 선언하지 않은 파이프라인에서는 확장이 쉰다(오류 아님).
@@ -40,12 +42,18 @@ namespace sw
             _benchScene = make_unique<StressTestScene>();
             // 첫 씬을 함께 준 프리팹 벤치는 그 씬(바닥 · 내비메시)을 무대로 쓴다. 지금 세우면 씬이 열리며 함께 내려가므로, 씬이 선 뒤 세우고 첫 씬은 게임이 열게 한다.
             _stageScenePath = StressTestPrefabField::isRequested() ? GameSceneSubsystem::getFirstSceneOverride() : string{};
-            if ( _stageScenePath.empty() == false )
-                return false;
-            if ( _benchScene->spawnFromGlobals() == false )
+            if ( _stageScenePath.empty() && _benchScene->spawnFromGlobals() == false )
                 _benchScene.reset();
-            return _benchScene != nullptr;
+            return SubsystemInitResult::Succeeded;
         }
+        void shutdownSubsystem() override
+        {
+            _renderDemo.reset();
+            _benchScene.reset();
+        }
+
+        /** @brief 무대를 기다리는 벤치는 게임의 첫 씬 위에 서므로 첫 씬을 대신하지 않습니다. */
+        bool hasOwnFirstScene() const override { return _benchScene != nullptr && _stageScenePath.empty(); }
 
         void update( GameSeconds deltaTime ) override
         {
@@ -65,7 +73,7 @@ namespace sw
 
         void onAfterStateDeserialize() override
         {
-            // 모듈 리로드나 RHI 교체는 새 인스턴스를 만들고(initialize 가 벤치를 한 번 만듭니다) 곧바로 상태를 복원합니다.
+            // 모듈 리로드나 RHI 교체는 새 인스턴스를 만들고(초기화가 벤치를 한 번 만듭니다) 곧바로 상태를 복원합니다.
             // 무대를 기다리는 벤치는 아직 세운 것이 없으니 다음 update 가 복원된 씬에 세운다.
             if ( _stageScenePath.empty() == false )
                 return;
@@ -96,14 +104,5 @@ namespace sw
         unique_ptr<TestbedRenderDemo> _renderDemo;     ///< 렌더 확장 시연의 등록 수명 — 사라지면 flush 한 뒤 등록이 풀린다(핫 리로드 때 남지 않는다)
     };
 
-    /** @class HubClientSubsystemFactory @brief 빈 게임의 클라이언트 전용 부분을 만드는 모듈 창구입니다(`SW_MODULE_PROVIDER`). 이름 해시가 함수 서명 글이라 `sw` 에 둔다. */
-    class HubClientSubsystemFactory final : public IGameClientSubsystemFactory
-    {
-    public:
-        static constexpr const utf8* kModuleProviderName = "HubClientSubsystemFactory";
-
-        unique_ptr<IGameClientSubsystem> createClientSubsystem() override { return make_unique<HubClientSubsystem>(); }
-    };
-
-    SW_MODULE_PROVIDER( Engine, HubClientSubsystemFactory, IGameClientSubsystemFactory );
+    SW_MODULE_SUBSYSTEM( GameInstance, HubClientSubsystem, IGameClientSubsystem );
 } // namespace sw

@@ -614,16 +614,16 @@ namespace sw
         return true;
     }
 
-    bool SubsystemCollection::publishEntry( uint64 typeHash, void* pObject, Subsystem* pOwner )
+    bool SubsystemCollection::publishEntry( uint64 typeHash, void* pObject, Subsystem* pOwner, bool bAllowMany )
     {
         Entry* const pEntry = VectorUtil::findBy<&Entry::_typeHash>( _listEntry, typeHash );
-        if ( pEntry != nullptr )
+        if ( pEntry != nullptr && pEntry->_pObject == pObject )
         {
-            if ( pEntry->_pObject != pObject )
-                return false;
             pEntry->_bPublished = true;
             return true;
         }
+        if ( pEntry != nullptr && bAllowMany == false )
+            return false;
         Entry entry{ typeHash, pObject, pOwner };
         entry._bPublished = true;
         _listEntry.push_back( entry );

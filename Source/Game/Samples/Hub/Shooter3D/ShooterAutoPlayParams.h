@@ -20,7 +20,7 @@ namespace sw
     struct ShooterAutoPlayParams
     {
         /**
-         * @brief 쏘지 않고 다가온 적을 근접으로만 칠 스위치입니다(블랙보드 `MeleeOnly` · `Melee`). 개발 부분이 생길 때 걸고(`Dev/ShooterDevSubsystem.cpp`, `-gv_shooterAutoMelee`) 질 때 푼다.
+         * @brief 쏘지 않고 다가온 적을 근접으로만 칠 스위치입니다(블랙보드 `MeleeOnly` · `Melee`). 개발 부분이 설 때 걸고(`Dev/ShooterDevSubsystem.cpp`, `-gv_shooterAutoMelee`) 질 때 푼다.
          *        쏘면서 근접도 치면 적이 닿는 거리까지 살아 오는지가 교전 결과에 달려 근접을 보는 시나리오가 판마다 갈렸다.
          * @details 값이 아니라 스위치를 가리킨다 — 개발 부분의 갱신은 게임 플레이 중에만 돌아(에디터의 넷 시뮬은 아니다) 매 프레임 옮기면 그 월드에는 닿지 않았다.
          */

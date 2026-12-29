@@ -7,6 +7,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
@@ -24,7 +25,6 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
-#include "Game/Framework/Runtime/Base/Flow/IGame.h"
 #include "Game/Framework/Runtime/Base/Flow/IGameInstanceClientHook.h"
 #include "Game/Framework/Runtime/Base/Flow/ILoadingScreen.h"
 #include "Game/Framework/Runtime/Base/GameData/IGameSettingsOverride.h"
@@ -40,6 +40,7 @@
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/TickableGameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDataWatcher.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
@@ -128,7 +129,6 @@ namespace sw
         , _pAppearanceWatcher{}
         , _pAutosave{}
         , _pGameFeatureScope{}
-        , _pDevSubsystem{}
         , _loadedAudioEvents{}
         , _listBoundCatalog{}
         , _listFollowedService{}
@@ -351,13 +351,25 @@ namespace sw
         if ( activateGameFeatures() == false )
             return false;
         timings.mark( "gameFeatures" );
-        startFirstScene();
+        // 게임 모듈이 이 인스턴스 범위에 등록한 부분(클라이언트 전용 · 개발 전용)은 카탈로그와 게임 기능이 다 선 뒤에 세운다. 첫 씬을 대신할 수 있어 그 요청보다 먼저다.
+        if ( GameInstanceSubsystem::getSubsystem<ModuleRegistrationHostSubsystem>().mountGameInstance( _gameScope ) == false )
+            return false;
+        timings.mark( "moduleSubsystems" );
+        bool bOwnFirstScene = false;
+        _gameScope.visitMounted<IGameClientSubsystem>( [&bOwnFirstScene]( const IGameClientSubsystem& subsystem )
+        { bOwnFirstScene = bOwnFirstScene || subsystem.hasOwnFirstScene(); } );
+        if ( bOwnFirstScene == false )
+            startFirstScene();
         timings.mark( "firstScene" );
         SW_LOG_INFO_ID( "GameInstance.StartPhases", "게임 인스턴스 시작 단계: %#", timings.describe() );
-        // 개발 전용 부분은 게임이 다 선 뒤에 붙는다(게임 `Dev/` 의 공장 — 배포 구성에는 없다).
-        if ( IGameDevSubsystemFactory* const pDevFactory = GameInstanceSubsystem::findSubsystem<IGameDevSubsystemFactory>() )
-            _pDevSubsystem = pDevFactory->createDevSubsystem();
         return true;
+    }
+
+    template <class TVisit>
+    void GameInstance::visitTickableSubsystems( TVisit&& visit ) const
+    {
+        _gameScope.visitMounted<IGameClientSubsystem>( visit );
+        _gameScope.visitMounted<IGameDevSubsystem>( visit );
     }
 
     void GameInstance::startFirstScene()
@@ -377,7 +389,9 @@ namespace sw
         _clientSessionOpening.reset();
         _preSessionSave.clear();
         getSubsystem<GameSceneSubsystem>().unregisterSessionCommands(); // 걸지 않았으면(창이 없는 호스트 · 타이틀 씬 없음 · 되감기) 빈 구독이다
-        _pDevSubsystem.reset();                                         // 게임이 세운 것을 보던 부분이라 파생보다 먼저 진다(남길 기록은 소멸자가 쓴다)
+        // 게임이 세운 것을 보던 부분이라 파생보다 먼저 진다(남길 기록은 그 종료가 쓴다). 서다 멈춘 인스턴스는 매단 것이 없어 할 일이 없다.
+        if ( ModuleRegistrationHostSubsystem* const pModuleHost = GameInstanceSubsystem::findSubsystem<ModuleRegistrationHostSubsystem>() )
+            pModuleHost->unmountGameInstance( _gameScope );
         if ( _bDerivedEntered == SW_TRUE )
             onShutdown();
         _bDerivedEntered = SW_FALSE;
@@ -570,7 +584,7 @@ namespace sw
     void GameInstance::update( GameSeconds deltaTime )
     {
         // 프레임 순서의 정본은 이 몸통이다(계약 테스트 `GameInstanceTest.UpdateOrder`): 다시 읽힌 카탈로그 칸(게임 범위 기능 포함) → 맡긴 미니게임 진입 → 씬 흐름(페이드 · 로딩 화면 ·
-        // 끝난 로드 알림) → 세이브 완료 → 넷 세션 → 온라인 세션 · 통계 · 외형 감시 → 파생 프레임 훅 → 개발 부분 → 자동 저장 → 리플레이 키.
+        // 끝난 로드 알림) → 세이브 완료 → 넷 세션 → 온라인 세션 · 통계 · 외형 감시 → 파생 프레임 훅 → 클라이언트 부분 → 개발 부분 → 자동 저장 → 리플레이 키.
         for ( const Delegate<void()>& follow : _listFollowedService )
         {
             follow();
@@ -605,10 +619,10 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Game.update.game" );
             onUpdate( deltaTime );
         }
-        if ( _pDevSubsystem != nullptr )
         {
-            SW_PROFILE_SCOPE( "GT.Game.update.dev" );
-            _pDevSubsystem->update( deltaTime );
+            SW_PROFILE_SCOPE( "GT.Game.update.moduleSubsystems" );
+            visitTickableSubsystems( [deltaTime]( TickableGameInstanceSubsystem& subsystem )
+            { subsystem.update( deltaTime ); } );
         }
         if ( _pAutosave != nullptr )
         {
@@ -750,7 +764,7 @@ namespace sw
 
     bool GameInstance::beginStateCapture()
     {
-        // 순서: 컴포넌트 상태를 뜨고 세운 것을 걷기 → 파생 훅 → 봉투(파생의 리플렉션 상태 포함).
+        // 순서: 컴포넌트 상태를 뜨고 세운 것을 걷기 → 파생 훅 · 모듈이 등록한 부분 → 봉투(파생의 리플렉션 상태 포함).
         if ( _stateSnapshot.beginCapture() == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.StateCaptureFailed", "The component state could not be captured - the snapshot is not taken" );
@@ -758,12 +772,14 @@ namespace sw
         }
         SW_PROFILE_SCOPE( "GT.StateCapture.hook" );
         onBeforeStateSerialize();
+        visitTickableSubsystems( []( TickableGameInstanceSubsystem& subsystem )
+        { subsystem.onBeforeStateSerialize(); } );
         return true;
     }
 
     expected<void, SnapshotRestoreFailure> GameInstance::readStateEnvelope( SerializePurpose purpose, const void* pInBuffer, uint32 size, unordered_map<uint64, uint64>* pOutMapObjectID )
     {
-        // 순서: 봉투(검증 → 씬 · 리플렉션 상태 교체, 컴포넌트 상태 돌려주기) → 파생 훅.
+        // 순서: 봉투(검증 → 씬 · 리플렉션 상태 교체, 컴포넌트 상태 돌려주기) → 파생 훅 · 모듈이 등록한 부분.
         expected<void, SnapshotRestoreFailure> result = _stateSnapshot.readEnvelope( purpose, getStateTypeInfo(), getStateInstance(), pInBuffer, size, pOutMapObjectID );
         if ( result.has_value() == false )
         {
@@ -774,6 +790,8 @@ namespace sw
         }
         getSubsystem<SaveGameSubsystem>().notifySceneRestored(); // 성공한 복원이 깨진 씬을 덮었다
         onAfterStateDeserialize();
+        visitTickableSubsystems( []( TickableGameInstanceSubsystem& subsystem )
+        { subsystem.onAfterStateDeserialize(); } );
         return result;
     }
 
