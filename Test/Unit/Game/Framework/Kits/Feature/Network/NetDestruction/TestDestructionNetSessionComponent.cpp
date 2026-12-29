@@ -26,8 +26,8 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Object/Component/ComponentTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
-#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
+#include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -232,24 +232,24 @@ SW_TEST_CASE( DestructionReplicationTest, BodyMessagesRejectTruncatedAndTrailing
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionHashMessage>( hash ) ) );
     const vector<uint8> listExact = NetMessageWriterTestAccess::getBytes( writer );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( client, 0, listExact ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, listExact ) );
 
     const vector<uint8> listTruncated( listExact.begin(), listExact.end() - 1 );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, listTruncated ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, listTruncated ) );
     vector<uint8> listTrailing = listExact;
     listTrailing.push_back( 0xFF );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, listTrailing ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, listTrailing ) );
 
     DestructionSnapshotBody snapshot; // 바이트가 없다 — 서버가 보낼 상태가 없다는 답이다
     snapshot._netID = 42;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotMessage>( snapshot ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
 
     // 클라이언트는 스냅숏 요청(클라이언트 → 서버)을 맡지 않는다.
     DestructionSnapshotRequestBody request;
     request._netID = 42;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotRequestMessage>( request ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::NotMine == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::NotMine == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
 }
 
 /**
@@ -263,14 +263,14 @@ SW_TEST_CASE( DestructionReplicationTest, PoseMessagesRejectTrailingBytesAndNonU
     body._netID    = 42; // 등록 없음
     body._listRest = { DestructionRestPose{ 5u, {} } };
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionPoseMessage>( body, NetChannelType::Unreliable ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     vector<uint8> listTrailing = NetMessageWriterTestAccess::getBytes( writer );
     listTrailing.push_back( 0xFF );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, listTrailing ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, listTrailing ) );
 
     body._listRest.push_back( DestructionRestPose{ 6u, { float3{}, quaternion{ 0.0f, 0.0f, 0.0f, 0.5f } } } );
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionPoseMessage>( body, NetChannelType::Unreliable ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
 }
 
 /**
@@ -290,7 +290,7 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
     {
         hash._eventCount = index + 100; // 아직 오지 않은 사건 수 — 비교가 줄에서 기다린다
         SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionHashMessage>( hash ) ) );
-        SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+        SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
     SW_EXPECT_EQUAL( uint32{ 12 }, client.getStats()._overflowCount );
 
@@ -298,7 +298,7 @@ SW_TEST_CASE( DestructionReplicationTest, ClientBuffersAreCapped )
     for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
     {
         SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
-        SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+        SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
     SW_EXPECT_EQUAL( uint32{ 12 } + static_cast<uint32>( DestructionReplicationClient::kMaxFutureEventCount ) + 1, client.getStats()._overflowCount );
     SW_EXPECT_EQUAL( uint32{ 1 }, client.getStats()._hashMismatchCount ); // 스냅숏 요청
@@ -356,7 +356,7 @@ SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInte
     request._netID = kNetID;
     NetMessageWriter writer;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotRequestMessage>( request ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( server, kConnectionID, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( server, kConnectionID, NetMessageWriterTestAccess::getBytes( writer ) ) );
     step( firstTick + 1 );
     step( firstTick + intervalTicks - 1 );
     SW_EXPECT_EQUAL( uint64{ 1 }, server.getStats()._snapshotCount ); // 간격 안이라 줄에서 기다린다
@@ -385,7 +385,7 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
         for ( uint32 index = 1; index <= DestructionReplicationClient::kMaxFutureEventCount + 1; ++index )
         {
             SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionEventMessage>( DestructionEventBody{ 42u, 3u, index, {}, {} } ) ) );
-            SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
+            SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
         }
     };
     overflow();
@@ -402,11 +402,11 @@ SW_TEST_CASE( DestructionReplicationTest, UnservableSnapshotRequestIsAnswered )
     DestructionSnapshotRequestBody request;
     request._netID = 42; // 서버에 등록하지 않은 오브젝트
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetDestructionMessage::Table, NetDestructionSnapshotRequestMessage>( request ) ) );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( server, kConnectionID, NetMessageWriterTestAccess::getBytes( writer ) ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( server, kConnectionID, NetMessageWriterTestAccess::getBytes( writer ) ) );
     const vector<test::FakeNetPeers::Sent> listSent = peers.takeSent();
     SW_REQUIRE_EQUAL( size_t{ 1 }, listSent.size() );
     SW_EXPECT_EQUAL( kConnectionID, listSent[0]._connectionID );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( client, 0, listSent[0]._bytes ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( client, 0, listSent[0]._bytes ) );
 
     overflow();
     SW_EXPECT_EQUAL( uint32{ 2 }, client.getStats()._hashMismatchCount ); // 기다림이 풀려 다시 묻는다

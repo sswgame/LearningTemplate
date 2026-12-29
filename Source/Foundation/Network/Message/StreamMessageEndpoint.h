@@ -59,12 +59,6 @@ namespace sw
 
     class ITLSContext;
 
-    /** @brief 스트림 엔드포인트의 TLS 설정입니다. 컨텍스트(인증서와 신뢰 목록)는 `INetSecurityProvider::createTLSContext` 로 만들어 엔드포인트보다 오래 두며, 없으면 평문입니다. */
-    struct StreamSecurityDesc
-    {
-        ITLSContext* _pTLSContext{ nullptr };
-    };
-
     struct StreamEndpointDesc
     {
         int32 _maxFrameBodySize{ StreamFrameView::kDefaultMaxFrameSize };
@@ -82,7 +76,8 @@ namespace sw
         Duration           _pingInterval{ Duration::fromSeconds( 15 ) };     ///< 0이면 끈다. 전송의 유휴 시한보다 짧게 잡는다.
         Duration           _handshakeTimeout{ Duration::fromSeconds( 10 ) }; ///< 열림(TLS 핸드셰이크 끝)까지의 상한. 0이면 끈다 — 1 바이트씩 흘려 유휴 시한을 넘기지 않는 연결이 슬롯을 쥐지 못하게(감사 N-10)
         NetCompressionDesc _compression{};                                   ///< 보내는 프레임 본문의 압축(기본값은 꺼짐). 받는 쪽은 설정과 상관없이 레지스트리에 있는 코덱이면 푼다.
-        StreamSecurityDesc _security{};                                      ///< TLS 컨텍스트가 있으면 모든 연결이 TLS 를 쓴다. 열림은 핸드셰이크가 끝난 뒤에 알린다.
+        /** @brief 있으면 모든 연결이 TLS 를 쓴다(`INetSecurityProvider::createTLSContext` 로 만들어 엔드포인트보다 오래 둔다). 열림은 핸드셰이크가 끝난 뒤에 알린다. 없으면 평문이다. */
+        ITLSContext* _pTLSContext{ nullptr };
     };
 
     /**
@@ -113,7 +108,7 @@ namespace sw
      *          멈춘 채 연결이 끊기면(RST · WebSocket Close) 아직 쌓지 않은 프레임은 버린다. FIN 은 멈춘 동안 읽지 않으므로 그 앞의 프레임을 잃지 않는다.
      *          핑과 퐁은 엔드포인트가 스스로 응답한다.
      *          송신 큐가 넘치면 메시지를 버리지 않고 연결을 끊는다(SendQueueOverflow). 버리면 그 위 계층의 순서가 깨지기 때문이다. 보내기는 어느 스레드에서나 가능하다.
-     *          `_security._pTLSContext` 가 있으면 연결마다 TLS 세션을 두고 모든 바이트가 그 세션을 지난다.
+     *          `_pTLSContext` 가 있으면 연결마다 TLS 세션을 두고 모든 바이트가 그 세션을 지난다.
      *          열림은 핸드셰이크가 끝난 뒤에 알리고, 핸드셰이크나 레코드 검증에 실패하면 SecurityFailure 로 끊어 열림 없이 닫힘만 알린다.
      *          핸드셰이크 중에 보낸 프레임은 세션이 모았다가 끝나면 보낸다. 위 계층은 TLS 를 모른다.
      * @code

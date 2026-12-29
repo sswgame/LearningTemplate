@@ -203,7 +203,6 @@ namespace sw
         , _updateDepth{ 0 }
         , _idleWake{ 0 }
         , _clientIndex{}
-        , _receiveCursor{ 0 }
         , _role{ NetPeerRole::Client }
         , _bConnectPending{ SW_FALSE }
         , _bHasCredentials{ SW_FALSE }
@@ -274,17 +273,6 @@ namespace sw
         }
         deliverFinished( listFinished );
         return true;
-    }
-
-    optional<NetEndpoint::PacketType> NetEndpoint::peekPacketType( const uint8* pData, int32 size )
-    {
-        if ( pData == nullptr || size <= NetEndpointInternal::kHeaderSize )
-            return nullopt;
-        BitReader    reader( pData + NetEndpointInternal::kHeaderSize, size - NetEndpointInternal::kHeaderSize );
-        const uint32 type = reader.readBits( NetEndpointInternal::kTypeBits );
-        if ( type < static_cast<uint32>( PacketType::Count ) )
-            return static_cast<PacketType>( type );
-        return nullopt;
     }
 
     uint32 NetEndpoint::computePacketChecksum( uint32 headerID, const uint8* pBody, int32 size )
@@ -1702,33 +1690,6 @@ namespace sw
         outTable.addTable( _sentTypeStats );
     }
 
-    bool NetEndpoint::receiveMessage( int32& outConnectionID, NetChannelType& outChannel, SecretBuffer& outBuffer )
-    {
-        scoped_lock<mutex> lock{ _mutex };
-        const int32        slotCount = _slotTable.getCount();
-        for ( int32 step = 0; step < slotCount; ++step )
-        {
-            const int32      index = ( _receiveCursor + step ) % slotCount;
-            NetEndpointSlot& slot  = _slotTable.get( index );
-            // 상대가 닫은 연결이 남긴 메시지도 끊김 사건을 꺼내기(`pollEvents`) 전까지 꺼낼 수 있다.
-            const bool bReadable = slot._state == NetConnectionState::Connected || slot.hasClosedConnection();
-            if ( bReadable == false )
-                continue;
-            for ( const NetChannelType channelType : EnumRange<NetChannelType>{} )
-            {
-                if ( slot._connection->receiveMessage( channelType, outBuffer ) )
-                {
-                    outConnectionID = index;
-                    outChannel      = channelType;
-                    _receiveCursor  = index; // 다음에는 같은 연결부터 이어서 비운다.
-                    return true;
-                }
-            }
-        }
-        _receiveCursor = slotCount > 0 ? ( _receiveCursor + 1 ) % slotCount : 0;
-        return false;
-    }
-
     void NetEndpoint::disconnect( int32 connectionID, NetLinger linger )
     {
         // 끊김 알림은 바로 보낸다(곧 엔드포인트를 없앨 수 있다). 이 스레드의 사본으로 잠금 밖에서 보낸다.
@@ -1786,14 +1747,6 @@ namespace sw
             if ( event._type == NetEndpointEvent::Type::Disconnected && _slotTable.isValid( event._connectionID ) )
                 _slotTable.release( event._connectionID );
         }
-    }
-
-    void NetEndpoint::pollEvents( vector<NetEndpointEvent>& outListEvent )
-    {
-        scoped_lock<mutex> lock{ _mutex };
-        releaseDisconnectedSlots( _listEvent );
-        outListEvent.insert( outListEvent.end(), _listEvent.begin(), _listEvent.end() );
-        _listEvent.clear();
     }
 
     void NetEndpoint::pollInbound( NetInbound& outInbound )
@@ -1896,12 +1849,6 @@ namespace sw
         counters._connectedCount             = _slotTable.countConnected();
         counters._occupiedCount              = _slotTable.countOccupied();
         return counters;
-    }
-
-    uint32 NetEndpoint::getProtocolID() const
-    {
-        scoped_lock<mutex> lock{ _mutex };
-        return _protocolID;
     }
 
     bool NetEndpoint::isConnectionSaturated( int32 connectionID ) const

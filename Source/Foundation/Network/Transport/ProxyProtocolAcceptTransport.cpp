@@ -5,7 +5,6 @@
 #include "Core/Concurrency/scoped_lock.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
 namespace sw
@@ -70,19 +69,6 @@ namespace sw
         if ( outHeader._source.getIpv4() == 0 || outHeader._source._port == 0 )
             return StreamParseResult::Failed; // 쓸 수 없는 출처다
         return StreamParseResult::Complete;
-    }
-
-    void ProxyProtocolHeader::appendIpv4( vector<uint8>& outBytes, const NetAddress& source, const NetAddress& destination )
-    {
-        using Internal = ProxyProtocolAcceptTransportInternal;
-        outBytes.insert( outBytes.end(), Internal::kSignature.begin(), Internal::kSignature.end() );
-        outBytes.push_back( static_cast<uint8>( Internal::kVersion2 | Internal::kCommandProxy ) );
-        outBytes.push_back( Internal::kFamilyStreamIpv4 );
-        ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, static_cast<uint16>( kIpv4AddressSize ) );
-        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, source.getIpv4() );
-        ByteOrderCodec::appendUint32<ByteOrder::Big>( outBytes, destination.getIpv4() );
-        ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, source._port );
-        ByteOrderCodec::appendUint16<ByteOrder::Big>( outBytes, destination._port );
     }
 
     ProxyProtocolAcceptTransport::ProxyProtocolAcceptTransport( unique_ptr<IStreamTransport> pInner, vector<uint32> listTrustedProxy )

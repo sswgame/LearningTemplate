@@ -6,7 +6,7 @@
 #include "Foundation/Network/Transport/ProxyProtocolAcceptTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
-#include "Unit/Foundation/Network/Transport/ProxyProtocolHeaderTestAccess.h"
+#include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 
 SW_TEST_FILE_BEGIN( TestProxyProtocol )
@@ -24,7 +24,7 @@ namespace
     vector<uint8> makeHeader()
     {
         vector<uint8> bytes;
-        ProxyProtocolHeaderTestAccess::appendIpv4( bytes, kClient, kServer );
+        test::NetTestUtil::appendProxyProtocolIpv4( bytes, kClient, kServer );
         return bytes;
     }
 

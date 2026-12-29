@@ -12,6 +12,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -331,7 +332,7 @@ SW_TEST_CASE( StreamNetTransportTest, PlatformHalfOpenConnectionClosesAtHandshak
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
     SW_EXPECT_TRUE( runUntil( [&]()
-    { return serverHost.receiveMessage( connectionID, channel, buffer ); } ) );
+    { return test::NetInboundReader{ serverHost }.tryReadMessage( connectionID, channel, buffer ); } ) );
     SW_EXPECT_EQUAL( 1, serverHost.getCounters()._connectedCount );
     halfOpen->shutdown();
 }
@@ -375,7 +376,8 @@ SW_TEST_CASE( StreamNetTransportTest, EndpointConnectsOverStream )
     for ( int32 step = 0; step < 300 && received < 8; ++step )
     {
         stepOnce();
-        while ( server.receiveMessage( connectionID, channel, buffer ) )
+        test::NetInboundReader serverReader{ server };
+        while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
         {
             SW_EXPECT_EQUAL( received, static_cast<int32>( buffer.data()[0] ) );
             ++received;

@@ -9,7 +9,8 @@
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
+#include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestTypeTable.h"
 
@@ -66,7 +67,8 @@ namespace
                 cluster.step( 1.0 / 20.0 );
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
-                    while ( cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
+                    test::NetInboundReader clientReader{ cluster.getClient( index ) };
+                    while ( clientReader.tryReadMessage( connectionID, channel, buffer ) )
                     {
                     }
                 }
@@ -307,18 +309,18 @@ SW_TEST_CASE( MMOReplicatorTest, ClientViewRejectsTrailingBytesAndHugeCounts )
     writeMMOEnterForTest( writer, 42 );
     vector<uint8> listTrailing = writer.getBytes();
     listTrailing.push_back( 0xFF );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( view, 0, listTrailing ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( view, 0, listTrailing ) );
     SW_EXPECT_EQUAL( 0, view.getNetObjectCount() );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( view, 0, writer.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( view, 0, writer.getBytes() ) );
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
 
     writer.clear();
     writer.writeBits( NetMMOMessage::Table::getTypeOf<NetMMOLeaveMessage>(), 8 );
     writer.writeBits( 0, 8 );                                                                                                 // 월드 세대
     writer.writeBits( NetMMOLimit::kMaxLeaveCount + 1, BitMath::computeBitsRequired( 0, NetMMOLimit::kMaxLeaveCount ) ); // 조각 하나에 들 수 없는 수
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( view, 0, writer.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( view, 0, writer.getBytes() ) );
     const uint8 arrTruncatedEnter[] = { NetMMOMessage::Table::getTypeOf<NetMMOEnterMessage>(), 0, 7, 0x80 };
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( view, 0, { { arrTruncatedEnter, 4 } } ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( view, 0, arrTruncatedEnter ) );
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
 }
 
@@ -332,15 +334,15 @@ SW_TEST_CASE( MMOReplicatorTest, ClientViewRefusesUnknownNetObjectType )
     BitWriter     writer;
     SW_EXPECT_LOG( "MMOClientView.UnknownNetObjectType" );
     writeMMOEnterForTest( writer, 42, test::kMMOAbsentType.getValue() );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( view, 0, writer.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( view, 0, writer.getBytes() ) );
     writer.clear();
     writeMMOEnterForTest( writer, 43, 0u );
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( view, 0, writer.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == test::NetTestUtil::dispatchTo( view, 0, writer.getBytes() ) );
     SW_EXPECT_EQUAL( 0, view.getNetObjectCount() );
 
     writer.clear();
     writeMMOEnterForTest( writer, 44, test::kMMOCrateType.getValue() );
-    SW_EXPECT_TRUE( NetHandleResult::Handled == INetMessageHandlerTestAccess::handleMessage( view, 0, writer.getBytes() ) );
+    SW_EXPECT_TRUE( NetHandleResult::Handled == test::NetTestUtil::dispatchTo( view, 0, writer.getBytes() ) );
     const MMONetObject* pNetObject = view.findNetObject( 44 );
     SW_REQUIRE_TRUE( pNetObject != nullptr );
     SW_EXPECT_TRUE( pNetObject->_typeID == test::kMMOCrateType );

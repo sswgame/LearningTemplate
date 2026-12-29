@@ -123,15 +123,15 @@ namespace sw
         // 평문은 같은 기계에만 — 다른 주소로 가는 평문 연결은 맺지 않는다(조용히 TLS 로 바꾸지도 않는다).
         if ( settings._security._type == OnlineClientSecurity::Type::PlaintextLoopback && settings._serverAddress.isLoopback() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "plaintext is only allowed to a loopback address - use OnlineClientSecurity::tls", settings._serverAddress.toString() } );
-        _settings                               = settings;
-        StreamEndpointDesc endpointSettings     = settings._endpointSettings;
-        endpointSettings._security._pTLSContext = settings._security._pTLSContext; // 보안 선택이 컨텍스트의 유일한 길이다
-        _pTransport                             = pTransport;
-        _schemaHash                             = OnlineProtocolRegistry::computeSchemaHash();
-        _ownedEndpoint                          = sw::make_unique<StreamMessageEndpoint>();
-        _ownedRequestClient                     = sw::make_unique<NetRequestClient>();
-        const bool bTransportStartFailed        = pTransport == nullptr || _ownedEndpoint->initialize( pTransport, endpointSettings ) == false ||
-                                                  pTransport->initialize( _ownedEndpoint.get(), settings._transportSettings ) == false;
+        _settings                           = settings;
+        StreamEndpointDesc endpointSettings = settings._endpointSettings;
+        endpointSettings._pTLSContext       = settings._security._pTLSContext; // 보안 선택이 컨텍스트의 유일한 길이다
+        _pTransport                         = pTransport;
+        _schemaHash                         = OnlineProtocolRegistry::computeSchemaHash();
+        _ownedEndpoint                      = sw::make_unique<StreamMessageEndpoint>();
+        _ownedRequestClient                 = sw::make_unique<NetRequestClient>();
+        const bool bTransportStartFailed    = pTransport == nullptr || _ownedEndpoint->initialize( pTransport, endpointSettings ) == false ||
+                                              pTransport->initialize( _ownedEndpoint.get(), settings._transportSettings ) == false;
         if ( bTransportStartFailed )
             return unexpected( Error{ ErrorType::ExternalFailure, "online service client could not start its stream transport" } );
         _ownedRequestClient->initialize( _ownedEndpoint.get() );

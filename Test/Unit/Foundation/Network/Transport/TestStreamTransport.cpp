@@ -15,7 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestWait.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
-#include "Unit/Foundation/Network/Transport/ProxyProtocolHeaderTestAccess.h"
+#include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Network/Transport/StreamSendQueueTestAccess.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
 
@@ -376,7 +376,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformProxyCountsTheOriginalAddressPerRemot
     auto             connectAs     = [&]( const NetAddress& client )
     {
         vector<uint8> header;
-        ProxyProtocolHeaderTestAccess::appendIpv4( header, client, serverAddress );
+        test::NetTestUtil::appendProxyProtocolIpv4( header, client, serverAddress );
         const StreamConnectionHandle handle = fixture._client->connect( serverAddress );
         (void)fixture._client->send( handle, header.data(), static_cast<int32>( header.size() ) ); // 연결 중에 쌓은 바이트는 열린 뒤에 나간다
     };

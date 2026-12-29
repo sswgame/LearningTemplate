@@ -629,8 +629,8 @@ namespace sw
             settings._tlsPrivateKeyPassphrase.secureZero();
             if ( tlsContext.has_value() == false )
                 return unexpected( tlsContext.error() );
-            parts._tlsContext                                     = std::move( *tlsContext );
-            hostSettings._endpointSettings._security._pTLSContext = parts._tlsContext.get();
+            parts._tlsContext                           = std::move( *tlsContext );
+            hostSettings._endpointSettings._pTLSContext = parts._tlsContext.get();
         }
         IStreamTransport* pTransport = settings._pTransport;
         if ( pTransport == nullptr )

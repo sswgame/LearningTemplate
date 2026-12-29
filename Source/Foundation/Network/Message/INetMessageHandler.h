@@ -13,7 +13,6 @@
 #include "Foundation/Network/NetConnectionState.h"
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -49,7 +48,7 @@ namespace sw
     {
         Handled = 0, ///< 받아서 처리했다(낡아서 버린 것도 포함한다. 형식은 맞았다).
         Malformed,   ///< 내 종류인데 본문이 깨졌다. 라우터가 세고 버리며, 다른 처리기나 남은 목록으로 넘기지 않는다.
-        NotMine,     ///< 맡은 종류가 아니다(`handleMessage` 로 직접 전달할 때만 반환한다. 라우터는 마스크로 미리 거른다).
+        NotMine,     ///< 맡은 처리기가 없다. 라우터(`NetMessageRouter::dispatch`)만 낸다 — 처리기에는 맡은 종류만 온다.
         NotReady,    ///< 아직 처리할 수 없다(대상이 서지 않았다). 서술자가 보류를 선언한 종류(`NetHeldMessageDesc`)만 낼 수 있고, 라우터가 보류했다가 순서대로 다시 준다.
     };
 
@@ -102,11 +101,9 @@ namespace sw
      *          - 연결 사건(열림, 닫힘)은 라우터가 메시지보다 먼저 모든 처리기에 알린다. 연결 ID는 슬롯 번호라 다시 쓰이므로,
      *            연결별 상태는 `onConnectionOpened` 에서 새로 시작한다(같은 슬롯에 새 연결이 오면 닫힘, 열림 순서로 그 연결의 메시지보다 앞서 알린다).
      */
-    REFLECT( DevReflect )
     class SW_API INetMessageHandler
     {
     public:
-        REFLECT_BODY( DevReflect );
         INetMessageHandler()          = default;
         virtual ~INetMessageHandler() = default;
 
@@ -196,19 +193,9 @@ namespace sw
 
         /**
          * @brief 맡은 종류의 메시지 하나를 처리합니다. @p body 는 종류 바이트 다음부터입니다.
-         * @details 부르는 쪽은 라우터와 `handleMessage` 둘이고 둘 다 연결 번호가 없는 메시지를 거른다 — 처리기는 `context._connectionID` 가 유효한지 보지 않는다.
+         * @details 라우터만 부르고, 라우터가 연결 번호가 없는 메시지를 거른다 — 처리기는 `context._connectionID` 가 유효한지 보지 않는다.
          * @return 본문을 읽지 못했으면 Malformed 를 반환하며, 라우터가 세고 버립니다. 낡은 것을 버린 경우는 Handled 입니다.
          */
         virtual NetHandleResult handleNetMessage( const NetMessageContext& context, BitReader& body ) = 0;
-
-    private:
-        /** @brief @p type 가 이 처리기의 영역과 마스크 안이면 true 를 반환합니다. */
-        bool isMessageTypeHandled( uint8 type ) const;
-        /**
-         * @brief 메시지 하나(첫 바이트가 종류)를 라우터 없이 직접 전달합니다. 라우터를 쓰지 않는 게임이나 테스트에서 씁니다. 맡은 종류가 아니면 NotMine 을 반환합니다.
-         * @details 직접 전달하는 쪽은 연결 사건도 `onConnectionOpened` 와 `onConnectionClosed` 로 직접 넘긴다.
-         */
-        FUNCTION( TestCallable )
-        NetHandleResult handleMessage( int32 connectionID, vector_reference<const uint8> bytes, NetChannelType channel = NetChannelType::ReliableOrdered );
     };
 } // namespace sw

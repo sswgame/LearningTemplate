@@ -122,7 +122,7 @@ namespace sw
 
     /**
      * @brief 메시지 첫 바이트(종류)의 영역입니다. 네트워크 키트끼리, 그리고 게임 메시지와 섞이지 않게 나눕니다. 한 게임이 키트 둘을 함께 써도 됩니다.
-     *        키트의 `handleMessage` 는 자기 영역의 메시지만 처리하고 나머지는 false 를 반환합니다.
+     *        영역마다 맡은 처리기(`INetMessageHandler::getMessageRangeBase`)에게만 라우터(`NetMessageRouter`)가 넘깁니다.
      */
     struct SW_API NetMessageRange
     {

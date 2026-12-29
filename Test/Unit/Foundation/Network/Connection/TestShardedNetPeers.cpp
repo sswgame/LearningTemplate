@@ -8,6 +8,7 @@
 #include "Foundation/Network/Connection/ShardedNetPeers.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
@@ -83,7 +84,8 @@ namespace
             int32          connectionID = -1;
             NetChannelType channel      = NetChannelType::Unreliable;
             SecretBuffer   buffer;
-            while ( client.receiveMessage( connectionID, channel, buffer ) )
+            test::NetInboundReader clientReader{ client };
+            while ( clientReader.tryReadMessage( connectionID, channel, buffer ) )
             {
                 listValue.push_back( NetTestUtil::readMessageValue( buffer ) );
             }
@@ -114,7 +116,7 @@ SW_TEST_CASE( ShardedNetPeersTest, ConnectionIDsFoldTheShardIndex )
     SW_REQUIRE_TRUE( fixture._lateClient.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
     fixture.run( 30 );
     vector<NetEndpointEvent> listEvent;
-    fixture._lateClient.pollEvents( listEvent );
+    test::NetInboundReader{ fixture._lateClient }.takeEvents( listEvent );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._reason == NetDisconnectReason::ServerFull );
     SW_EXPECT_EQUAL( 2, fixture._peers.getConnectedCount() );

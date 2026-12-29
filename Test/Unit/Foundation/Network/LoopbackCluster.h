@@ -15,6 +15,7 @@
 #include "Foundation/Network/Connection/NetEndpointThread.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 
 namespace sw::test
 {
@@ -89,17 +90,19 @@ namespace sw::test
         template <typename TOnServer, typename TOnClient>
         void deliver( TOnServer&& onServer, TOnClient&& onClient, int32 stepCount )
         {
-            SecretBuffer   buffer;
-            int32          connectionID = -1;
-            NetChannelType channel      = NetChannelType::Unreliable;
+            SecretBuffer     buffer;
+            int32            connectionID = -1;
+            NetChannelType   channel      = NetChannelType::Unreliable;
+            NetInboundReader serverReader{ getServer() };
+            NetInboundReader clientReader{ getClient( 0 ) };
             for ( int32 step = 0; step < stepCount; ++step )
             {
                 this->step();
-                while ( getServer().receiveMessage( connectionID, channel, buffer ) )
+                while ( serverReader.tryReadMessage( connectionID, channel, buffer ) )
                 {
                     onServer( connectionID, buffer, channel );
                 }
-                while ( getClient( 0 ).receiveMessage( connectionID, channel, buffer ) )
+                while ( clientReader.tryReadMessage( connectionID, channel, buffer ) )
                 {
                     onClient( buffer, channel );
                 }
@@ -108,7 +111,7 @@ namespace sw::test
         /** @brief 라우터 없는 테스트에서 붙은 클라이언트를 모두 서버의 월드(세대 1)에 넣습니다 — 월드 범위 메시지는 같은 월드의 연결에만 나간다. */
         void enterWorld();
         /** @brief 엔드포인트마다 네트워크 스레드를 띄웁니다. 하나라도 못 띄우면 false 입니다. */
-        [[nodiscard]] bool startThreads( const NetEndpointThreadDesc& settings = NetEndpointThreadDesc{} );
+        [[nodiscard]] bool startThreads();
         /** @brief 스레드를 모두 멈춥니다(여러 번 불러도 된다). 그 뒤 `step` 을 다시 쓸 수 있다. */
         void stopThreads();
 

@@ -74,7 +74,7 @@ SW_TEST_CASE( NetConnectionTest, ConnectionsResendReliableMessagesInOrderAndDrop
         BitReader ackReader( ackWriter.getBytes().data(), ackWriter.getByteCount() );
         (void)sender.readPacket( time + Duration::fromMilliseconds( 40 ), ackReader ); // ack 만 받으면 된다 — 결과는 아래 수신 메시지로 확인한다
         SecretBuffer buffer;
-        while ( receiver.receiveMessage( NetChannelType::ReliableOrdered, buffer ) )
+        while ( NetTestUtil::tryReadMessage( receiver, NetChannelType::ReliableOrdered, buffer ) )
         {
             listReceived.push_back( NetTestUtil::readMessageValue( buffer ) );
         }
@@ -107,9 +107,9 @@ SW_TEST_CASE( NetConnectionTest, ConnectionsResendReliableMessagesInOrderAndDrop
     SW_EXPECT_TRUE( late.readPacket( kStart + Duration::fromMilliseconds( 200 ), secondReader ) );
     SW_EXPECT_TRUE( late.readPacket( kStart + Duration::fromMilliseconds( 300 ), firstReader ) ); // 패킷은 받지만 그 안의 옛 순서 메시지는 버린다
     SecretBuffer buffer;
-    SW_REQUIRE_TRUE( late.receiveMessage( NetChannelType::UnreliableSequenced, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( late, NetChannelType::UnreliableSequenced, buffer ) );
     SW_EXPECT_EQUAL( 9 << 8, NetTestUtil::readMessageValue( buffer ) );
-    SW_EXPECT_FALSE( late.receiveMessage( NetChannelType::UnreliableSequenced, buffer ) );
+    SW_EXPECT_FALSE( NetTestUtil::tryReadMessage( late, NetChannelType::UnreliableSequenced, buffer ) );
 }
 
 /**
@@ -206,7 +206,7 @@ SW_TEST_CASE( NetConnectionTest, SequencedChannelKeepsOneStreamPerMessageType )
         SW_REQUIRE_TRUE( direct.readPacket( kStart + Duration::fromMilliseconds( 50 ), directReader ) );
         SecretBuffer directBuffer;
         int32        directCount = 0;
-        while ( direct.receiveMessage( NetChannelType::UnreliableSequenced, directBuffer ) )
+        while ( NetTestUtil::tryReadMessage( direct, NetChannelType::UnreliableSequenced, directBuffer ) )
         {
             ++directCount;
         }
@@ -223,7 +223,7 @@ SW_TEST_CASE( NetConnectionTest, SequencedChannelKeepsOneStreamPerMessageType )
     SW_EXPECT_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 300 ), firstReader ) );
     vector<vector<uint8>> listReceived;
     SecretBuffer          buffer;
-    while ( receiver.receiveMessage( NetChannelType::UnreliableSequenced, buffer ) )
+    while ( NetTestUtil::tryReadMessage( receiver, NetChannelType::UnreliableSequenced, buffer ) )
     {
         listReceived.push_back( NetTestUtil::copyBytes( buffer ) );
     }
@@ -273,7 +273,7 @@ SW_TEST_CASE( NetConnectionTest, ReceivedMessageBuffersAreReusedThroughTheCaller
         sender.writePacket( kStart + Duration::fromMilliseconds( 10 ) * round, packet, 300 );
         BitReader reader( packet.getBytes().data(), packet.getByteCount() );
         SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 10 ) * round, reader ) );
-        SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::Unreliable, received ) );
+        SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, received ) );
         SW_EXPECT_TRUE( NetTestUtil::copyBytes( received ) == message );
         if ( round == 0 )
             pFirstStorage = received.data();
@@ -304,7 +304,7 @@ SW_TEST_CASE( NetConnectionTest, UnreliableReceiveOverflowDropsTheOldest )
     SW_EXPECT_FALSE( receiver.hasReceiveOverflowed() );
     SecretBuffer received;
     int32        expected = extraCount; // 앞의 셋을 버렸다
-    while ( receiver.receiveMessage( NetChannelType::Unreliable, received ) )
+    while ( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, received ) )
     {
         SW_EXPECT_EQUAL( expected, static_cast<int32>( received.data()[0] ) | ( static_cast<int32>( received.data()[1] ) << 8 ) );
         ++expected;
@@ -338,7 +338,7 @@ SW_TEST_CASE( NetConnectionTest, ReliableReceiveOverflowIsFlaggedAndDrainingFree
     }
     SW_EXPECT_TRUE( receiver.hasReceiveOverflowed() );
     SecretBuffer received;
-    while ( receiver.receiveMessage( NetChannelType::ReliableOrdered, received ) )
+    while ( NetTestUtil::tryReadMessage( receiver, NetChannelType::ReliableOrdered, received ) )
     {
         ++deliveredSeen;
     }
@@ -389,7 +389,7 @@ SW_TEST_CASE( NetConnectionTest, AfterReliableIgnoresLossOfNonBarrierReliable )
     BitReader reader( packet.getBytes().data(), packet.getByteCount() );
     SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 20 ), reader ) );
     SecretBuffer buffer;
-    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
     SW_EXPECT_EQUAL( 2, NetTestUtil::readMessageValue( buffer ) );
 }
 
@@ -415,17 +415,17 @@ SW_TEST_CASE( NetConnectionTest, AfterReliableUnreliableWaitsForLostReliableMess
     BitReader earlyReader( early.getBytes().data(), early.getByteCount() );
     SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 20 ), earlyReader ) );
     SecretBuffer buffer;
-    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
     SW_EXPECT_EQUAL( 3, NetTestUtil::readMessageValue( buffer ) );
-    SW_EXPECT_FALSE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+    SW_EXPECT_FALSE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
 
     BitWriter resent;
     sender.writePacket( kStart + Duration::fromSeconds( 2 ), resent, 300 );
     BitReader resentReader( resent.getBytes().data(), resent.getByteCount() );
     SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromSeconds( 2 ), resentReader ) );
-    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::ReliableOrdered, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::ReliableOrdered, buffer ) );
     SW_EXPECT_EQUAL( 1, NetTestUtil::readMessageValue( buffer ) );
-    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
     SW_EXPECT_EQUAL( 2, NetTestUtil::readMessageValue( buffer ) );
 }
 
@@ -460,25 +460,25 @@ SW_TEST_CASE( NetConnectionTest, HeldUnreliableWaitsThroughPacketsThatDoNotMoveT
         SW_REQUIRE_TRUE( receiver.readPacket( time, reader ) );
         if ( bAfterReliable )
         {
-            SW_EXPECT_FALSE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+            SW_EXPECT_FALSE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
             continue;
         }
-        SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+        SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
         SW_EXPECT_EQUAL( value, NetTestUtil::readMessageValue( buffer ) );
-        SW_EXPECT_FALSE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+        SW_EXPECT_FALSE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
     }
 
     BitWriter resent;
     sender.writePacket( kStart + Duration::fromSeconds( 2 ), resent, 300 );
     BitReader resentReader( resent.getBytes().data(), resent.getByteCount() );
     SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromSeconds( 2 ), resentReader ) );
-    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::ReliableOrdered, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::ReliableOrdered, buffer ) );
     SW_EXPECT_EQUAL( 1, NetTestUtil::readMessageValue( buffer ) );
-    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
     SW_EXPECT_EQUAL( 2, NetTestUtil::readMessageValue( buffer ) );
-    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
     SW_EXPECT_EQUAL( 5, NetTestUtil::readMessageValue( buffer ) );
-    SW_EXPECT_FALSE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+    SW_EXPECT_FALSE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
 }
 
 /** @brief [NetConnectionTest] 신뢰 창 밖의 순서 표시는 깨진 패킷이다 — 받아들이면 영영 차지 않는 대기가 생긴다 */
@@ -536,7 +536,7 @@ SW_TEST_CASE( NetConnectionTest, MalformedPayloadIsNotAcknowledged )
         sender.writePacket( time + Duration::fromMilliseconds( 20 ), next, 300 );
         BitReader nextReader( next.getBytes().data(), next.getByteCount() );
         (void)receiver.readPacket( time + Duration::fromMilliseconds( 30 ), nextReader ); // 중복이면 false — 결과는 아래 수신 메시지로 확인한다
-        while ( receiver.receiveMessage( NetChannelType::ReliableOrdered, buffer ) )
+        while ( NetTestUtil::tryReadMessage( receiver, NetChannelType::ReliableOrdered, buffer ) )
         {
             ++receivedCount;
             receivedValue = NetTestUtil::readMessageValue( buffer ); // 빈 큐의 다음 호출이 버퍼를 비우므로 받은 자리에서 읽는다
@@ -621,7 +621,7 @@ SW_TEST_CASE( NetConnectionTest, LostPacketIsResentBeforeTheResendDelay )
     sendTo( receiver, sender, time + Duration::fromMilliseconds( 70 ), time + Duration::fromMilliseconds( 90 ), true );
     sendTo( sender, receiver, time + Duration::fromMilliseconds( 100 ), time + Duration::fromMilliseconds( 120 ), true );
     SecretBuffer buffer;
-    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::ReliableOrdered, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::ReliableOrdered, buffer ) );
     SW_EXPECT_EQUAL( 4242, NetTestUtil::readMessageValue( buffer ) );
 }
 
@@ -688,7 +688,7 @@ SW_TEST_CASE( NetConnectionTest, LargeReliableMessageDoesNotStarveSequencedMessa
         snapshot[0] = 0x10; // 종류 하나 — 흐름 하나
         SW_REQUIRE_TRUE( sender.sendMessage( NetChannelType::UnreliableSequenced, snapshot.data(), static_cast<int32>( snapshot.size() ) ) );
         exchange( kStart + Duration::fromMilliseconds( 50 ) * frame );
-        while ( receiver.receiveMessage( NetChannelType::UnreliableSequenced, buffer ) )
+        while ( NetTestUtil::tryReadMessage( receiver, NetChannelType::UnreliableSequenced, buffer ) )
         {
             ++snapshotCount;
         }
@@ -701,7 +701,7 @@ SW_TEST_CASE( NetConnectionTest, LargeReliableMessageDoesNotStarveSequencedMessa
     for ( int32 frame = 20; frame < 80 && listReceived.empty(); ++frame )
     {
         exchange( kStart + Duration::fromMilliseconds( 50 ) * frame );
-        while ( receiver.receiveMessage( NetChannelType::ReliableOrdered, buffer ) )
+        while ( NetTestUtil::tryReadMessage( receiver, NetChannelType::ReliableOrdered, buffer ) )
         {
             listReceived.push_back( NetTestUtil::copyBytes( buffer ) );
         }
@@ -735,7 +735,7 @@ SW_TEST_CASE( NetConnectionTest, ReliableUnorderedSkipsTheHeadOfLineButStaysReli
     {
         vector<int32> listValue;
         SecretBuffer  buffer;
-        while ( receiver.receiveMessage( channel, buffer ) )
+        while ( NetTestUtil::tryReadMessage( receiver, channel, buffer ) )
         {
             listValue.push_back( NetTestUtil::readMessageValue( buffer ) );
         }
@@ -790,7 +790,7 @@ SW_TEST_CASE( NetConnectionTest, UnreliableMessagesExpireAfterWaitingTooLong )
     BitReader lateReader( late.getBytes().data(), late.getByteCount() );
     SW_EXPECT_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 500 ), lateReader ) );
     SecretBuffer buffer;
-    SW_EXPECT_FALSE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+    SW_EXPECT_FALSE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
 
     // 상한 안이면 그대로 간다.
     const vector<uint8> fresh = NetTestUtil::makeMessage( 7 );
@@ -799,7 +799,7 @@ SW_TEST_CASE( NetConnectionTest, UnreliableMessagesExpireAfterWaitingTooLong )
     sender.writePacket( kStart + Duration::fromMilliseconds( 600 ), onTime, 1200 );
     BitReader onTimeReader( onTime.getBytes().data(), onTime.getByteCount() );
     SW_EXPECT_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 600 ), onTimeReader ) );
-    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelType::Unreliable, buffer ) );
+    SW_REQUIRE_TRUE( NetTestUtil::tryReadMessage( receiver, NetChannelType::Unreliable, buffer ) );
     SW_EXPECT_EQUAL( 7, NetTestUtil::readMessageValue( buffer ) );
 
     // 상한 0 — 처음 적힌 쓰기에만 실릴 수 있고, 그 뒤 쓰기에서는 버린다(줄이 자라지 않는다).
@@ -831,7 +831,7 @@ SW_TEST_CASE( NetConnectionTest, SequencedTypeIdleForHalfTheSequenceSpaceStillDe
     {
         BitReader reader( packet.getBytes().data(), packet.getByteCount() );
         SW_EXPECT_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 100 ), reader ) );
-        while ( receiver.receiveMessage( NetChannelType::UnreliableSequenced, buffer ) )
+        while ( NetTestUtil::tryReadMessage( receiver, NetChannelType::UnreliableSequenced, buffer ) )
         {
             if ( buffer.data()[0] == poseOld[0] )
                 listReceived.push_back( NetTestUtil::copyBytes( buffer ) );

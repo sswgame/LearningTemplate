@@ -11,6 +11,7 @@
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Foundation/Network/Security/NetReplayWindowTestAccess.h"
@@ -270,10 +271,10 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
         int32          connectionID = -1;
         NetChannelType channel      = NetChannelType::Unreliable;
         SecretBuffer   buffer;
-        SW_REQUIRE_TRUE( cluster.getServer().receiveMessage( connectionID, channel, buffer ) );
+        SW_REQUIRE_TRUE( test::NetInboundReader{ cluster.getServer() }.tryReadMessage( connectionID, channel, buffer ) );
         SW_EXPECT_EQUAL( 0, connectionID );
         SW_EXPECT_EQUAL( 100 + round, test::NetTestUtil::readMessageValue( buffer ) );
-        SW_REQUIRE_TRUE( cluster.getClient( 0 ).receiveMessage( connectionID, channel, buffer ) );
+        SW_REQUIRE_TRUE( test::NetInboundReader{ cluster.getClient( 0 ) }.tryReadMessage( connectionID, channel, buffer ) );
         SW_EXPECT_EQUAL( 200 + round, test::NetTestUtil::readMessageValue( buffer ) );
         if ( round == 1 )
             break;
@@ -282,8 +283,8 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedEndpointsExchangeAndReconnectWithFre
         cluster.run( 0.2 );
         SW_REQUIRE_TRUE( cluster.getClient( 0 ).getConnectionState( 0 ) == NetConnectionState::Disconnected );
         vector<NetEndpointEvent> listEvent;
-        cluster.getServer().pollEvents( listEvent );
-        cluster.getClient( 0 ).pollEvents( listEvent );
+        test::NetInboundReader{ cluster.getServer() }.takeEvents( listEvent );
+        test::NetInboundReader{ cluster.getClient( 0 ) }.takeEvents( listEvent );
         SW_REQUIRE_TRUE( cluster.getClient( 0 ).connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ) } ) );
         cluster.run( 0.3 );
         SW_REQUIRE_TRUE( cluster.isEveryLoopbackClientConnected() );
@@ -349,7 +350,7 @@ SW_TEST_CASE( NetPacketSealerTest, PrincipalOutlivesTheConnectionUntilItsDisconn
 
     // 다른 계정이 같은 번호로 붙는다. 이번에는 게임이 끊는다 — 비우는 동안에도, 닫힌 뒤 사건을 꺼내기 전에도 미뤄 둔 요청의 주인은 그 계정이다.
     vector<NetEndpointEvent> listClientEvent;
-    client.pollEvents( listClientEvent );
+    test::NetInboundReader{ client }.takeEvents( listClientEvent );
     authenticator._principalID = kSecondPrincipal;
     SW_REQUIRE_TRUE( client.connect( NetConnectDesc{ NetAddress::makeLoopback( 4000 ), &credentials } ) );
     cluster.run( 0.5 );
@@ -412,7 +413,7 @@ SW_TEST_CASE( NetPacketSealerTest, EncryptedConnectionFollowsTheClientToANewAddr
     int32          connectionID = -1;
     NetChannelType channel      = NetChannelType::Unreliable;
     SecretBuffer   buffer;
-    SW_REQUIRE_TRUE( client.receiveMessage( connectionID, channel, buffer ) );
+    SW_REQUIRE_TRUE( test::NetInboundReader{ client }.tryReadMessage( connectionID, channel, buffer ) );
     SW_EXPECT_EQUAL( 77, test::NetTestUtil::readMessageValue( buffer ) );
 
     // 가로챈 진짜 패킷이 남의 주소에서 온다 — 경로 확인에 답하지 못하므로 트래픽을 돌리지 못한다.

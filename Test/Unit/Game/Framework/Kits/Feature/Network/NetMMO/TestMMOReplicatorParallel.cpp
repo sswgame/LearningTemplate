@@ -10,6 +10,7 @@
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/NetInboundReader.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestTypeTable.h"
 
@@ -92,7 +93,8 @@ namespace
                 NetChannelType channel      = NetChannelType::Unreliable;
                 for ( int32 index = 0; index < kClientCount; ++index )
                 {
-                    while ( cluster.getClient( index ).receiveMessage( connectionID, channel, buffer ) )
+                    test::NetInboundReader clientReader{ cluster.getClient( index ) };
+                    while ( clientReader.tryReadMessage( connectionID, channel, buffer ) )
                     {
                         listHash[static_cast<size_t>( index )] = mixBytes( listHash[static_cast<size_t>( index )], buffer );
                     }

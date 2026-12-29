@@ -11,7 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
-#include "Unit/Foundation/Network/Message/INetMessageHandlerTestAccess.h"
+#include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationTestTypeTable.h"
 
@@ -54,8 +54,8 @@ namespace sw::test
         void poll( int32 stepCount = 1 )
         {
             _cluster.deliver( [this]( int32 connectionID, const SecretBuffer& buffer, NetChannelType )
-            { (void)sw::INetMessageHandlerTestAccess::handleMessage( _server, connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelType )
-            { (void)sw::INetMessageHandlerTestAccess::handleMessage( _client, 0, buffer ); }, stepCount );
+            { (void)sw::test::NetTestUtil::dispatchTo( _server, connectionID, buffer ); }, [this]( const SecretBuffer& buffer, NetChannelType )
+            { (void)sw::test::NetTestUtil::dispatchTo( _client, 0, buffer ); }, stepCount );
         }
 
         /** @brief 보낸 것이 상대에게 닿고 확인이 돌아올 만큼(8 걸음) 망을 돌립니다. */

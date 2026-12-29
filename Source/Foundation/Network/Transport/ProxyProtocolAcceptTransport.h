@@ -24,15 +24,12 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/StreamParseResult.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
-    /** @brief PROXY protocol v2 머리 하나입니다. 해석(`parse`)과 쓰기(`appendIpv4`)가 이 형식의 일입니다. */
-    REFLECT( DevReflect )
+    /** @brief PROXY protocol v2 머리 하나입니다. 쓰는 쪽은 프록시라 해석(`parse`)만 둡니다. */
     struct SW_API ProxyProtocolHeader
     {
-        REFLECT_BODY( DevReflect );
         static constexpr int32 kSignatureSize   = 12;
         static constexpr int32 kFixedSize       = 16;  ///< 서명 + 판/명령 + 주소족 + 길이
         static constexpr int32 kMaxHeaderSize   = 536; ///< 고정부 + 명세의 최대 주소(UNIX 216 B) + TLV 여유 — 이보다 긴 머리는 거절한다
@@ -44,11 +41,6 @@ namespace sw
 
         /** @brief @p pData 의 앞 @p size 바이트에서 머리를 읽어 @p outHeader 에 둡니다. 부족하면 NeedMore, 틀리면 Failed 입니다. */
         [[nodiscard]] static StreamParseResult parse( const uint8* pData, int32 size, ProxyProtocolHeader& outHeader );
-
-    private:
-        /** @brief TCP over IPv4 PROXY 머리를 @p outBytes 뒤에 씁니다(테스트 · 프록시 흉내). */
-        FUNCTION( TestCallable )
-        static void appendIpv4( vector<uint8>& outBytes, const NetAddress& source, const NetAddress& destination );
     };
 
     class SW_API ProxyProtocolAcceptTransport final : public StreamTransportDecorator

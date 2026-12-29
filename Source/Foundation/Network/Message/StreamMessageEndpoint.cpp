@@ -285,7 +285,7 @@ namespace sw
 
     void StreamMessageEndpoint::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
     {
-        ITLSContext* const         pTLSContext = _settings->_security._pTLSContext;
+        ITLSContext* const         pTLSContext = _settings->_pTLSContext;
         const MonotonicNanoseconds openedTime  = MonotonicClock::now();
         shared_ptr<Connection>     connection  = make_shared<Connection>( _settings.get(), pTLSContext != nullptr ? pTLSContext->createSession() : unique_ptr<ITLSSession>{}, openedTime );
         connection->_streamOpenedTime          = openedTime;

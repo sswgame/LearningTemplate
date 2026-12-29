@@ -235,7 +235,7 @@ namespace sw
         // 신뢰 순서 없음은 조각나지 않는다(`getMaxMessageSize` 가 이미 1KB 로 막았다). 조각은 연속으로 ID를 받으므로 사이에 다른 메시지가 끼지 않는다.
         const int32 fragmentCount = NetConnectionInternal::computeFragmentCount( size );
         if ( isReliableWindowFull( size ) )
-            return false; // 상대가 확인하지 않아 막힌 상태다(엔드포인트가 닫거나, `NetSendMode::Type::FailOnFull` 로 보낸 쪽이 보내는 속도를 줄인다).
+            return false; // 상대가 확인하지 않아 막힌 상태다(엔드포인트가 닫거나, `NetSendMode::Mode::FailOnFull` 로 보낸 쪽이 보내는 속도를 줄인다).
         for ( int32 fragment = 0; fragment < fragmentCount; ++fragment )
         {
             const int32       offset   = fragment * kMaxSingleMessageSize;
@@ -272,12 +272,6 @@ namespace sw
         const uint8       type   = ( pData != nullptr && size > 0 ) ? pData[0] : static_cast<uint8>( 0 );
         NetFlowLog::record( NetFlowLog::makeFlowID( _flowToken, sender, channel, wireIndex ), type, direction );
 #endif
-    }
-
-    bool NetConnection::receiveMessage( NetChannelType channel, SecretBuffer& outBuffer )
-    {
-        outBuffer.secureZero(); // 용량은 남는다 — 같은 버퍼로 계속 꺼내면 할당이 없다
-        return receiveMessageAppend( channel, outBuffer );
     }
 
     bool NetConnection::receiveMessageAppend( NetChannelType channel, SecretBuffer& inoutBytes )
