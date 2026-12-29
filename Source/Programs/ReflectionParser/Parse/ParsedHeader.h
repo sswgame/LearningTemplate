@@ -483,8 +483,8 @@ namespace sw
         string _site; ///< 선언 위치 `파일:줄`(`SW_PARSER_LOG_ERROR_AT` 가 싣는다)
         /** @brief `ENUM( Flags )` 입니다. 레지스트리의 비트플래그 표시와 비트 연산자 트레이트 코드젠을 함께 켭니다. */
         uint8 _bIsBitFlag : 1;
-        /** @brief 클래스 · 구조체 안에 선언된 열거형이면 1 입니다. 그러면 밖에서 전방 선언할 수 없습니다. */
-        uint8 _bNestedInType : 1;
+        /** @brief 선언이 이름 있는 이름공간만 지나면 1 입니다. 그래야 밖에서 전방 선언할 수 있습니다(클래스 안 · 이름 없는 이름공간은 0). */
+        uint8 _bNamespaceScope : 1;
         /** @brief 바깥 형식 사슬에 public 이 아닌 고리가 있습니다(`ParsedTypeInfo::_bHidden` 과 같다). */
         uint8                  _bHidden  : 1;
         [[maybe_unused]] uint8 _reserved : 5;

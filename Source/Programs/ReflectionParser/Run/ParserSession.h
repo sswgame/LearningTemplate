@@ -32,6 +32,7 @@ namespace sw
         TypeNameMap      _typeNameMap;           ///< clang 표기 → canonical
         ContainerTypeMap _containerTypeMap;      ///< 컨테이너 판별 규칙
         bool             _bModuleLocal{ false }; ///< `--module-local`: 대상의 타입이 모듈 경계를 넘지 않아 버스 본문 타입의 내보내기 검사를 하지 않는다(`DeclarationValidator`)
+        bool             _bBelowEngine{ false }; ///< `--below-engine`: Engine 아래 층 타깃이라 생성 코드가 Engine 헤더 · 고정 배치 스키마를 쓰지 않는다(`CodeGenerator`)
 
         /**
          * @brief 파서에 컴파일된 내장 표(`Core/ReflectionSchema/ReflectBuiltins.xxx`)로 이름 · 컨테이너 표를 새로 짓습니다(정의는 `ParserSession.cpp`).

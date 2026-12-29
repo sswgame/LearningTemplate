@@ -229,7 +229,8 @@ ENUM_HEAD = re.compile(r"\benum\b(?:\s+(?:class|struct)\b)?\s+(?P<name>\w+)\s*(?
 ENUM_MARKER = re.compile(r"\bENUM\s*\((?:[^()]|\((?:[^()]|\([^()]*\))*\))*\)$")
 # 열거를 담아도 반사할 수 있는 여는 중괄호의 머리 — 이름공간 · 형식. 함수 본문 · 블록 안의 열거는 반사하지 못한다
 REFLECT_SCOPE = re.compile(r"(?:\bnamespace\b[^()]*|\b(?:class|struct|union)\b(?:\s+alignas\s*\([^)]*\))?(?:\s+[\w:]+)+(?:\s*<[^;()]*>)?(?:\s*:(?!:)[^;]*)?)$")
-# 반사 단계가 볼 수 없는 자리 — Core · ReflectionParser 는 반사를 쓰지 않고, 몸통 헤더는 제 열거를 반사할 수 없고, RHI 백엔드는 반사 단계가 없고, Foundation 의 .cpp 는 생성 코드를 이을 타깃이 다르다
+# 이 규칙이 보지 않는 자리 — Core · ReflectionParser 는 반사를 쓰지 않고, 몸통 헤더는 제 열거를 반사할 수 없고, RHI 백엔드는 반사 단계가 없다.
+# Foundation 의 .cpp 는 반사할 수 있지만(`BELOW_ENGINE`) `ENUM()` 없는 전송 구현의 열거가 남아 있어 아직 뺀다.
 NOT_REFLECTED = re.compile(r"Source/(?:Core/|Programs/|Foundation/Reflection/|Engine/Rendering/Graphics/RHI/[^/]+/|Foundation/.*\.cpp$)")
 
 

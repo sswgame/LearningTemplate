@@ -249,7 +249,7 @@ namespace sw
     uint64 IncrementalCheck::makeArgsHash( const ParserParams& params, const string_view libclangVersion )
     {
         Hasher hasher;
-        hasher.add( params._moduleName, TextCase::Exact ).add( params._bModuleLocal );
+        hasher.add( params._moduleName, TextCase::Exact ).add( params._bModuleLocal ).add( params._bBelowEngine );
         hasher.add( params._configPath.str(), TextCase::Exact );
         // libclang 판이 바뀌면(LLVM 올림) 같은 헤더도 AST · 형식 철자가 달라질 수 있다 — 파서 실행 파일 시각만으로는 공유 라이브러리 교체를 모른다.
         hasher.add( libclangVersion, TextCase::Exact );

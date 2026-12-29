@@ -87,6 +87,7 @@ namespace sw
         inline constexpr const utf8* kDepfile         = "--depfile";
         inline constexpr const utf8* kModuleLocal     = "--module-local";
         inline constexpr const utf8* kFlagOps         = "--flag-ops";
+        inline constexpr const utf8* kBelowEngine     = "--below-engine";
         inline constexpr const utf8* kTargetArgument  = "--target-arg";
         inline constexpr const utf8* kTargetOption    = "--target-option";
         inline constexpr const utf8* kDump            = "--dump";
@@ -113,7 +114,8 @@ namespace sw
         bool                 _bDump{ false };      ///< --dump: 최신이어도 다시 파싱하고, 헤더마다 뽑은 것을 사람이 읽는 꼴로 찍는다.
         bool                 _bHelp{ false };      ///< --help: 사용법만 찍고 끝낸다.
         bool                 _bModuleLocal{ false };
-        bool                 _bFlagOps{ false }; ///< --flag-ops: ENUM(Flags) 트레이트 우산(FlagOps.gen.h)을 산출물로 쓴다
+        bool                 _bFlagOps{ false };     ///< --flag-ops: ENUM(Flags) 트레이트 우산(FlagOps.gen.h)을 산출물로 쓴다
+        bool                 _bBelowEngine{ false }; ///< --below-engine: Engine 아래 층 타깃이다 — 생성 코드가 Engine 헤더 · 고정 배치 스키마를 쓰지 않는다
 
         /**
          * @brief argv 를 `CommandLine` 으로 읽고 모드별 필수 인자를 확인합니다. `@파일` 은 응답 파일입니다(`CommandLine::parse`).

@@ -924,15 +924,9 @@ namespace sw
         for ( const ParsedEnumInfo& enumInfo : parsed._listEnum )
         {
             manifest._listTypeLine.push_back( ReflectionPipelineInternal::makeTypeLine( enumInfo._fullyQualifiedName, enumInfo._name ) );
-            if ( enumInfo._bIsBitFlag == SW_FALSE || paths.isInline() == false )
-                continue;
-            // 트레이트(FlagOps.gen.h)는 열거형을 쓰는 곳보다 먼저 보여야 하는데 .cpp 의 생성 코드는 그 끝에 온다. 클래스 안 ENUM(Flags) 와 같이 연산자만 빠지고
-            // 레지스트리의 비트 플래그 표시는 남는다. `|` 를 쓰면 그 자리에서 컴파일이 멈추므로 조용히 틀어지지 않는다.
-            SW_PARSER_LOG_INFO_AT( "ReflectionPipeline.EnumFlagsInSource", enumInfo._site, "ENUM(Flags) %# is in a .cpp, so bit operators are not generated - specialize sw::IsBitFlagEnum right after the enum to get them: %#",
-                                   enumInfo._fullyQualifiedName, inputFile.str() );
         }
-        if ( paths.isInline() == false )
-            manifest._listFlagEnum = std::move( listFlagEnum );
+        // .cpp 의 열거형도 우산(FlagOps.gen.h)에 오른다 — 우산은 타깃의 모든 TU 앞에 오므로 그 .cpp 끝의 생성 코드와 달리 쓰는 곳보다 먼저 보인다.
+        manifest._listFlagEnum  = std::move( listFlagEnum );
         const string sourceText = paths.isInline() ? generator.makeInlineText() : generator.makeSourceText();
         const bool   bWritten   = GeneratedFileUtil::writeIfChanged( paths._cppPath, sourceText ) &&
                                   ( paths.isInline() || GeneratedFileUtil::writeIfChanged( paths._editorMetadataPath, generator.makeEditorMetadataText() ) ) &&

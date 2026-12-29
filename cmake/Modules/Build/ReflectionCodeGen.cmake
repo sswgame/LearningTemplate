@@ -50,7 +50,8 @@ endfunction()
 # 폴더 SOURCE_DIR 를 훑어 반사 매크로가 있는 헤더 · .cpp(OUT_HEADERS)와 없는 것(OUT_OTHERS)으로 가른다.
 # .cpp 도 입력이다. 다른 파일이 쓰지 않는 형식은 헤더 없이 .cpp 하나에 두고, 그 .cpp 가 끝에서 자기 산출물(`<이름>.cpp.gen.inl`)을 include 한다
 # (언리얼 UHT 는 헤더만 읽어 이런 형식도 헤더에 남는다). 아래 제외 규칙은 헤더와 .cpp 에 똑같이 걸린다.
-# ARGN 은 함께 훑을 다른 소스 폴더다(`SCAN_DIRS`). 그 폴더의 .cpp 는 다른 타깃이 지어 산출물(.cpp.gen.inl)을 이을 수 없으므로 반사 매크로가 있으면 멈춘다.
+# ARGN 은 함께 훑을 다른 소스 폴더다(`SCAN_DIRS`). 그 폴더의 .cpp 는 다른 타깃이 지으므로, 반사 매크로가 있는 것은 그 타깃의 단계가 맡고 여기서는 뺀다
+# (남은 것은 후보 검사가 지켜본다 — 매크로가 생기면 다시 구성하라고 멈춘다).
 function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME SOURCE_DIR EXCLUDE_REGEX)
 	sw_log(Reflection VERBOSE "No HEADERS specified for target: ${TARGET_NAME}, auto-scanning for REFLECT macros...")
 	sw_get_reflection_input_globs(list_input_glob "${SOURCE_DIR}")
@@ -62,7 +63,7 @@ function(sw_scan_reflection_inputs_internal OUT_HEADERS OUT_OTHERS TARGET_NAME S
 		list(FILTER list_scan_source INCLUDE REGEX "\\.cpp$")
 		sw_filter_files_with_line(list_reflected_source REFLECTION_MACRO_LINE_PATTERN ${list_scan_source})
 		if(list_reflected_source)
-			sw_log(Reflection FATAL_ERROR "${list_reflected_source} has a reflection macro, but ${TARGET_NAME} only scans ${scan_dir} (another target builds that .cpp). Move the type into a header.")
+			list(REMOVE_ITEM list_scan_input ${list_reflected_source})
 		endif()
 		list(APPEND list_candidate_header ${list_scan_input})
 	endforeach()
@@ -211,8 +212,12 @@ function(sw_collect_reflection_target_args OUT_VAR)
 endfunction()
 
 # 파서 명령줄 인자(입력 헤더 ARGN · 산출 폴더 둘 · 런타임 모듈 이름 · 빌드 대상)를 OUT_VAR 에. MODULE_LOCAL 이 참이면 타입이 모듈 경계를 넘지 않는 타깃이다.
-function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME MODULE MODULE_LOCAL OUT_DIR INTERMEDIATE_DIR)
+# BELOW_ENGINE 이 참이면 Engine 아래 층 타깃이라 생성 코드가 Engine 헤더를 쓰지 않는다.
+function(sw_make_reflection_parser_args_internal OUT_VAR TARGET_NAME MODULE MODULE_LOCAL BELOW_ENGINE OUT_DIR INTERMEDIATE_DIR)
 	set(parser_args "")
+	if(BELOW_ENGINE)
+		list(APPEND parser_args "--below-engine")
+	endif()
 
 	foreach(header IN LISTS ARGN)
 		list(APPEND parser_args "--input" "${header}")
@@ -402,13 +407,14 @@ endfunction()
 # HEADERS. 정의 · include 자리는 타깃 속성에서 온다(ReflectionParser.target.rsp). .gen.cpp는 Unity 배치에서 제외 (ODR)
 # 루트가 Tools(ReflectionParser) 이후 Engine을 호출해야 이 스텝이 살아 있음
 # MODULE_LOCAL: 이 타깃의 타입을 다른 모듈이 링크하지 않는다(게임 모듈). 실행 파일 타깃은 저절로 이렇게 본다.
+# BELOW_ENGINE: Engine 아래 층 타깃(Foundation)이다. 생성 코드가 Engine 헤더 · 고정 배치 스키마를 쓰지 않는다. .cpp 입력만 줄 수 있다(헤더 산출물은 Engine 이 만든다).
 # MODULE(필수): 타입이 오르는 런타임 모듈 이름 — 런타임이 이 이름으로 타입을 올리고 내린다. 경로 글자로 추측하지 않는다(타입 → 모듈 판정은 여기 하나).
 # SOURCE_DIR: 자동 훑기의 폴더(기본 CMAKE_CURRENT_SOURCE_DIR — 모듈 라이브러리는 모듈 폴더를 준다).
 # SCAN_DIRS: 자동 훑기에 더할 다른 소스 폴더다. 그 폴더의 헤더 산출물은 이 타깃이 컴파일한다(Engine 이 Foundation 의 반사 헤더를 맡는다).
 # CONTENT_OWNER: 콘텐츠 모듈 검사(`sw_add_content_module_check`)에서 이 타입들의 주인 — 비우면 모든 호스트가 가진 것(엔진 · 실행 파일), 게임은 `game:<폴더>`.
 # ------------------------------------------------------------------------------
 function(sw_add_reflection_step TARGET_NAME)
-	cmake_parse_arguments(ARG "MODULE_LOCAL" "TYPE;SOURCE_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
+	cmake_parse_arguments(ARG "MODULE_LOCAL;BELOW_ENGINE" "TYPE;SOURCE_DIR;EXCLUDE_REGEX;MODULE;CONTENT_OWNER" "HEADERS;SCAN_DIRS" ${ARGN})
 
 	sw_require_reflection_parser_internal(${TARGET_NAME})
 	if(NOT ARG_MODULE)
@@ -444,13 +450,11 @@ function(sw_add_reflection_step TARGET_NAME)
 		endif()
 	endif()
 
-	sw_make_reflection_parser_args_internal(parser_args ${TARGET_NAME} "${ARG_MODULE}" "${ARG_MODULE_LOCAL}" "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})
+	sw_make_reflection_parser_args_internal(parser_args ${TARGET_NAME} "${ARG_MODULE}" "${ARG_MODULE_LOCAL}" "${ARG_BELOW_ENGINE}" "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})
 
 	# ENUM(Flags) 트레이트 우산(`FlagOps.gen.h`)은 그런 열거가 있을 수 있는 타깃에만 둔다. 훑기는 일부러 느슨하다(과하게 잡히면 빈 우산 하나가 남을 뿐이다).
 	# 판정은 파서가 한다 — `--flag-ops` 없이 플래그 열거를 만나면 파서가 오류로 멈추므로 두 판정이 조용히 어긋나지 않는다. 그때는 다시 구성한다.
-	set(list_enum_header ${ARG_HEADERS})
-	list(FILTER list_enum_header EXCLUDE REGEX "\\.cpp$") # .cpp 의 열거는 우산에 오르지 않는다
-	sw_filter_files_with_line(has_flag_enum FLAG_ENUM_LINE_PATTERN ${list_enum_header})
+	sw_filter_files_with_line(has_flag_enum FLAG_ENUM_LINE_PATTERN ${ARG_HEADERS})
 
 	file(MAKE_DIRECTORY "${out_dir}" "${intermediate_dir}")
 	sw_plan_reflection_outputs_internal(generated_files generated_cpp_files generated_meta_files ${TARGET_NAME} "${out_dir}" "${intermediate_dir}" ${ARG_HEADERS})

@@ -315,7 +315,7 @@ namespace sw
         , _underlyingType{}
         , _site{}
         , _bIsBitFlag{ SW_FALSE }
-        , _bNestedInType{ SW_FALSE }
+        , _bNamespaceScope{ SW_FALSE }
         , _bHidden{ SW_FALSE }
         , _reserved{ 0 }
     {
