@@ -724,7 +724,7 @@ namespace sw
 
             void validateGPUStructSize( const ShaderBufferInfo& buffer, const utf8* pWhat, bool bReportUnknown )
             {
-                const shaderslot::GPUStructSize* const pRow = shaderslot::GPUStructSize::find( buffer._name.c_str() );
+                const shaderslot::GPUStructSize* const pRow = shaderslot::GPUStructSize::find( nullptr, buffer._name.c_str() );
                 if ( pRow == nullptr )
                 {
                     if ( bReportUnknown == false )

@@ -18,6 +18,7 @@
 #include "Engine/Rendering/Graphics/Material/Material.h"
 #include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/Rendering/Graphics/Core/RenderState.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlight.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/PrimitiveRegistry.h"
@@ -26,7 +27,6 @@
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlightTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneBuilderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
 #include "Unit/Engine/World/Object/GameObject/ObjectDestructionTestAccess.h"
@@ -56,7 +56,7 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, MembershipPatchMatchesFreshBuild )
     using Access                        = GPUSceneBuilderTestAccess;
     const shared_ptr<Mesh>     pMesh    = Mesh::create( MeshCPUAccess::Keep );
     const shared_ptr<Material> material = Material::create();
-    const uint32               outline  = GPUInstanceHighlightTestAccess::pack( InstanceHighlightStyle::Outline, float3{ 1.0f, 0.5f, 0.0f } );
+    const uint32               outline  = GPUInstanceHighlight::pack( InstanceHighlight{ InstanceHighlightStyle::Outline, float3{ 1.0f, 0.5f, 0.0f } } );
     constexpr uint32           kAbsent  = Access::kAbsent;
 
     GPUSceneBuilder builder;

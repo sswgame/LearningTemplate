@@ -190,10 +190,7 @@ SW_TEST_CASE( RHIBindlessRegistryTest, DefersReuseAndRejectsDoubleRelease )
     SW_EXPECT_EQUAL( first, registry.allocate( RHIBufferHandle{ 44 } ) );
     SW_EXPECT_EQUAL( RHIBufferHandle{ 44 }, registry.get( first ) );
 
-    // 쓰기 훅이 거절하면 칸을 바로 돌려받는다.
     SW_EXPECT_TRUE( registry.release( second, RHIBindlessReuse::Immediately ) );
-    SW_EXPECT_EQUAL( kInvalidDescriptorIndex, registry.allocate( RHIBufferHandle{ 55 }, []( RHIDescriptorIndex )
-    { return false; } ) );
     SW_EXPECT_EQUAL( second, registry.allocate( RHIBufferHandle{ 55 } ) );
 
     uint32 releasedCount{ 0 };

@@ -740,8 +740,6 @@ namespace sw
             /** @brief C++ 가 리플렉션 오프셋으로 채우는 구조체의 `_bytes` 입니다. */
             static constexpr uint32 kLayoutFromReflection = 0;
 
-            /** @brief 셰이더를 가리지 않는 줄 @p pName 입니다. 없으면 nullptr 입니다. */
-            [[nodiscard]] static constexpr const GPUStructSize* find( const utf8* pName ) { return find( nullptr, pName ); }
             /** @brief 셰이더 @p pShader 의 줄 @p pName 입니다. @p pShader 가 nullptr 이면 셰이더를 가리지 않는 줄만 봅니다. 없으면 nullptr 입니다. */
             [[nodiscard]] static constexpr const GPUStructSize* find( const utf8* pShader, const utf8* pName );
             /** @brief 셰이더 @p pShader 의 줄 @p pName 의 바이트 수입니다(루트 상수 구조체의 static_assert 가 쓴다). 줄이 없으면 0 입니다. */
@@ -752,8 +750,6 @@ namespace sw
             }
 
         private:
-            friend struct GPUStructSizeTestAccess; ///< 테스트만 비공개 멤버를 본다
-
             [[nodiscard]] static constexpr bool isSameText( const utf8* pLhs, const utf8* pRhs )
             {
                 if ( pLhs == nullptr || pRhs == nullptr )

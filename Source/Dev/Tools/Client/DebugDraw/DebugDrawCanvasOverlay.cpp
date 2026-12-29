@@ -89,7 +89,7 @@ namespace sw
         {
             float2 screenFrom;
             float2 screenTo;
-            if ( SceneViewQuery::projectSegment( viewProj, line._from, line._to, targetSize, screenFrom, screenTo ) == false )
+            if ( SceneViewQuery::projectSegment( viewProj, line._from, line._to, float2{ 0.0f, 0.0f }, targetSize, screenFrom, screenTo ) == false )
                 continue;
             DebugDrawCanvasOverlayInternal::fillSegment( painter, screenFrom, screenTo, line._color );
             ++paintedCount;
@@ -99,7 +99,7 @@ namespace sw
         for ( const DebugText& text : queue.getVisibleTexts() )
         {
             float2 screen;
-            if ( SceneViewQuery::projectWorldToScreen( viewProj, text._position, targetSize, screen ) == false )
+            if ( SceneViewQuery::projectWorldToScreen( viewProj, text._position, float2{ 0.0f, 0.0f }, targetSize, screen ) == false )
                 continue;
             CanvasGlyphStyle style{};
             style._fontSize = kTextFontSize;

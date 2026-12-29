@@ -2131,13 +2131,17 @@ namespace sw
                     {
                         vector<hashed_string> listOutput;
                         collectOpenedAttachments( pass, listOutput );
-                        vector<hashed_string> listInput;
+                        vector<RenderGraphResourceAccess> listAccess; // 자원마다 하나다 — 쓰기를 먼저 넣어 읽고 쓰는 첨부는 쓰기로 남는다
+                        for ( const hashed_string& output : listOutput )
+                        {
+                            VectorUtil::addUniqueBy<&RenderGraphResourceAccess::_resource>( listAccess, RenderGraphRenderTarget{ output } );
+                        }
                         for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                         {
-                            if ( VectorUtil::contains( listOutput, input._attachment ) == false && VectorUtil::contains( listWritten, input._attachment ) )
-                                listInput.push_back( input._attachment );
+                            if ( VectorUtil::contains( listWritten, input._attachment ) )
+                                VectorUtil::addUniqueBy<&RenderGraphResourceAccess::_resource>( listAccess, RenderGraphTextureSRV{ input._attachment } );
                         }
-                        (void)viewGraph.addPass( pass._name, std::move( listInput ), std::move( listOutput ) ); // 이름 겹침은 앞 규칙(2-0)이 막았다
+                        (void)viewGraph.addPass( pass._name, std::move( listAccess ) ); // 이름 겹침은 앞 규칙(2-0)이 막았다
                     }
                     if ( viewGraph.compile() == false )
                     {

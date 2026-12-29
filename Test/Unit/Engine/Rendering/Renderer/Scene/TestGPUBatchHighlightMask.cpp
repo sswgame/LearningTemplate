@@ -3,11 +3,11 @@
 
 #include "Core/Base/EnumUtil.h"
 
+#include "Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlight.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassTypeInfo.h"
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUInstanceHighlightTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Frame/Execute/FrameRecorderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUSceneBuilderTestAccess.h"
 #include "Unit/Engine/Rendering/Renderer/Scene/GPUTestBatch.h"
@@ -24,7 +24,7 @@ namespace
         static GPUInstance makeInstance( InstanceHighlightStyle style )
         {
             GPUInstance instance{};
-            instance._highlight = GPUInstanceHighlightTestAccess::pack( style, float3{ 1.0f, 0.5f, 0.0f } );
+            instance._highlight = GPUInstanceHighlight::pack( InstanceHighlight{ style, float3{ 1.0f, 0.5f, 0.0f } } );
             return instance;
         }
         static uint8 bit( InstanceHighlightStyle style ) { return static_cast<uint8>( EnumUtil::bit<uint32>( style ) ); }
