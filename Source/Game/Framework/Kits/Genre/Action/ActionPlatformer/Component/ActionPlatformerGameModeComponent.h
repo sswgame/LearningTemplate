@@ -211,7 +211,7 @@ namespace sw
         const ActionGrapplingHook& getHook() const { return _hook; }
         /** @brief 방 갈림길을 도는 판(`Rogue` 를 적은 판)이면 true 입니다. */
         bool                  isRogue() const { return _rogueID.empty() == false; }
-        const ActionRogueRun& getRogue() const { return _rogue; }
+        const ActionRogueRun& getRogue() const { return _rogue.getRun(); }
         /** @brief 갈림길 판의 저장한 계정 진행을 지우고 준비 단계로 엽니다. */
         FUNCTION( DevCommand = "actionplatformer.reset_rogue", Tooltip = "Forget permanent upgrades and gold of the rogue run" )
         void resetRogueProgress();
@@ -225,25 +225,25 @@ namespace sw
         /** @brief 갈림길 판의 지금 선택지 글입니다(칸 순서). 갈림길 판이 아니면 비웁니다. */
         void describeRogueChoices( vector<string>& outListText ) const;
         FUNCTION( Watch = "ActionPlatformer.RoguePhase", Tooltip = "ActionRoguePhase name of the rogue run" )
-        ActionRoguePhase getRoguePhase() const { return _rogue.getPhase(); }
+        ActionRoguePhase getRoguePhase() const { return _rogue.getRun().getPhase(); }
         FUNCTION( Watch = "ActionPlatformer.Gold", Tooltip = "Gold of the rogue run (kept across runs)" )
-        int32 getRogueGold() const { return _rogue.getGold(); }
+        int32 getRogueGold() const { return _rogue.getRun().getGold(); }
         FUNCTION( Watch = "ActionPlatformer.Health", Tooltip = "Health of the rogue run" )
-        int32 getRogueHealth() const { return _rogue.getHealth(); }
+        int32 getRogueHealth() const { return _rogue.getRun().getHealth(); }
         FUNCTION( Watch = "ActionPlatformer.Mana", Tooltip = "Spell mana of the rogue run" )
-        int32 getRogueMana() const { return _rogue.getMana(); }
+        int32 getRogueMana() const { return _rogue.getRun().getMana(); }
         FUNCTION( Watch = "ActionPlatformer.Satiety", Tooltip = "How full the player of the rogue run is" )
-        int32 getSatiety() const { return _rogue.getSatiety(); }
+        int32 getSatiety() const { return _rogue.getRun().getSatiety(); }
         FUNCTION( Watch = "ActionPlatformer.Foods", Tooltip = "Foods in the bag of the rogue run" )
-        int32 getFoodCount() const { return static_cast<int32>( _rogue.getFoods().size() ); }
+        int32 getFoodCount() const { return static_cast<int32>( _rogue.getRun().getFoods().size() ); }
         /** @brief 체력 · 마나 · 배부름을 최대에 견준 비율(0..1)입니다. 갈림길 판이 아니면 0 입니다(HUD 막대). */
         float3 computeRogueRatio() const;
         /** @brief 가방 맨 앞 음식의 이름입니다. 비었으면 빈 글입니다. */
         string_view findNextFoodName() const;
         FUNCTION( Watch = "ActionPlatformer.Masks", Tooltip = "Masks held in the rogue run (the first one is worn)" )
-        int32 getMaskCount() const { return static_cast<int32>( _rogue.getMasks().size() ); }
+        int32 getMaskCount() const { return static_cast<int32>( _rogue.getRun().getMasks().size() ); }
         FUNCTION( Watch = "ActionPlatformer.MaskWorn", Tooltip = "Id of the mask worn now (empty = no mask)" )
-        hashed_string getWornMaskID() const { return _rogue.getMasks().empty() ? hashed_string{} : _rogue.getMasks().front()._id; }
+        hashed_string getWornMaskID() const { return _rogue.getRun().getMasks().empty() ? hashed_string{} : _rogue.getRun().getMasks().front()._id; }
         /** @brief 든 가면 @p slot(0 은 쓴 것, 1 은 남는 것)의 랭크입니다(1 부터, 가면을 버리면 남은 가면이 오른다). 그 칸에 가면이 없으면 빈 값입니다. */
         optional<int32> findMaskRank( int32 slot ) const;
         FUNCTION( Watch = "ActionPlatformer.MaskRank", Tooltip = "Rank of the mask worn now (no value = no mask)" )
@@ -258,15 +258,15 @@ namespace sw
         /** @brief 가면을 다시 바꿔 쓸 수 있기까지 찬 비율(0..1, 1 이면 바로 바꾼다)입니다(HUD 막대). */
         float32 computeSwapReadyRatio() const;
         FUNCTION( Watch = "ActionPlatformer.Curses", Tooltip = "Boons still in their cursed rooms" )
-        int32 getCurseCount() const { return static_cast<int32>( _rogue.getBuild()._listCurse.size() ); }
+        int32 getCurseCount() const { return static_cast<int32>( _rogue.getRun().getBuild()._listCurse.size() ); }
         FUNCTION( Watch = "ActionPlatformer.Chapter", Tooltip = "Chapter index of the rogue run (0 = the first map)" )
-        int32 getRogueChapter() const { return _rogue.getChapterIndex(); }
+        int32 getRogueChapter() const { return _rogue.getRun().getChapterIndex(); }
         FUNCTION( Watch = "ActionPlatformer.TagBonuses", Tooltip = "Tag count bonuses the boons of this run reached" )
-        int32 countTagBonuses() const { return _pUpgrades != nullptr ? _rogue.getBuild().countTagBonuses( *_pUpgrades ) : 0; }
+        int32 countTagBonuses() const;
         FUNCTION( Watch = "ActionPlatformer.Upgrades", Tooltip = "Permanent upgrades owned" )
-        int32 getUpgradeCount() const { return static_cast<int32>( _rogue.getPermanent()._listRank.size() ); }
+        int32 getUpgradeCount() const { return static_cast<int32>( _rogue.getRun().getPermanent()._listRank.size() ); }
         FUNCTION( Watch = "ActionPlatformer.Facilities", Tooltip = "NPCs rescued in the rogue run (each opens its facility before a run)" )
-        int32 getFacilityCount() const { return static_cast<int32>( _rogue.getRescued().size() ); }
+        int32 getFacilityCount() const { return static_cast<int32>( _rogue.getRun().getRescued().size() ); }
         /** @brief 눈앞에 걸 수 있는 적 탄이 있으면 1 입니다. */
         FUNCTION( Watch = "ActionPlatformer.ShotInReach", Tooltip = "1 while the chain could catch an enemy shot" )
         int32 getShotInReach() const { return findShotInReach().has_value() ? 1 : 0; }
@@ -302,6 +302,52 @@ namespace sw
         void               serializeGameState( StateIO& io ) override;
 
     private:
+        /**
+         * @class RogueSession
+         * @brief 갈림길 판의 진행(`ActionRogueRun`)과 그 판이 쓰는 강화 표입니다. 진행의 규칙은 늘 이 판의 강화 표와 함께만 부르고, 판을 넘는 계정 진행의 읽기 · 쓰기도 여기서만 한다.
+         * @details 상태 바이트는 진행만 싣는다(강화 표는 씬 데이터에서 다시 받는다).
+         */
+        class RogueSession final
+        {
+        public:
+            RogueSession();
+
+            /** @brief 강화 표를 받을 자리입니다(`loadRequired` 가 채운다). */
+            BoundAssetRef<RunUpgradeCatalog>& getUpgradeRef() { return _pUpgrades; }
+            const ActionRogueRun&             getRun() const { return _run; }
+            void                              serialize( StateIO& io ) { io.value( _run ); }
+
+            /** @brief 진행을 비웁니다(강화 표는 둡니다). */
+            void clear() { _run = ActionRogueRun{}; }
+            /** @brief 준비 단계로 열고 저장한 계정 진행을 얹습니다. 진행 파일 이름이 틀렸으면 false 입니다. */
+            [[nodiscard]] bool open( const GameModeComponent& gameMode, const ActionRogueDef& def, uint32 seed );
+            /** @brief 저장한 계정 진행을 지우고 준비 단계로 엽니다. */
+            void resetProgress( const GameModeComponent& gameMode, const ActionRogueDef& def, uint32 seed );
+            /** @brief 계정 진행을 파일에 씁니다(이 실행이 거절한 파일은 `PlayerStatsSubsystem` 이 막아 덮지 않는다). */
+            void saveProgress( const GameModeComponent& gameMode ) const;
+
+            // ---- 아래는 `ActionRogueRun` 의 같은 이름 규칙을 이 판의 강화 표로 부른다 ----
+            [[nodiscard]] bool   choose( const ActionRogueDef& def, int32 slot );
+            void                 clearRoom( const ActionRogueDef& def );
+            void                 fail( const ActionRogueDef& def );
+            void                 hurt( const ActionRogueDef& def, int32 damage );
+            [[nodiscard]] bool   spendMana( int32 cost ) { return _run.spendMana( cost ); }
+            void                 gainMana( const ActionRogueDef& def );
+            void                 takeFood( const hashed_string& foodID ) { _run.takeFood( foodID ); }
+            const ActionFoodDef* eatFood( const ActionRogueDef& def, const ActionPlatformerCatalog& catalog );
+            const ActionMaskDef* swapMask( const ActionRogueDef& def, ActionPlatformerCombatSimulation& combat );
+            int32                getBonus( const ActionRogueDef& def, const utf8* pStat ) const;
+            int32                countTagBonuses() const;
+            /** @brief 체력 · 마나 · 배부름을 최대에 견준 비율(0..1)입니다. */
+            float3 computeRatio( const ActionRogueDef& def ) const;
+            /** @brief 지금 단계의 선택지 글을 담습니다. 강화 표를 받기 전이면 아무것도 담지 않습니다. */
+            void describeChoices( const ActionRogueDef& def, vector<string>& outListText ) const;
+
+        private:
+            ActionRogueRun                   _run;
+            BoundAssetRef<RunUpgradeCatalog> _pUpgrades;
+        };
+
         /** @brief 열린 판의 진행입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
         const ActionStageRun& requireRun() const { return _run.value( SW_FUNCTION_SIGNATURE ); }
         ActionStageRun&       requireRun() { return _run.value( SW_FUNCTION_SIGNATURE ); }
@@ -319,10 +365,8 @@ namespace sw
         const hashed_string& getActiveComboID() const;
         /** @brief 싸우지 않는 단계(준비 · 갈림길 · 축복)의 고르기 누름을 처리합니다. 방에 들어서면 그 방을 엽니다. */
         void updateRogueChoice();
-        /** @brief 갈림길 판을 준비 단계로 열고 저장한 계정 진행을 얹습니다. 진행 파일 이름이 틀렸으면 false 입니다. */
-        [[nodiscard]] bool openRogue( const ActionRogueDef& def );
-        /** @brief 계정 진행을 파일에 씁니다(이 실행이 거절한 파일은 `PlayerStatsSubsystem` 이 막아 덮지 않는다). */
-        void saveRogueProgress() const;
+        /** @brief 씬이 적은 갈림길 판(`_rogueID`)의 카탈로그 · 강화 표를 확인하고 준비 단계로 엽니다. 데이터가 틀렸으면 오류를 남기고 false 입니다. */
+        [[nodiscard]] bool openRogue();
         /** @brief 컷신을 넘깁니다. 공격을 누르면 건너뛴다. 보는 동안 세상은 멈춘다. */
         void updateCutscene( float32 deltaTime );
         /** @brief 주문 @p spell 을 마나 @p manaCost 를 내고 씁니다. 맞힐 적이 없거나 마나가 모자라면 아무것도 하지 않습니다. */
@@ -426,7 +470,6 @@ namespace sw
         uint32 _rogueSeed{ 1 };
 
         BoundAssetRef<ActionPlatformerCatalog> _pCatalog;
-        BoundAssetRef<RunUpgradeCatalog>       _pUpgrades;
         BoundAssetRef<MoveCatalog>             _pMoves;
         BoundAssetRef<WeaponCatalog>           _pWeapons;
         BoundAssetRef<ProjectileCatalog>       _pProjectiles;
@@ -465,7 +508,7 @@ namespace sw
         PROPERTY( RuntimeState )
         float32 _cutsceneTime{ 0.0f };
         PROPERTY( CustomSave )
-        ActionRogueRun _rogue{}; ///< 갈림길 판(`_rogueID`)에서만 쓴다. 읽는 쪽이 방을 다시 열기 전에 필요해 손 본문이 싣는다
+        RogueSession _rogue; ///< 갈림길 판(`_rogueID`)에서만 쓴다. 읽는 쪽이 방을 다시 열기 전에 필요해 손 본문이 싣는다
         PROPERTY( NoSave, ReadOnly, Watch = "ActionPlatformer.TimeScale", Tooltip = "World time scale of the last tick (aim slow motion)" )
         float32 _timeScale{ 1.0f };
         PROPERTY( NoSave )
