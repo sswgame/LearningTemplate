@@ -102,6 +102,10 @@ SW_TEST_CASE( MaterialChangeHistoryTest, RepeatedChangesFromOnePlaceShareARecord
     MaterialChangeHistorySubsystem history;
     const int32                    arrOwner[2]{};
     const utf8* const              arrValue[4]{ "1", "0.75", "0.5", "0.25" };
+    // 같은 자리는 반환 주소로 견준다 — 컴파일러가 세 걸음을 펼치면 호출 자리가 셋이 된다. https://clang.llvm.org/docs/LanguageExtensions.html#loop-unrolling
+#if defined( SW_COMPILER_CLANG )
+    #pragma clang loop unroll( disable )
+#endif
     for ( uint32 step = 0; step < 3; ++step )
     {
         history.getMaterialChangeListener().recordMaterialChange( Util::makeChange( &arrOwner[0], arrValue[step], arrValue[step + 1] ) );
