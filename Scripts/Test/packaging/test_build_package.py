@@ -9,6 +9,7 @@ Scripts/Test/packaging/test_build_package.py
 from __future__ import annotations
 
 import contextlib
+import dataclasses
 import hashlib
 import io
 import re
@@ -17,6 +18,7 @@ import sys
 import tempfile
 import unittest
 import xml.etree.ElementTree as ElementTree
+import zipfile
 from pathlib import Path
 from types import SimpleNamespace
 from unittest import mock
@@ -85,6 +87,22 @@ class PackagePlatformTest(unittest.TestCase):
                 find_preset(_make_request(platform, "Server"))
             with self.assertRaises(PackageError):
                 find_preset(_make_request(platform, rhi="Vulkan"))
+
+    def test_development_package_is_android_only(self) -> None:
+        request = PackageRequest(target="Client", rhi="", output_root=Path("out"), platform=ANDROID_PLATFORM, development=True)
+        self.assertEqual("Android-Release", find_preset(request))
+        self.assertEqual(Path("out") / "Hub-Android-Development", make_staging_dir(request, Path("out")))   # 배포 APK 를 덮지 않는다
+        for platform, target in ((DESKTOP_PLATFORM, "Client"), (WEB_PLATFORM, "Client"), (ANDROID_PLATFORM, "Server")):
+            with self.subTest(platform=platform, target=target), self.assertRaises(PackageError):
+                find_preset(PackageRequest(target=target, rhi="", output_root=Path("out"), platform=platform, development=True))
+
+    def test_development_without_a_build_step_still_stops(self) -> None:
+        """`--skip-build --bin-dir` 은 빌드 단계가 프리셋을 묻지 않는다 — 개발 패키지가 없는 플랫폼은 스테이징 전에 멈춘다."""
+        with tempfile.TemporaryDirectory() as folder:
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                self.assertEqual(ExitCode.FAILURE, PackageCommand.main(["--development", "--skip-build", "--skip-cook", "--bin-dir", folder, "--output", folder]))
+            self.assertIn("no development package", output.getvalue())
 
     def test_platform_tool_failure_is_a_package_error(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -423,6 +441,52 @@ class AndroidApkTest(unittest.TestCase):
             read_preset_android(list_preset, "Android-Missing")
         with self.assertRaises(CommandError):
             read_preset_android(list_preset + [{"name": "Android-Loop", "inherits": "Android-Loop"}], "Android-Loop")
+
+    def test_apk_of_each_configuration(self) -> None:
+        """`build-package --platform Android` 를 SDK 없이 끝까지 돌린다(도구 실행만 바꾼다). 프리셋 · 패키징 값 · Java 소스 · 팩 매니페스트는 저장소의 것이다.
+        개발 APK 는 시나리오 팩(`dev/…`)을 담고 배포 APK 는 담지 않으며, 둘의 산출 폴더가 다르다."""
+        list_link_asset: list[list[str]] = []
+
+        def run_tool(step: str, command: list[str | Path]) -> None:
+            if step == "link":
+                assets_dir = Path(command[command.index("-A") + 1])
+                list_link_asset.append(sorted(path.relative_to(assets_dir).as_posix() for path in assets_dir.rglob("*") if path.is_file()))
+                zipfile.ZipFile(command[command.index("-o") + 1], "w").close()
+            elif step == "java":
+                (Path(command[command.index("-d") + 1]) / "View.class").write_bytes(b"class")
+            elif step == "dex":
+                (Path(command[command.index("--output") + 1]) / "classes.dex").write_bytes(b"dex")
+            elif step == "align":
+                shutil.copy2(command[-2], command[-1])
+            elif step == "sign":
+                shutil.copy2(command[-1], command[command.index("--out") + 1])
+
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            bin_dir = root / "build" / "Bin"
+            list_shipping_pack = list_pack_name_of_game(PROJECT_ROOT, GAME_NAME, include_automation=False)
+            list_development_pack = list_pack_name_of_game(PROJECT_ROOT, GAME_NAME, include_automation=True)
+            _write_files(bin_dir, [NOTICE_FILE_NAME, *(f"Packs/{name}" for name in [*list_development_pack, BUILD_RECORD_FILE_NAME])])
+            _write_files(root / "build", ["Intermediate/Lib/libApp.so"])
+            tools = SimpleNamespace(target_sdk=36, run=run_tool, **{name: Path(name) for name in ("android_jar", "aapt2", "zipalign", "apksigner", "d8", "javac", "keytool")})
+
+            def resolve_outside_checkout(*arguments: object) -> build_package.ApkSettings:   # 디버그 키 자리를 이 저장소의 build/ 밖으로
+                return dataclasses.replace(resolve_settings(*arguments), debug_keystore=root / "debug.keystore")
+
+            with (mock.patch.object(build_package, "AndroidTools", return_value=tools),
+                  mock.patch.object(build_package, "resolve_settings", resolve_outside_checkout),
+                  contextlib.redirect_stdout(io.StringIO())):
+                for arguments in ([], ["--development"]):
+                    self.assertEqual(ExitCode.PASSED, PackageCommand.main(["--platform", ANDROID_PLATFORM, "--skip-build", "--skip-cook", "--bin-dir", str(bin_dir),
+                                                                           "--output", str(root / "Out"), *arguments]))
+            list_shipping_asset, list_development_asset = list_link_asset
+            self.assertTrue(any(name.startswith("dev/") for name in list_development_pack))
+            for name in list_development_pack:
+                self.assertIn(f"Packs/{name}", list_development_asset)
+                self.assertEqual(name in list_shipping_pack, f"Packs/{name}" in list_shipping_asset, name)
+            for folder_name in (f"{GAME_NAME}-Android", f"{GAME_NAME}-Android-Development"):
+                with zipfile.ZipFile(root / "Out" / folder_name / f"{GAME_NAME}-debug.apk") as archive:
+                    self.assertEqual(["classes.dex", "lib/arm64-v8a/libApp.so"], sorted(archive.namelist()))
 
     def test_window_java_class_has_source(self) -> None:
         """C++ 창이 클래스 로더로 찾는 이름(`AndroidInputView::kJavaClassName`)의 소스가 dex 에 담길 뿌리 아래 있다 — 이름 · 경로가 어긋나면 기기에서 창이 서지 않는다."""
