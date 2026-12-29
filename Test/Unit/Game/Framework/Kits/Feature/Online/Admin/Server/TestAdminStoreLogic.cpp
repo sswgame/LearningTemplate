@@ -640,7 +640,7 @@ SW_TEST_CASE( AdminStoreLogicTest, BlockedRollbackCarriesTheLedgerReason )
     Fixture fixture;
     adjustAt( fixture.database, 100, 57, 0 );
     LedgerTransferRequest escrow = LedgerTransferRequest::makeWithoutPolicy();
-    escrow._journalKey           = "test-escrow-1";
+    escrow._journalKey           = "test/escrow/1";
     escrow._reason               = "test.escrow";
     escrow._time                 = kNow + Duration::fromSeconds( 2 );
     escrow.addPosting( LedgerHolder::makeAccount( kPlayer ), LedgerHolder::makeEscrow( "mail", "tok1" ), LedgerAssetID::parseOrEmpty( "cur.gold" ), 40 );

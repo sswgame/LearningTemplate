@@ -220,9 +220,7 @@ namespace sw
 
     void ExtractionRaidStash::payRewards()
     {
-        vector<QuestEvent> events;
-        _account._quests.pollEvents( events );
-        for ( const QuestEvent& event : events )
+        for ( const QuestEvent& event : _account._quests.takeEvents() )
         {
             if ( event._pReward == nullptr )
                 continue;

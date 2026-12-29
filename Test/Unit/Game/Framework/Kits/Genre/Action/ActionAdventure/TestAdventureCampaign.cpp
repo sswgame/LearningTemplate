@@ -131,9 +131,7 @@ SW_TEST_CASE( AdventureCampaignTest, RegionLoopCompletesTheQuest )
     SW_EXPECT_TRUE( ridge.isEncounterCleared( flags ) );
     SW_EXPECT_TRUE( log.getStatus( hashed_string( "oath" ) ) == QuestStatus::Completed );
 
-    vector<QuestEvent> events;
-    log.pollEvents( events );
-    SW_EXPECT_EQUAL( 1, campaign.applyQuestEvents( events, wallet, hashed_string( "Ruby" ) ) );
+    SW_EXPECT_EQUAL( 1, campaign.applyQuestEvents( log.takeEvents(), wallet, hashed_string( "Ruby" ) ) );
     SW_EXPECT_EQUAL( int64{ 50 }, wallet.getBalance( hashed_string( "Ruby" ) ) );
     SW_EXPECT_EQUAL( 4, campaign.getVitals().getHeartCount() );
 }

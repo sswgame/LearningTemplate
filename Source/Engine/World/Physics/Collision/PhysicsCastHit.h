@@ -54,7 +54,7 @@ namespace sw
         }
 
     private:
-        uint32 _bits;
+        uint32 _bits{ 0 }; ///< 값은 늘 생성자가 준다. 초기값이 없으면 clang-tidy 가 기본 생성되는 형식으로 읽어, 이것을 담는 구조체마다 초기화하지 않았다고 알린다
     };
 
     /**

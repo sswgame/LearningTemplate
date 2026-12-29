@@ -42,7 +42,6 @@
 #include "Game/Framework/Runtime/Character/Movement/FacingDirection.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Currency/Wallet.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/RecipeCatalog.h"
-#include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -51,6 +50,7 @@ namespace sw
 {
     class GameStateComponent;
     class QuestCatalog;
+    class QuestLog;
     class WalletComponent;
 
     /** @brief 플레이어 입력 한 걸음치입니다(이동 축 + 이번 프레임에 누른 행동). */
@@ -443,9 +443,7 @@ namespace sw
         PROPERTY( Transient )
         hashed_string _pendingCheckpoint; ///< 체크포인트(야영지)
         PROPERTY( Transient )
-        vector<QuestEvent> _questEvents; ///< 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
-        PROPERTY( Transient )
-        vector<AdventureElementEvent> _elementEvents;
+        vector<AdventureElementEvent> _elementEvents; ///< 이 아래 넷은 프레임마다 비워 다시 쓰는 알림 그릇(할당을 되풀이하지 않는다)
         PROPERTY( Transient )
         vector<AdventureDungeonEvent> _dungeonEvents;
         PROPERTY( Transient )

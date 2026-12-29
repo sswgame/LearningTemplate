@@ -166,8 +166,8 @@ namespace sw
         hashed_string _lawRegion{}; ///< 지금 보는 법 지역. `_streetRegion` 에서 시작하고 `Evade` 심부름이 바꾼다
         PROPERTY( RuntimeState )
         hashed_string _activeQuest{}; ///< 맡은 심부름(비면 자유롭게 다닌다)
-        PROPERTY( RuntimeState )
-        GameObjectHandle _stolenCar{}; ///< 마지막으로 신고된 통행 차(다시 타도 또 신고하지 않는다)
+        PROPERTY( CustomState )
+        uint64 _stolenCarID{ 0 }; ///< 마지막으로 신고된 통행 차의 오브젝트 id(다시 타도 또 신고하지 않는다. 0 은 없음). 디렉터의 상태 바이트는 핸들을 싣지 못해 손 본문이 지금 id 로 옮긴다
         PROPERTY( RuntimeState )
         HarborTailTimer _tailTimer{};
         PROPERTY( RuntimeState )
@@ -181,8 +181,6 @@ namespace sw
         RespawnFlow _respawn; ///< 다시 하기 흐름. 규칙(`makeRetryRules`)은 판을 열 때와 상태를 읽을 때 건다
         PROPERTY( Transient )
         vector<LawWitness> _witnesses; ///< 걸음마다 쓰는 목격 후보 버퍼(저장하지 않는다)
-        PROPERTY( Transient )
-        vector<QuestEvent> _questEvents; ///< 걸음마다 쓰는 일지 알림 버퍼
         PROPERTY( Transient )
         unique_ptr<HarborRunnerHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 디렉터가 소유하고 HUD 는 빌려 쓴다)
 

@@ -266,6 +266,7 @@ SW_TEST_CASE( ExtractionRaidTest, CatalogReadsEveryElementAndRefusesIncompleteDa
     SW_EXPECT_TRUE( catalog.validateItems( items ) );
 
     {
+        SW_EXPECT_LOG( "XMLCatalog.NoEntries" ); // 필수 칸(<Rules> · <Base>)은 항목으로 세지 않는다
         SW_EXPECT_LOG( "ExtractionRaidCatalog.Incomplete" );
         ExtractionRaidCatalog incomplete;
         SW_EXPECT_FALSE( incomplete.loadFromDetachedText( R"(<ExtractionRaidCatalog><Rules/><Base/></ExtractionRaidCatalog>)", "ExtractionRaidTest" ) );
