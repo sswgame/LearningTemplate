@@ -488,7 +488,7 @@ SW_TEST_CASE( ShaderCacheTest, RetryDialogSkipsScratchSources )
     SW_REQUIRE_TRUE( registration.isActive() );
 
     ShaderCompileDesc preview = makeDesc( "PSMain" );
-    preview._source           = ShaderSourceID{ "scratch/shaders/matgraph/preview.hlsl" };
+    preview._source           = ShaderSourceID{ "scratch/shaders/material_graph/preview.hlsl" };
     SW_EXPECT_FALSE( cache.getOrCompile( preview )->_bSuccess );
     SW_EXPECT_EQUAL( 1u, pProvider->_fixableLoadCount );
 }
@@ -633,7 +633,7 @@ SW_TEST_CASE( ShaderCacheTest, MissIsAnErrorUnlessTheSourceWasEdited )
     SW_EXPECT_EQUAL( 1u, pProvider->_compileCount );
 
     ShaderCompileDesc preview = makeDesc( "PSMain" );
-    preview._source           = ShaderSourceID{ "scratch/shaders/matgraph/preview.hlsl" };
+    preview._source           = ShaderSourceID{ "scratch/shaders/material_graph/preview.hlsl" };
     SW_EXPECT_TRUE( cache.getOrCompile( preview )->_bSuccess );
     SW_EXPECT_EQUAL( 2u, pProvider->_compileCount );
 

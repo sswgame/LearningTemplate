@@ -1,6 +1,6 @@
 /**
  * @file MaterialGraphDef.h
- * @brief 머티리얼 그래프 저작 데이터(`*.matgraph.xml`)입니다. 노드 · 연결 · 값 · 캔버스 위치만 담고, 노드 종류의 뜻은 등록표(`MaterialGraphNodeRegistry`)가 정합니다.
+ * @brief 머티리얼 그래프 저작 데이터(`*.materialgraph.xml`)입니다. 노드 · 연결 · 값 · 캔버스 위치만 담고, 노드 종류의 뜻은 등록표(`MaterialGraphNodeRegistry`)가 정합니다.
  * @details 언리얼 Material Editor · 유니티 Shader Graph · Godot Visual Shader 의 저작 형식 자리입니다(비교는 기억에 의존).
  *          - 개발 전용이다. `Dev/` 폴더라 배포 구성은 짓지 않고, 팩도 이 파일을 담지 않는다(`Config/Engine/PackConfig.json`). 런타임은 컴파일이 낸 `.hlsl` · `.gen.material` 만 읽는다.
  *          - 연결의 기준은 받는 노드의 입력 목록이다(`_listLink` — 소리 그래프와 같은 선). 링크 표를 따로 두면 두 표가 어긋난다. 입력 핀 하나는 링크 하나만 받는다.
@@ -96,7 +96,7 @@ namespace sw
     };
 
     /**
-     * @brief 머티리얼 그래프 파일 하나입니다(`*.matgraph.xml`).
+     * @brief 머티리얼 그래프 파일 하나입니다(`*.materialgraph.xml`).
      * @details 출력 노드(`Output`)가 있으면 머티리얼이 되고, `GraphOutput` 이 있으면 다른 그래프가 펼쳐 넣는 하위 그래프입니다(언리얼 Material Function).
      */
     REFLECT()
@@ -104,7 +104,7 @@ namespace sw
     {
         REFLECT_BODY();
         /** @brief 그래프 파일의 접미사입니다. */
-        static constexpr string_view kExtension = ".matgraph.xml";
+        static constexpr string_view kExtension = ".materialgraph.xml";
         /** @brief 이 에셋 종류의 접미사입니다(그대로 읽는 저작 파일 — 쿠킹본이 아니라 생성물이 런타임으로 간다). */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { kExtension, AssetSuffixRole::Plain },

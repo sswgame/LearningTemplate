@@ -1,5 +1,5 @@
 <Scene formatVersion="0" name="ShaderAuthoring_custom_graph">
-	<!-- 시나리오 automation/surface/shader_authoring 의 무대 — Custom · CustomFunction · 팩 노드로 만든 그래프 머티리얼(materials/matgraph/custom_nodes)을 입은 구.
+	<!-- 시나리오 automation/surface/shader_authoring 의 무대 — Custom · CustomFunction · 팩 노드로 만든 그래프 머티리얼(materials/material_graph/custom_nodes)을 입은 구.
 	     hand_written · custom_narrow 는 구의 머티리얼만 다르다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">
 		<_cellGrid _cellSize="0" _loadingRadius="0" />

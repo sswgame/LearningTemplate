@@ -14,7 +14,7 @@ SW_REGISTER_ARGUMENT( CookShaders, false, "cook-shaders" )
 // `--cook-shaders` 와 함께: 표본 규칙(`Config/Dev/DevConfig.json:_shaderCookSample` 의 축 — 소스 · 진입점 · 스테이지 · 퍼뮤테이션 define)의 값마다 한 번 덮는 요청만 굽는다. 빈 쿠킹 폴더에만 굽는다(채워졌으면 실패)
 SW_REGISTER_ARGUMENT( CookShadersSample, false, "cook-shaders-sample" )
 
-// 머티리얼 그래프 생성물(`shaders/matgraph/*.hlsl` · `*.gen.material`)을 그래프에서 다시 쓴다 · 쓰지 않고 낡았는지만 보고 낡았으면 실패로 끝난다(헤드리스, 셰이더 컴파일 없음)
+// 머티리얼 그래프 생성물(`shaders/material_graph/*.hlsl` · `*.gen.material`)을 그래프에서 다시 쓴다 · 쓰지 않고 낡았는지만 보고 낡았으면 실패로 끝난다(헤드리스, 셰이더 컴파일 없음)
 SW_REGISTER_ARGUMENT( RefreshMaterialGraphs, false, "refresh-material-graphs" )
 SW_REGISTER_ARGUMENT( CheckMaterialGraphs, false, "check-material-graphs" )
 

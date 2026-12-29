@@ -170,7 +170,7 @@
     {
       "name": "no-hand-edit-generated",
       "kind": "write",
-      "path": "\\.gen\\.material$|/shaders/matgraph/",
+      "path": "\\.gen\\.material$|/shaders/material_graph/",
       "hint": "생성물이라 다음 생성 때 지워진다. 대신 머티리얼 그래프를 고치고 `App --cook-shaders` 로 다시 만든다."
     },
     {

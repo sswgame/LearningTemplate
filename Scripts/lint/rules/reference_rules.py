@@ -1820,7 +1820,7 @@ class NamePart(RulePart):
     key = "names"
     roots = ("Content/", SOURCE_ROOT)
     suffixes = EXTENSIONS
-    skip_parts = SKIP_THIRD_PARTY | {"matgraph"}   # 머티리얼 그래프가 짓는 생성물이다
+    skip_parts = SKIP_THIRD_PARTY | {"material_graph"}   # 머티리얼 그래프가 짓는 생성물이다
 
     def inspect(self, file: SourceFile) -> list[str]:
         return _find_name_problems(file.path, file.text)

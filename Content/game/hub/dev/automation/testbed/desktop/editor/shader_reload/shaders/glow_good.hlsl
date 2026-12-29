@@ -1,5 +1,5 @@
 // clang-format off
-// 셰이더 리로드 시나리오(desktop/editor/shader_reload)의 셰이더 — dev/engine/shaders/matgraph/matgraph_rim_glow_<경로 해시>.hlsl 의 사본이다(사본 폴더에서 깨뜨리고 되돌린다).
+// 셰이더 리로드 시나리오(desktop/editor/shader_reload)의 셰이더 — dev/engine/shaders/material_graph/material_graph_rim_glow_<경로 해시>.hlsl 의 사본이다(사본 폴더에서 깨뜨리고 되돌린다).
 #include "lighting/lighting.hlsli"
 
 SW_MATERIAL_BEGIN

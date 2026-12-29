@@ -27,7 +27,7 @@
     "*.meta",
     "*.stamp",
     "*.sources.json",
-    "*.matgraph.xml",
+    "*.materialgraph.xml",
     "*.matnodes.xml",
     "*.bak",
     "*.tmp",

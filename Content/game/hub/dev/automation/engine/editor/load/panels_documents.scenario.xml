@@ -17,7 +17,7 @@
 	<Scratch from="engine/environment" as="scratch/panelsloaddatatable"/>
 	<Scratch from="engine/physics" as="scratch/panelsloadphysics"/>
 	<Scratch from="dev/editor/automation/engine/editor/tileset_edit" as="scratch/tilesetedit"/>
-	<Scratch from="dev/engine/materials/matgraph" as="scratch/materials/panelsloadmatgraph"/>
+	<Scratch from="dev/engine/materials/material_graph" as="scratch/materials/panelsload_material_graph"/>
 	<Scratch from="common/rigs/kaykit/knight" as="scratch/panelsloadretarget"/>
 	<Scratch from="dev/editor/automation/engine/editor/vfx_auto_reload" as="scratch/panelsloadvfx"/>
 	<Scratch from="dev/engine/physics/samples" as="scratch/panelsloadragdoll"/>
@@ -167,7 +167,7 @@
 	<!-- materialgraph -->
 	<DevCommand line="panel.focus materialgraph"/>
 	<EditorWaitStable/>
-	<DevCommand line="asset.openScratch scratch/materials/panelsloadmatgraph/rim_glow.matgraph.xml"/>
+	<DevCommand line="asset.openScratch scratch/materials/panelsload_material_graph/rim_glow.materialgraph.xml"/>
 	<EditorWaitStable/>
 	<BeginFrameStats/>
 	<AdvanceSimulation frames="30" render="true"/>

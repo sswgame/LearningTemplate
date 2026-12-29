@@ -1,6 +1,6 @@
 /**
  * @file MaterialGraphCooker.h
- * @brief 그래프를 생성물(`<도메인>/shaders/matgraph/<줄기>_<해시>.hlsl` · `<그래프 옆>.gen.material`)로 바꿔 소스 트리에 씁니다. 셰이더 쿠킹이 시작할 때, 에디터의 임포터,
+ * @brief 그래프를 생성물(`<도메인>/shaders/material_graph/<줄기>_<해시>.hlsl` · `<그래프 옆>.gen.material`)로 바꿔 소스 트리에 씁니다. 셰이더 쿠킹이 시작할 때, 에디터의 임포터,
  *        헤드리스 명령 `App --refresh-material-graphs` · `--check-material-graphs` 가 부릅니다.
  * @details 생성물은 소스 트리에 둔다 — 그 뒤는 손으로 쓴 셰이더 · 머티리얼과 같은 쿠킹 입력이다(셰이더 스탬프가 내용 해시로 추적하고, 머티리얼은 요청 수집과 팩이 그대로 읽는다).
  *          런타임은 생성물만 읽고 배포에는 이 코드가 없다(`Dev/`). 언리얼은 파생 캐시에 두지만, 이 엔진은 셰이더 소스 해석이 에셋 경로 하나라 같은 길을 태우는 쪽이 작다(기억에 의존).
@@ -27,7 +27,7 @@ namespace sw
     struct SW_DEV_TOOLS_API MaterialGraphCooker
     {
         REFLECT_BODY( DevReflect );
-        string _shadersFolder; ///< 셰이더가 드는 폴더(`game/x/shaders/matgraph`)
+        string _shadersFolder; ///< 셰이더가 드는 폴더(`game/x/shaders/material_graph`)
         string _stem;          ///< 파일 이름 줄기 — `materials/` 아래 경로를 `_` 로 이은 것(`a/b` 와 `a_b` 가 겹칠 수 있어 `claimStem` 이 한 갱신 안에서 막는다)
         string _materialPath;  ///< 베이스 머티리얼(`game/x/materials/a/b.gen.material`)
 
@@ -55,7 +55,7 @@ namespace sw
          */
         [[nodiscard]] static bool cookAll( const AssetPaths& assetPaths, const AbsolutePath& contentRoot, WriteMode mode, uint32* pOutChangedCount );
         /**
-         * @brief 그래프 생성물의 입력(그래프 `.matgraph.xml` · 붙여 넣는 `.hlsli` · 팩 노드 선언 `.matnodes.xml`)이 바뀌었을 때 콘텐츠의 생성물을 다시 맞춥니다(`AssetSourceImporterFunction` 서명).
+         * @brief 그래프 생성물의 입력(그래프 `.materialgraph.xml` · 붙여 넣는 `.hlsli` · 팩 노드 선언 `.matnodes.xml`)이 바뀌었을 때 콘텐츠의 생성물을 다시 맞춥니다(`AssetSourceImporterFunction` 서명).
          * @details 어느 그래프가 그 파일을 쓰는지 따로 적지 않으므로 전부 봅니다(바뀌지 않은 생성물은 쓰지 않는다). 실패는 노드 이름과 함께 오류로 남고 앞 생성물이 그려집니다.
          * @return 늘 true 입니다 — 다시 맞추는 것이 그 파일의 리로드다.
          */

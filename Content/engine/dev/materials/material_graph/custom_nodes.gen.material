@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Generated from dev/engine/materials/material_graph/custom_nodes.materialgraph.xml by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->
+<MaterialDef formatVersion="0" name="material_graph_custom_nodes" shaderPath="guid:bf50af5f4e83e1c0797b7da814e3c8ef" surfaceModel="Lit" alphaMode="Opaque">
+	<_properties>
+		<item name="_alphaCutoff" type="Range" defaultValue="0.5" min="0" max="1" group="Graph"/>
+		<item name="_frequency" type="Range" defaultValue="6" min="1" max="20" group="Graph"/>
+	</_properties>
+	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
+		<_alwaysDefines>
+			<item>MATERIAL_DOMAIN_SURFACE</item>
+		</_alwaysDefines>
+		<_multiCompiles>
+			<item name="FogMode" selected="FOG_OFF">
+				<_listChoice>
+					<item>FOG_OFF</item>
+					<item>FOG_LINEAR</item>
+					<item>FOG_EXP</item>
+				</_listChoice>
+			</item>
+		</_multiCompiles>
+	</_permutations>
+</MaterialDef>

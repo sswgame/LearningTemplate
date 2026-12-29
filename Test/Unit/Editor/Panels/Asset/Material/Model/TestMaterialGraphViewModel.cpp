@@ -163,7 +163,7 @@ SW_TEST_CASE( MaterialGraphViewModelTest, FailedLoadKeepsOpenGraph )
     MaterialGraphViewModelTestUtil::addThreeNodes( model );
     model.selectNodeByID( model.makeNodeID( 1 ) );
     const size_t outputPinCount = model.getInputPins( 2 ).size();
-    SW_EXPECT_TRUE( model.loadDocument( "engine/tests/missing.matgraph.xml" ) == ReadResult::Invalid );
+    SW_EXPECT_TRUE( model.loadDocument( "engine/tests/missing.materialgraph.xml" ) == ReadResult::Invalid );
     SW_REQUIRE_TRUE( model.getGraph()._listNode.size() == 3 );
     SW_EXPECT_EQUAL( string( "Multiply2" ), model.getGraph()._listNode[1]._name );
     SW_EXPECT_EQUAL( outputPinCount, model.getInputPins( 2 ).size() );
@@ -175,13 +175,13 @@ SW_TEST_CASE( MaterialGraphViewModelTest, IssuesFollowEdits )
 {
     MaterialGraphViewModel model;
     SW_EXPECT_TRUE( model.addNode( "Output", float2{ 0.0f, 0.0f } ) );
-    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
     SW_REQUIRE_TRUE( model.getIssues().size() == 1 );
     SW_EXPECT_EQUAL( string( "MissingPin" ), model.getIssues()[0]._id );
     SW_EXPECT_EQUAL( string( "Output1" ), model.getIssues()[0]._nodeName );
 
     model.setValue( 0, "BaseColor", "1 0 0" );
-    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
     SW_EXPECT_TRUE( model.getIssues().empty() );
 }
 
@@ -190,16 +190,16 @@ SW_TEST_CASE( MaterialGraphViewModelTest, CanvasIssuesRebuildOnlyWhenCompiled )
 {
     MaterialGraphViewModel model;
     SW_EXPECT_TRUE( model.addNode( "Output", float2{ 0.0f, 0.0f } ) );
-    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
     const uint64 generation = model.getCanvasIssueGeneration();
     SW_REQUIRE_TRUE( model.getCanvasIssues().size() == 1 );
     SW_EXPECT_EQUAL( model.makeNodeID( 0 ), model.getCanvasIssues()[0]._nodeID );
 
-    model.refreshCompile( "game/x/materials/a.matgraph.xml" ); // 고친 것이 없으면 그대로다
+    model.refreshCompile( "game/x/materials/a.materialgraph.xml" ); // 고친 것이 없으면 그대로다
     SW_EXPECT_EQUAL( generation, model.getCanvasIssueGeneration() );
 
     model.setValue( 0, "BaseColor", "1 0 0" );
-    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
     SW_EXPECT_TRUE( model.getCanvasIssueGeneration() > generation );
     SW_EXPECT_TRUE( model.getCanvasIssues().empty() );
 }
@@ -243,11 +243,11 @@ SW_TEST_CASE( MaterialGraphViewModelTest, CustomNodeIsAuthoredInTheWindow )
     }
     SW_REQUIRE_TRUE( baseColorSlot < model.getInputPins( 1 ).size() );
     SW_REQUIRE_TRUE( model.connectPins( model.makeOutputPinID( 0, 0 ), model.makeInputPinID( 1, baseColorSlot ) ) );
-    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
     SW_EXPECT_TRUE( model.getIssues().empty() );
 
     model.setValue( 0, "Body", "return float3( Gain, Gain, Gain ); }" );
-    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    model.refreshCompile( "game/x/materials/a.materialgraph.xml" );
     SW_REQUIRE_TRUE( model.getIssues().empty() == false );
     SW_EXPECT_EQUAL( string( "BadCustom" ), model.getIssues()[0]._id );
     SW_EXPECT_EQUAL( string( "Custom1" ), model.getIssues()[0]._nodeName );

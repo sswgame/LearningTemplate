@@ -79,7 +79,7 @@ namespace
             const MaterialGraphDef     graph = makeChain( nodeCount );
             MaterialGraphCompileResult result;
             const Stopwatch            watch;
-            const bool                 bCompiled = MaterialGraphCompileResult::compile( graph, "bench/materials/chain.matgraph.xml", result );
+            const bool                 bCompiled = MaterialGraphCompileResult::compile( graph, "bench/materials/chain.materialgraph.xml", result );
             SW_LOG_INFO_ID( "MaterialGraphBenchTest.CompileCost", "%# nodes: compile %# us (hlsl %# bytes, issues %#)", nodeCount, watch.getElapsed().toMicroseconds(), result._hlsl.size(),
                             result._listIssue.size() );
             return bCompiled;
@@ -92,7 +92,7 @@ namespace
         static bool measureCook( const test::ScopedScratchDomain& domain, uint32 nodeCount )
         {
             StringBuilder<constant::buffer::kMax64> fileName;
-            fileName.appendFormat( "materials/chain_%#.matgraph.xml", nodeCount );
+            fileName.appendFormat( "materials/chain_%#.materialgraph.xml", nodeCount );
             if ( FileUtil::writeFile( domain.makeDiskPath( fileName.view() ), makeChain( nodeCount ).saveToString() ).has_value() == false )
                 return false;
             const string                  graphID    = test::ScopedScratchDomain::makeID( fileName.view() ).str();
@@ -128,7 +128,7 @@ SW_TEST_CASE( MaterialGraphBenchTest, UnchangedCookCost, ._pTags = "bench", ._pD
     using Internal = MaterialGraphBenchInternal;
     const test::ScopedScratchDomain domain;
     (void)domain.makeDiskFolder( "materials" );
-    (void)domain.makeDiskFolder( "shaders/matgraph" );
+    (void)domain.makeDiskFolder( "shaders/material_graph" );
     SW_EXPECT_TRUE( Internal::measureCook( domain, 10 ) );
     SW_EXPECT_TRUE( Internal::measureCook( domain, 100 ) );
     SW_EXPECT_TRUE( Internal::measureCook( domain, 1000 ) );
