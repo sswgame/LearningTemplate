@@ -3,7 +3,7 @@
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/atomic.h"
 
-#include "Foundation/Process/ShutdownSignal.h"
+#include "Engine/Network/Server/ShutdownSignal.h"
 
 namespace sw
 {

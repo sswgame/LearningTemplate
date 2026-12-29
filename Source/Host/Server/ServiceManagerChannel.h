@@ -22,7 +22,7 @@ namespace sw
      * @details 생존 알림을 딴 스레드에서 보내지 않는다 — 루프가 멈춰도 알림이 계속 나가면 감시가 멈춘 서버를 찾지 못한다.
      */
     REFLECT( DevReflect )
-    class SW_API ServiceManagerChannel
+    class ServiceManagerChannel
     {
     public:
         REFLECT_BODY( DevReflect );

@@ -8,11 +8,11 @@
 #include "Engine/Data/Serialization/Serializer/SecretText.h"
 #include "Engine/Diagnostics/Observability/DebugChannel.h"
 #include "Engine/Network/Server/ServiceHealthRegistry.h"
+#include "Engine/Network/Server/ShutdownSignal.h"
 #include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Process/ShutdownSignal.h"
 
 namespace sw
 {

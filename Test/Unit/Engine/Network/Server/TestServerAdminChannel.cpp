@@ -15,10 +15,10 @@
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
-#include "Foundation/Process/ShutdownSignal.h"
+#include "Engine/Network/Server/ShutdownSignal.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"
-#include "Unit/Foundation/Process/ShutdownSignalTestAccess.h"
+#include "Unit/Engine/Network/Server/ShutdownSignalTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestServerAdminChannel )
 

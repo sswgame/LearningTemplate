@@ -155,7 +155,7 @@
 | 비교용으로 접은 경로 글(에셋 id 키 · 디스크) | `PathKey` · `ComparableDiskPath`(= `FoldedPath<TFold>`. `PathUtil` 만 만들고 꺼낼 때 `str()` · `view()`) | Core/Path/PathKey.h | 소문자로 바꾼 `string` 키(디스크 판정에 섞인다) |
 | 사용자 데이터 · 설정 폴더 | `UserDataPath::getDataFolder` · `getConfigFolder`, 로컬 저장 자리는 `LocalStoreLocation` | Core/File/UserDataPath.h | `LOCALAPPDATA` · `HOME` 직접 읽기, 작업 폴더로 대신 |
 | 파일 안 바이트 구간(전체 포함) | `ByteRange`(`whole`) | Core/File/ByteRange.h | 오프셋 · 크기 인자 쌍 |
-| 프로세스 밖에서 온 정상 종료 요청(신호 · 콘솔 · 서비스) | `ShutdownSignal`(`install` · `isRequested`) | Foundation/Process/ShutdownSignal.h | 손 신호 처리기 |
+| 프로세스 밖에서 온 정상 종료 요청(신호 · 콘솔 · 서비스) | `ShutdownSignal`(`install` · `isRequested`) | Engine/Network/Server/ShutdownSignal.h | 손 신호 처리기 |
 
 ## 직렬화 · XML · 비밀
 

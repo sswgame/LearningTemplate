@@ -9,7 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Foundation/Process/ShutdownSignal.h"
+#include "Engine/Network/Server/ShutdownSignal.h"
 
 namespace sw
 {

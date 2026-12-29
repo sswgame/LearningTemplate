@@ -81,6 +81,8 @@ PERIODIC_RECORD = "periodic"   # 주기 검증의 통과 기록 이름(`Periodic
 FAILED_ROW_HEAD = "[Changed] 졌다: "   # `--every-scenario` 가 진 줄을 찍는 머리 — 묶음 검증이 시작에서 이 줄을 읽어 찍는다
 # Windows 명령줄 한도(32767 자)에서 다른 인자 몫을 뺀 값. 넘는 `--test-source` 는 좁히지 않고 그 항목을 통째로 돈다.
 TEST_SOURCE_LIMIT = 30000
+# `App --test` 이미지에 없는 케이스의 자리. 에디터 케이스는 `UnitTests.Editor` 가, 서버 실행 파일의 케이스는 cpu 단계의 `Server --test` 가 돈다. 여기를 거르개에 담으면 빈 실행이 진다.
+OUTSIDE_APP_TEST_FOLDERS = (f"/{EDITOR_FOLDER}/", "Test/Unit/Host/Server/")
 MERGE_SUBJECT = re.compile(r"^Merge (?:remote-tracking )?branch '(?:origin/)?([^']+)'")
 SOURCE_PATH = re.compile(r"(?:^|/)((?:Source|Test)/.+)$")   # 케이스 파일(`__FILE__`)의 저장소 기준 경로 — 단위 테스트는 `Test/` 아래다
 # 단계가 여럿인 체인에서 꺼낸 시나리오 하나만 체인 시한(단계 초 × 단계 수 × 물결)을 나눠 쓸 수 없어
@@ -211,20 +213,20 @@ def select_unit_tests(list_changed: Sequence[ChangedFile], map_reach: Mapping[st
     """
     단위 실행의 `--test-source` 항목(모듈 폴더 꼴 `Source/…`, TestRunner 가 케이스 파일 경로에서 찾는 글) → 그 항목을 고른 바뀐 파일.
     바뀐 테스트 TU 와 바뀐 스냅숏의 폴더(TestRunner 가 케이스 파일 옆 `Snapshots/` 에 둔다)는 그대로 돈다. 바뀐 소스에 닿는 테스트 TU(@p map_reach,
-    `affected_tests.find_dependent_tests`)는 가까운 차례로 @p limit 개까지 돈다. 에디터 케이스(`/Editor/`)는 `App --test` 에 등록되지 않아 빼고 `UnitTests.Editor` 가 돈다.
+    `affected_tests.find_dependent_tests`)는 가까운 차례로 @p limit 개까지 돈다. `App --test` 에 등록되지 않는 케이스(`OUTSIDE_APP_TEST_FOLDERS`)는 뺀다.
     케이스가 모두 꺼진 TU(`_is_disabled_only`, 저장소 기준 경로를 @p read_text 로 읽는다)는 고르지 않는다.
     """
     map_changed_file = {changed.path: changed for changed in list_changed}
     map_source: dict[str, list[ChangedFile]] = {}
     for changed in list_changed:
-        if not changed.path.startswith(UNIT_TEST_ROOT) or f"/{EDITOR_FOLDER}/" in changed.path:
+        if not changed.path.startswith(UNIT_TEST_ROOT) or any(folder in changed.path for folder in OUTSIDE_APP_TEST_FOLDERS):
             continue
         if "/Snapshots/" in changed.path:
             map_source.setdefault(to_source_form(changed.path).split("/Snapshots/")[0] + "/", []).append(changed)
         elif changed.path.endswith(".cpp") and not _is_disabled_only(changed.path, read_text):
             map_source.setdefault(to_source_form(changed.path), []).append(changed)
     map_unit_reach = {to_source_form(unit): reach for unit, reach in map_reach.items()
-                      if f"/{EDITOR_FOLDER}/" not in unit and not _is_disabled_only(unit, read_text)}
+                      if not any(folder in unit for folder in OUTSIDE_APP_TEST_FOLDERS) and not _is_disabled_only(unit, read_text)}
     selection = select_nearest(list(map_source), {unit: reach.rank for unit, reach in map_unit_reach.items()}, limit)
     for unit in selection.dependent[:selection.limit]:
         map_source[unit] = [map_changed_file[map_unit_reach[unit].origin]]

@@ -67,6 +67,7 @@
 - `ComponentHandle` · `GameObjectHandle` 을 `REFLECT( Value )` 값 형식 등록으로 바꾸고 `Engine/World/Object/GameObject` 로 옮긴다(사용자 지시 2026-12-30). 보통의 `REFLECT` 구조체로 올리면 상태 해시에서 빠진다(`Component.cpp:227`).
   - (1) 바이트 · 글 · 상태 해시를 고정하는 테스트를 먼저 둔다. (2) `ReflectValueOps` 함수 표를 만든다. (3) 생성기에 `Value` 키를 더한다.
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
+- `Engine/World/Object` 폴더의 구조를 전면 개편한다. 설계한 뒤 구현까지 한다(사용자 결정 2026-12-30, 설계하는 중).
 - `Core/Time` 의 형식을 정리한다(`w-time` 이 하는 중).
 - `Foundation/Network` 의 구조를 개편한다(사용자 지시 2026-12-30, 설계 끝). (1) ~ (4) 는 차례대로 하고, (5) ~ (7) 은 (3) 뒤에 따로 할 수 있다. `StreamFrameType::Cancel` 은 와이어에서 빼지 않는다.
   - (1) 같은 일을 하는 다른 함수가 있는 것(`receiveMessage` 둘 · `pollEvents` · `handleMessage`)과 껍데기 형식 둘 · 틀린 주석 여섯을 지운다. 테스트 도우미(`getProtocolID` · `peekPacketType` · `appendIpv4`)는 `Test/` 로 옮긴다. 게임이 쓸 기능은 남긴다: 요청 취소(`NetRequestClient::cancel` · `NetRequestServer::isCancelled` · `handleCancelFrame`), 핑 표시(`StreamMessageEndpoint::getRoundTripSeconds`). `isMessageTypeHandled` 는 부르는 곳을 보고 게임이 물을 값이면 남긴다(사용자 지적 2026-12-30).

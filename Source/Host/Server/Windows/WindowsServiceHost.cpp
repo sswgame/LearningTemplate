@@ -9,11 +9,11 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
+#include "Engine/Network/Server/ShutdownSignal.h"
+
 #include "Host/Server/ServerEntry.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
-
-#include "Foundation/Process/ShutdownSignal.h"
 
 namespace sw
 {

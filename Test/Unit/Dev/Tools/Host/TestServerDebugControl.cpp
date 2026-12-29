@@ -9,10 +9,10 @@
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 
-#include "Foundation/Process/ShutdownSignal.h"
+#include "Engine/Network/Server/ShutdownSignal.h"
 #include "Framework/ScopedGlobalVariableValue.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Process/ShutdownSignalTestAccess.h"
+#include "Unit/Engine/Network/Server/ShutdownSignalTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestServerDebugControl )
 

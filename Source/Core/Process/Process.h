@@ -4,7 +4,7 @@
  * @details 자식 프로세스 실행·출력·제어·종료, 환경 변수·세션 ID·표준 출력, 스레드 크래시 스택 조회를 제공합니다.
  *          플랫폼별 구현은 `Windows/WindowsProcess.cpp`, `Posix/PosixProcess.cpp`, `Web/WebProcess.cpp`에 있습니다.
  *          표준 입력은 읽기 스레드를 소유하는 `StandardInputReader.h`에서 처리합니다.
- *          서버 종료 신호는 반영 가능한 원인 열거형이 필요해 `Foundation/Process/ShutdownSignal.h`에 둡니다.
+ *          서버 종료 신호는 반영 가능한 원인 열거형이 필요해 `Engine/Network/Server/ShutdownSignal.h`에 둡니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
