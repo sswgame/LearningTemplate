@@ -600,8 +600,8 @@ namespace sw
         int32 _score = 50;
     };
 
-    /** @brief 타입 개명 호환 — 옛 정규 이름 `sw::LegacyRenameSubject` 로 `findType` 한다. */
-    REFLECT( Alias = LegacyRenameSubject )
+    /** @brief 타입 개명 호환 — 옛 정규 이름 `sw::LegacyRenameSubject` 로 `findType` 한다. 지운 필드 · 타입 이름을 생성 코드가 실제로 싣는지도 이 타입으로 본다. */
+    REFLECT( Alias = LegacyRenameSubject, RemovedField = "_mana, _stamina", RemovedType = "sw::RemovedRenameSubject" )
     struct RenameCompatSubject
     {
         REFLECT_BODY();
