@@ -1,6 +1,6 @@
 /**
  * @file TestConcurrencyBench.cpp
- * @brief 스레드 1 · 4 · 16 이 한 자원(스핀 락, 잠금 없는 객체 풀, 슬롯 핸들 표, 비동기 로그 백엔드)을 다툴 때의 비용과, 넘침 큐에 밀린 항목이 남은 채 도는 비용입니다.
+ * @brief 스레드 1 · 4 · 16 이 한 자원(잠금, 잠금 없는 객체 풀, 슬롯 핸들 표, 비동기 로그 백엔드)을 다툴 때의 비용과, 넘침 큐에 밀린 항목이 남은 채 도는 비용입니다.
  *        시간 문턱은 두지 않고 값을 로그(`ConcurrencyBenchTest.*`)로 남긴다.
  * @details 재는 법: Release `App --test --test-run-disabled --test-filter=ConcurrencyBenchTest.*` 5 번, 줄마다 중앙값.
  *          값은 모든 스레드가 함께 끝낸 시간을 전체 횟수로 나눈 것이다. 경쟁이 없으면 스레드 수가 늘수록 줄고, 한 줄로 서면 그대로이거나 는다.
@@ -8,6 +8,7 @@
 #include "pch.h"
 
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/scoped_lock.h"
 #include "Core/Concurrency/spin_lock.h"
 #include "Core/Base/atomic.h"
@@ -93,6 +94,64 @@ SW_TEST_CASE( ConcurrencyBenchTest, SpinLockCost, ._pTags = "bench", ._pDisabled
         } );
         SW_EXPECT_EQUAL( static_cast<int64>( Internal::kTotalCount ), counter );
         SW_LOG_INFO_ID( "ConcurrencyBenchTest.SpinLockCost", "%# threads: %# ns per lock", threadCount, nanos / Internal::kTotalCount );
+    }
+}
+
+/**
+ * @brief [ConcurrencyBenchTest] 뮤텍스를 잡았다 놓는 비용과, 공유 잠금으로 읽기만 하는 비용 · 64 번에 한 번 쓰는 비용(ns)을 스레드 1 · 4 · 16 에서 잽니다.
+ */
+SW_TEST_CASE( ConcurrencyBenchTest, MutexAndSharedLockCost, ._pTags = "bench", ._pDisabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
+{
+    using Internal                     = ConcurrencyBenchInternal;
+    static constexpr int32 kWriteEvery = 64;
+    for ( const int32 threadCount : Internal::kArrThreadCount )
+    {
+        mutex       plain;
+        spin_lock   shared;
+        int64       counter    = 0;
+        const int64 mutexNanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        {
+            for ( int32 index = 0; index < count; ++index )
+            {
+                scoped_lock<mutex> lock{ plain };
+                ++counter;
+            }
+        } );
+        SW_EXPECT_EQUAL( static_cast<int64>( Internal::kTotalCount ), counter );
+
+        atomic<int64> readSum{ 0 };
+        const int64   readNanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        {
+            int64 localSum = 0;
+            for ( int32 index = 0; index < count; ++index )
+            {
+                shared_lock<spin_lock> lock{ shared };
+                localSum += counter;
+            }
+            readSum.fetch_add( localSum );
+        } );
+        SW_EXPECT_EQUAL( static_cast<int64>( Internal::kTotalCount ) * Internal::kTotalCount, readSum.load() );
+
+        const int64 mixedNanos = Internal::measure( threadCount, Internal::kTotalCount, [&]( int32 count )
+        {
+            int64 localSum = 0;
+            for ( int32 index = 0; index < count; ++index )
+            {
+                if ( index % kWriteEvery == 0 )
+                {
+                    scoped_lock<spin_lock> lock{ shared };
+                    ++counter;
+                }
+                else
+                {
+                    shared_lock<spin_lock> lock{ shared };
+                    localSum += counter;
+                }
+            }
+            readSum.fetch_add( localSum );
+        } );
+        SW_LOG_INFO_ID( "ConcurrencyBenchTest.MutexAndSharedLockCost", "%# threads: mutex %# / shared read %# / shared with 1 of 64 writes %# ns", threadCount,
+                        mutexNanos / Internal::kTotalCount, readNanos / Internal::kTotalCount, mixedNanos / Internal::kTotalCount );
     }
 }
 

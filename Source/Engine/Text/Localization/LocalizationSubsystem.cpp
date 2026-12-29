@@ -8,6 +8,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Log/ScopedDeferredLog.h"
@@ -125,7 +126,7 @@ namespace sw
     void LocalizationSubsystem::applyCultureTable( CultureTable&& loaded )
     {
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             _cultureTable = std::move( loaded );
             rebuildTablesLocked();
             rebuildLookupChainLocked();
@@ -138,15 +139,15 @@ namespace sw
         TimeZoneTable loaded;
         if ( loaded.loadFromAsset( assetID ) == false )
             return false;
-        unique_lock<shared_mutex> lock{ _mutex };
+        unique_lock<spin_lock> lock{ _mutex };
         _timeZoneTable = std::move( loaded );
         return true;
     }
 
     bool LocalizationSubsystem::tryGetTimeZone( string_view zoneName, TimeZoneInfo& outZone ) const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
-        const TimeZoneInfo*       pZone = _timeZoneTable.findZone( zoneName );
+        shared_lock<spin_lock> lock{ _mutex };
+        const TimeZoneInfo*    pZone = _timeZoneTable.findZone( zoneName );
         if ( pZone == nullptr )
             return false;
         outZone = *pZone;
@@ -286,8 +287,8 @@ namespace sw
         string oldLanguage;
         string newLanguage;
         {
-            const ScopedDeferredLog   deferredLog;
-            unique_lock<shared_mutex> lock{ _mutex };
+            const ScopedDeferredLog deferredLog;
+            unique_lock<spin_lock>  lock{ _mutex };
             {
                 const expected<void> checked = validateKeyHashesLocked( listIncoming, nullptr );
                 if ( checked.has_value() == false )
@@ -344,7 +345,7 @@ namespace sw
         string               language;
         bool                 bRemoved{ false };
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             bRemoved = VectorUtil::removeIf( _listProject, [&listRegistered]( const MountedProject& mounted )
             { return mounted._scope == LocalizationScope::Module && VectorUtil::contains( listRegistered, mounted._projectPath ) == false; } ) > 0;
             for ( const string& path : listRegistered )
@@ -388,8 +389,8 @@ namespace sw
             _bModuleProjectsSynced = SW_FALSE;
         string language;
         {
-            unique_lock<shared_mutex> lock{ _mutex };
-            const size_t              removedCount = VectorUtil::removeIf( _listProject, [scope]( const MountedProject& project )
+            unique_lock<spin_lock> lock{ _mutex };
+            const size_t           removedCount = VectorUtil::removeIf( _listProject, [scope]( const MountedProject& project )
             { return project._scope == scope; } );
             if ( removedCount == 0 )
                 return;
@@ -402,8 +403,8 @@ namespace sw
 
     vector<string> LocalizationSubsystem::getMountedProjectNames() const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
-        vector<string>            listName;
+        shared_lock<spin_lock> lock{ _mutex };
+        vector<string>         listName;
         for ( const MountedProject& project : _listProject )
         {
             listName.push_back( project._project._name );
@@ -422,7 +423,7 @@ namespace sw
         string                        currentLanguage;
         string                        fallbackLanguage;
         {
-            shared_lock<shared_mutex> lock{ source._mutex };
+            shared_lock<spin_lock> lock{ source._mutex };
             cultureTable     = source._cultureTable;
             timeZoneTable    = source._timeZoneTable;
             listProject      = source._listProject;
@@ -432,7 +433,7 @@ namespace sw
         }
         string oldLanguage;
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             oldLanguage       = _currentLanguage;
             _cultureTable     = std::move( cultureTable );
             _timeZoneTable    = std::move( timeZoneTable );
@@ -472,7 +473,7 @@ namespace sw
         string                  oldLanguage;
         string                  newLanguage;
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             {
                 const expected<void> checked = validateKeyHashesLocked( {}, &incoming );
                 if ( checked.has_value() == false )
@@ -504,7 +505,7 @@ namespace sw
     {
         string language;
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             if ( _mapLooseTable.erase( CultureTable::normalizeCode( languageCode ) ) == 0 )
                 return;
             rebuildTablesLocked();
@@ -515,10 +516,10 @@ namespace sw
 
     bool LocalizationSubsystem::cookBinaryTable( string_view languageCode, vector<uint8>& outBytes ) const
     {
-        const string              code = CultureTable::normalizeCode( languageCode );
-        LocalizationBinaryTable   table;
-        const ScopedDeferredLog   deferredLog;
-        shared_lock<shared_mutex> lock{ _mutex };
+        const string            code = CultureTable::normalizeCode( languageCode );
+        LocalizationBinaryTable table;
+        const ScopedDeferredLog deferredLog;
+        shared_lock<spin_lock>  lock{ _mutex };
         table.setCulture( code );
         for ( const MountedProject& project : _listProject )
         {
@@ -599,7 +600,7 @@ namespace sw
         AssetReadDigest readDigest; // 기본값은 어느 읽기와도 같지 않다 — 게임 프로젝트가 없으면 아래 대조가 false 다
         bool            bMounted{ false };
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             for ( const MountedProject& project : _listProject )
             {
                 if ( project._scope != LocalizationScope::Game )
@@ -775,8 +776,8 @@ namespace sw
         vector<CookedRead> listRead;
         bool               bAnyOutsideChain{ false };
         {
-            const ScopedDeferredLog   deferredLog;
-            shared_lock<shared_mutex> lock{ _mutex };
+            const ScopedDeferredLog deferredLog;
+            shared_lock<spin_lock>  lock{ _mutex };
             for ( const MountedProject& project : _listProject )
             {
                 for ( const string& culture : project._listCookedCulture )
@@ -815,7 +816,7 @@ namespace sw
             }
         }
 
-        unique_lock<shared_mutex> lock{ _mutex };
+        unique_lock<spin_lock> lock{ _mutex };
         for ( CookedRead& read : listRead )
         {
             if ( read._table.getCulture().empty() )
@@ -862,7 +863,7 @@ namespace sw
         const string code = CultureTable::normalizeCode( languageCode );
         string       oldLanguage;
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             if ( _currentLanguage == code )
                 return true;
             oldLanguage      = _currentLanguage;
@@ -877,7 +878,7 @@ namespace sw
 
     string LocalizationSubsystem::getCurrentLanguage() const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
+        shared_lock<spin_lock> lock{ _mutex };
         return _currentLanguage;
     }
 
@@ -885,7 +886,7 @@ namespace sw
     {
         string code = CultureTable::normalizeCode( languageCode );
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             _fallbackLanguage = std::move( code );
             rebuildLookupChainLocked();
         }
@@ -895,29 +896,29 @@ namespace sw
 
     string LocalizationSubsystem::getFallbackLanguage() const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
+        shared_lock<spin_lock> lock{ _mutex };
         return _fallbackLanguage;
     }
 
     void LocalizationSubsystem::setStartupLanguage( string_view languageCode )
     {
-        string                    code = CultureTable::normalizeCode( languageCode );
-        unique_lock<shared_mutex> lock{ _mutex };
+        string                 code = CultureTable::normalizeCode( languageCode );
+        unique_lock<spin_lock> lock{ _mutex };
         _startupLanguage = std::move( code );
     }
 
     string LocalizationSubsystem::getStartupLanguage() const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
+        shared_lock<spin_lock> lock{ _mutex };
         return _startupLanguage;
     }
 
     bool LocalizationSubsystem::hasLanguage( string_view languageCode ) const
     {
-        const string              code = CultureTable::normalizeCode( languageCode );
-        shared_lock<shared_mutex> lock{ _mutex };
-        const auto                it      = _mapLanguageTable.find( code );
-        const bool                bLoaded = it != _mapLanguageTable.end() && it->second->empty() == false;
+        const string           code = CultureTable::normalizeCode( languageCode );
+        shared_lock<spin_lock> lock{ _mutex };
+        const auto             it      = _mapLanguageTable.find( code );
+        const bool             bLoaded = it != _mapLanguageTable.end() && it->second->empty() == false;
         // 쿠킹본은 사슬에 든 문화권만 읽어 두므로 고를 수 있는 문화권은 프로젝트가 적은 쿠킹된 문화권이다.
         const bool bCooked = ContainerUtil::containsIf( _listProject, [&code]( const MountedProject& project )
         { return VectorUtil::contains( project._listCookedCulture, code ); } );
@@ -936,7 +937,7 @@ namespace sw
     {
         vector<string> listLanguage;
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             listLanguage.reserve( _mapLanguageTable.size() );
             for ( const auto& [code, pTable] : _mapLanguageTable )
             {
@@ -964,15 +965,15 @@ namespace sw
 
     TextDirection LocalizationSubsystem::getTextDirection() const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
+        shared_lock<spin_lock> lock{ _mutex };
         return _currentCulture->_textDirection;
     }
 
     vector<string> LocalizationSubsystem::getFontFallback( string_view languageCode ) const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
-        vector<string>            listChain;
-        const string              code = languageCode.empty() ? _currentLanguage : CultureTable::normalizeCode( languageCode );
+        shared_lock<spin_lock> lock{ _mutex };
+        vector<string>         listChain;
+        const string           code = languageCode.empty() ? _currentLanguage : CultureTable::normalizeCode( languageCode );
         appendWithParents( code, listChain );
         appendWithParents( _fallbackLanguage, listChain );
         for ( const string& candidate : listChain )
@@ -1019,7 +1020,7 @@ namespace sw
 
     const utf8* LocalizationSubsystem::findByHash( uint64 keyHash ) const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
+        shared_lock<spin_lock> lock{ _mutex };
         for ( const string& code : _listLookupCulture )
         {
             const auto it = _mapLanguageTable.find( code );
@@ -1036,7 +1037,7 @@ namespace sw
     {
         shared_ptr<const CultureInfo> pCulture;
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             pCulture = _currentCulture;
         }
         string               text;
@@ -1063,8 +1064,8 @@ namespace sw
             return;
         string language;
         {
-            shared_lock<shared_mutex> lock{ _mutex };
-            const bool                bNoTextLoaded = _listProject.empty() && _mapLooseTable.empty();
+            shared_lock<spin_lock> lock{ _mutex };
+            const bool             bNoTextLoaded = _listProject.empty() && _mapLooseTable.empty();
             if ( bNoTextLoaded )
                 return; // 텍스트를 하나도 로드하지 않은 실행(로컬라이제이션 없는 게임, 테스트)은 모든 키가 빠지므로 알릴 필요가 없다
             language = _currentLanguage;
@@ -1131,7 +1132,7 @@ namespace sw
         string            projectPath;
         LocalizationScope scope{ LocalizationScope::Game };
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             for ( const MountedProject& project : _listProject )
             {
                 for ( const string& filePath : project._listFilePath )
@@ -1161,8 +1162,8 @@ namespace sw
         }
         string language;
         {
-            const ScopedDeferredLog   deferredLog;
-            unique_lock<shared_mutex> lock{ _mutex };
+            const ScopedDeferredLog deferredLog;
+            unique_lock<spin_lock>  lock{ _mutex };
             {
                 const expected<void> checked = validateKeyHashesLocked( span<const MountedProject>( &reloaded, 1 ), nullptr );
                 if ( checked.has_value() == false )
@@ -1192,7 +1193,7 @@ namespace sw
 
     bool LocalizationSubsystem::isProjectFile( string_view path ) const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
+        shared_lock<spin_lock> lock{ _mutex };
         for ( const MountedProject& project : _listProject )
         {
             for ( const string& filePath : project._listFilePath )

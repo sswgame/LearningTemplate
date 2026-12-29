@@ -5,7 +5,7 @@
  */
 #pragma once
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/CoreMinimal.h"
 #include "Core/String/Name/NameHashCollisionMap.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -263,7 +263,7 @@ namespace sw
 
     private:
         PROPERTY( NoSave )
-        mutable shared_mutex _mutex;
+        mutable spin_lock _mutex;
         /**
          * @brief 정규 이름 하나당 살아 있는 TypeInfo 하나입니다. 짧은 이름과 별칭은 값을 복사하지 않고 `_mapAliasToFullyQualifiedName`
          *        으로 이 항목을 가리킵니다. `const TypeInfo*` 를 키로 쓰는 쪽(컴포넌트 풀 등)이

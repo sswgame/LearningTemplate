@@ -1,12 +1,12 @@
 /**
  * @file mutex.h
- * @brief 엔진의 잠금 타입(`sw::mutex` · `sw::shared_mutex`)과 잠금 가드(`scoped_lock` · `shared_lock` · `unique_lock`, `scoped_lock.h`)입니다.
+ * @brief 엔진의 독점 잠금(`sw::mutex`)과, 잠금 진단의 창구(쥔 잠금 목록 · 관찰자)입니다. 가드는 `scoped_lock.h`, 공유 모드가 있는 잠금은 `spin_lock.h` 입니다.
  * @details 잠금은 잎 잠금이다 — 쥔 채 로그 · 콜백 · 장치 · 외부 호출을 하지 않는다(결정 5-3). 그 규칙을 세 겹으로 지킨다.
  *          - 형식: 잠금 타입은 `SW_CAPABILITY` 이고(`ThreadRole.h`), clang 빌드는 `-Wthread-safety` 로 `SW_GUARDED_BY` · `SW_REQUIRES_LOCK` 계약을 컴파일 때 본다.
  *          - 실행(검사 구성): 이 스레드가 쥔 잠금 목록을 두고 로거가 쥔 수(`mutex::getHeldLockDepth`) 0 을 단언한다. 잠금 안의 호출이 남기는 줄은 `ScopedDeferredLog` 이 놓은 뒤로 미룬다 — 호출 그래프를 건너는 위반은 형식이 못 본다.
- *            같은 목록으로 같은 스레드의 다시 잠그기(독점 · 공유 어느 쪽이든)를 그 자리에서 멈춘다. 검출기를 켰는지와 상관없다.
+ *            같은 스레드의 다시 잠그기(독점 · 공유 어느 쪽이든)는 `spin_lock` 이 그 자리에서 멈춘다. 검출기를 켰는지와 상관없다.
  *          - 교착 검출(배포가 아닌 구성, 시작 인자 `-deadlock-detection` 으로 켠다 — `mutex::enableLockTracking`): 독점 · 공유 잠금의 시도 · 획득 · 해제를 관찰자에 알린다.
- *          `std::mutex` · `std::shared_mutex` 를 직접 쓰면 셋이 모두 꺼지므로 직접 쓰지 않는다.
+ *          `std::` 잠금을 직접 쓰면 셋이 모두 꺼지므로 직접 쓰지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -15,28 +15,19 @@
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/scoped_lock.h"
-
-#include <mutex>
-#include <shared_mutex>
+#include "Core/Concurrency/spin_lock.h"
 
 namespace sw
 {
-    /** @brief 잠금을 쥐는 방식입니다. `shared_mutex` 의 공유 잠금만 `Shared` 이고 나머지는 `Exclusive` 입니다. */
-    enum class LockMode : uint8
-    {
-        Exclusive, ///< 혼자 쥔다(`lock`)
-        Shared,    ///< 공유로 여럿이 함께 쥔다(`lock_shared`)
-    };
-
 #if defined( SW_DO_CHECKS )
     // ------------------------------------------------------------------------------
     // 1) LockHook — 잠금 시도 · 획득 · 해제를 듣는 함수 표(교착 검출기 `DeadlockDetector`)
     //    mutex · thread 는 이 표만 안다. 검출기는 컨테이너 · 호출 스택을 쓰므로 위층(Diagnostics)에 있다
     // ------------------------------------------------------------------------------
     /**
-     * @brief 대기 사건을 받는 함수 표입니다. `mutex` 의 잠금과 `thread` 의 합류(스레드가 자기 합류 키를 잡고 있다가 끝날 때 놓는다)를 받는다. `mutex::registerLockObserver` 로 겁니다(돌려받은 토큰이 사라지면 뗀다).
+     * @brief 대기 사건을 받는 함수 표입니다. `spin_lock` · `mutex` 의 잠금과 `thread` 의 합류(스레드가 자기 합류 키를 잡고 있다가 끝날 때 놓는다)를 받는다. `mutex::registerLockObserver` 로 겁니다(돌려받은 토큰이 사라지면 뗀다).
      * @details 구현이 검출기 하나뿐이라 가상 인터페이스 대신 함수 포인터 표 + `_pUser` 다(`TaskProfileHook` 과 같은 모양). 배포에는 검출기가 없어 표도 칸도 짓지 않는다.
-     *          `mutex` 는 잠금 추적을 켠 실행(`mutex::enableLockTracking`)에서만 부르고, `thread` 는 늘 부른다(시작 · 끝 · 합류는 드물다).
+     *          잠금은 추적을 켠 실행(`mutex::enableLockTracking`)에서만 부르고, `thread` 는 늘 부른다(시작 · 끝 · 합류는 드물다).
      *          재진입 가드(`ScopedMutexHookReentry`) 안에서 불리므로 구현이 자기 `mutex` 를 잡아도 다시 불리지 않습니다. 키 `pLock` 은 주소로만 쓴다.
      */
     struct LockHook
@@ -45,24 +36,25 @@ namespace sw
         using RecordFunction = void ( * )( void* pUser, void* pLock, LockMode access );
 
         void*          _pUser{ nullptr };           ///< 함수들의 첫 인자로 그대로 넘긴다
-        RecordFunction _pRecordAttempt{ nullptr };  ///< 락 획득을 시도하기 직전
+        RecordFunction _pRecordAttempt{ nullptr };  ///< 못 얻은 락을 기다리기 직전(바로 얻으면 부르지 않는다)
         RecordFunction _pRecordAcquired{ nullptr }; ///< 락을 얻은 뒤
         RecordFunction _pRecordReleased{ nullptr }; ///< 락을 풀기 직전
     };
 #endif
 
     // ------------------------------------------------------------------------------
-    // 2) mutex — std::mutex 래퍼. 잠금 추적을 켠 실행에서 잠금 사이클을 탐지하고 검사 구성에서 쥔 잠금 수를 센다
+    // 2) mutex — std::mutex 모양의 독점 잠금. 속은 spin_lock(짧게 돌다가 Futex 로 잠든다)이고, 검사 구성에서 쥔 잠금 목록을 더한다
     // ------------------------------------------------------------------------------
     /**
-     * @brief std::mutex 를 감싸 잠금 추적을 켠 실행에서 잠금 사이클을 탐지하고, 검사 구성에서 이 스레드가 쥔 잠금 목록을 둡니다.
-     * @details 검사 구성에서 쥔 스레드가 다시 `lock` 하면 그 자리에서 이유를 남기고 멈춘다(`std::mutex` 는 재귀 잠금이 정의되지 않아 그대로 두면 제 자신을 영영 기다린다).
-     *          Abseil `absl::Mutex` 의 디버그 교착 검사도 스레드마다 쥔 잠금 목록으로 같은 스레드의 재잠금을 잡는다. 언리얼 `FRWLock`(SRWLOCK)은 이 검사가 없어 그 자리에서 멈춘다.
+     * @brief `std::mutex` 와 모양(`lock` · `try_lock` · `unlock`, 상수 초기화)이 같은 독점 잠금입니다. 검사 구성에서 이 스레드가 쥔 잠금 목록에 듭니다.
+     * @details 잠그는 일은 `spin_lock` 하나가 한다(배포 4 바이트, 다툼 없으면 원자 연산 하나). `spin_lock` 과 다른 것은 진단이다: 쥔 수를 세어 "쥔 채 로그" 를 단언하고
+     *          (`getHeldLockDepth`), 쥐지 않은 스레드의 풀기를 멈추고, 실시간 구간의 잠금을 센다(`ScopedRealtimeSection`). 구간 안에서 다른 형식을 부르는 잠금은 이것을 쓴다.
+     *          Abseil `absl::Mutex` 의 디버그 교착 검사도 스레드마다 쥔 잠금 목록으로 같은 스레드의 재잠금을 잡는다.
      */
     class SW_API SW_CAPABILITY( "mutex" ) mutex
     {
     public:
-        /** @brief 내부 std::mutex 만 준비합니다. */
+        /** @brief 해제 상태로 둡니다. */
         mutex() = default;
         /** @brief 잠금이 풀린 상태에서 파괴해야 합니다. */
         ~mutex() = default;
@@ -104,108 +96,35 @@ namespace sw
 #endif
 
         /**
-         * @brief `mutex` · `shared_mutex` 의 독점 · 공유 잠금을 관찰자에 알리기 시작합니다. 시작할 때 한 번 부르고 끄지 않는다 — 켜기 전에 쥔 잠금은 탐지기가 모른다.
+         * @brief `spin_lock` · `mutex` 의 독점 · 공유 잠금을 관찰자에 알리기 시작합니다. 시작할 때 한 번 부르고 끄지 않는다 — 켜기 전에 쥔 잠금은 탐지기가 모른다.
          * @details 기동 인자 `-deadlock-detection` 이면 코어 범위의 첫 서브시스템(`DiagnosticsSubsystem`)이 부른다(언리얼 Development 의 실행 인자 스위치와 같다).
-         *          꺼진 실행의 잠금 비용은 이 깃발의 relaxed 읽기 하나다. 배포 구성에는 없다(아무 일도 하지 않는다).
+         *          꺼진 실행의 비용은 잠그기 · 풀기마다 깃발(`spin_lock::_s_bLockTracking`)의 relaxed 읽기 하나다. 배포 구성에는 없다(아무 일도 하지 않는다).
          */
         static void enableLockTracking();
 
         /**
-         * @brief 이 스레드가 지금 쥔 `mutex` · `shared_mutex` 수입니다(공유 잠금 포함). 검사 구성만 세고 배포 구성은 늘 0 입니다.
+         * @brief 이 스레드가 지금 쥔 `mutex` 와 `spin_lock` 공유 잠금의 수입니다(`spin_lock` 독점은 세지 않는다). 검사 구성만 세고 배포 구성은 늘 0 입니다.
          * @details 관찰자(교착 검출기)의 훅 안에서는 0 입니다 — 검출기의 보고는 잠금 진단 자체라 잎 규칙 밖이다. 로거가 0 을 단언합니다.
          */
         static uint32 getHeldLockDepth();
 
     private:
-        friend class shared_mutex;
+        friend class spin_lock; ///< 공유로 쥔 것을 이 목록에 넣고 뺀다
 
         // 쥔 잠금 목록은 Engine 이미지의 TU 하나(`mutex.cpp`)에 있다 — 헤더에 두면 모듈 DLL 마다 따로 생겨 다른 모듈이 잡은 잠금을 못 본다.
 #if defined( SW_DO_CHECKS )
-        /** @brief 이 스레드가 @p pLock 을 이미 쥐었으면 이유를 남기고 멈춥니다. 기다리는 잠그기 앞에서 부른다(뒤면 검사 전에 제 자신을 기다린다). */
-        static void requireNotHeld( const void* pLock, LockMode requested );
-        /** @brief 이 스레드가 @p pLock 을 쥐었는지입니다(어느 방식이든). 시도 잠그기가 정의되지 않은 재시도 대신 false 를 돌려주려고 본다. */
+        /** @brief @p pLock 이 이 스레드의 목록에 있는지입니다(어느 방식이든). */
         static bool isHeldByThisThread( const void* pLock );
         /** @brief 얻은 @p pLock 을 이 스레드의 목록에 넣습니다. 목록이 차면 멈춥니다. */
         static void recordHeld( const void* pLock, LockMode access );
         /** @brief 푸는 @p pLock 을 목록에서 뺍니다. 쥐지 않았거나 다른 방식으로 쥔 것을 풀면 멈춥니다. */
         static void recordReleased( const void* pLock, LockMode access );
 #else
-        static void           requireNotHeld( const void* /*pLock*/, LockMode /*requested*/ ) {}
-        static constexpr bool isHeldByThisThread( const void* /*pLock*/ ) { return false; }
-        static void           recordHeld( const void* /*pLock*/, LockMode /*access*/ ) {}
-        static void           recordReleased( const void* /*pLock*/, LockMode /*access*/ ) {}
+        static void recordHeld( const void* /*pLock*/, LockMode /*access*/ ) {}
+        static void recordReleased( const void* /*pLock*/, LockMode /*access*/ ) {}
 #endif
 
-        static void notifyLockAttempt( void* pLock, LockMode access );
-        static void notifyAcquired( void* pLock, LockMode access );
-        static void notifyReleased( void* pLock, LockMode access );
-
-        // 잠금 타입 여섯 입구(mutex · shared_mutex 의 독점 · 공유)가 같은 순서로 부른다: 재잠금 검사 · 알림 → 원시 잠금 → 알림 · 목록 넣기, 풀기는 목록 빼기 · 알림 → 원시 풀기.
-        /** @brief 기다리는 잠그기 앞입니다(재잠금 검사 뒤 시도 알림). */
-        static void trackLockAttempt( void* pLock, LockMode access )
-        {
-            requireNotHeld( pLock, access );
-            notifyLockAttempt( pLock, access );
-        }
-        /** @brief 얻은 뒤입니다(얻음 알림 뒤 목록 넣기). */
-        static void trackLockAcquired( void* pLock, LockMode access )
-        {
-            notifyAcquired( pLock, access );
-            recordHeld( pLock, access );
-        }
-        /** @brief 원시 풀기 앞입니다(목록 빼기 뒤 풀림 알림). */
-        static void trackLockReleased( void* pLock, LockMode access )
-        {
-            recordReleased( pLock, access );
-            notifyReleased( pLock, access );
-        }
-
-#if defined( SW_DO_CHECKS )
-        /** @brief 잠금을 관찰자에 알릴지입니다. 정의는 Engine 이미지의 `mutex.cpp` 하나다(모듈이 따로 갖지 않게 내보낸 클래스의 정적 멤버로 둔다). */
-        static atomic<bool> _s_bLockTracking;
-#endif
-
-        std::mutex _mutex;
-    };
-
-    // ------------------------------------------------------------------------------
-    // 3) shared_mutex — std::shared_mutex 래퍼. 독점 · 공유 잠금 모두 mutex 와 같이 알리고 쥔 잠금 목록에 넣는다
-    // ------------------------------------------------------------------------------
-    /**
-     * @brief std::shared_mutex 를 감쌉니다. 독점 · 공유 잠금을 `mutex` 와 같이 관찰자에 알리고 쥔 잠금 목록에 넣습니다.
-     * @details 검사 구성에서 같은 스레드가 쥔 채 다시 잠그면(쓰기 중 공유 · 쓰기, 공유 중 쓰기 · 공유) 그 자리에서 멈춘다. 공유 중 공유도 막는다 —
-     *          기다리는 쓰기가 있으면 새 공유 요청이 그 뒤에 서서(SRWLOCK · pthread 쓰기 우선) 다른 스레드의 쓰기 대기와 맞물려 가끔만 멈춘다.
-     *          공유 잠금은 주인이 여럿이라 관찰자의 공유 칸으로 따로 알린다(검출기가 주인 목록으로 받는다).
-     */
-    class SW_CAPABILITY( "shared_mutex" ) shared_mutex
-    {
-    public:
-        /** @brief 내부 std::shared_mutex 만 준비합니다. */
-        shared_mutex() = default;
-        /** @brief 잠금이 풀린 상태에서 파괴해야 합니다. */
-        ~shared_mutex() = default;
-
-        /** @brief 복사를 금지합니다. */
-        shared_mutex( const shared_mutex& ) = delete;
-        /** @brief 복사 대입을 금지합니다. */
-        shared_mutex& operator=( const shared_mutex& ) = delete;
-
-        /** @brief 독점 락을 얻을 때까지 기다립니다. 검사 구성에서 이 스레드가 이미 쥐었으면(어느 방식이든) 멈춥니다. */
-        void lock() SW_ACQUIRE_LOCK();
-        /** @brief 독점 락을 한 번만 시도합니다. 얻으면 true 입니다. 이 스레드가 이미 쥐었으면 검사 구성에서 false 입니다(`mutex::try_lock` 과 같다). */
-        bool try_lock() SW_TRY_ACQUIRE_LOCK( true );
-        /** @brief 독점 락을 풉니다. */
-        void unlock() SW_RELEASE_LOCK();
-
-        /** @brief 공유 락을 얻을 때까지 기다립니다. 검사 구성에서 이 스레드가 이미 쥐었으면(어느 방식이든) 멈춥니다. */
-        void lock_shared() SW_ACQUIRE_SHARED_LOCK();
-        /** @brief 공유 락을 한 번만 시도합니다. 얻으면 true 입니다. 이 스레드가 이미 쥐었으면 검사 구성에서 false 입니다. */
-        bool try_lock_shared() SW_TRY_ACQUIRE_SHARED_LOCK( true );
-        /** @brief 공유 락을 풉니다. */
-        void unlock_shared() SW_RELEASE_SHARED_LOCK();
-
-    private:
-        std::shared_mutex _mutex;
+        spin_lock _lock; ///< 첫 멤버다 — 주소가 `mutex` 와 같아 교착 검출기 · 쥔 목록의 키가 하나다
     };
 
     /**
@@ -256,97 +175,26 @@ namespace sw
             ( pObserver->*pRecord )( pObserver->_pUser, pLock, access );
     }
 
-    inline void mutex::notifyLockAttempt( void* pLock, LockMode access )
-    {
-        if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyLockObserver( &LockHook::_pRecordAttempt, pLock, access );
-    }
-
-    inline void mutex::notifyAcquired( void* pLock, LockMode access )
-    {
-        if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyLockObserver( &LockHook::_pRecordAcquired, pLock, access );
-    }
-
-    inline void mutex::notifyReleased( void* pLock, LockMode access )
-    {
-        if ( _s_bLockTracking.load( std::memory_order_relaxed ) )
-            notifyLockObserver( &LockHook::_pRecordReleased, pLock, access );
-    }
-#else
-    inline void mutex::notifyLockAttempt( void* /*pLock*/, LockMode /*access*/ )
-    {
-    }
-    inline void mutex::notifyAcquired( void* /*pLock*/, LockMode /*access*/ )
-    {
-    }
-    inline void mutex::notifyReleased( void* /*pLock*/, LockMode /*access*/ )
-    {
-    }
 #endif
 
-    // 잠금 타입 자신의 구현은 주석 없는 원시 잠금(std::mutex)을 부르므로 분석하지 않는다(SW_NO_THREAD_SAFETY_ANALYSIS).
-    // 재잠금 검사는 기다리는 잠그기 앞, 목록 넣기는 얻은 뒤, 목록 빼기는 풀기 앞이다.
+    // 재잠금 검사와 관찰자 알림은 `_lock` 이 한다. 여기서는 얻은 뒤 목록에 넣고 풀기 앞에서 뺀다. 주석 있는 `_lock` 을 부르지만 선언한 능력은 이 객체라 분석하지 않는다.
     SW_NO_THREAD_SAFETY_ANALYSIS inline void mutex::lock()
     {
-        trackLockAttempt( this, LockMode::Exclusive );
-        _mutex.lock();
-        trackLockAcquired( this, LockMode::Exclusive );
+        _lock.lock();
+        recordHeld( this, LockMode::Exclusive );
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline bool mutex::try_lock()
     {
-        if ( isHeldByThisThread( this ) || _mutex.try_lock() == false )
+        if ( _lock.try_lock() == false )
             return false;
-        trackLockAcquired( this, LockMode::Exclusive );
+        recordHeld( this, LockMode::Exclusive );
         return true;
     }
 
     SW_NO_THREAD_SAFETY_ANALYSIS inline void mutex::unlock()
     {
-        trackLockReleased( this, LockMode::Exclusive );
-        _mutex.unlock();
-    }
-
-    SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::lock()
-    {
-        mutex::trackLockAttempt( this, LockMode::Exclusive );
-        _mutex.lock();
-        mutex::trackLockAcquired( this, LockMode::Exclusive );
-    }
-
-    SW_NO_THREAD_SAFETY_ANALYSIS inline bool shared_mutex::try_lock()
-    {
-        if ( mutex::isHeldByThisThread( this ) || _mutex.try_lock() == false )
-            return false;
-        mutex::trackLockAcquired( this, LockMode::Exclusive );
-        return true;
-    }
-
-    SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::unlock()
-    {
-        mutex::trackLockReleased( this, LockMode::Exclusive );
-        _mutex.unlock();
-    }
-
-    SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::lock_shared()
-    {
-        mutex::trackLockAttempt( this, LockMode::Shared );
-        _mutex.lock_shared();
-        mutex::trackLockAcquired( this, LockMode::Shared );
-    }
-
-    SW_NO_THREAD_SAFETY_ANALYSIS inline bool shared_mutex::try_lock_shared()
-    {
-        if ( mutex::isHeldByThisThread( this ) || _mutex.try_lock_shared() == false )
-            return false;
-        mutex::trackLockAcquired( this, LockMode::Shared );
-        return true;
-    }
-
-    SW_NO_THREAD_SAFETY_ANALYSIS inline void shared_mutex::unlock_shared()
-    {
-        mutex::trackLockReleased( this, LockMode::Shared );
-        _mutex.unlock_shared();
+        recordReleased( this, LockMode::Exclusive );
+        _lock.unlock();
     }
 } // namespace sw

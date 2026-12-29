@@ -9,6 +9,7 @@
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/RetireList.h"
 #include "Core/Container/SlotHandle.h"
 #include "Core/Container/vector.h"
@@ -1958,8 +1959,8 @@ namespace sw
 
     RHIPipelineShaderInfo IRHIDevice::getPipelineShaderInfo( RHIPipelineStateHandle pso ) const
     {
-        shared_lock<shared_mutex> lock{ _pipelineShaderInfoMutex };
-        const auto                it = _mapPipelineShaderInfo.find( pso.getPacked() );
+        shared_lock<spin_lock> lock{ _pipelineShaderInfoMutex };
+        const auto             it = _mapPipelineShaderInfo.find( pso.getPacked() );
         return it != _mapPipelineShaderInfo.end() ? it->second : RHIPipelineShaderInfo{};
     }
 
@@ -1967,13 +1968,13 @@ namespace sw
     {
         if ( pso == nullptr )
             return;
-        unique_lock<shared_mutex> lock{ _pipelineShaderInfoMutex };
+        unique_lock<spin_lock> lock{ _pipelineShaderInfoMutex };
         _mapPipelineShaderInfo[pso.getPacked()] = info;
     }
 
     void IRHIDevice::removePipelineShaderInfo( RHIPipelineStateHandle pso )
     {
-        unique_lock<shared_mutex> lock{ _pipelineShaderInfoMutex };
+        unique_lock<spin_lock> lock{ _pipelineShaderInfoMutex };
         _mapPipelineShaderInfo.erase( pso.getPacked() );
     }
 } // namespace sw

@@ -86,6 +86,19 @@ namespace sw
             Futex::wakeAll( _epoch );
         }
 
+        /**
+         * @brief 대기자가 있으면 세대를 올리고 하나를 깨웁니다. 상태를 바꾼 뒤에 부릅니다.
+         * @details 세대가 바뀌므로 막 잠들려던 대기자도 함께 깰 수 있다(가짜 깨움). 바뀐 상태를 아무나 하나가 쓰면 되는 대기에만 쓴다.
+         */
+        void notifyOne()
+        {
+            std::atomic_thread_fence( std::memory_order_seq_cst );
+            if ( _waiterCount.load( std::memory_order_seq_cst ) == 0 )
+                return;
+            _epoch.fetch_add( 1, std::memory_order_release );
+            Futex::wakeOne( _epoch );
+        }
+
     private:
         atomic<uint32> _epoch;       ///< 깨울 때마다 오르는 세대이자 잠드는 워드
         atomic<uint32> _waiterCount; ///< 잠든(또는 잠들려는) 스레드 수

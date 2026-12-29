@@ -4,6 +4,7 @@
 
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 
@@ -69,8 +70,8 @@ namespace sw
     const utf8* StringTable::findByHash( uint64 keyHash ) const
     {
         // 가리키는 문자열은 `LocalizedTextArena` 에 있어 테이블이 바뀌어도 사라지지 않는다. 락을 놓은 뒤 가지고 있어도 된다.
-        shared_lock<shared_mutex> lock{ _mutex };
-        const auto                iter = _mapTable.find( keyHash );
+        shared_lock<spin_lock> lock{ _mutex };
+        const auto             iter = _mapTable.find( keyHash );
         if ( iter != _mapTable.end() )
             return iter->second;
         return nullptr;
@@ -78,26 +79,26 @@ namespace sw
 
     void StringTable::setStringByHash( uint64 keyHash, string_view value )
     {
-        const utf8* const         pStored = _arena.store( value );
-        unique_lock<shared_mutex> lock{ _mutex };
+        const utf8* const      pStored = _arena.store( value );
+        unique_lock<spin_lock> lock{ _mutex };
         _mapTable[keyHash] = pStored;
     }
 
     void StringTable::clear()
     {
-        unique_lock<shared_mutex> lock{ _mutex };
+        unique_lock<spin_lock> lock{ _mutex };
         _mapTable.clear();
     }
 
     size_t StringTable::size() const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
+        shared_lock<spin_lock> lock{ _mutex };
         return _mapTable.size();
     }
 
     bool StringTable::empty() const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
+        shared_lock<spin_lock> lock{ _mutex };
         return _mapTable.empty();
     }
 } // namespace sw

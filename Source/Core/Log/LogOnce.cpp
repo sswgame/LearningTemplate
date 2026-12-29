@@ -2,7 +2,7 @@
 
 #include "Core/Log/LogOnce.h"
 
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/unordered_set.h"
 
 namespace sw
@@ -10,17 +10,17 @@ namespace sw
     bool LogOnce::KeySet::tryClaim( const uint64 key )
     {
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             if ( ContainerUtil::contains( _uniqueClaimed, key ) )
                 return false;
         }
-        scoped_lock<shared_mutex> lock{ _mutex };
+        scoped_lock<spin_lock> lock{ _mutex };
         return _uniqueClaimed.insert( key ).second; // 두 잠금 사이에 다른 스레드가 넣었으면 여기서 진다
     }
 
     void LogOnce::KeySet::clear()
     {
-        scoped_lock<shared_mutex> lock{ _mutex };
+        scoped_lock<spin_lock> lock{ _mutex };
         _uniqueClaimed.clear();
     }
 

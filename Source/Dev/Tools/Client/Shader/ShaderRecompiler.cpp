@@ -4,7 +4,7 @@
 
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Registry/RegistrationList.h"
@@ -100,13 +100,13 @@ namespace sw
             ShaderRequestLog::removeMissingSources( listDesc, *resolver, listMissing );
         }
 
-        unique_lock<shared_mutex> lock{ _mutex };
+        unique_lock<spin_lock> lock{ _mutex };
         _listPendingReload = std::move( listDesc );
     }
 
     vector<ShaderReloadFailure> ShaderRecompiler::copyLastFailures() const
     {
-        shared_lock<shared_mutex> lock{ _mutex };
+        shared_lock<spin_lock> lock{ _mutex };
         return _listLastFailure;
     }
 
@@ -125,7 +125,7 @@ namespace sw
         message.appendFormat( "The pipeline of '%#' could not be rebuilt after the shader reload - the previous pipeline keeps drawing", label );
         kept._errorMessage = message.toString();
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             for ( ShaderReloadFailure& failure : _listLastFailure )
             {
                 if ( ShaderBindingLayoutCache::matchesShaderPath( failure._path, kept._path ) == false )
@@ -180,7 +180,7 @@ namespace sw
 
         vector<ShaderCompileDesc> listToCompile;
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             if ( _listPendingReload.empty() )
                 return;
             listToCompile = std::move( _listPendingReload );
@@ -263,7 +263,7 @@ namespace sw
         }
         if ( listChangedPath.empty() == false )
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             removeRetriedPipelines( _listLastFailure, listChangedPath );
         }
         // 알림은 항목을 바꾸고 리플렉션을 비운 뒤에 한다 — 받는 쪽(렌더러)이 PSO 를 다시 만들 때 새 바이트코드 · 레이아웃을 집는다.
@@ -276,7 +276,7 @@ namespace sw
             pTracker->recordElapsed( HotReloadType::Shader, stopwatch.getElapsed() );
         }
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             // 되돌린 PSO 의 줄은 남긴다 — 이번에 셰이더가 바뀐 것은 알리기 전에 지웠고, 남은 것은 다시 만들어 보지 않아 되돌린 채이거나 이번 알림 뒤에 다시 온 것이다.
             _listLastFailure = mergeBatchFailures( std::move( listFailure ), std::move( _listLastFailure ) );
         }
@@ -288,7 +288,7 @@ namespace sw
 
     void ShaderRecompiler::shutdown()
     {
-        unique_lock<shared_mutex> lock{ _mutex };
+        unique_lock<spin_lock> lock{ _mutex };
         _listPendingReload.clear();
         _bInitialized.store( false, std::memory_order_release );
     }

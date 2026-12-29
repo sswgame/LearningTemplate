@@ -9,6 +9,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/map.h"
 #include "Core/Container/set.h"
 #include "Core/Container/span.h"
@@ -311,7 +312,7 @@ namespace sw
 
     private:
         PROPERTY( NoSave ) ///< 테스트가 잠금을 쥐고 올린 프로젝트를 읽는다(개발 구성 칸)
-        mutable shared_mutex         _mutex;
+        mutable spin_lock            _mutex;
         string _currentLanguage      SW_GUARDED_BY( _mutex );
         string _fallbackLanguage     SW_GUARDED_BY( _mutex );
         string _startupLanguage      SW_GUARDED_BY( _mutex ); ///< `initialize` 가 고른 게임 기본 언어(`getStartupLanguage`)

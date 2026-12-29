@@ -10,7 +10,7 @@
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -32,15 +32,15 @@ namespace sw
     inline constexpr const utf8* kBindlessLockWaitScope = "RT.Bindless.lockWait";
 
 #if defined( SW_SHIPPING )
-    /** @brief 백엔드 `_bindless._mutex` 의 잠금 형식입니다. 배포는 `shared_mutex` 그대로이고 대기를 재지 않는다. */
-    using RHIBindlessMutex = shared_mutex;
+    /** @brief 백엔드 `_bindless._mutex` 의 잠금 형식입니다. 배포는 `spin_lock` 그대로이고 대기를 재지 않는다. */
+    using RHIBindlessMutex = spin_lock;
 #else
     /**
-     * @brief 백엔드 `_bindless._mutex` 의 잠금 형식입니다. 먼저 한 번 시도하고, 못 얻어 기다린 시간만 `RT.Bindless.lockWait` 구간에 쌓는다(배포는 `shared_mutex` 별칭).
+     * @brief 백엔드 `_bindless._mutex` 의 잠금 형식입니다. 먼저 한 번 시도하고, 못 얻어 기다린 시간만 `RT.Bindless.lockWait` 구간에 쌓는다(배포는 `spin_lock` 별칭).
      * @details 잠금 자리 90 여 곳에 계측을 붙이지 않고 형식 하나에서 잰다. Tracy `TracyLockable` 도 잠금 형식이 경합을 잰다. 기다리지 않은 잠금은 구간을 열지 않는다.
-     *          시도가 지면 안의 `shared_mutex::lock` 이 교착 검출기에 대기를 알린다. 시도는 기다리지 않으므로 알리지 않아도 검출이 같다.
+     *          시도가 지면 안의 `spin_lock::lock` 이 교착 검출기에 대기를 알린다. 시도는 기다리지 않으므로 알리지 않아도 검출이 같다.
      */
-    class SW_CAPABILITY( "shared_mutex" ) RHIBindlessMutex
+    class SW_CAPABILITY( "spin_lock" ) RHIBindlessMutex
     {
     public:
         RHIBindlessMutex()                                     = default;
@@ -53,7 +53,7 @@ namespace sw
         void unlock_shared() SW_RELEASE_SHARED_LOCK();
 
     private:
-        shared_mutex _mutex;
+        spin_lock _mutex;
     };
 
     // 잠금 타입 자신의 구현은 안의 잠금을 부르므로 분석하지 않는다(`mutex.h` 와 같다).

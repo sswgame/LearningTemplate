@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/array.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
@@ -99,7 +100,7 @@ namespace sw
      */
     struct PackReader::DigestProviderSlot
     {
-        mutable shared_mutex             _mutex;
+        mutable spin_lock                _mutex;
         INetSecurityProvider* _pProvider SW_GUARDED_BY( _mutex );
 
         explicit DigestProviderSlot( INetSecurityProvider& provider )
@@ -110,7 +111,7 @@ namespace sw
 
         void release()
         {
-            scoped_lock<shared_mutex> lock{ _mutex };
+            scoped_lock<spin_lock> lock{ _mutex };
             _pProvider = nullptr;
         }
     };
@@ -529,7 +530,7 @@ namespace sw
                 bool       bHashed  = false;
                 {
                     const DigestProviderSlot& slot = *plan._pDigestSlot;
-                    shared_lock<shared_mutex> providerLock{ slot._mutex };
+                    shared_lock<spin_lock>    providerLock{ slot._mutex };
                     bRetired = slot._pProvider == nullptr;
                     bHashed  = bRetired == false && slot._pProvider->tryComputeSHA256( pStored, static_cast<int32>( storedSize ), actualDigest._arrByte );
                 }

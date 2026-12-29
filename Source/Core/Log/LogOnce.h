@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
@@ -56,7 +56,7 @@ namespace sw
             friend struct LogOnceKeySetTestAccess; ///< 테스트만 비공개 멤버를 본다
 
             /// 이미 알린 키를 다시 묻는 일(같은 줄이 프레임마다 도는 길)이 대부분이라 공유 잠금으로 찾고, 처음 받는 키만 독점 잠금으로 넣는다.
-            mutable shared_mutex                 _mutex;
+            mutable spin_lock                    _mutex;
             unordered_set<uint64> _uniqueClaimed SW_GUARDED_BY( _mutex );
         };
 

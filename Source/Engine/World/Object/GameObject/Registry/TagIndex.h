@@ -24,7 +24,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -100,7 +100,7 @@ namespace sw
         static shared_ptr<const vector<GameObject*>> createBucketSnapshot( const unordered_map<GameObject*, uint32>& mapBucket );
 
     private:
-        mutable shared_mutex _mutex;
+        mutable spin_lock _mutex;
         /// 태그 id(조상 포함) → 오브젝트와 그 오브젝트를 이 칸에 넣은 태그 컴포넌트 수. 빈 칸도 용량을 위해 남긴다. 목록이 아니라 표인 까닭: 같은 태그의 오브젝트 N 개를 한 프레임에 지우면 빼기가 목록 훑기라 N² 였다
         unordered_map<uint64, unordered_map<GameObject*, uint32>> _mapKeyToObject SW_GUARDED_BY( _mutex );
         unordered_map<const TagComponent*, Record> _mapComponentToRecord          SW_GUARDED_BY( _mutex );

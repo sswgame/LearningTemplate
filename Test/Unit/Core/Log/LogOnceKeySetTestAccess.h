@@ -17,7 +17,7 @@ namespace sw
     {
         static size_t getCount( const LogOnce::KeySet& self )
         {
-            shared_lock<shared_mutex> lock{ self._mutex };
+            shared_lock<spin_lock> lock{ self._mutex };
             return self._uniqueClaimed.size();
         }
     };

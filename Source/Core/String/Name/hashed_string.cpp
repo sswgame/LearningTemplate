@@ -73,7 +73,7 @@ namespace sw
         }
         for ( HashedStringPool::DeclaredNameTable& table : _arrDeclaredNameTable )
         {
-            unique_lock<shared_mutex> tableLock{ table._mutex };
+            unique_lock<spin_lock> tableLock{ table._mutex };
             table._mapEntry = unordered_map<uint64, HashedStringPool::DeclaredNameEntry>{};
         }
         for ( auto& arrCell : _arrNativeName )
@@ -179,7 +179,7 @@ namespace sw
         HashedStringPoolStorage::Shard&          shard   = storage.getShard( hash );
         const HashedStringPoolStorage::StringKey lookupKey{ hash, text.data(), static_cast<size_type>( text.size() ) };
 
-        shared_lock<shared_mutex> readLock{ shard._mutex };
+        shared_lock<spin_lock> readLock{ shard._mutex };
         // 그 철자가 있으면 그것을, 없고 이름만 있으면 이름의 첫 철자를 반환한다(철자를 새로 넣지 않고 찾기만 한다).
         const auto exactIter = shard._mapExactKeyToIndex.find( lookupKey );
         if ( exactIter != shard._mapExactKeyToIndex.end() )
@@ -222,15 +222,15 @@ namespace sw
 
         // 1단계: 샤드 공유 락으로 빠르게 조회한다(이미 등록된 철자는 대부분 여기서 끝난다).
         {
-            shared_lock<shared_mutex> readLock{ shard._mutex };
-            const auto                iter = shard._mapExactKeyToIndex.find( lookupKey );
+            shared_lock<spin_lock> readLock{ shard._mutex };
+            const auto             iter = shard._mapExactKeyToIndex.find( lookupKey );
             if ( iter != shard._mapExactKeyToIndex.end() )
                 return makeFoundIndex( storage, iter->second );
         }
 
         // 2단계: 새 철자를 등록한다. 샤드 배타 락과 전역 할당 락을 잡는다.
-        unique_lock<shared_mutex> writeLock{ shard._mutex };
-        const ScopedMemoryTag     poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
+        unique_lock<spin_lock> writeLock{ shard._mutex };
+        const ScopedMemoryTag  poolMemoryTag{ HashedStringPool::kPoolMemoryTag };
 
         // 다시 확인한다(double-check).
         const auto exactIter = shard._mapExactKeyToIndex.find( lookupKey );

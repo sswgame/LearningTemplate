@@ -20,13 +20,13 @@ namespace sw
             LockMode    _access;
         };
         /**
-         * @brief 한 스레드가 함께 쥘 수 있는 `mutex` · `shared_mutex` 수입니다. 넘으면 멈춘다(목록 밖 잠금을 못 보는 채 이어 가지 않는다).
-         * @details 가장 많이 쥐는 곳은 `hashed_string` 풀의 `clear`(샤드 32 + 전역 + 선언 이름 표)다. Abseil 의 쥔 잠금 목록은 40 칸이다.
+         * @brief 한 스레드가 함께 쥘 수 있는 `mutex` · 공유 `spin_lock` 수입니다. 넘으면 멈춘다(목록 밖 잠금을 못 보는 채 이어 가지 않는다).
+         * @details Abseil 의 쥔 잠금 목록은 40 칸이다.
          */
         constexpr uint32 kMaxHeldLockCount = 64;
-        /** @brief 이 스레드가 쥔 `mutex` · `shared_mutex` 입니다. 앞 `t_heldLockDepth` 칸만 쓴다. 쥔 수가 몇 개뿐이라 선형으로 찾는다. */
+        /** @brief 이 스레드가 쥔 `mutex` · 공유 `spin_lock` 입니다. 앞 `t_heldLockDepth` 칸만 쓴다. 쥔 수가 몇 개뿐이라 선형으로 찾는다. */
         thread_local HeldLock t_arrHeldLock[kMaxHeldLockCount];
-        /** @brief 이 스레드가 쥔 `mutex` · `shared_mutex` 수입니다(`mutex::getHeldLockDepth`). */
+        /** @brief 이 스레드가 쥔 `mutex` · 공유 `spin_lock` 수입니다(`mutex::getHeldLockDepth`). */
         thread_local uint32 t_heldLockDepth{ 0 };
         /** @brief 잎 잠금 규칙에서 뺀 범위의 깊이입니다(`ScopedLeafLockExemption`). 0 보다 크면 `getHeldLockDepth` 는 0 입니다. */
         thread_local uint32 t_leafLockExemptionDepth{ 0 };
@@ -101,11 +101,9 @@ namespace sw
         return s_lockObserverSlot.get();
     }
 
-    atomic<bool> mutex::_s_bLockTracking{ false };
-
     void mutex::enableLockTracking()
     {
-        _s_bLockTracking.store( true, std::memory_order_relaxed );
+        spin_lock::_s_bLockTracking.store( true, std::memory_order_relaxed );
     }
 #else
     void mutex::enableLockTracking()
@@ -125,29 +123,18 @@ namespace sw
     }
 
 #if defined( SW_DO_CHECKS )
-    // 멈추는 보고는 잠금을 쥔 채 남긴다. 잎 잠금 규칙(로거의 쥔 잠금 단언)이 그 줄을 막지 않게 뺀다.
-    void mutex::requireNotHeld( const void* pLock, LockMode requested )
-    {
-        const HeldLock* const pHeld = findHeldLock( pLock );
-        if ( pHeld == nullptr )
-            return;
-        const ScopedLeafLockExemption exemption;
-        SW_LOW_LEVEL_FATAL( "lock %p is locked again by the thread that holds it (held %s, requested %s) - sw::mutex and sw::shared_mutex are not recursive, "
-                            "so this thread would wait for itself forever. Release it before calling code that takes it again, or split out a *Locked function",
-                            pLock, toText( pHeld->_access ), toText( requested ) );
-    }
-
     bool mutex::isHeldByThisThread( const void* pLock )
     {
         return findHeldLock( pLock ) != nullptr;
     }
 
+    // 멈추는 보고는 잠금을 쥔 채 남긴다. 잎 잠금 규칙(로거의 쥔 잠금 단언)이 그 줄을 막지 않게 뺀다.
     void mutex::recordHeld( const void* pLock, LockMode access )
     {
         if ( t_heldLockDepth >= kMaxHeldLockCount )
         {
             const ScopedLeafLockExemption exemption;
-            SW_LOW_LEVEL_FATAL( "this thread holds %u sw::mutex / sw::shared_mutex at once - the held-lock list (%u) cannot check lock %p", t_heldLockDepth, kMaxHeldLockCount, pLock );
+            SW_LOW_LEVEL_FATAL( "this thread holds %u sw::mutex / shared sw::spin_lock at once - the held-lock list (%u) cannot check lock %p", t_heldLockDepth, kMaxHeldLockCount, pLock );
         }
         t_arrHeldLock[t_heldLockDepth] = HeldLock{ pLock, access };
         ++t_heldLockDepth;

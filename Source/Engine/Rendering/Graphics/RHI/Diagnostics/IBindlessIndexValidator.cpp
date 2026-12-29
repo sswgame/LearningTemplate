@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/unordered_map.h"
 
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
@@ -55,7 +55,7 @@ namespace sw
 
     struct RHIBufferStrideTable::State
     {
-        mutable shared_mutex                                _mutex;
+        mutable spin_lock                                   _mutex;
         unordered_map<RHIBufferSRVIndex, uint32> _mapStride SW_GUARDED_BY( _mutex ); ///< 구조 버퍼 SRV → 원소 바이트 수
     };
 
@@ -68,13 +68,13 @@ namespace sw
 
     void RHIBufferStrideTable::recordInternal( RHIBufferSRVIndex buffer, uint32 stride )
     {
-        scoped_lock<shared_mutex> lock{ _pState->_mutex };
+        scoped_lock<spin_lock> lock{ _pState->_mutex };
         _pState->_mapStride[buffer] = stride;
     }
 
     void RHIBufferStrideTable::removeInternal( RHIBufferSRVIndex buffer )
     {
-        scoped_lock<shared_mutex> lock{ _pState->_mutex };
+        scoped_lock<spin_lock> lock{ _pState->_mutex };
         _pState->_mapStride.erase( buffer );
     }
 
@@ -83,9 +83,9 @@ namespace sw
         uint32 stride = 0;
         if constexpr ( kRecordsBufferStride )
         {
-            shared_lock<shared_mutex> lock{ _pState->_mutex };
-            const auto                it = _pState->_mapStride.find( buffer );
-            stride                       = it != _pState->_mapStride.end() ? it->second : 0u;
+            shared_lock<spin_lock> lock{ _pState->_mutex };
+            const auto             it = _pState->_mapStride.find( buffer );
+            stride                    = it != _pState->_mapStride.end() ? it->second : 0u;
         }
         return stride;
     }

@@ -20,7 +20,7 @@ namespace sw
     {
         DevCounter   _allocationCount;             ///< 구간 안 힙 할당 수(개발 전용 칸 — 배포는 세지 않고 칸도 없다)
         DevCounter   _freeCount;                   ///< 구간 안 힙 해제 수(마지막 `shared_ptr` 를 놓는 것도 여기 든다)
-        DevCounter   _lockCount;                   ///< 구간 안 `sw::mutex` · `sw::shared_mutex` 획득 수
+        DevCounter   _lockCount;                   ///< 구간 안 `sw::mutex` 획득과 `sw::spin_lock` 공유 획득 수(`spin_lock` 독점은 짧은 구간용이라 세지 않는다)
         atomic<bool> _bAssertOnViolation{ false }; ///< 켜면 첫 위반에서 단언한다
     };
 

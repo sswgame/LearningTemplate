@@ -27,7 +27,7 @@ namespace sw
 
         static vector<string> getLookupChain( const LocalizationSubsystem& self )
         {
-            shared_lock<shared_mutex> lock{ const_cast<shared_mutex&>( test::ReflectedFieldRead::readReference<shared_mutex>( self, kMutexField ) ) };
+            shared_lock<spin_lock> lock{ const_cast<spin_lock&>( test::ReflectedFieldRead::readReference<spin_lock>( self, kMutexField ) ) };
             return test::ReflectedFieldRead::readReference<vector<string>>( self, kListLookupCultureField );
         }
         static void        setFallbackLanguage( LocalizationSubsystem& self, string_view languageCode ) { test::ReflectedMethod<void( string_view )>::call( self, kSetFallbackLanguage, languageCode ); }

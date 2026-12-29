@@ -6,6 +6,8 @@
 #pragma once
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/SeqlockCell.h"
+#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/PagedArray.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/MemoryBlock.h"
@@ -25,7 +27,7 @@ namespace sw
      *   힙 할당 횟수를 99% 이상 줄입니다.
      * - 32개 샤드 뮤텍스(`_arrShard`):
      *   여러 스레드에서 intern 요청이 몰릴 때 락 하나에 경합이 생기지 않도록, 해시 상위 비트로 32개의 독립된
-     *   `shared_mutex` 와 `unordered_map` 에 나눠 처리합니다.
+     *   `spin_lock` 과 `unordered_map` 에 나눠 처리합니다.
      */
     class SW_API HashedStringPoolStorage
     {
@@ -73,15 +75,15 @@ namespace sw
             uint32      _comparisonIndex{ 0 }; ///< 이 철자가 속한 이름의 비교 엔트리(처음 intern 된 철자면 자기 자신).
         };
 
-        /** @brief 32개로 나눈 맵 샤드입니다(각자 shared_mutex 로 보호합니다). */
+        /** @brief 32개로 나눈 맵 샤드입니다(각자 spin_lock 으로 보호합니다). */
         struct Shard
         {
             using NameIndexMap     = unordered_map<StringKey, uint32, DefaultHash<StringKey>, StringKey::EqualIgnoreCase>;
             using SpellingIndexMap = unordered_map<StringKey, uint32, DefaultHash<StringKey>, StringKey::EqualExact>;
 
-            mutable shared_mutex _mutex;              ///< 이 샤드 전용 읽기/쓰기 락
-            NameIndexMap         _mapKeyToIndex;      ///< 이름(대소문자 무시)에서 비교 엔트리 인덱스로 가는 맵
-            SpellingIndexMap     _mapExactKeyToIndex; ///< 철자에서 표시 엔트리 인덱스로 가는 맵
+            mutable spin_lock _mutex;              ///< 이 샤드 전용 읽기/쓰기 락
+            NameIndexMap      _mapKeyToIndex;      ///< 이름(대소문자 무시)에서 비교 엔트리 인덱스로 가는 맵
+            SpellingIndexMap  _mapExactKeyToIndex; ///< 철자에서 표시 엔트리 인덱스로 가는 맵
         };
 
         PagedArray<Entry, PagedArrayIndexed<hashed_string::kChunkSize, hashed_string::kMaxChunks>> _entryTable;        /**< 1024 단위 엔트리 청크 표(락 없는 O(1) 조회, 청크는 `_globalAppendMutex` 아래서 만든다) */

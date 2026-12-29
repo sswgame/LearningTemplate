@@ -10,8 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/scoped_lock.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/SecretBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -130,7 +130,7 @@ namespace sw
         /** @brief 지금 값의 사본입니다. 다른 스레드가 값을 바꿔도 사본은 온전하다. */
         [[nodiscard]] string get() const
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             return _value;
         }
 
@@ -139,7 +139,7 @@ namespace sw
         {
             string newValue{ value }; // 할당 · 옛 버퍼 해제는 잠금 밖에서 한다
             {
-                unique_lock<shared_mutex> lock{ _mutex };
+                unique_lock<spin_lock> lock{ _mutex };
                 _value.swap( newValue );
                 _generation.fetch_add( 1, std::memory_order_release );
             }
@@ -152,14 +152,14 @@ namespace sw
         /** @brief 값이 @p other 와 같으면 true 입니다. 사본을 만들지 않는다(기본값 비교처럼 프레임마다 견주는 쪽). */
         [[nodiscard]] bool equals( string_view other ) const
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             return string_view( _value ) == other;
         }
 
         /** @brief 값이 비었으면 true 입니다. 사본을 만들지 않는다(비밀 변수가 값이 있는지만 볼 때). */
         [[nodiscard]] bool isEmpty() const
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             return _value.empty();
         }
 
@@ -167,22 +167,22 @@ namespace sw
         /** @brief 지금 값을 @p outSecret 에 담습니다. 앞 값은 지운다. */
         void copyTo( SecretBuffer& outSecret ) const
         {
-            shared_lock<shared_mutex> lock{ _mutex };
+            shared_lock<spin_lock> lock{ _mutex };
             outSecret.assign( _value.data(), _value.size() );
         }
         /** @brief 값을 지우고 비웁니다. */
         void secureZero()
         {
-            unique_lock<shared_mutex> lock{ _mutex };
+            unique_lock<spin_lock> lock{ _mutex };
             Memory::secureZero( _value.data(), _value.size() );
             _value.clear();
             _generation.fetch_add( 1, std::memory_order_release );
         }
 
     private:
-        mutable shared_mutex _mutex;
-        string _value        SW_GUARDED_BY( _mutex );
-        atomic<uint32>       _generation; ///< `set` · `secureZero` 마다 하나 오른다(처음 0)
+        mutable spin_lock _mutex;
+        string _value     SW_GUARDED_BY( _mutex );
+        atomic<uint32>    _generation; ///< `set` · `secureZero` 마다 하나 오른다(처음 0)
     };
 
     /** @brief 문자열 변수입니다. */
@@ -751,7 +751,7 @@ namespace sw
         void resetAllToDefault();
 
     private:
-        mutable shared_mutex _mutex;
+        mutable spin_lock _mutex;
         /**
          * @brief 이름 → 변수 맵입니다. 값이 `unique_ptr` 인 이유는 주소 안정성입니다(`findVariable` 참고).
          */

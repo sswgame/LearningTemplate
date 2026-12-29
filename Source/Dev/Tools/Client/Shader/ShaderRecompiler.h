@@ -6,7 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/mutex.h"
+#include "Core/Concurrency/spin_lock.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -120,7 +120,7 @@ namespace sw
         static vector<ShaderReloadFailure> mergeBatchFailures( vector<ShaderReloadFailure> listCompileFailure, vector<ShaderReloadFailure> listPrevious );
 
     private:
-        mutable shared_mutex                         _mutex;
+        mutable spin_lock                            _mutex;
         vector<ShaderCompileDesc> _listPendingReload SW_GUARDED_BY( _mutex );
         vector<ShaderReloadFailure> _listLastFailure SW_GUARDED_BY( _mutex ); ///< `copyLastFailures` — 묶음 끝마다 통째로 바꾼다
         ShaderRecompiledDelegate                     _onAnyRecompiled;
