@@ -452,7 +452,7 @@ namespace sw
 
         /** @brief 처리 구조체(`Ops`) 하나를 테이블 행으로 만듭니다. */
         template <typename Ops>
-        constexpr EnumTableRow<GlobalVariableType, GlobalVariableTypeOps> makeGlobalVariableTypeRow( GlobalVariableType type, const utf8* pName )
+        constexpr EnumArray<GlobalVariableType, GlobalVariableTypeOps>::Row makeGlobalVariableTypeRow( GlobalVariableType type, const utf8* pName )
         {
             return {
                 type, GlobalVariableTypeOps{ pName, &Ops::formatValue, &Ops::parseValue, &Ops::isAtDefault, &Ops::writeDefault, &Ops::addCommandLineArgument, &Ops::readCommandLineArgument,

@@ -243,6 +243,74 @@ SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableOverflowsWhenTwoLiveIDsShareASlot
 }
 
 /**
+ * @brief [ObjectLifetimeTest] id 표는 id 의 아래 비트로 칸을 고르고, 같은 칸의 다른 id 는 칸에서 찾지 않는다
+ * @details 변이: 감긴 id 가 들어온 뒤에도 오브젝트의 id 를 견주지 않으면 마지막 단언(옛 id 가 새 id 의 오브젝트로 풀린다)이 진다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTablePicksTheSlotByTheIDLowBits )
+{
+    GameObjectManager manager;
+    GameObject*       pFirst    = manager.createGameObject( hashed_string( "TableFirst" ) );
+    const uint64      firstID   = pFirst->getObjectID();
+    const uint64      wrappedID = firstID + GameObjectRegistry::ObjectIDTable::kSlotCount;
+    GameObject*       pWrapped  = manager.createGameObjectWithID( hashed_string( "TableWrapped" ), wrappedID );
+    SW_REQUIRE_EQUAL( wrappedID, pWrapped->getObjectID() );
+
+    GameObjectRegistry::ObjectIDTable table;
+    table.insert( firstID, pFirst );
+    SW_EXPECT_TRUE( table.findInSlot( firstID ) == pFirst );
+    SW_EXPECT_TRUE( table.find( firstID ) == pFirst );
+    SW_EXPECT_TRUE( table.findInSlot( wrappedID ) == nullptr ); // 같은 칸이지만 다른 id 다
+    SW_EXPECT_TRUE( table.find( firstID + 1 ) == nullptr );
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+
+    table.erase( firstID, pFirst );
+    SW_EXPECT_TRUE( table.find( firstID ) == nullptr );
+
+    table.insert( wrappedID, pWrapped );
+    SW_EXPECT_TRUE( table.findInSlot( wrappedID ) == pWrapped );
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+    SW_EXPECT_TRUE_MSG( table.findInSlot( firstID ) == nullptr, "감긴 id 가 든 칸을 옛 id 로 찾았습니다" );
+}
+
+/**
+ * @brief [ObjectLifetimeTest] 칸을 다른 오브젝트가 쓰면 나중 것은 넘침 맵에 들고, 잠금 없는 찾기는 맵을 보지 않는다. 비우기는 칸과 맵을 함께 비운다
+ * @details 변이: `insert` 가 막힌 칸을 덮어쓰면 첫 오브젝트 단언이, `erase` 가 넘침 수를 고치지 않으면 넘침 수 단언이 진다.
+ */
+SW_TEST_CASE( ObjectLifetimeTest, ObjectIDTableKeepsTheSecondObjectOfASlotInTheOverflowMap )
+{
+    GameObjectManager manager;
+    GameObject*       pFirst  = manager.createGameObject( hashed_string( "SlotFirst" ) );
+    const uint64      firstID = pFirst->getObjectID();
+    const uint64      laterID = firstID + GameObjectRegistry::ObjectIDTable::kSlotCount;
+    GameObject*       pLater  = manager.createGameObjectWithID( hashed_string( "SlotLater" ), laterID );
+    SW_REQUIRE_EQUAL( laterID, pLater->getObjectID() );
+
+    GameObjectRegistry::ObjectIDTable table;
+    table.insert( firstID, pFirst );
+    table.insert( laterID, pLater ); // 칸은 pFirst 가 쓰고 있다
+    SW_EXPECT_EQUAL( 1u, table.getOverflowCount() );
+    SW_EXPECT_TRUE( table.findInSlot( firstID ) == pFirst );
+    SW_EXPECT_TRUE( table.findInSlot( laterID ) == nullptr );
+    SW_EXPECT_TRUE( table.find( laterID ) == pLater );
+
+    table.insert( firstID, pFirst ); // 같은 오브젝트를 다시 넣으면 칸에 그대로 둔다
+    SW_EXPECT_EQUAL( 1u, table.getOverflowCount() );
+
+    table.erase( laterID, pLater );
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+    SW_EXPECT_TRUE( table.find( laterID ) == nullptr );
+    SW_EXPECT_TRUE( table.find( firstID ) == pFirst );
+
+    table.insert( laterID, pLater );
+    table.clear();
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+    SW_EXPECT_TRUE( table.find( firstID ) == nullptr && table.find( laterID ) == nullptr );
+    table.insert( laterID, pLater ); // 비운 뒤에는 칸이 비어 칸에 든다
+    SW_EXPECT_TRUE( table.findInSlot( laterID ) == pLater );
+    SW_EXPECT_EQUAL( 0u, table.getOverflowCount() );
+}
+
+/**
  * @brief [ObjectLifetimeTest] 순회 콜백 안에서 같은 매니저를 이름 · 넘침 맵 id · 밑 이름 · 전체 목록 · 중첩 순회로 찾아도 공유 잠금을 다시 잡지 않는다
  * @details 같은 스레드가 공유 잠금을 다시 잡으면 그 사이 기다리기 시작한 배타 잠금 뒤에 서서 자기를 기다린다(SRWLOCK 은 쓰기 우선).
  *          변이: 찾기가 `ScopedIteration::isIterating( *this )` 를 보지 않고 늘 잠그면 검사 빌드의 `sw::spin_lock` 재진입 검사에 걸려 멈춘다.

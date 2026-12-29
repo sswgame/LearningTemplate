@@ -61,12 +61,12 @@ namespace
     using SequenceRing = KeyedRingBuffer<T, NetSequence, TCapacity>;
 } // namespace
 
-static_assert( IsKeyedRingElement<int32>::value, "a scalar can only be assigned" );
-static_assert( IsKeyedRingElement<AssignEntry>::value );
-static_assert( IsKeyedRingElement<ReuseEntry>::value );
-static_assert( IsKeyedRingElement<MisnamedReuseEntry>::value == false, "misnamed resetForReuse must stop the build" );
-static_assert( IsKeyedRingElement<UndeclaredEntry>::value == false, "an element without kSlotReset must stop the build" );
-static_assert( IsKeyedRingElement<WrongTypeEntry>::value == false, "kSlotReset must be a RingSlotReset" );
+static_assert( SequenceRing<int32, 16>::kIsRingElement, "a scalar can only be assigned" );
+static_assert( SequenceRing<AssignEntry, 16>::kIsRingElement );
+static_assert( SequenceRing<ReuseEntry, 16>::kIsRingElement );
+static_assert( SequenceRing<MisnamedReuseEntry, 16>::kIsRingElement == false, "misnamed resetForReuse must stop the build" );
+static_assert( SequenceRing<UndeclaredEntry, 16>::kIsRingElement == false, "an element without kSlotReset must stop the build" );
+static_assert( SequenceRing<WrongTypeEntry, 16>::kIsRingElement == false, "kSlotReset must be a RingSlotReset" );
 
 /**
  * @brief [SequenceRingTest] 감겨서 앞서면 사이 칸을 비우고, 너무 낡은 번호는 거절하며, 크기가 65536 의 약수라 감김 앞뒤가 다른 칸에 남는다

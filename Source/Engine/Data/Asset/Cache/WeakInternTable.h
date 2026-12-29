@@ -64,9 +64,9 @@ namespace sw
     template <typename ValueType>
     struct WeakInternFollower
     {
-        atomic<const WeakInternVersion<ValueType>*> _pVersion{ nullptr }; ///< 쥔 판(머리). 정리가 최신 판으로 옮긴다
-        shared_ptr<ValueType>                       _pHeld;               ///< 쥔 판의 소유
-        IntrusiveListLink<WeakInternFollower>       _link{ this };        ///< 목록의 자리(목록의 잠금 안에서만)
+        atomic<const WeakInternVersion<ValueType>*>      _pVersion{ nullptr }; ///< 쥔 판(머리). 정리가 최신 판으로 옮긴다
+        shared_ptr<ValueType>                            _pHeld;               ///< 쥔 판의 소유
+        typename IntrusiveList<WeakInternFollower>::Link _link{ this };        ///< 목록의 자리(목록의 잠금 안에서만)
     };
 
     /**
@@ -103,7 +103,7 @@ namespace sw
             uint32             movedCount = 0;
             scoped_lock<mutex> lock{ _mutex };
             // 람다(`forEach`) 대신 반복문이다 — 잠금 분석은 보호 칸을 만지는 람다를 엔진 템플릿이 부르는 자리에서 잠금을 모른다.
-            for ( const IntrusiveListLink<WeakInternFollower<ValueType>>* pLink = _listFollower.getHead(); pLink != nullptr; pLink = pLink->getNext() )
+            for ( const typename IntrusiveList<WeakInternFollower<ValueType>>::Link* pLink = _listFollower.getHead(); pLink != nullptr; pLink = pLink->getNext() )
             {
                 WeakInternFollower<ValueType>&            follower = *pLink->getOwner();
                 const WeakInternVersion<ValueType>* const pHead    = follower._pVersion.load( std::memory_order_acquire );

@@ -17,14 +17,14 @@ namespace sw
                        fieldName.substr( prefix.size(), key.size() ) == key && fieldName.substr( prefix.size() + key.size() ) == kBindlessIndexFieldSuffix;
             };
             EngineTextureRole role{};
-            if ( EnumTableUtil::tryGetEnumIf( [&isFieldOf]( EngineTextureRole candidate )
+            if ( EnumRange<EngineTextureRole>::tryGetEnumIf( [&isFieldOf]( EngineTextureRole candidate )
             { return isFieldOf( kBindlessIndexFieldPrefix, string_view( EnumNameCache::getEnumName( candidate ) ) ); }, role ) )
             {
                 outField = BindlessIndexField{ BindlessIndexField::Source::EngineTexture, static_cast<uint32>( role ) };
                 return true;
             }
             EngineStructuredBuffer buffer{};
-            if ( EnumTableUtil::tryGetEnumIf( [&isFieldOf]( EngineStructuredBuffer candidate )
+            if ( EnumRange<EngineStructuredBuffer>::tryGetEnumIf( [&isFieldOf]( EngineStructuredBuffer candidate )
             { return isFieldOf( string_view{}, string_view( kArrEngineStructuredBufferName[candidate] ) ); }, buffer ) )
             {
                 outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) };

@@ -69,7 +69,7 @@ namespace sw
             template <typename E>
             [[nodiscard]] static bool parseName( const EnumArray<E, const utf8*>& arrName, string_view text, E& outValue )
             {
-                return EnumTableUtil::tryGetEnumIf( [&]( E value )
+                return EnumRange<E>::tryGetEnumIf( [&]( E value )
                 { return StringUtil::equals( text, arrName[value] ); }, outValue );
             }
 

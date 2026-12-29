@@ -185,23 +185,27 @@
   </Type>
 
   <!--
-    sw::RingBuffer<T, Capacity, Threading, Overflow> — 스레드 모델마다 부분 특수화의 멤버가 달라 Priority 차례로 맞는 배치를 고른다.
+    sw::RingBuffer<T, Capacity, Threading> — 스레드 모델마다 부분 특수화의 멤버가 달라 Priority 차례로 맞는 배치를 고른다.
     열거형 템플릿 인자의 표기는 디버거마다 달라 이름으로 가르지 않는다.
   -->
-  <!-- SingleThread: 오래된 것부터 [0] -->
-  <Type Name="sw::RingBuffer&lt;*,*,*,*&gt;" Priority="High">
+  <!-- SingleThread: 오래된 것부터 [0]. 칸은 고정 용량이면 array, 실행 중 용량(0)이면 vector 다 -->
+  <Type Name="sw::RingBuffer&lt;*,*,*&gt;" Priority="High">
     <DisplayString>{{ size={_count} }}</DisplayString>
     <Expand>
       <Item Name="[size]" ExcludeView="simple">_count</Item>
-      <Item Name="[capacity]" ExcludeView="simple">$T2</Item>
-      <IndexListItems>
+      <Item Name="[capacity]" ExcludeView="simple">_capacity</Item>
+      <IndexListItems Condition="$T2 != 0" Optional="true">
         <Size>_count</Size>
-        <ValueNode>_arrItem._arrElement[(_head + $i) &amp; ($T2 - 1)]</ValueNode>
+        <ValueNode>_arrItem._arrElement[(_head + $i) % _capacity]</ValueNode>
+      </IndexListItems>
+      <IndexListItems Condition="$T2 == 0" Optional="true">
+        <Size>_count</Size>
+        <ValueNode>_arrItem._pData[(_head + $i) % _capacity]</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>
   <!-- SingleProducerSingleConsumer: 읽기 위치부터 쓰기 위치까지. 값 배열은 unique_ptr<T[]> 의 첫 칸(포인터)을 읽는다 -->
-  <Type Name="sw::RingBuffer&lt;*,*,*,*&gt;" Priority="Medium">
+  <Type Name="sw::RingBuffer&lt;*,*,*&gt;" Priority="Medium">
     <Intrinsic Name="readIndex" Expression="*(unsigned int*)&amp;_readIndex"/>
     <Intrinsic Name="writeIndex" Expression="*(unsigned int*)&amp;_writeIndex"/>
     <DisplayString>{{ size={writeIndex() - readIndex()} }}</DisplayString>
@@ -217,7 +221,7 @@
     </Expand>
   </Type>
   <!-- Seqlock: 남은 칸 가운데 순번이 맞는 값만 오래된 것부터(forEach 와 같은 규칙) -->
-  <Type Name="sw::RingBuffer&lt;*,*,*,*&gt;" Priority="Low">
+  <Type Name="sw::RingBuffer&lt;*,*,*&gt;" Priority="Low">
     <Intrinsic Name="written" Expression="*(unsigned __int64*)&amp;_writeCount"/>
     <DisplayString>{{ written={written()} }}</DisplayString>
     <Expand>
@@ -378,15 +382,8 @@
 
   <!--
     sw::SlotHandleTable<T, Sync, ReuseClock, Handle> — 칸 상태는 점유 비트(0x80000000) | 세대다.
-    키로 고르는 표(SlotKeyedBy)는 핸들 자리로 가른다. Internal · External 은 멤버가 달라 Priority 차례로 고른다.
+    Internal · External 은 멤버가 달라 Priority 차례로 고른다.
   -->
-  <Type Name="sw::SlotHandleTable&lt;*,*,*,sw::SlotKeyedBy&lt;*&gt; &gt;">
-    <DisplayString>{{ overflow={*(unsigned int*)&amp;_overflowCount} }}</DisplayString>
-    <Expand>
-      <Item Name="[slots]">_listSlot</Item>
-      <Item Name="[overflow]">_mapOverflow</Item>
-    </Expand>
-  </Type>
   <!-- Internal: 칸은 PagedArray 라 칸 배열을 그대로 보인다. 슬롯 수에는 빈 칸 · 세워 둔 칸도 든다 -->
   <Type Name="sw::SlotHandleTable&lt;*,*,*,*&gt;" Priority="High">
     <DisplayString>{{ slots={_slotCount} }}</DisplayString>
@@ -412,6 +409,15 @@
           <Exec>i++</Exec>
         </Loop>
       </CustomListItems>
+    </Expand>
+  </Type>
+
+  <!-- sw::GameObjectRegistry::ObjectIDTable — id 의 아래 비트로 고르는 칸과 넘침 맵 -->
+  <Type Name="sw::GameObjectRegistry::ObjectIDTable">
+    <DisplayString>{{ overflow={*(unsigned int*)&amp;_overflowCount} }}</DisplayString>
+    <Expand>
+      <Item Name="[slots]">_listSlot</Item>
+      <Item Name="[overflow]">_mapOverflow</Item>
     </Expand>
   </Type>
 

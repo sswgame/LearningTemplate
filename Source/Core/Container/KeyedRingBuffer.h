@@ -35,7 +35,7 @@ namespace sw
     /**
      * @brief 감기는 키의 `KeyedRingBuffer` 가 칸을 다시 쓸 때(`insert`) 원소를 되돌리는 방법입니다. 원소 형식이 `static constexpr RingSlotReset kSlotReset` 로 고릅니다.
      * @details 이름으로 찾아(SFINAE) 고르면 함수 이름을 틀렸을 때 조용히 `T{}` 대입으로 돌아가 버퍼를 놓는다. 그래서 원소가 방법을 밝히고,
-     *          `ReuseBuffer` 를 밝힌 원소에 `resetForReuse` 가 없으면 컴파일 오류로 멈춘다(`IsKeyedRingElement`).
+     *          `ReuseBuffer` 를 밝힌 원소에 `resetForReuse` 가 없으면 컴파일 오류로 멈춘다(`KeyedRingBuffer::kIsRingElement`).
      */
     enum class RingSlotReset : uint8
     {
@@ -93,15 +93,6 @@ namespace sw
     } // namespace internal
 
     /**
-     * @brief 원소 형식이 `kSlotReset` 을 밝혔고, `ReuseBuffer` 면 `resetForReuse()` 를 가졌는지입니다. 하나라도 어기면 false 이고
-     *        감기는 키의 `KeyedRingBuffer` 가 컴파일 오류로 멈춥니다. 감지(SFINAE)는 이 검사에만 쓰고, 고르는 것은 원소가 밝힌 `kSlotReset` 입니다.
-     */
-    template <typename T>
-    struct IsKeyedRingElement : std::bool_constant<internal::KeyedRingElementUtil::isKeyedRingElement<T>()>
-    {
-    };
-
-    /**
      * @class KeyedRingBuffer
      * @tparam T          원소. 감기는 키면 클래스 원소는 `static constexpr RingSlotReset kSlotReset` 로 칸 재사용 방법을 밝힌다
      * @tparam TKeyPolicy 키 정책. `Key` 형식과 `kWraps` 를 두고, 감기면 `kHalfRange` · `isGreater` · `computeDifference` 도 둔다(`NetSequence`)
@@ -118,6 +109,11 @@ namespace sw
 
     public:
         static constexpr uint32 kEmpty = constant::InvalidIndex::kUint32;
+        /**
+         * @brief 원소 형식이 `kSlotReset` 을 밝혔고, `ReuseBuffer` 면 `resetForReuse()` 를 가졌는지입니다(스칼라는 참). 감기는 키의 링은 거짓이면 컴파일 오류로 멈춥니다.
+         * @details 감지(SFINAE)는 이 검사에만 쓰고, 고르는 것은 원소가 밝힌 `kSlotReset` 입니다.
+         */
+        static constexpr bool kIsRingElement = internal::KeyedRingElementUtil::isKeyedRingElement<T>();
 
         KeyedRingBuffer()
             : _listEntry{}
@@ -130,7 +126,7 @@ namespace sw
             if constexpr ( kWraps )
             {
                 static_assert( TCapacity <= static_cast<uint32>( TKeyPolicy::kHalfRange ), "a wrapping KeyedRingBuffer must not exceed half the key space" );
-                static_assert( IsKeyedRingElement<T>::value,
+                static_assert( kIsRingElement,
                                "a wrapping KeyedRingBuffer element must declare static constexpr RingSlotReset kSlotReset (ReuseBuffer requires void resetForReuse())" );
             }
             if constexpr ( kIsFixed )

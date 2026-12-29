@@ -12,6 +12,14 @@ namespace sw
 {
     namespace
     {
+        /** @brief 깊이 우선 탐색의 세 색(안 봄 · 경로 위 · 끝남)입니다. 경로 위 노드로 돌아오는 간선이 순환이다. */
+        enum class DepthFirstMark : uint8
+        {
+            Unvisited,
+            OnPath,
+            Done,
+        };
+
         struct DependencyGraphInternal
         {
             /** @brief 경로에서 @p node 가 처음 나온 자리부터 끝까지에 @p node 를 붙여 순환 경로로 담습니다. */

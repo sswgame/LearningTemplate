@@ -173,10 +173,10 @@ namespace sw
         StaticAutoRegisterSite( const void* pItem, source_location site, ModuleObjectAttachTiming attachTiming ) noexcept;
 
     private:
-        const void*                                       _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
-        source_location                                   _site;
-        mutable IntrusiveListLink<StaticAutoRegisterSite> _link{ this }; ///< 사슬 자리 — 정적 `const` 등록자도 이웃이 오르내릴 때 고친다
-        ModuleObjectAttachTiming                          _attachTiming; ///< 만들 때 모듈 이미지를 올리는 중이었는가
+        const void*                                         _pItem; ///< 올린 항목의 주소(함수 포인터 항목이면 nullptr — 찾지 않는다)
+        source_location                                     _site;
+        mutable IntrusiveList<StaticAutoRegisterSite>::Link _link{ this }; ///< 사슬 자리 — 정적 `const` 등록자도 이웃이 오르내릴 때 고친다
+        ModuleObjectAttachTiming                            _attachTiming; ///< 만들 때 모듈 이미지를 올리는 중이었는가
     };
 
     /**

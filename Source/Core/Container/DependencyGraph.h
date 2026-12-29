@@ -15,14 +15,6 @@
 
 namespace sw
 {
-    /** @brief 깊이 우선 탐색의 세 색(안 봄 · 경로 위 · 끝남)입니다. 경로 위 노드로 돌아오는 간선이 순환이다. 이 그래프와 같은 탐색을 손으로 하는 곳(대화 그래프의 고리 찾기)도 쓴다. */
-    enum class DepthFirstMark : uint8
-    {
-        Unvisited,
-        OnPath,
-        Done,
-    };
-
     /**
      * @class DependencyGraph
      * @brief 파일 머리말 참고. 노드는 0 부터의 번호이고, 이름 · 내용은 쓰는 쪽의 목록이 같은 번호로 가진다.

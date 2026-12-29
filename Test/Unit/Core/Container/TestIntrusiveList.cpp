@@ -12,8 +12,8 @@ namespace
 {
     struct IntrusiveListTestNode
     {
-        int32                                    _value;
-        IntrusiveListLink<IntrusiveListTestNode> _link{ this };
+        int32                                      _value;
+        IntrusiveList<IntrusiveListTestNode>::Link _link{ this };
 
         explicit IntrusiveListTestNode( int32 value )
             : _value{ value }

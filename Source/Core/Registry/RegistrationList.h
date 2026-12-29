@@ -83,8 +83,8 @@ namespace sw
         static uint32 getListCount();
 
     private:
-        const utf8*                             _pListName;
-        IntrusiveListLink<RegistrationListBase> _link{ this }; ///< 살아 있는 목록 사슬의 자리(사슬 잠금 안에서만)
+        const utf8*                               _pListName;
+        IntrusiveList<RegistrationListBase>::Link _link{ this }; ///< 살아 있는 목록 사슬의 자리(사슬 잠금 안에서만)
     };
 
     /** @brief 목록이 항목을 늘어놓는 순서입니다. */

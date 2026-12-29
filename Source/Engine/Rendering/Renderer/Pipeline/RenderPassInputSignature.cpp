@@ -63,7 +63,7 @@ namespace sw
 
     bool RenderPassInputSignature::tryParseAttachmentRole( string_view roleName, EngineTextureRole& outRole )
     {
-        return EnumTableUtil::tryGetEnumIf( [roleName]( EngineTextureRole role )
+        return EnumRange<EngineTextureRole>::tryGetEnumIf( [roleName]( EngineTextureRole role )
         { return s_arrAttachmentRole[role] && roleName == EnumNameCache::getEnumName( role ); }, outRole );
     }
 

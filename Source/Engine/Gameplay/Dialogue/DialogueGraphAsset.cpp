@@ -46,56 +46,29 @@ namespace sw
 
             /**
              * @brief 기다림 없는 노드만으로 된 고리가 있으면 그 고리의 한 노드 id 를 돌려줍니다.
-             * @details 깊이 우선 탐색의 세 색(`DepthFirstMark`)이다. 경로 위 노드로 돌아오는 간선이 고리다.
+             * @details 링크 방향을 간선으로 둔 의존 그래프에서 기다림 없는 노드만 후보로 순환을 찾는다(후보는 번호 순, 간선은 링크 순).
              */
             [[nodiscard]] static optional<uint32> findInfiniteLoop( const DialogueGraphAsset& asset, const unordered_map<uint32, size_t>& mapNode )
             {
-                struct Frame
-                {
-                    size_t _nodeIndex;
-                    size_t _nextEdge;
-                };
-                const size_t           nodeCount = asset._listNode.size();
-                vector<vector<size_t>> listNext( nodeCount ); // 노드마다 기다림 없는 다음 노드(링크 순서)
+                const uint32    nodeCount = static_cast<uint32>( asset._listNode.size() );
+                DependencyGraph graph{ nodeCount };
                 for ( const DialogueAssetLink& link : asset._listLink )
                 {
-                    const auto from  = mapNode.find( DialogueGraphAsset::decodePinNodeID( link._fromPin ) );
-                    const auto to    = mapNode.find( DialogueGraphAsset::decodePinNodeID( link._toPin ) );
-                    const bool bEdge = from != mapNode.end() && to != mapNode.end();
-                    if ( bEdge && isImmediateNode( asset._listNode[to->second] ) )
-                        listNext[from->second].push_back( to->second );
+                    const auto from = mapNode.find( DialogueGraphAsset::decodePinNodeID( link._fromPin ) );
+                    const auto to   = mapNode.find( DialogueGraphAsset::decodePinNodeID( link._toPin ) );
+                    if ( from != mapNode.end() && to != mapNode.end() )
+                        graph.addDependency( static_cast<uint32>( from->second ), static_cast<uint32>( to->second ) );
                 }
-                vector<DepthFirstMark> listMark( nodeCount, DepthFirstMark::Unvisited );
-                vector<Frame>          listStack;
-                for ( size_t rootIndex = 0; rootIndex < nodeCount; ++rootIndex )
+                vector<uint32> listImmediate;
+                for ( uint32 nodeIndex = 0; nodeIndex < nodeCount; ++nodeIndex )
                 {
-                    if ( listMark[rootIndex] != DepthFirstMark::Unvisited || isImmediateNode( asset._listNode[rootIndex] ) == false )
-                        continue;
-                    listMark[rootIndex] = DepthFirstMark::OnPath;
-                    listStack.push_back( { rootIndex, 0 } );
-                    while ( listStack.empty() == false )
-                    {
-                        Frame& top     = listStack.back();
-                        bool   bPushed = false;
-                        // 넣으면 `top` 이 무효가 되므로 `bPushed` 를 먼저 본다.
-                        while ( bPushed == false && top._nextEdge < listNext[top._nodeIndex].size() )
-                        {
-                            const size_t toIndex = listNext[top._nodeIndex][top._nextEdge++];
-                            if ( listMark[toIndex] == DepthFirstMark::OnPath )
-                                return asset._listNode[toIndex]._id;
-                            if ( listMark[toIndex] == DepthFirstMark::Done )
-                                continue;
-                            listMark[toIndex] = DepthFirstMark::OnPath;
-                            listStack.push_back( { toIndex, 0 } );
-                            bPushed = true;
-                        }
-                        if ( bPushed )
-                            continue;
-                        listMark[listStack.back()._nodeIndex] = DepthFirstMark::Done;
-                        listStack.pop_back();
-                    }
+                    if ( isImmediateNode( asset._listNode[nodeIndex] ) )
+                        listImmediate.push_back( nodeIndex );
                 }
-                return nullopt;
+                const vector<uint32> listCycle = graph.findCycle( listImmediate );
+                if ( listCycle.empty() )
+                    return nullopt;
+                return asset._listNode[listCycle.front()]._id;
             }
         };
     } // namespace

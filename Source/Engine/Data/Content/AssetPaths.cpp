@@ -191,9 +191,9 @@ namespace sw
             { return kArrTypeRow[static_cast<size_t>( type )]; }
 
             static constexpr bool isOrderedByType()
-            { return SW_COUNT_OF( kArrTypeRow ) == kEnumCount<ContentRootType> && EnumTableUtil::isEnumKeyedTableOrdered( kArrTypeRow, &TypeRow::_type ); }
+            { return SW_COUNT_OF( kArrTypeRow ) == kEnumCount<ContentRootType> && EnumRange<ContentRootType>::isEnumKeyedTableOrdered( kArrTypeRow, &TypeRow::_type ); }
             static constexpr bool isOrderedByRole()
-            { return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole> && EnumTableUtil::isEnumKeyedTableOrdered( kArrRoleRow, &RoleRow::_role ); }
+            { return SW_COUNT_OF( kArrRoleRow ) == kEnumCount<AssetDomainRole> && EnumRange<AssetDomainRole>::isEnumKeyedTableOrdered( kArrRoleRow, &RoleRow::_role ); }
 
             /** @brief @p rest 의 첫 마디를 떼어 돌려줍니다. 마지막 마디였으면 @p rest 는 빈 글이 됩니다. */
             static string_view popComponent( string_view& rest )
