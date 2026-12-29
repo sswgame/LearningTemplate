@@ -121,6 +121,7 @@ COMMANDS: dict[str, CommandEntry] = {
     "online-service-session": CommandEntry("network_sessions.online_service_session", "온라인 로컬 실행 — 전용 서버와 게임 클라이언트를 띄워 로그인 → 키트 호출까지 돈다. 저장소 · 키트 · 제공자는 --server-config 가 고른다(run · external_store · people · chat · friends · party · duplicate_login · resume · channel_queue · maintenance · drain · lobby · appeal · room · channels · channelkick · raid · raid_coop · stranger_road · world_boss · admin_live)"),
     "paired-animation-session": CommandEntry("network_sessions.game_sessions", "페어드 애니메이션 복제 실제 세션 확인 — 서버 · 클라이언트 두 프로세스의 세션 사건 맞대기(run · compare)"),
     "replay-session": CommandEntry("network_sessions.game_sessions", "전용 서버의 명령줄 리플레이 확인 — 기록 · 재생 · 잘린 기록 · 쓸 수 없는 경로를 차례로 띄워 종료 코드를 본다(run)"),
+    "squad-guild-session": CommandEntry("network_sessions.game_sessions", "길드 협동 보스의 서버 판정 2 인 — dev/game/maps/gameplay/squad_battle 을 호스트 · 클라이언트 두 프로세스로 띄워 버튼 기록 재실행 · 순위 · 입장 횟수를 본다(run)"),
     "telemetry-session": CommandEntry("network_sessions.game_sessions", "텔레메트리 · 크래시 업로드 로컬 실행 — 루프백 HTTP 수신기와 게임 네 번으로 동의한 스풀 파일 · 일부러 낸 크래시의 묶음이 거절 뒤에도 남아 HTTP 로 오는지 본다(run)"),
     "build-package": CommandEntry("packaging.build_package", "Shipping 빌드 · 쿠킹 · 스테이징으로 배포 패키지 하나를 만든다(--platform Desktop · Web · Android, 웹은 --serve 로 로컬 서버까지)"),
     "pack-file-server": CommandEntry("packaging.server_image", "장치 대상으로 쿠킹한 팩 폴더를 읽기 전용 HTTP 로 내준다(개발 전용 — 장치는 App -fileserve=<주소>, 기본 127.0.0.1:1112 + adb reverse)"),

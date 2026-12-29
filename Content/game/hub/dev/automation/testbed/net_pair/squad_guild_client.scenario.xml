@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  길드 협동 보스의 서버 판정 2 인(클라이언트) — `squad_guild_host` 의 짝.
+  ① 남은 입장은 서버의 값이다 — 내 기계의 날짜를 넘겨도(squad.day) 다시 차지 않는다.
+  ② 입장하면 서버가 하나를 쓰고 판이 열린다. 계속 쏜 판을 서버가 버튼 기록으로 다시 돌려 피해와 순위를 돌려준다. 쏘지 않은 호스트보다 크므로 1 위다.
+  ③ 둘째 판까지 쓰면 셋째 입장은 열리지 않는다.
+-->
+<Scenario name="game.testbed.netpair.squad_guild_client" fixedDelta="0.0166667" timeoutFrames="120000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
+	<WaitUntil watch="Assets.Pending" equals="0" timeoutWall="60"/>
+	<WaitUntil watch="Squad.GuildTries" target="Player" equals="2" timeout="180"/>
+	<Intent pawn="Player" buttons="Squad.Mode" frames="2"/>
+	<WaitUntil watch="Squad.Mode" target="Player" equals="1" timeoutFrames="30"/>
+	<AdvanceSimulation frames="4"/>
+	<Intent pawn="Player" buttons="Squad.Mode" frames="2"/>
+	<WaitUntil watch="Squad.Mode" target="Player" equals="2" timeoutFrames="30"/>
+	<AdvanceSimulation frames="4"/>
+	<Intent pawn="Player" buttons="Squad.Mode" frames="2"/>
+	<WaitUntil watch="Squad.Mode" target="Player" equals="3" timeoutFrames="30"/>
+	<Expect watch="Squad.GuildRank" target="Player" equals="0"/>
+
+	<Intent pawn="Player" buttons="Squad.Start" frames="2"/>
+	<WaitUntil watch="Squad.Running" target="Player" equals="1" timeoutFrames="120"/>
+	<Expect watch="Squad.GuildTries" target="Player" equals="1"/>
+	<Intent pawn="Player" buttons="Squad.Fire" frames="240"/>
+	<WaitUntil watch="Squad.Running" target="Player" equals="0" timeoutFrames="300"/>
+	<WaitUntil watch="Squad.GuildBest" target="Player" atLeast="1" timeoutFrames="300"/>
+	<WaitUntil watch="Squad.GuildRank" target="Player" equals="1" timeoutFrames="300"/>
+
+	<AdvanceSimulation frames="60"/>
+	<Intent pawn="Player" buttons="Squad.Start" frames="2"/>
+	<WaitUntil watch="Squad.GuildTries" target="Player" equals="0" timeoutFrames="120"/>
+	<WaitUntil watch="Squad.Running" target="Player" equals="1" timeoutFrames="30"/>
+	<WaitUntil watch="Squad.Running" target="Player" equals="0" timeoutFrames="300"/>
+	<DevCommand line="squad.day Player 1000000"/>
+	<Intent pawn="Player" buttons="Squad.Start" frames="2"/>
+	<AdvanceSimulation frames="60"/>
+	<Expect watch="Squad.GuildTries" target="Player" equals="0"/>
+	<Expect watch="Squad.Running" target="Player" equals="0"/>
+	<Pass/>
+</Scenario>

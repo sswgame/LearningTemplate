@@ -1,6 +1,7 @@
 /**
  * @file SquadBattleDemoComponent.h
  * @brief 수집형 분대전(`SquadBattle`)의 게임 연결입니다. 폰의 버튼으로 교체 · 엄폐 사격 · 조준 · 버스트를 하고, 탑 · 반복 던전(축복) · 길드 협동 보스 순위 · 일러스트 터치 대화를 돌립니다.
+ *        넷 판이면 길드 보스의 입장 · 피해 · 순위는 같은 오브젝트의 `SquadGuildNetSessionComponent` 로 서버가 정합니다.
  * @details 시나리오: `dev/game/automation/gameplay/squad_battle.scenario.xml`(무대 maps/gameplay/squad_battle). 폰이 있는 오브젝트에 붙인다.
  */
 #pragma once
@@ -10,6 +11,7 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
@@ -19,6 +21,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/SquadBattle.h"
+#include "Game/Framework/Runtime/Character/Combat/SquadTrial.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PeriodicProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/RunUpgradeCatalog.h"
@@ -28,6 +31,9 @@
 
 namespace sw
 {
+    class SquadGuildNetSessionComponent;
+    struct SquadGuildRules;
+
     /** @brief 분대전을 여는 방식입니다. */
     ENUM()
     enum class SquadMode : uint8
@@ -50,32 +56,39 @@ namespace sw
         FUNCTION( DevCommand = "squad.day", Tooltip = "Advance the guild boss daily reset to a day number" )
         void advanceDay( int32 day ) { _guild.advanceDay( _guildRules, day ); }
 
+        /** @brief 넷 판의 길드 보스 규칙입니다. 서버와 클라이언트가 같은 씬 데이터에서 만듭니다. 시연이 열리지 않았으면 비어 있습니다. */
+        [[nodiscard]] optional<SquadGuildRules> findGuildRules() const;
+        /** @brief 벽시계로 본 오늘의 길드 보스 날짜입니다. 상용 서비스처럼 하루 경계(`_resetHour`)에서 입장 횟수가 다시 찹니다. */
+        int64 computeGuildDay() const;
+        /** @brief 서버가 입장을 받아들였습니다. 그 사이 다른 방식으로 바꿨으면 판을 열지 않습니다. */
+        void startAcceptedGuildRound();
+
         FUNCTION( Watch = "Squad.Mode", Tooltip = "Mode number: 0 boss, 1 tower, 2 dungeon, 3 guild boss" )
         int32 getMode() const { return static_cast<int32>( _mode ); }
         FUNCTION( Watch = "Squad.Running", Tooltip = "1 while a round is being fought" )
-        int32 getRunning() const { return _bRunning ? 1 : 0; }
+        int32 getRunning() const { return _trial.isRunning() ? 1 : 0; }
         FUNCTION( Watch = "Squad.Result", Tooltip = "0 ongoing, 1 win, 2 lose" )
-        int32 getResult() const { return static_cast<int32>( _battle.getResult() ); }
+        int32 getResult() const { return static_cast<int32>( _trial.getBattle().getResult() ); }
         FUNCTION( Watch = "Squad.Controlled", Tooltip = "Index of the controlled member" )
-        int32 getControlled() const { return _battle.getControlled(); }
+        int32 getControlled() const { return _trial.getBattle().getControlled(); }
         FUNCTION( Watch = "Squad.ManualAim", Tooltip = "1 while aiming by hand" )
-        int32 getManualAim() const { return _battle.isManualAim() ? 1 : 0; }
+        int32 getManualAim() const { return _trial.getBattle().isManualAim() ? 1 : 0; }
         FUNCTION( Watch = "Squad.AimedPart", Tooltip = "Index of the part a shot would hit" )
         int32 getAimedPart() const;
         FUNCTION( Watch = "Squad.PartHP", Tooltip = "Hit points of a boss part" )
         int32 getPartHP( const hashed_string& partID ) const;
         FUNCTION( Watch = "Squad.BrokenParts", Tooltip = "Boss parts broken in this round" )
-        int32 getBrokenParts() const { return _battle.countBrokenParts(); }
+        int32 getBrokenParts() const { return _trial.getBattle().countBrokenParts(); }
         FUNCTION( Watch = "Squad.BossAttack", Tooltip = "Damage of the next boss attack; broken parts lower it" )
-        int32 getBossAttack() const { return _battle.computeBossAttack( _setup ); }
+        int32 getBossAttack() const { return _trial.getBattle().computeBossAttack( _setup ); }
         FUNCTION( Watch = "Squad.Damage", Tooltip = "Damage dealt to the boss in this round" )
-        int32 getDamage() const { return _battle.getTotalDamage(); }
+        int32 getDamage() const { return _trial.getBattle().getTotalDamage(); }
         FUNCTION( Watch = "Squad.Reactions", Tooltip = "Element reactions triggered in this round" )
-        int32 getReactions() const { return _battle.getReactionCount(); }
+        int32 getReactions() const { return _trial.getBattle().getReactionCount(); }
         FUNCTION( Watch = "Squad.BurstStage", Tooltip = "Current burst stage" )
-        int32 getBurstPhase() const { return _battle.getBurstPhase(); }
+        int32 getBurstPhase() const { return _trial.getBattle().getBurstPhase(); }
         FUNCTION( Watch = "Squad.FullBurst", Tooltip = "1 while full burst is on" )
-        int32 getFullBurst() const { return _battle.isFullBurst() ? 1 : 0; }
+        int32 getFullBurst() const { return _trial.getBattle().isFullBurst() ? 1 : 0; }
         FUNCTION( Watch = "Squad.Ammo", Tooltip = "Magazine of the controlled member" )
         int32 getAmmo() const;
         FUNCTION( Watch = "Squad.Posture", Tooltip = "1 while the controlled member is out of cover" )
@@ -88,6 +101,8 @@ namespace sw
         int32 getGuildTries() const;
         FUNCTION( Watch = "Squad.GuildRank", Tooltip = "Rank of the best guild boss damage, 0 before the first run" )
         int32 getGuildRank() const;
+        FUNCTION( Watch = "Squad.GuildBest", Tooltip = "Best guild boss damage; the server decides it in a network session" )
+        int32 getGuildBest() const;
 
     protected:
         void               serializeGameState( StateIO& io ) override;
@@ -96,6 +111,10 @@ namespace sw
 
     private:
         void startRound();
+        /** @brief 배율 @p modifiers 로 판을 엽니다. @p timeLimit 이 0 이면 시간 제한이 없습니다. */
+        void startTrial( const SquadModifiers& modifiers, Duration timeLimit );
+        /** @brief 넷 판의 길드 보스 세션입니다. 혼자 하는 판이면 nullptr 입니다. */
+        SquadGuildNetSessionComponent* findGuildSession() const;
         /** @brief 낀 장비의 부옵션(`squadDamage` · `squadCover` · `squadBurst`, 백분율)을 이번 판의 배율에 곱합니다. */
         void applyGear( SquadModifiers& inoutModifiers );
         void finishRound();
@@ -125,7 +144,7 @@ namespace sw
         Duration _guildTimeLimit{ Duration::fromSeconds( 30 ) };
         PROPERTY( Category = "Squad", DisplayName = "Guild Boss HP Scale", Min = 0.01 )
         float32 _guildBossScale{ 10.0f };
-        PROPERTY( Category = "Squad", DisplayName = "Guild Damage", Tooltip = "Best damage of the other guild members (client damage is not submitted to a server, so the ranking is local)" )
+        PROPERTY( Category = "Squad", DisplayName = "Guild Damage", Tooltip = "Best damage of the other guild members in single player; a network session ranks the people the server judged" )
         vector<int32> _listGuildDamage{};
         PROPERTY( Category = "Squad", DisplayName = "Seed", Min = 1 )
         uint32 _seed{ 7 };
@@ -141,11 +160,11 @@ namespace sw
 
         // 판 안의 상태는 저장하지 않는다. 복원하면 `startGame` 이 새 판을 연다(`WeaponState` 의 정의를 다시 묶지 않는다).
         PROPERTY( NoSave )
-        SquadBattle _battle{};
+        SquadTrial _trial{};
         PROPERTY( NoSave )
-        float32 _elapsed{ 0.0f };
+        FixedStepTimer _stepTimer{}; ///< 프레임 시간을 판의 걸음(`SquadTrial::kStepSeconds`)으로 바꾼다
         PROPERTY( NoSave )
-        bool _bRunning{ false }; // NOLINT(sw-bool-flag): 저장하지 않는 판 상태다
+        uint32 _pendingButtonMask{ 0 }; ///< 다음 걸음에 넣을 누름(걸음이 없는 프레임의 누름을 잃지 않는다)
         PROPERTY( NoSave, ReadOnly, Watch = "Squad.GearDamage", Tooltip = "Damage bonus percent the worn gear gave the current round" )
         int32 _gearDamagePercent{ 0 };
         PROPERTY( NoSave )
