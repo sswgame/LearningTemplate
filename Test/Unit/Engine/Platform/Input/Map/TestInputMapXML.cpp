@@ -207,8 +207,8 @@ SW_TEST_CASE( InputMapXMLTest, UserBindingsKeepOnlyRemappedActions )
     const sw::hashed_string reload( "Reload" );
     sw::InputMap            map;
     fillEveryBindingType( map );
-    SW_REQUIRE_TRUE( map.rebindKey( jump, sw::Key::J ) );
-    SW_REQUIRE_TRUE( map.rebindKey( reload, sw::Key::T ) ); // 조합 키는 방아쇠만 바뀐다
+    SW_REQUIRE_TRUE( map.rebindSlot( jump, sw::InputKey::fromKey( sw::Key::J ) ) );
+    SW_REQUIRE_TRUE( map.rebindSlot( reload, sw::InputKey::fromKey( sw::Key::T ) ) ); // 조합 키는 방아쇠만 바뀐다
     SW_EXPECT_TRUE( map.isActionRemapped( jump ) && map.isActionRemapped( reload ) );
     SW_EXPECT_FALSE( map.isActionRemapped( sw::hashed_string( "Move" ) ) );
 
@@ -239,7 +239,7 @@ SW_TEST_CASE( InputMapXMLTest, SaveWithoutRemapRemovesTheFile )
     const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "noremap.xml" );
     sw::InputMap           map;
     fillEveryBindingType( map );
-    SW_REQUIRE_TRUE( map.rebindKey( sw::hashed_string( "Jump" ), sw::Key::J ) );
+    SW_REQUIRE_TRUE( map.rebindSlot( sw::hashed_string( "Jump" ), sw::InputKey::fromKey( sw::Key::J ) ) );
     SW_REQUIRE_TRUE( sw::InputRemapSerializer::save( map, path ) );
     SW_EXPECT_TRUE( sw::FileUtil::exists( path ) );
 

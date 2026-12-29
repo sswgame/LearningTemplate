@@ -276,19 +276,12 @@ namespace sw
         // 아래 bind* 는 레이어를 늘 받는다(빈 이름은 단언). 맵이 정하는 기본 레이어는 없다 — 언리얼 Enhanced Input 도 매핑은 늘 컨텍스트에 속한다.
         void bind( const hashed_string& action, InputKey slot, ActionTrigger trigger, const hashed_string& layer );
         void bind( const hashed_string& action, Key key, ActionTrigger trigger, const hashed_string& layer );
-        void bind( const hashed_string& action, GamepadButton button, ActionTrigger trigger, const hashed_string& layer );
-        void bind( const hashed_string& action, MouseButton mouse, ActionTrigger trigger, const hashed_string& layer );
 
         /**
-         * @brief 1D 축 합성 바인딩입니다(negativeKey: -1.0, positiveKey: +1.0).
+         * @brief 1D 축 합성 바인딩입니다(negativeSlot: -1.0, positiveSlot: +1.0). 게임패드 버튼 둘(D 패드 위, 아래로 확대)처럼 키가 아닌 장치도 한 축으로 묶을 수 있습니다.
+         * @details 두 슬롯이 같은 장치여야 저장된다(`<axis1d source="Gamepad">`). 언리얼 Enhanced Input 의 Axis1D 액션에 버튼 둘(한쪽 Negate)을 매핑하는 것에 해당한다.
          * @param trigger 액션 발화(`wasActionTriggered`) 규칙입니다. 축 값(`getAxis1D`)은 trigger 와 관계없이 누르는 동안 읽힙니다.
          *                축을 매 프레임 읽을 때는 `Down`, 누를 때마다 한 칸씩 넘길 때(무기 교체)는 `Pressed` 를 씁니다.
-         */
-        void bindAxis1DComposite( const hashed_string& action, Key negativeKey, Key positiveKey, const hashed_string& layer,
-                                  ActionTrigger trigger = ActionTrigger::Down );
-        /**
-         * @brief 위와 같지만 슬롯 둘을 받습니다. 게임패드 버튼 둘(D 패드 위, 아래로 확대)처럼 키가 아닌 장치도 한 축으로 묶을 수 있습니다.
-         * @details 두 슬롯이 같은 장치여야 저장된다(`<axis1d source="Gamepad">`). 언리얼 Enhanced Input 의 Axis1D 액션에 버튼 둘(한쪽 Negate)을 매핑하는 것에 해당한다.
          */
         void    bindAxis1DComposite( const hashed_string& action, InputKey negativeSlot, InputKey positiveSlot, const hashed_string& layer,
                                      ActionTrigger trigger = ActionTrigger::Down );
@@ -389,7 +382,6 @@ namespace sw
          *          단일 키로 바꿔 버리면 에디터에서 `Ctrl+S` 를 다시 잡을 때 수식 키가, A/D 축을 다시 잡을 때 축이 사라지기 때문이다.
          *          가상 커서가 마우스로 바꾸는 패드 버튼으로 바꾸려 해도 거절한다(맵 읽기와 같은 검사, `reportVirtualCursorConflict`).
          */
-        [[nodiscard]] bool rebindKey( const hashed_string& action, Key newKey, uint32 bindIndex = 0 );
         [[nodiscard]] bool rebindSlot( const hashed_string& action, InputKey slot, uint32 bindIndex = 0 );
         [[nodiscard]] bool rebindWithResolution( const hashed_string& action, InputKey newSlot, ConflictResolution strategy = ConflictResolution::Swap, uint32 bindIndex = 0 );
         /**

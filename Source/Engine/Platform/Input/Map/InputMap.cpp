@@ -202,25 +202,6 @@ namespace sw
         bind( action, InputKey::fromKey( key ), trigger, layer );
     }
 
-    void InputMap::bind( const hashed_string& action, GamepadButton button, ActionTrigger trigger, const hashed_string& layer )
-    {
-        if ( button == GamepadButton::Count )
-            return;
-        bind( action, InputKey::fromGamepadButton( button ), trigger, layer );
-    }
-
-    void InputMap::bind( const hashed_string& action, MouseButton mouse, ActionTrigger trigger, const hashed_string& layer )
-    {
-        if ( mouse == MouseButton::Count )
-            return;
-        bind( action, InputKey::fromMouseButton( mouse ), trigger, layer );
-    }
-
-    void InputMap::bindAxis1DComposite( const hashed_string& action, Key negativeKey, Key positiveKey, const hashed_string& layer, ActionTrigger trigger )
-    {
-        bindAxis1DComposite( action, InputKey::fromKey( negativeKey ), InputKey::fromKey( positiveKey ), layer, trigger );
-    }
-
     void InputMap::bindAxis1DComposite( const hashed_string& action, InputKey negativeSlot, InputKey positiveSlot, const hashed_string& layer, ActionTrigger trigger )
     {
         if ( action.empty() )
@@ -437,18 +418,13 @@ namespace sw
         }
     }
 
-    bool InputMap::rebindKey( const hashed_string& action, Key newKey, uint32 bindIndex )
-    {
-        return rebindSlot( action, InputKey::fromKey( newKey ), bindIndex );
-    }
-
     bool InputMap::rebindSlot( const hashed_string& action, InputKey slot, uint32 bindIndex )
     {
         ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr || bindIndex >= pEntry->_listBinding.size() )
             return false;
 
-        // 종류는 그대로 두고 그 종류에서 키가 들어가는 슬롯만 바꾼다(`rebindKey` 설명 참고). 단일 키로 바꾸면 수식 키와 축이 사라진다.
+        // 종류는 그대로 두고 그 종류에서 키가 들어가는 슬롯만 바꾼다(`rebindSlot` 설명 참고). 단일 키로 바꾸면 수식 키와 축이 사라진다.
         ActionBinding&         binding        = pEntry->_listBinding[bindIndex]._binding;
         const optional<uint32> foundSlotIndex = InputMapInternal::findRebindTargetSlot( action, bindIndex, binding, slot );
         if ( foundSlotIndex.has_value() == false )
@@ -1315,7 +1291,7 @@ namespace sw
     bool InputMap::readLayer( const XMLNode& layerNode, ValidationContext& context, bool bAppend, const utf8* pChildName, hashed_string& outName )
     {
         auto [params, bProperties] = XMLFields::readProperties<InputMapLayerParams>( layerNode, context );
-        const bool bChildren       = layerNode.reportUnknownChildren( &pChildName, pChildName != nullptr ? 1u : 0u, context );
+        const bool bChildren       = layerNode.reportUnknownChildren( { &pChildName, pChildName != nullptr ? size_t{ 1 } : size_t{ 0 } }, context );
         if ( bProperties == false || bChildren == false )
             return false;
         outName                   = params._name;
@@ -1460,7 +1436,7 @@ namespace sw
     void InputMap::readRemove( const XMLNode& node, ValidationContext& context, bool& inoutbValid )
     {
         auto [params, bProperties] = XMLFields::readProperties<InputMapRemoveParams>( node, context );
-        const bool bChildren       = node.reportUnknownChildren( nullptr, 0, context );
+        const bool bChildren       = node.reportUnknownChildren( {}, context );
         if ( bProperties == false || bChildren == false )
         {
             inoutbValid = false;

@@ -116,7 +116,7 @@ namespace sw
         static uint32 getConflictSlotCount( BindingType type );
 
         /**
-         * @brief 키 하나를 새로 잡았을 때(`InputMap::rebindKey`, 에디터의 Rebind) 그 키가 들어갈 슬롯을 반환합니다.
+         * @brief 키 하나를 새로 잡았을 때(`InputMap::rebindSlot`, 에디터의 Rebind) 그 키가 들어갈 슬롯을 반환합니다.
          * @details 단일 슬롯과 Shortcut 은 0, Chord 는 방아쇠(1)이고 수식 키는 그대로 둔다.
          *          합성 축, 스틱, 마우스 델타, AnyKey 는 키 하나로 바꿀 수 없어 없음이다.
          */

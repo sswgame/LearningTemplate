@@ -18,7 +18,7 @@ SW_TEST_CASE( RichTextActionTagTest, ActionTagUsesCurrentInputGlyph )
 {
     sw::InputMap inputMap;
     inputMap.bind( "Interact", sw::Key::E, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
-    inputMap.bind( "Interact", sw::GamepadButton::X, sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
+    inputMap.bind( "Interact", sw::InputKey::fromGamepadButton( sw::GamepadButton::X ), sw::ActionTrigger::Pressed, sw::hashed_string( "Gameplay" ) );
     sw::InputGlyphStyle                   style    = sw::InputGlyphStyle::KeyboardMouse;
     const sw::RichTextActionGlyphResolver resolver = SW_DELEGATE_LAMBDA( sw::RichTextActionGlyphResolver, [&inputMap, &style]( sw::string_view action )
     {
