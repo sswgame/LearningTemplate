@@ -189,6 +189,8 @@
   <!-- 테이밍(*.taming.xml 의 food · tool)의 먹이와 도구. 외형이 없다. -->
   <Item id="taming_meat" name="Raw Meat" category="Food" maxStack="10" weight="0.5"/>
   <Item id="taming_rope" name="Taming Rope" category="Tool" weight="1"/>
+  <!-- 좀비 생존의 더러운 물 — 주전자(NeedStationComponent)가 끓여 마실 물로 바꾼다. 외형이 없다. -->
+  <Item id="water_dirty" name="Dirty Water" category="Material" maxStack="10" weight="0.5"/>
   <!-- 좀비 생존의 착용 강화복(PowerArmorComponent)과 동력 코어. 외형이 없다. -->
   <Item id="power_suit" name="Power Suit" category="Armor" weight="6"/>
   <Item id="power_core" name="Power Core" category="Material" maxStack="10" weight="1"/>

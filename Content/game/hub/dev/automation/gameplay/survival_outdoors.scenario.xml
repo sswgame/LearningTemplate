@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   날씨 · 방사능 · 하루 몸 상태(Gameplay/Needs): 무대 maps/gameplay/survival_outdoors_demo. 값으로 판정한다(골든 없음).
-  ① 추위에서 맨몸만 체온이 내려가고 옷을 껴입으면 그대로다 ② 모닥불이 다시 덥힌다 ③ 비 · 더위 ④ 방사능은 강화복이 막고 해독제만 되돌린다 ⑤ 배고픈 사람은 스스로 먹는다.
+  ① 추위에서 맨몸만 체온이 내려가고 옷을 껴입으면 그대로다 ② 모닥불이 다시 덥힌다 ③ 비 · 더위 ④ 방사능은 강화복이 막고 해독제만 되돌린다 ⑤ 배고픈 사람은 벽을 돌아 화덕까지 걸어가 스스로 요리해 먹는다.
   실행: App -scenario=dev/game/automation/gameplay/survival_outdoors.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.survival_outdoors" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -37,6 +37,8 @@
 	<Expect watch="Needs.LowestRatio" target="Unshielded" equals="1"/>
 
 	<!-- ⑤ 자율 행동 -->
-	<Expect watch="Needs.ActionCount" target="Homebody" atLeast="1"/>
+	<WaitUntil watch="Needs.ActionCount" target="Homebody" atLeast="1" timeoutFrames="900"/>
+	<Expect watch="Object.X" target="Homebody" atLeast="16"/>
+	<Expect watch="Needs.Ratio" target="Homebody" key="hunger" atLeast="0.35"/>
 	<Pass/>
 </Scenario>

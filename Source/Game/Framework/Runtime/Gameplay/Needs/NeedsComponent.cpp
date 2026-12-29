@@ -3,9 +3,15 @@
 #include "Game/Framework/Runtime/Gameplay/Needs/NeedsComponent.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
+#include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
@@ -13,6 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Needs/NeedStationComponent.h"
 
 namespace sw
 {
@@ -94,13 +101,18 @@ namespace sw
         environment._listInput = _listEnvironment;
         const float32 units    = seconds / _secondsPerUnit;
         _needs.advance( *pCatalog, units, environment );
-        updateAutonomy( *pCatalog, units );
+        updateAutonomy( *pCatalog, units, context );
         refreshStageEffects( *pCatalog );
         applyBodyChannels( *pCatalog, &context );
     }
 
-    void NeedsComponent::updateAutonomy( const NeedCatalog& catalog, float32 units )
+    void NeedsComponent::updateAutonomy( const NeedCatalog& catalog, float32 units, TickContext& context )
     {
+        if ( _bWalking == SW_TRUE )
+        {
+            updateWalk( context );
+            return;
+        }
         if ( _busyAction.empty() == false )
         {
             _busyUnits -= units;
@@ -112,17 +124,73 @@ namespace sw
         }
         if ( _bAutonomy == SW_FALSE || _needs.getLowestRatio( catalog ) >= _autonomyThreshold )
             return;
-        // shortcut: 행동하는 자리로 걸어가지 않는다. 자리(`NeedStationComponent`)까지 가야 하면 행동을 AI(BehaviorTree)에 넘긴다.
         const NeedActionDef* pAction = _needs.findBestAction( catalog );
         if ( pAction == nullptr )
             return;
-        if ( pAction->_timeUnits <= 0.0f )
+        const bool bWalks = getOwner().getComponent<NavMeshAgentComponent>() != nullptr;
+        if ( bWalks == false && pAction->_timeUnits <= 0.0f )
         {
             (void)applyAction( pAction->_id );
             return;
         }
         _busyAction = pAction->_id;
         _busyUnits  = pAction->_timeUnits;
+        _bWalking   = bWalks ? SW_TRUE : SW_FALSE;
+    }
+
+    void NeedsComponent::updateWalk( TickContext& context )
+    {
+        NavMeshAgentComponent* pAgent = getOwner().getComponent<NavMeshAgentComponent>();
+        const SceneComponent*  pScene = findOwnerScene();
+        if ( pAgent == nullptr || pScene == nullptr )
+        {
+            _bWalking = SW_FALSE; // 걸을 몸이 없어졌다 — 선 자리에서 한다
+            return;
+        }
+        if ( pAgent->hasDestination() == false )
+        {
+            // 자리는 남의 오브젝트라 틱 뒤에 고른다.
+            context.deferPostTickOnComponent( *this, []( NeedsComponent& self, GameObjectManager& manager )
+            { self.walkToStation( manager ); } );
+            return;
+        }
+        const bool bReached = float3::getHorizontalDistance( pScene->getWorldPosition(), pAgent->getDestination() ) <= _stationReach;
+        if ( bReached == false && pAgent->getMoveStatus() == NavMoveStatus::Moving )
+            return;
+        pAgent->stop();
+        _bWalking = SW_FALSE;
+        if ( bReached == false )
+        {
+            SW_LOG_WARNING_ONCE_ID( "Needs.StationUnreachable", "'%#' cannot walk to a station for '%#' - it gives the action up", getOwnerName().c_str(), _busyAction.c_str() );
+            _busyAction = hashed_string{};
+        }
+    }
+
+    void NeedsComponent::walkToStation( const GameObjectManager& manager )
+    {
+        NavMeshAgentComponent* pAgent  = getOwner().getComponent<NavMeshAgentComponent>();
+        const SceneComponent*  pScene  = findOwnerScene();
+        const bool             bNoBody = pAgent == nullptr || pScene == nullptr;
+        if ( _bWalking == SW_FALSE || bNoBody )
+            return;
+        const SceneComponent* pNearest = nullptr;
+        float32               nearest  = 0.0f;
+        for ( const NeedStationComponent* pStation : manager.getComponentRegistry().getAll<NeedStationComponent>() )
+        {
+            const SceneComponent* pStationScene = pStation->canServeAutonomy( _busyAction ) ? pStation->findOwnerScene() : nullptr;
+            if ( pStationScene == nullptr )
+                continue;
+            const float32 distance = float3::getHorizontalDistance( pScene->getWorldPosition(), pStationScene->getWorldPosition() );
+            if ( pNearest == nullptr || distance < nearest )
+            {
+                pNearest = pStationScene;
+                nearest  = distance;
+            }
+        }
+        if ( pNearest == nullptr )
+            _bWalking = SW_FALSE; // 자리가 없는 행동(가방의 음식)은 선 자리에서 한다
+        else
+            pAgent->setDestination( pNearest->getWorldPosition() );
     }
 
     bool NeedsComponent::setNeedRatio( const hashed_string& needID, float32 ratio )

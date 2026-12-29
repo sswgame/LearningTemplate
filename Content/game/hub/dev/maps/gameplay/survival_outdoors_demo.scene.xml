@@ -94,18 +94,50 @@
 				</_listComponent>
 			</GameObject>
 		</node>
+		<!-- 자율 행동 — 배고픈 사람이 벽을 돌아 화덕까지 걸어가 요리한다 -->
 		<node id="7" name="Homebody">
 			<GameObject _schemaVersion="0" _name="Homebody" _bActive="true">
 				<_listComponent>
-					<RigidBodyComponent _localID="7198733165449302788" _localPosition="10,0.5,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Dynamic" _layer="Default" _material="Default" _mass="70">
+					<SceneComponent _localID="12574257654564749349" _localPosition="10,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0.8,0" _localRotation="0,0,0" _localScale="0.5,1.6,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+					<NavMeshAgentComponent _localID="1184447121065519204" _agentType="Humanoid" _maxSpeed="3" />
+					<NeedsComponent _localID="8802144070180013001" _catalog="guid:50e193be14fa48a980e713c50dbb2e1a" _secondsPerUnit="1" _bAutonomy="1" _autonomyThreshold="0.35" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="Stove">
+			<GameObject _schemaVersion="0" _name="Stove" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="18,0,-10" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<NeedStationComponent _localID="8802144070180019001" _action="cook.stew" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="KitchenWall">
+			<GameObject _schemaVersion="0" _name="KitchenWall" _bActive="true">
+				<_listComponent>
+					<RigidBodyComponent _localID="7198733165449302788" _localPosition="14,1,-11" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" _bodyType="Static" _layer="Default" _material="Stone" _mass="0">
 						<_listShape>
-							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,0.5,0.25" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Default">
+							<PhysicsShapeDesc3D _type="Box" _halfExtents="0.25,1,5" _radius="0.5" _halfHeight="0.5" _localPosition="0,0,0" _localRotation="0,0,0" _material="Stone">
 								<_listPoint />
 								<_listIndex />
 							</PhysicsShapeDesc3D>
 						</_listShape>
 					</RigidBodyComponent>
-					<NeedsComponent _localID="8802144070180013001" _catalog="guid:50e193be14fa48a980e713c50dbb2e1a" _secondsPerUnit="1" _bAutonomy="1" _autonomyThreshold="0.35" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,0,0" _localRotation="0,0,0" _localScale="0.5,2,10" _attachOwner="None" _attachComponent="#63e709ac676dd304" _meshID="Cube" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.866" _gpuSpinSeed="0" _bVisible="true" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="15" name="NavigationSurface">
+			<GameObject _schemaVersion="0" _name="NavigationSurface" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="14,0,-9" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<NavMeshSurfaceComponent _localID="4521272121032625094" _geometrySource="PhysicsColliders" _boundsHalfExtents="8,4,7">
+						<_listAgentType>
+							<item>Humanoid</item>
+						</_listAgentType>
+						<_listExcludeTag />
+					</NavMeshSurfaceComponent>
 				</_listComponent>
 			</GameObject>
 		</node>

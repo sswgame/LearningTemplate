@@ -259,6 +259,7 @@
 		<entry source="Diary" text="일기" />
 		<entry source="Difficulty" text="난이도" />
 		<entry source="Dirt" text="흙" />
+		<entry source="Dirty Water" text="더러운 물" />
 		<entry source="Disconnect {node}   (cost {cost})" text="연결 끊기 {node}   (비용 {cost})" />
 		<entry source="Dismemberment" text="신체 훼손" />
 		<entry source="Dispatch" text="상황실" />
@@ -473,6 +474,7 @@
 		<entry source="House" text="집" />
 		<entry source="Housing Plot" text="집터" />
 		<entry source="Howler Oil" text="하울러 오일" />
+		<entry source="Hunger" text="허기" />
 		<entry source="Hunting Rifle" text="사냥용 소총" />
 		<entry source="Husk Charm" text="껍질 부적" />
 		<entry source="Husk Soldier" text="껍데기 병사" />
@@ -1110,6 +1112,7 @@
 		<entry source="The warrior wakes." text="전사가 깨어난다." />
 		<entry source="The witness gives nothing away." text="증인은 아무 빈틈도 보이지 않는다." />
 		<entry source="There!" text="거기!" />
+		<entry source="Thirst" text="갈증" />
 		<entry source="Thorn Burst" text="가시 폭발" />
 		<entry source="Thorn Form" text="가시 자세" />
 		<entry source="Thorn Run" text="가시 통로" />

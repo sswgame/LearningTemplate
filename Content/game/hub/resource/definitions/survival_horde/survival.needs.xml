@@ -2,7 +2,7 @@
 <!--
   좀비 생존의 몸 상태 표다(maps/survival_horde 와 개발 시연 맵이 함께 쓴다). 시간 단위는 1 초.
   wound · infection · health 는 가득 찬 것이 멀쩡함이다. wound 와 infection 은 progressOnceHurt 라 한 번 다친 뒤에만 나빠지고, 붕대 · 항생제가 가득 채우면 멈춘다
-  (좀보이드의 상처 · 감염). breath 는 물속(zones/underwater 지역이 넣는 underwater)에서만 줄고 다 떨어지면 익사가 시작된다(INSIDE).
+  (좀보이드의 상처 · 감염). hunger · thirst 는 처음부터 천천히 줄고, 냄비 · 주전자(재료를 받는 NeedStation)가 채운다. breath 는 물속(zones/underwater 지역이 넣는 underwater)에서만 줄고 다 떨어지면 익사가 시작된다(INSIDE).
 -->
 <NeedCatalog>
 	<Need id="health" max="100" rate="1" recoveryDelayUnits="10">
@@ -22,6 +22,18 @@
 		<Stage id="fever" from="0.3" to="0.8">
 			<Modifier name="moveSpeed" value="0.8"/>
 			<Drift need="health" rate="-1"/>
+		</Stage>
+	</Need>
+
+	<Need id="hunger" max="100" rate="-0.05">
+		<Stage id="starving" from="0" to="0.15">
+			<Modifier name="moveSpeed" value="0.85"/>
+			<Drift need="health" rate="-2"/>
+		</Stage>
+	</Need>
+	<Need id="thirst" max="100" rate="-0.08">
+		<Stage id="parched" from="0" to="0.15">
+			<Drift need="health" rate="-3"/>
 		</Stage>
 	</Need>
 
@@ -76,11 +88,21 @@
 		<Change need="fatigue" amount="100"/>
 		<Change need="health" amount="40"/>
 	</Action>
+	<!-- 요리와 정수: 날고기는 냄비에 끓여 먹고, 더러운 물은 끓여 마신다 -->
+	<Action id="eat.stew">
+		<Change need="hunger" amount="60"/>
+		<Change need="mood" amount="10"/>
+	</Action>
+	<Action id="drink.boiledWater">
+		<Change need="thirst" amount="60"/>
+	</Action>
 	<!-- 쓰러진 뒤 다시 시작할 때 몸을 되돌린다 -->
 	<Action id="recover">
 		<Change need="health" amount="100"/>
 		<Change need="wound" amount="100"/>
 		<Change need="infection" amount="100"/>
 		<Change need="fatigue" amount="100"/>
+		<Change need="hunger" amount="100"/>
+		<Change need="thirst" amount="100"/>
 	</Action>
 </NeedCatalog>

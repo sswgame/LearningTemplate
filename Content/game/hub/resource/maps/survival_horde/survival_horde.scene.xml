@@ -85,7 +85,7 @@
 					<AIStimulusSourceComponent _localID="2847006017237846958" _team="0" _bVisible="true" />
 					<NoiseEmitterComponent _localID="8802144070180018001" _radiusPerSpeed="3" _silentSpeed="1.5" />
 					<NeedsComponent _localID="8802144070180012001" _catalog="guid:3b8e1f6a2c9d4750a4f10d7e9c52b813" _secondsPerUnit="1" />
-					<InventoryComponent _localID="8802144070180014010" _openSlotCount="4" />
+					<InventoryComponent _localID="8802144070180014010" _openSlotCount="6" />
 					<HubServerBagComponent _localID="6208417593021874425" _componentName="HubServerBagComponent" _bActive="true" />
 					<InteractorComponent _localID="8802144070180031001" _interactButton="Interact" />
 					<CheckpointRetryComponent _localID="8802144070180031002" />
@@ -413,6 +413,51 @@
 					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.55,0" _localRotation="0,0,0" _localScale="1.43,1.43,1.43" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:01c26442cafbe0c8e261d2a2b8f6b42c" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.261" />
 					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
 					<PickupComponent _localID="6323976741138821867" _itemID="power_core" _count="2" _bPickUpOnTouch="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<!-- 요리와 정수(E): 고기 상자 · 물통에서 재료를 줍고, 냄비 불 · 주전자 불이 재료를 받아 허기 · 갈증을 채운다 -->
+		<node id="30" name="MeatCrate">
+			<GameObject _schemaVersion="0" _name="MeatCrate" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-12,0.8,2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="3.81,3.81,3.81" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:276e6d2c0f3c31ac0780b75026feb5db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.261" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<PickupComponent _localID="6323976741138821867" _itemID="taming_meat" _count="3" _bPickUpOnTouch="false" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="31" name="RainBucket">
+			<GameObject _schemaVersion="0" _name="RainBucket" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-12,0.8,-6" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.8,0" _localRotation="0,0,0" _localScale="3.5,3.5,3.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:b0ee6834343265eadf2b71108bbc62db" _materialPath="guid:407602a47206e37eafa06b574ff724fa" _boundsRadius="0.149" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<ItemBoxComponent _localID="8802144070180032003" _openBy="Use" _openCountPerRespawn="3" _respawnDelay="30">
+						<_listChoice>
+							<ItemBoxChoice _item="water_dirty" _weight="1" _count="1" />
+						</_listChoice>
+					</ItemBoxComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="32" name="CookPot">
+			<GameObject _schemaVersion="0" _name="CookPot" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-9,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.45,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:06322ff40c220356f72204206965bcb4" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.838" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180019006" _action="eat.stew" _material="taming_meat" _materialCount="1" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="33" name="Kettle">
+			<GameObject _schemaVersion="0" _name="Kettle" _bActive="true">
+				<_listComponent>
+					<SceneComponent _localID="12574257654564749349" _localPosition="-12,0.8,-2" _localRotation="0,0,0" _localScale="1,1,1" _attachOwner="None" _attachComponent="None" />
+					<MeshComponent _localID="163493842152903304" _localPosition="0,-0.45,0" _localRotation="0,0,0" _localScale="0.5,0.5,0.5" _attachOwner="None" _attachComponent="#ae80bcb72e918025" _meshID="guid:06322ff40c220356f72204206965bcb4" _materialPath="guid:0e23c2ee4018be638b51655cf03239d2" _boundsRadius="0.838" />
+					<InteractableComponent _localID="10644522701805113517" _interactionID="Use" _catalogPath="guid:cdbf334b25664cdc5567e078412c810f" />
+					<NeedStationComponent _localID="8802144070180019007" _action="drink.boiledWater" _material="water_dirty" _materialCount="1" />
 				</_listComponent>
 			</GameObject>
 		</node>

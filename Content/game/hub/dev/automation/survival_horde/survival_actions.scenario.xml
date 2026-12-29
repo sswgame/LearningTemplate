@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  좀비 물결 생존(maps/survival_horde)의 E 조작(치료함 · 휴식 · 함정 · 벽 수리 · 수색 · 채집 · 동료 구출)과 HUD. 놓인 감염체 둘이 살아 있는 동안(물결 1)은 다가오는 적이 없어 이 구간에서 판정한다.
+  좀비 물결 생존(maps/survival_horde)의 E 조작(치료함 · 휴식 · 요리 · 정수 · 함정 · 벽 수리 · 수색 · 채집 · 동료 구출)과 HUD. 놓인 감염체 둘이 살아 있는 동안(물결 1)은 다가오는 적이 없어 이 구간에서 판정한다.
   자리 옮기기 · 벽 상하게 하기는 준비 단계이고, 판정하는 조작은 모두 E 입력이다(이동은 W, 상호작용 초점은 몸의 앞 70 도 · 2 m 안, 구출만 2.5 m).
   실행: App -scenario=dev/game/automation/survival_horde/survival_actions.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
@@ -46,6 +46,34 @@
 	<WaitUntil watch="Interaction.Focus" target="Player" is="Bed" timeoutFrames="60"/>
 	<Tap slot="Key.E" hold="1"/>
 	<WaitUntil watch="Needs.Ratio" target="Player" key="health" near="1" tolerance="0.01" timeoutFrames="30"/>
+
+	<!-- 요리 · 정수: 고기를 냄비에, 빗물을 주전자에 끓여 허기 · 갈증을 채운다. 재료가 없으면 아무 일도 없다 -->
+	<DevCommand line="needs.set Player hunger 0.2"/>
+	<DevCommand line="needs.set Player thirst 0.2"/>
+	<DevCommand line="object.place Player -9 0.05 -0.8"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="CookPot" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="1"/>
+	<AdvanceSimulation frames="15"/> <!-- 일어나지 않음 — 시간이 내용 -->
+	<ExpectLog id="NeedStation.NoMaterial" contains="CookPot" count="1"/>
+	<Expect watch="Needs.Ratio" target="Player" key="hunger" atMost="0.21"/>
+	<DevCommand line="object.place Player -12 0.05 3.2"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="MeatCrate" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="taming_meat" equals="3" timeoutFrames="30"/>
+	<DevCommand line="object.place Player -9 0.05 -0.8"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="CookPot" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Needs.Ratio" target="Player" key="hunger" atLeast="0.75" timeoutFrames="30"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="taming_meat" equals="2"/>
+	<DevCommand line="object.place Player -12 0.05 -4.8"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="RainBucket" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Inventory.ItemCount" target="Player" key="water_dirty" equals="1" timeoutFrames="30"/>
+	<DevCommand line="object.place Player -12 0.05 -0.8"/>
+	<WaitUntil watch="Interaction.Focus" target="Player" is="Kettle" timeoutFrames="60"/>
+	<Tap slot="Key.E" hold="1"/>
+	<WaitUntil watch="Needs.Ratio" target="Player" key="thirst" atLeast="0.75" timeoutFrames="30"/>
+	<Expect watch="Inventory.ItemCount" target="Player" key="water_dirty" equals="0"/>
 
 	<!-- ② 함정: 빈 자리에 나무 2 개로 설치한다 -->
 	<DevCommand line="object.place Player 0 0.05 -3.8"/>

@@ -46,6 +46,10 @@ namespace sw
         hashed_string _woundNeed{ "wound" };
         PROPERTY( DefaultName, Category = "HUD", DisplayName = "Infection Need", Tooltip = "Need of the survivor shown as the infection bar" )
         hashed_string _infectionNeed{ "infection" };
+        PROPERTY( DefaultName, Category = "HUD", DisplayName = "Hunger Need", Tooltip = "Need of the survivor shown as the hunger bar" )
+        hashed_string _hungerNeed{ "hunger" };
+        PROPERTY( DefaultName, Category = "HUD", DisplayName = "Water Need", Tooltip = "Need of the survivor shown as the thirst bar" )
+        hashed_string _waterNeed{ "thirst" };
 
         PROPERTY( NoSave )
         unique_ptr<SurvivalHUDViewModel> _viewModel;

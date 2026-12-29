@@ -2,7 +2,7 @@
 <!--
   생존 · 좀비 · 괴물 규칙(Gameplay/Survival) — 무대 maps/gameplay/survival_demo, 몸 상태 game/definitions/survival_horde/survival.needs.xml. 값으로 판정한다(골든 없음).
   ① 좀비가 바리케이드를 부수고 물어 감염시킨다, 수리 · 붕대 · 항생제 ② 보는 석상은 멈추고 등 뒤의 석상은 다가와 직전 지점으로 되돌린다
-  ③ 빛을 받은 그림자는 굳고 해를 없애면 움직인다 ④ 눈먼 사냥꾼은 소리 난 곳으로 간다 ⑥ 다리 함정 ⑦ 터지는 감염체 ⑧ 피 냄새.
+  ③ 빛을 받은 그림자는 굳고 해를 없애면 움직인다 ④ 눈먼 사냥꾼은 소리 난 곳으로 간다 ⑥ 다리 함정 ⑦ 터지는 감염체 ⑧ 피 냄새 ⑨ 벽을 돌아가는 감염체.
   실행: App -scenario=dev/game/automation/gameplay/survival.scenario.xml -unattended (체인: ctest -R Scenario.hub)
 -->
 <Scenario name="game.gameplay.survival" fixedDelta="0.0166667" timeoutFrames="6000" startAfter="ScenePlaying" startTimeoutFrames="900" input="exclusive">
@@ -67,5 +67,12 @@
 	<Expect watch="Object.Z" target="Hound" atMost="0.1"/>
 	<DevCommand line="survival.act Bleeder bitten"/>
 	<WaitUntil watch="Object.Z" target="Hound" atLeast="5" timeoutFrames="300"/>
+
+	<!-- ⑨ 벽 너머의 소리 — 벽(x 484 까지)을 뚫지 않고 동쪽 끝을 돌아 닿는다 -->
+	<Expect watch="Object.Z" target="Roamer" atMost="-3.9"/>
+	<DevCommand line="noise.report Siren 15"/>
+	<WaitUntil watch="Object.X" target="Roamer" atLeast="484" timeoutFrames="600"/>
+	<Expect watch="Object.Z" target="Roamer" atMost="1"/>
+	<WaitUntil watch="Object.Z" target="Roamer" atLeast="2.5" timeoutFrames="600"/>
 	<Pass/>
 </Scenario>

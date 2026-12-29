@@ -6,11 +6,16 @@
 #include "Engine/Data/Serialization/Serializer/Archive.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
 #include "Engine/Rendering/Visual/Component/PointLightComponent.h"
+#include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/World/Navigation/NavMeshGeometry.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
@@ -39,6 +44,9 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Data/Asset/Cache/SharedAssetRefTestAccess.h"
+#include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Navigation/Scene/SceneNavigationSubsystemTestAccess.h"
+#include "Unit/Engine/World/Scene/SceneTestNode.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Gimmick/Trigger/NoiseEmitterComponentTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Survival/InfectedComponentTestAccess.h"
 
@@ -82,6 +90,57 @@ SW_TEST_FILE_BEGIN( TestSurvivalRules )
 using namespace sw;
 
 constexpr float32 kSurvivalTolerance = MathUtil::kCoarseEpsilon;
+
+namespace
+{
+    /** @brief 16 m × 16 m 바닥에 서쪽 끝부터 x 2 까지 막은 벽(z 0)을 세운 씬입니다. 남북으로 가려면 동쪽 끝을 돌아야 한다. */
+    class WalledRoomWorld final : public INavGeometrySource
+    {
+    public:
+        static constexpr float32 kWallEnd = 2.0f;
+
+        /** @brief 씬을 세우고 내비메시를 굽습니다. 실패하면 false 입니다. */
+        bool prepare()
+        {
+            SceneDocument document{};
+            document._name   = "WalledRoom";
+            document._bValid = true;
+            document._listGameObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
+            if ( _scene.instantiate( document ) == false )
+                return false;
+            _pGround                       = getObjects().findGameObjectByName( hashed_string{ "Ground" } );
+            _floorSubscription             = getNavigation().registerGeometrySource( this );
+            const NavMeshSettings settings = test::NavTestSettings::makeSingleAgent();
+            getNavigation().setSettings( settings );
+            return SceneNavigationSubsystemTestAccess::ensureNavMesh( getNavigation(), settings._defaultAgentType ) != nullptr;
+        }
+
+        /** @brief 내비게이션 갱신 한 번(갱신 → 결과 쓰기)입니다. */
+        void stepNavigation( float32 deltaTime ) const
+        {
+            getNavigation().update( GameSeconds{ deltaTime } );
+            getNavigation().completeFrameJob();
+        }
+
+        GameObjectManager& getObjects() const { return *_scene.getObjectManager(); }
+
+        const GameObject* getNavGeometryOwner() const override { return _pGround; }
+        bool              shouldOverrideOwnerGeometry() const override { return true; }
+        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
+        {
+            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( float3{} ), area ) );
+            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 5.0f, 2.0f, 0.5f }, float4x4::makeTranslation( float3{ kWallEnd - 5.0f, 2.0f, 0.0f } ), area ) );
+        }
+
+    private:
+        SceneNavigationSubsystem& getNavigation() const { return getObjects().getSubsystem<SceneNavigationSubsystem>(); }
+
+    private:
+        Scene             _scene{ "WalledRoom" };
+        const GameObject* _pGround{ nullptr };
+        Subscription      _floorSubscription;
+    };
+} // namespace
 
 constexpr const utf8* kWoundXML = R"(<NeedCatalog>
   <Need id="wound" max="100" rate="-2" progressOnceHurt="true"/>
@@ -566,6 +625,125 @@ SW_TEST_CASE( SurvivalRulesTest, InfectedKeepsApartFromLivingNeighboursOnly )
     const float3 moved = pMover->getOwner().getComponent<SceneComponent>()->getWorldPosition();
     SW_EXPECT_NEAR( -0.25f, moved._x, kSurvivalTolerance ); // 모자란 0.5 m 의 절반
     SW_EXPECT_NEAR( 1.0f, moved._z, kSurvivalTolerance );
+}
+
+/** @brief [SurvivalRulesTest] 내비메시 에이전트가 있는 감염체는 곧장 가면 막히는 벽을 돌아 소리 난 자리에 닿고, 죽으면 군중에서 빠진다 */
+SW_TEST_CASE( SurvivalRulesTest, InfectedWithAnAgentWalksAroundTheWall )
+{
+    constexpr float32 kStepTime = 1.0f / 30.0f;
+    WalledRoomWorld   world;
+    SW_REQUIRE_TRUE( world.prepare() );
+    GameObjectManager& manager = world.getObjects();
+    GameObject*        pBody   = manager.createGameObject( hashed_string( "Zombie" ) );
+    SceneComponent*    pScene  = pBody->addComponent<SceneComponent>();
+    pScene->setWorldPosition( float3{ 0.0f, 0.5f, -3.0f } );
+    NavMeshAgentComponent* pAgent = pBody->addComponent<NavMeshAgentComponent>();
+    pAgent->setDriveMode( NavAgentDriveMode::SteerOnly );
+    InfectedComponent* pThreat = pBody->addComponent<InfectedComponent>();
+    test::ReflectedFieldRead::write( *pThreat, "_moveSpeed", 4.0f );
+    test::ReflectedFieldRead::write( *pThreat, "_frameTime", kStepTime );
+    manager.beginPlay();
+    pThreat->setGoal( float3{ 0.0f, 0.5f, 3.0f } );
+
+    float32 farthestSide = 0.0f;
+    float32 crossingSide = 0.0f; // 벽의 줄(z 0)을 넘을 때 옆으로 비켜선 거리
+    for ( int32 step = 0; step < 300; ++step )
+    {
+        const float3 before = pScene->getWorldPosition();
+        pThreat->update( manager );
+        world.stepNavigation( kStepTime );
+        const float3 after = pScene->getWorldPosition();
+        farthestSide       = MathUtil::max( farthestSide, after._x );
+        if ( before._z < 0.0f && after._z >= 0.0f )
+            crossingSide = after._x;
+    }
+    SW_EXPECT_NEAR( 3.0f, pScene->getWorldPosition()._z, 1.3f ); // 공격 거리(1.2 m) 안에서 선다
+    SW_EXPECT_TRUE( crossingSide > WalledRoomWorld::kWallEnd );
+    SW_EXPECT_FALSE( pAgent->hasDestination() ); // 닿은 뒤에는 선다
+    SW_EXPECT_TRUE( farthestSide >= crossingSide );
+
+    pThreat->damage( manager, 100.0f, 0.0f );
+    SW_EXPECT_FALSE( pAgent->isActiveSelf() );
+}
+
+/** @brief [SurvivalRulesTest] 에이전트가 있는 주민의 자율 행동은 벽 너머의 자리까지 걸어간 뒤에 하고, 재료를 받는 가까운 자리는 고르지 않는다 */
+SW_TEST_CASE( SurvivalRulesTest, AutonomyWalksToTheStationFirst )
+{
+    constexpr float32 kStepTime = 1.0f / 30.0f;
+    NeedCatalog       catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<NeedCatalog>
+  <Need id="hunger" max="100" startRatio="0.2" rate="0"/>
+  <Action id="cook" timeUnits="1"><Change need="hunger" amount="50"/></Action>
+</NeedCatalog>)",
+                                                   "StationTest" ) );
+    WalledRoomWorld world;
+    SW_REQUIRE_TRUE( world.prepare() );
+    GameObjectManager& manager    = world.getObjects();
+    const auto         addStation = [&manager]( const utf8* pName, const float3& position )
+    {
+        GameObject* pObject = manager.createGameObject( hashed_string( pName ) );
+        pObject->addComponent<SceneComponent>()->setWorldPosition( position );
+        NeedStationComponent* pStation = pObject->addComponent<NeedStationComponent>();
+        test::ReflectedFieldRead::write( *pStation, "_action", hashed_string( "cook" ) );
+        return pStation;
+    };
+    (void)addStation( "Stove", float3{ 0.0f, 0.5f, 3.0f } );
+    test::ReflectedFieldRead::write( *addStation( "CookPot", float3{ -3.0f, 0.5f, -5.0f } ), "_materialCount", 1 );
+
+    GameObject*     pObject = manager.createGameObject( hashed_string( "Villager" ) );
+    SceneComponent* pScene  = pObject->addComponent<SceneComponent>();
+    pScene->setWorldPosition( float3{ 0.0f, 0.5f, -3.0f } );
+    (void)pObject->addComponent<NavMeshAgentComponent>();
+    NeedsComponent* pNeeds = pObject->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &catalog ) );
+    test::ReflectedFieldRead::write( *pNeeds, "_bAutonomy", uint8{ SW_TRUE } );
+    test::ReflectedFieldRead::write( *pNeeds, "_secondsPerUnit", 1.0f );
+    manager.beginPlay();
+
+    float32 actedDistance = -1.0f; // 행동의 효과가 난 때 자리까지의 거리
+    for ( int32 step = 0; step < 400 && actedDistance < 0.0f; ++step )
+    {
+        manager.update( GameSeconds{ kStepTime } );
+        if ( pNeeds->getActionCount() > 0 )
+            actedDistance = float3::getHorizontalDistance( pScene->getWorldPosition(), float3{ 0.0f, 0.5f, 3.0f } );
+    }
+    SW_EXPECT_EQUAL( 1, pNeeds->getActionCount() );
+    SW_EXPECT_TRUE( 0.0f <= actedDistance && actedDistance <= 1.6f );
+}
+
+/** @brief [SurvivalRulesTest] 냄비는 가방의 날고기를 받고 허기를 채우며, 고기가 없으면 아무것도 하지 않는다 */
+SW_TEST_CASE( SurvivalRulesTest, CookingStationSpendsItsMaterial )
+{
+    SW_EXPECT_LOG( "NeedStation.NoMaterial" );
+    ItemCatalog items;
+    SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="taming_meat" name="Raw Meat" category="Food" maxStack="10"/></ItemCatalog>)", "CookTest" ) );
+    NeedCatalog catalog{};
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"(<NeedCatalog>
+  <Need id="hunger" max="100" startRatio="0.2" rate="0"/>
+  <Action id="eatStew"><Change need="hunger" amount="50"/></Action>
+</NeedCatalog>)",
+                                                   "CookTest" ) );
+    GameObjectManager   manager;
+    GameObject*         pCook = manager.createGameObject( hashed_string( "Cook" ) );
+    InventoryComponent* pBag  = pCook->addComponent<InventoryComponent>();
+    InventoryDesc       settings;
+    settings._slotCount = 4;
+    SW_REQUIRE_TRUE( pBag->initialize( items, settings ) != GameStateInitResult::Refused );
+    const hashed_string material( "taming_meat" );
+    SW_REQUIRE_EQUAL( 1, pBag->requireInventory().addItem( material, 1 ) );
+    NeedsComponent* pNeeds = pCook->addComponent<NeedsComponent>();
+    pNeeds->setCatalog( SharedAssetRefTestAccess::borrow( &catalog ) );
+
+    NeedStationComponent* pPot = manager.createGameObject( hashed_string( "CookPot" ) )->addComponent<NeedStationComponent>();
+    test::ReflectedFieldRead::write( *pPot, "_action", hashed_string( "eatStew" ) );
+    test::ReflectedFieldRead::write( *pPot, "_material", material );
+    test::ReflectedFieldRead::write( *pPot, "_materialCount", 1 );
+    const hashed_string hunger( "hunger" );
+    SW_EXPECT_TRUE( NeedStationComponentTestAccess::applyTo( *pPot, *pCook ) );
+    SW_EXPECT_NEAR( 0.7f, pNeeds->getRatio( hunger ), kSurvivalTolerance );
+    SW_EXPECT_EQUAL( 0, pBag->countItem( material ) );
+    SW_EXPECT_FALSE( NeedStationComponentTestAccess::applyTo( *pPot, *pCook ) );
+    SW_EXPECT_NEAR( 0.7f, pNeeds->getRatio( hunger ), kSurvivalTolerance );
 }
 
 /** @brief [SurvivalRulesTest] 살금살금은 조용하고, 빨리 움직이면 소리를 낸다 */

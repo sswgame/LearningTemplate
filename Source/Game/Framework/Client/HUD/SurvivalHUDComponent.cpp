@@ -72,5 +72,7 @@ namespace sw
         hud.setRatio( hud._healthRatio, pNeeds != nullptr ? pNeeds->getRatio( _healthNeed ) : 1.0f );
         hud.setRatio( hud._woundRatio, pNeeds != nullptr ? pNeeds->getRatio( _woundNeed ) : 1.0f );
         hud.setRatio( hud._infectionRatio, pNeeds != nullptr ? pNeeds->getRatio( _infectionNeed ) : 1.0f );
+        hud.setRatio( hud._hungerRatio, pNeeds != nullptr ? pNeeds->getRatio( _hungerNeed ) : 1.0f );
+        hud.setRatio( hud._waterRatio, pNeeds != nullptr ? pNeeds->getRatio( _waterNeed ) : 1.0f );
     }
 } // namespace sw
