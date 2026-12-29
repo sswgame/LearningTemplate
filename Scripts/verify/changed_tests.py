@@ -964,7 +964,7 @@ class ChangedProgress:
         self.failed_count = 0
         self.list_unstarted_name: list[str] = []   # 진 실행이 문턱에 닿아 띄우지 않은 것
         self._lock = threading.Lock()
-        self._chain_map = {name: listed.split(",") for name, item in plan.map_item.items() if (listed := read_value(item.command, "scenario"))}
+        self._map_chain = {name: listed.split(",") for name, item in plan.map_item.items() if (listed := read_value(item.command, "scenario"))}
         self._failure_stop = int(read_verify_number("_changedFailureStop", plan.records.project_root))
         plan.passed_items.remove_records([*(_make_run_input(run, plan.map_item, plan.map_session) for run in [*plan.list_unit_run, *plan.list_scenario_run]),
                                           *(_make_scenario_input(plan.scenario_type, batch.item, scenario) for batch in plan.list_batch for scenario, _ in batch.list_stage),
@@ -979,15 +979,15 @@ class ChangedProgress:
         plan = self.plan
         with self._lock:
             # 결정성을 아직 못 봤거나 진 새 시나리오
-            undetermined_set = {run.scenario for run in plan.determinism_runs
+            set_undetermined = {run.scenario for run in plan.determinism_runs
                                 if id(run) not in self.map_run_row or any(row.category for row in self.map_run_row[id(run)])}
             list_pending = sorted({*collect_pending_paths([*plan.list_unit_run, *plan.list_scenario_run], plan.list_batch, self.map_run_row),
-                                   *(changed.path for scenario in plan.set_unstarted | undetermined_set for changed in plan.map_scenario[scenario])})
+                                   *(changed.path for scenario in plan.set_unstarted | set_undetermined for changed in plan.map_scenario[scenario])})
             # 다 돌았어도 이 단계가 통과로 끝나기 전에는 기록을 지우지 않는다. 지우면 다음 실행이 기준 뒤 전부를 다시 본다
             plan.records.write_pending(list_pending or list(plan.map_changed_file))
             document = accumulate_passed(plan.carried_passed, plan.records.sha, plan.set_selected_test, plan.set_touched_scenario,
                                          [*list_passed_whole_tests([*plan.list_unit_run, *plan.list_scenario_run], self.map_run_row), *plan.same_tests],
-                                         [*list_passed_batch_scenarios(plan.list_batch, self.map_run_row), *plan.list_same_scenario], self._chain_map, plan.map_session)
+                                         [*list_passed_batch_scenarios(plan.list_batch, self.map_run_row), *plan.list_same_scenario], self._map_chain, plan.map_session)
             plan.records.write_passed(document)
             return list_pending, document
 

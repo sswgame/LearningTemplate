@@ -79,10 +79,10 @@ def find_genre_dependency_problem(name: str, folder: str, list_dependency: Itera
     if not folder.startswith(f"{GENRE_KIT_ROOT}/"):
         return None
     genre, kit, *subfolder = folder.removeprefix(f"{GENRE_KIT_ROOT}/").split("/")
-    prefix_list = {KIT_SUBFOLDER_PREFIX[""], KIT_SUBFOLDER_PREFIX[subfolder[0] if subfolder else ""]}
-    allowed_set = {f"{prefix}{owner}" for prefix in prefix_list for owner in (kit, f"{genre}Base")} - {name}
-    outside_list = [dependency for dependency in list_dependency if dependency.startswith(KIT_SUBFOLDER_PREFIX[""]) and dependency not in allowed_set]
-    return f"장르 키트는 {' · '.join(sorted(allowed_set))} 밖의 키트에 의존하지 않는다(받은 값 {', '.join(outside_list)}) — 함께 쓰는 코드를 바탕 키트로 옮긴다" if outside_list else None
+    set_prefix = {KIT_SUBFOLDER_PREFIX[""], KIT_SUBFOLDER_PREFIX[subfolder[0] if subfolder else ""]}
+    set_allowed = {f"{prefix}{owner}" for prefix in set_prefix for owner in (kit, f"{genre}Base")} - {name}
+    list_outside = [dependency for dependency in list_dependency if dependency.startswith(KIT_SUBFOLDER_PREFIX[""]) and dependency not in set_allowed]
+    return f"장르 키트는 {' · '.join(sorted(set_allowed))} 밖의 키트에 의존하지 않는다(받은 값 {', '.join(list_outside)}) — 함께 쓰는 코드를 바탕 키트로 옮긴다" if list_outside else None
 
 
 @dataclass(frozen=True)

@@ -197,11 +197,11 @@ class SeparateCompileTest(unittest.TestCase):
                 {"directory": str(build), "file": str(path), "command": f'"C:\\LLVM 20\\clang-cl.exe" /nologo -DCOST=$1 /YuD:/b/pch.h /FpD:/b/pch.pch /Foa.obj -c -- {path}'} for path in (unity, alone)])
             self.assertEqual(write_separate_build(root, "P", base), 2)
             text = (build / SEPARATE_BUILD_FILE).read_text(encoding="utf-8")
-            rule_list = [line for line in text.splitlines() if line.startswith("build ")]
+            list_rule = [line for line in text.splitlines() if line.startswith("build ")]
             source = (root / "Source/Engine/Edited.cpp").as_posix()
-            self.assertEqual(rule_list[0], f"build Intermediate/SeparateCompile/Source/Engine/Edited.cpp.ok: separate {source.replace(':', '$:')} | D$:/b/pch.pch", "PCH 가 바뀌면 다시 본다")
-            self.assertEqual(len(rule_list), 2)
-            self.assertIn("Test/Unit/가.cpp.ok", rule_list[1])
+            self.assertEqual(list_rule[0], f"build Intermediate/SeparateCompile/Source/Engine/Edited.cpp.ok: separate {source.replace(':', '$:')} | D$:/b/pch.pch", "PCH 가 바뀌면 다시 본다")
+            self.assertEqual(len(list_rule), 2)
+            self.assertIn("Test/Unit/가.cpp.ok", list_rule[1])
             self.assertIn('  compiler = "C:\\LLVM 20\\clang-cl.exe"\n', text)
             self.assertIn(f"  arguments = /nologo -DCOST=$$1 /YuD:/b/pch.h /FpD:/b/pch.pch /Foa.obj -c -- {Path(source)}\n", text, "묶음 파일 자리에 원본이 선다")
             run_fixture_git(root, "checkout", "-q", "--", "Source/Engine/Edited.cpp")
@@ -635,12 +635,12 @@ class StageTest(PreflightTest):
 
     def test_server_unit_records_failed_cases_and_resume_runs_only_failed(self) -> None:
         """server unit 은 보고의 진 케이스 이름을 cpu.server 칸에 적고, 앞 실행의 그 칸이 이어 돌 수 있으면 그 케이스만 --test-filter 로 돈다."""
-        case_map = {"0/2": [{"name": "SessionTest.Login", "result": "Failed"}, {"name": "SessionTest.Logout", "result": "Passed"}], "1/2": [{"name": "ShardTest.Move", "result": "Failed"}]}
+        map_case = {"0/2": [{"name": "SessionTest.Login", "result": "Failed"}, {"name": "SessionTest.Logout", "result": "Passed"}], "1/2": [{"name": "ShardTest.Move", "result": "Failed"}]}
 
         def fail_with_report(line: str) -> bool:
             shard = line.rpartition("--test-shard=")[2]
-            if shard in case_map:
-                write_fixture_json(ServerUnitJob.make_report_path(self.root, shard), make_test_report(ReportType.UnitTest, {}, case_map[shard]))
+            if shard in map_case:
+                write_fixture_json(ServerUnitJob.make_report_path(self.root, shard), make_test_report(ReportType.UnitTest, {}, map_case[shard]))
             return "Server.exe" in line
 
         base = "b" * 40
@@ -648,7 +648,7 @@ class StageTest(PreflightTest):
         self.assertFalse(ServerUnitJob().run(shell))
         self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA} SessionTest.Login ShardTest.Move", shell.list_call, "몫마다의 진 케이스를 모은다")
         self.assertEqual(shell.recorded_count, 2, "실패 요약에 갈래 이름이 아니라 진 케이스마다 한 줄을 적는다")
-        del case_map["1/2"]
+        del map_case["1/2"]
         shell = self.shell(fail_with_report)
         self.assertFalse(ServerUnitJob().run(shell))
         self.assertIn(f"py -3 -m Scripts verify-history failed cpu.server {SHA}", shell.list_call, "한 몫이라도 보고 없이 지면(크래시) 칸을 비워 다음 실행이 전체를 돈다")
@@ -1091,7 +1091,7 @@ class RunTest(PreflightTest):
     def test_failure_blocks_only_what_needs_it(self) -> None:
         """하나가 져도 입력이 마련된 나머지는 끝까지 돌아 한 실행에서 실패를 모두 드러낸다. 입력을 만들지 못한 단계는 이름을 찍고 돌지 않으며, 어느 쪽이든 push 표지를 쓰지 않는다."""
         changed, cpu, gpu, debug = "verify-history changed", "Server.exe", "-LE ^(load|soak)$", "--build --preset Ninja-Debug"
-        for failing, run_list, blocked in (
+        for failing, list_run, blocked in (
                 ("lint --all", (debug, changed, cpu, gpu), ""),
                 ("shipping-check --skip-build", (debug, changed, cpu, gpu), ""),   # 서버 빌드는 그 앞에 됐다
                 (changed, (debug, cpu, gpu), ""),
@@ -1106,7 +1106,7 @@ class RunTest(PreflightTest):
                 commands = "\n".join(self.commands(shell)) + "\n".join(line for line in shell.list_call if changed in line)
                 for word in (changed, cpu, gpu, debug):
                     if word not in failing:
-                        self.assertEqual(word in commands, word in run_list, word)
+                        self.assertEqual(word in commands, word in list_run, word)
                 self.assertEqual([line for line in "\n".join(shell.list_line).splitlines() if line.startswith("돌지 않은 단계")], [f"돌지 않은 단계(입력이 마련되지 못했다): {blocked}"] if blocked else [])
                 self.assertFalse(any("verify-history ok" in line for line in shell.list_call))
                 self.assertFalse(any(line.startswith("WINDOWS_OK=") for line in shell.list_line))

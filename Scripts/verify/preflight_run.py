@@ -310,16 +310,16 @@ class PreflightRun:
                 self._start_job(job)
         if is_selected and stage.record is not None:
             self._current = (stage.record, time.monotonic())
-        reason_list = self._run_steps(stage, is_selected)
-        if is_selected and not reason_list:
+        list_reason = self._run_steps(stage, is_selected)
+        if is_selected and not list_reason:
             try:
                 stage.run(self.shell)
             except StageFailedError as failed:
                 self._record_stage_failure(stage, str(failed))
-                reason_list.append(str(failed))
-        reason_list += self._join_jobs()
-        if reason_list:
-            self._failures.append(stage.make_failure(" · ".join(reason_list), self.shell.sha))
+                list_reason.append(str(failed))
+        list_reason += self._join_jobs()
+        if list_reason:
+            self._failures.append(stage.make_failure(" · ".join(list_reason), self.shell.sha))
             if self._current is not None:
                 self._record_time(self._current[0], "failed", self._current[1])
                 self._current = None
@@ -334,19 +334,19 @@ class PreflightRun:
         """
         단계의 차례를 돌고 진 까닭들을 돌려준다. 하나가 져도 그것에 기대지 않는 것은 끝까지 돈다. 건너뛴 단계(@p is_selected 거짓)는 뒤 단계의 입력에 든 것만 다시 마련한다.
         """
-        reason_list: list[str] = []
-        needed_list = [item for item in stage.list_products() if any(item in other.inputs for other in self._selected)]
-        for step in stage.steps if is_selected else needed_list:
+        list_reason: list[str] = []
+        list_needed = [item for item in stage.list_products() if any(item in other.inputs for other in self._selected)]
+        for step in stage.steps if is_selected else list_needed:
             before = self.shell.recorded_count
             try:
                 self._run_step(stage, step, is_selected)
             except StageFailedError as failed:
-                reason_list.append(str(failed))
+                list_reason.append(str(failed))
                 if self.shell.recorded_count == before:   # 명령이 제 줄을 적었으면 겹쳐 적지 않는다
                     self.shell.record_failure(stage.name, "Stage", str(failed), log=stage.log)
                 if isinstance(step, Prerequisite) and step.is_gate:
                     self._prepared.difference_update(step.inputs)
-        return reason_list
+        return list_reason
 
     def _run_step(self, stage: Stage, step: Prerequisite | Job, is_selected: bool) -> None:
         record = f"{stage.record}.{step.record}" if is_selected and stage.record and step.record else None

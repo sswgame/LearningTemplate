@@ -225,31 +225,31 @@ def _find_po_edits(po_text: str, map_source: dict[str, SourceRow], map_translati
     PO 에만 있는 편집의 키들(C++ `isPoOnlyEdit`). 이 명령은 표를 손으로 고친 뒤에 돌므로 PO 의 글이 표와 달라도 번역 메모리의 것이면 고치기 전 번역이다.
     충돌 표시처럼 모르는 줄은 건너뛴다 — PO 는 표에서 다시 만들어진다.
     """
-    key_list = []
+    list_key = []
     for block in re.split(r"\n[ \t]*\n", po_text.replace("\r\n", "\n")):
-        part_map = {"msgctxt": "", "msgid": "", "msgstr": ""}
-        comment_list, fuzzy, part = [], False, ""
+        map_part = {"msgctxt": "", "msgid": "", "msgstr": ""}
+        list_comment, fuzzy, part = [], False, ""
         for line in (line.strip() for line in block.split("\n")):
             if line.startswith("#"):
                 fuzzy = fuzzy or (line.startswith("#,") and "fuzzy" in line)
-                comment_list += [line[1:].strip()] if line[1:2] in ("", " ") else []
+                list_comment += [line[1:].strip()] if line[1:2] in ("", " ") else []
             elif matched := PO_LINE.fullmatch(line):
                 if matched[1]:
                     part = matched[1]
-                    part_map[part] = ""
+                    map_part[part] = ""
                 if part:
-                    part_map[part] += re.sub(r"\\(.)", lambda escape: PO_ESCAPE.get(escape[1], escape[1]), matched[2])
-        key, source_text, text = part_map["msgctxt"], part_map["msgid"], part_map["msgstr"]
+                    map_part[part] += re.sub(r"\\(.)", lambda escape: PO_ESCAPE.get(escape[1], escape[1]), matched[2])
+        key, source_text, text = map_part["msgctxt"], map_part["msgid"], map_part["msgstr"]
         if not key or not text:
             continue
-        row, source, comment = map_translation.get(key), map_source.get(key), "\n".join(comment_list)
+        row, source, comment = map_translation.get(key), map_source.get(key), "\n".join(list_comment)
         if row is None or row.text != text:
             edited = map_memory.get(source_text) != text
         else:
             confirmed = not fuzzy and source is not None and source.source == source_text and not _is_current(row, source)
             edited = confirmed or (comment != "" and comment != row.translator_comment)
-        key_list += [key] if edited else []
-    return key_list
+        list_key += [key] if edited else []
+    return list_key
 
 
 def make_project_files(project_path: Path, po_edits: dict[Path, list[str]] | None = None) -> dict[Path, str]:
@@ -273,8 +273,8 @@ def make_project_files(project_path: Path, po_edits: dict[Path, list[str]] | Non
         translation_culture, map_translation = read_translations(translation_path) if translation_path.is_file() else (culture, {})
         memory_culture, map_memory = _read_memory(memory_path) if memory_path.is_file() else (culture, {})
         if po_edits is not None and po_path.is_file():
-            key_list = _find_po_edits(po_path.read_bytes().decode("utf-8"), map_source, map_translation, map_memory)   # 메모리에 표를 더하기 앞이다
-            po_edits.update({po_path: key_list} if key_list else {})
+            list_key = _find_po_edits(po_path.read_bytes().decode("utf-8"), map_source, map_translation, map_memory)   # 메모리에 표를 더하기 앞이다
+            po_edits.update({po_path: list_key} if list_key else {})
         _reconcile(map_source, map_translation, map_memory)
         if translation_path.is_file():
             map_output[translation_path] = _write_translations(translation_culture, map_translation)
@@ -300,10 +300,10 @@ def _list_projects(root: Path) -> list[Path]:
     return sorted(path for folder in LAYOUT.list_type_folders(root, AUTHORED, DEVELOPMENT) for path in (root / folder).rglob("*.locproject.xml"))
 
 
-def _list_touched_projects(root: Path, relative_list: tuple[str, ...]) -> list[Path]:
-    """@p relative_list 의 현지화 파일이 든 프로젝트 — 파일에서 위로 올라가며 처음 만나는 `*.locproject.xml` 이다(표 · `tm/` · `po/` 는 프로젝트 파일 폴더 아래다)."""
+def _list_touched_projects(root: Path, list_relative: tuple[str, ...]) -> list[Path]:
+    """@p list_relative 의 현지화 파일이 든 프로젝트 — 파일에서 위로 올라가며 처음 만나는 `*.locproject.xml` 이다(표 · `tm/` · `po/` 는 프로젝트 파일 폴더 아래다)."""
     found: set[Path] = set()
-    for relative in relative_list:
+    for relative in list_relative:
         if "/localization/" not in relative:
             continue
         for folder in (root / relative).parents:
@@ -324,11 +324,11 @@ def list_lint_problems(root: Path, scope: LintScope) -> list[str]:
     map_output: dict[Path, str] = {}
     for project_path in list_project:
         map_output.update(make_project_files(project_path))
-    problem_list = [f"{path.relative_to(root).as_posix()}: 표에서 다시 쓴 글과 다르다" for path, text in sorted(map_output.items()) if path.read_bytes() != text.encode("utf-8")]
+    list_problem = [f"{path.relative_to(root).as_posix()}: 표에서 다시 쓴 글과 다르다" for path, text in sorted(map_output.items()) if path.read_bytes() != text.encode("utf-8")]
     if not scope.whole_repo:
         outputs = LintScope(tuple(sorted(path.relative_to(root).as_posix() for path in map_output)), (), False)
-        problem_list += [f"{relative}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다" for relative in list_staged_with_unstaged_changes(root, outputs)]
-    return problem_list
+        list_problem += [f"{relative}: 스테이지 안 된 변경이 있다 — 표와 PO 를 함께 git add 한다" for relative in list_staged_with_unstaged_changes(root, outputs)]
+    return list_problem
 
 
 class RewriteLocalizationCommand(Command):
@@ -346,7 +346,7 @@ class RewriteLocalizationCommand(Command):
         po_edits: dict[Path, list[str]] = {}
         map_changed = find_changed_files(list_project, po_edits)
         if po_edits and not args.check and not args.discard_po_edits:
-            list_line = [f"  - {path.relative_to(context.root).as_posix()}: {len(key_list)} 줄(첫 키 '{key_list[0]}')" for path, key_list in sorted(po_edits.items())]
+            list_line = [f"  - {path.relative_to(context.root).as_posix()}: {len(list_key)} 줄(첫 키 '{list_key[0]}')" for path, list_key in sorted(po_edits.items())]
             raise CommandError("번역 표로 들이지 않은 PO 편집이 있다 — 다시 쓰면 사라지므로 아무것도 쓰지 않았다. `App --import-po=<파일>` 로 먼저 들이고, 버릴 편집이면 `--discard-po-edits` 를 준다\n"
                                + "\n".join(list_line))
         for path in sorted(map_changed):

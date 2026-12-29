@@ -175,9 +175,9 @@ def require_preset(name: str, section: str, project_root: Path) -> None:
         raise CommandError(f"{CMAKE_PRESETS_FILE} 의 {section} 에 '{name}' 이 없다(있는 것: {', '.join(sorted(names))})")
 
 
-def collect_preset_variables(preset_list: Sequence[Mapping[str, Any]], preset_name: str) -> dict[str, Any]:
+def collect_preset_variables(list_preset: Sequence[Mapping[str, Any]], preset_name: str) -> dict[str, Any]:
     """구성 프리셋 @p preset_name 의 cacheVariables 를 상속(`inherits` — 글 하나 또는 목록, 앞의 부모가 이긴다) 사슬을 따라 모은다. 자식 값이 부모를 덮는다(CMake 프리셋 규칙)."""
-    by_name = {entry.get("name"): entry for entry in preset_list}
+    by_name = {entry.get("name"): entry for entry in list_preset}
 
     def collect(name: str, visiting: tuple[str, ...]) -> dict[str, Any]:
         if name in visiting:
@@ -186,9 +186,9 @@ def collect_preset_variables(preset_list: Sequence[Mapping[str, Any]], preset_na
         if preset is None:
             raise CommandError(f"{CMAKE_PRESETS_FILE}: no configure preset '{name}'")
         parents = preset.get("inherits", [])
-        parent_list = [parents] if isinstance(parents, str) else list(parents)
+        list_parent = [parents] if isinstance(parents, str) else list(parents)
         merged: dict[str, Any] = {}
-        for parent in reversed(parent_list):  # 앞의 부모가 뒤의 부모를 이긴다
+        for parent in reversed(list_parent):  # 앞의 부모가 뒤의 부모를 이긴다
             merged.update(collect(parent, visiting + (name,)))
         merged.update(preset.get("cacheVariables", {}))
         return merged

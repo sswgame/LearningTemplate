@@ -774,8 +774,8 @@ def _read_key_references(component: ElementTree.Element) -> list[list[str]]:
 
 def _read_override_keys(overrides: Iterable[ElementTree.Element]) -> list[list[str]]:
     """덮어쓰기 항목이 가리키는 컴포넌트 [항목 종류, 키]."""
-    key_list = [[entry.tag, entry.get("after" if entry.tag == ADD_TAG else "key", "")] for entry in overrides if entry.tag in (OVERRIDE_TAG, REMOVE_TAG, ADD_TAG)]
-    return [row for row in key_list if row[1]]
+    list_key = [[entry.tag, entry.get("after" if entry.tag == ADD_TAG else "key", "")] for entry in overrides if entry.tag in (OVERRIDE_TAG, REMOVE_TAG, ADD_TAG)]
+    return [row for row in list_key if row[1]]
 
 
 def _read_added_components(overrides: Iterable[ElementTree.Element]) -> list[ElementTree.Element]:
@@ -1678,10 +1678,10 @@ class KillOrderPart(RulePart):
             list_problem, map_result = _evaluate_incremental(list_row, map_cached, lambda list_miss: open_functions(list_miss).map_fact, list_path)
             # 열쇠가 내용이라 다른 작업 폴더의 판정을 남긴다 — 이 트리 것만 쓰면 서로 지워 본문을 다시 읽는다.
             # shortcut: 한 판 안에서 지난 내용의 판정은 지우지 않는다(사실 줄과 같다). 파일이 커져 느려지면 지운다.
-            merged_map = {**map_cached, **map_result}
-            if merged_map != map_cached:
+            map_merged = {**map_cached, **map_result}
+            if map_merged != map_cached:
                 result_path.parent.mkdir(parents=True, exist_ok=True)
-                write_json(result_path, {"version": version, "results": merged_map})
+                write_json(result_path, {"version": version, "results": map_merged})
         return list_problem
 
     def self_check(self) -> None:

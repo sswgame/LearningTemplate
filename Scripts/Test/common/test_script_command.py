@@ -77,9 +77,9 @@ class PresetNameTest(unittest.TestCase):
     def test_server_and_client_share_the_unit_test_shard_count(self) -> None:
         """App 의 ctest 항목(`UnitTests.<i>`)과 묶음 검증의 서버 단위가 같은 몫 수를 상속 사슬에서 읽는다."""
         root = get_project_root()
-        count_list = [int(read_preset_variables(root, name)["SW_UNIT_TEST_SHARDS"]) for name in (RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET)]
-        self.assertGreater(count_list[0], 1)
-        self.assertEqual(count_list[0], count_list[1])
+        list_count = [int(read_preset_variables(root, name)["SW_UNIT_TEST_SHARDS"]) for name in (RELEASE_PRESET, WINDOWS_RELEASE_SERVER_PRESET)]
+        self.assertGreater(list_count[0], 1)
+        self.assertEqual(list_count[0], list_count[1])
 
     def test_windows_presets_with_a_linux_pair_are_limited_to_windows_host(self) -> None:
         """Linux 에서 Linux 짝이 있는 Windows 프리셋(배포 Client · 서버)을 고르면 구성이 멈춘다(clang-cl · 유니티 빌드를 물려받는다). Linux 쌍은 `base-linux` 가 한정한다."""

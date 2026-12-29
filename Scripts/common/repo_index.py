@@ -655,9 +655,9 @@ def _find_tree_changes(base: _Tree, map_current: Mapping[str, str], paths: bytes
         list_old = _unpack(base.keys)
         map_old = dict(itertools.compress(zip(map_current, list_old), map(operator.ne, list_old, map_current.values())))
         return list(map_old), map_old
-    base_map = dict(zip(_unpack(base.paths), _unpack(base.keys)))
-    return ([path for path, key in map_current.items() if base_map.get(path) != key],
-            {path: key for path, key in base_map.items() if map_current.get(path) != key})
+    map_base = dict(zip(_unpack(base.paths), _unpack(base.keys)))
+    return ([path for path, key in map_current.items() if map_base.get(path) != key],
+            {path: key for path, key in map_base.items() if map_current.get(path) != key})
 
 
 SCHEMA = ("CREATE TABLE IF NOT EXISTS fact(path TEXT, key TEXT, fact TEXT, PRIMARY KEY(path, key))",
@@ -1017,10 +1017,10 @@ def open_facts(project_root: Path, name: str, list_version_file: Sequence[str], 
         base = store.read_tree(_get_tree_folder(project_root))
         is_new_version = base is None
         base = base or _Tree()
-        changed_list, replaced_map = _find_tree_changes(base, map_current, paths, keys)
-        set_changed = set(changed_list)
-        list_needed = [path for path in map_current if path in set_want or path in set_changed] if set_want else changed_list
-        map_old = replaced_map if contribute is not None else {}
+        list_changed, map_replaced = _find_tree_changes(base, map_current, paths, keys)
+        set_changed = set(list_changed)
+        list_needed = [path for path in map_current if path in set_want or path in set_changed] if set_want else list_changed
+        map_old = map_replaced if contribute is not None else {}
         map_fact = store.read_wanted([(path, map_current[path]) for path in list_needed if path in set_want])
         map_fact.update(store.read([(path, map_current[path]) for path in list_needed if path not in set_want]))
         map_old_fact = store.read(list(map_old.items()))

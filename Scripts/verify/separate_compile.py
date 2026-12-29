@@ -40,8 +40,8 @@ def _make_separate_rule(source: str, entry: dict) -> str:
     """원본 @p source(저장소 기준) 하나의 build 줄. @p entry 는 그 원본의 컴파일 DB 항목이다(`expand_unity_entries`). PCH 는 `/showIncludes` 에 나오지 않아 의존으로 따로 적는다."""
     command = entry["command"]
     compiler = COMPILER_PATTERN.match(command)
-    pch_list = [_escape_path(unquote_argument(path)) for flag, path in PCH_USE_PATTERN.findall(command) if flag == "Fp"]
-    return (f"build {_escape_path(f'{SEPARATE_FOLDER}/{source}.ok')}: separate {_escape_path(entry['file'])}{''.join(f' | {path}' for path in pch_list)}\n"
+    list_pch = [_escape_path(unquote_argument(path)) for flag, path in PCH_USE_PATTERN.findall(command) if flag == "Fp"]
+    return (f"build {_escape_path(f'{SEPARATE_FOLDER}/{source}.ok')}: separate {_escape_path(entry['file'])}{''.join(f' | {path}' for path in list_pch)}\n"
             f"  compiler = {compiler.group(1).replace('$', '$$')}\n"
             f"  arguments = {command[compiler.end():].strip().replace('$', '$$')}\n")
 
@@ -51,12 +51,12 @@ def write_separate_build(root: Path, preset: str, base: str) -> int:
     @p base 뒤에(작업 트리까지) 더하거나 고친 소스 가운데 @p preset 이 묶음 안에서 짓는 것의 ninja 파일을 `build/<preset>/` 에 쓰고 그 수를 돌려준다.
     따로 컴파일되는 소스(묶음에서 뺀 것)는 빌드가 이미 보았고, 이 구성이 짓지 않는 소스는 컴파일 DB 에 없다.
     """
-    changed_map = {(root / path).as_posix().lower(): path for path in list_changed_files(root, base, pathspec=BUILT_CXX_FOLDERS, diff_filter="ACM")
+    map_changed = {(root / path).as_posix().lower(): path for path in list_changed_files(root, base, pathspec=BUILT_CXX_FOLDERS, diff_filter="ACM")
                    if Path(path).suffix.lower() in SOURCE_EXTENSIONS}
-    database = read_database(root, preset) if changed_map else []
-    built_set = {entry["file"].replace("\\", "/").lower() for entry in database}
-    rule_map = {changed_map[key]: entry for entry in expand_unity_entries(database) if (key := entry["file"].replace("\\", "/").lower()) in changed_map and key not in built_set}
+    database = read_database(root, preset) if map_changed else []
+    set_built = {entry["file"].replace("\\", "/").lower() for entry in database}
+    map_rule = {map_changed[key]: entry for entry in expand_unity_entries(database) if (key := entry["file"].replace("\\", "/").lower()) in map_changed and key not in set_built}
     build_file = root / "build" / preset / SEPARATE_BUILD_FILE
     build_file.parent.mkdir(parents=True, exist_ok=True)
-    replace_text_atomically(build_file, NINJA_HEADER + "".join(_make_separate_rule(source, entry) for source, entry in sorted(rule_map.items())))
-    return len(rule_map)
+    replace_text_atomically(build_file, NINJA_HEADER + "".join(_make_separate_rule(source, entry) for source, entry in sorted(map_rule.items())))
+    return len(map_rule)

@@ -38,8 +38,8 @@ def _resolve_git_executable() -> str | None:
             list_install_root.append(Path(program_files_x86))
         if local_app_data := os.environ.get("LocalAppData"):
             list_install_root.append(Path(local_app_data) / "Programs")
-        candidate_list = [root / "Git" / folder / "git.exe" for root in list_install_root for folder in ("cmd", "bin")]
-        return next((str(cand.resolve()) for cand in candidate_list if cand.is_file()), None)
+        list_candidate = [root / "Git" / folder / "git.exe" for root in list_install_root for folder in ("cmd", "bin")]
+        return next((str(cand.resolve()) for cand in list_candidate if cand.is_file()), None)
     return None
 
 

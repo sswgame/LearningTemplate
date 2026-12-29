@@ -237,10 +237,10 @@ def _member_parts(name: str) -> tuple[str, ...]:
     return tuple(part for part in name.replace("\\", "/").split("/") if part not in ("", "."))
 
 
-def _require_no_link_on_the_way(parts: tuple[str, ...], link_set: set[tuple[str, ...]], name: str) -> None:
+def _require_no_link_on_the_way(parts: tuple[str, ...], set_link: set[tuple[str, ...]], name: str) -> None:
     """@p parts 의 앞 마디(끝 마디 빼고)에 압축본의 심볼릭 링크가 있으면 멈춘다. 링크를 폴더처럼 지나가면 이름만으로는 실제 자리를 알 수 없다."""
     for length in range(1, len(parts)):
-        if parts[:length] in link_set:
+        if parts[:length] in set_link:
             raise RuntimeError(f"[Archive] {name!r} passes through the symlink {'/'.join(parts[:length])!r}")
 
 
@@ -250,20 +250,20 @@ def _require_safe_tar_members(list_member: list[tarfile.TarInfo], dest_root: Pat
     하드 링크는 원본 이름이 안전해야 하며, 장치 · FIFO 는 받지 않는다. 이름도 링크 대상도 다른 링크를 폴더처럼 지나면 안 된다
     (`a` → `.` 가 있으면 `b` → `a/..` 는 글자로는 안쪽이어도 실제로는 밖이다). 파일 시스템을 보지 않고 이름만으로 판정한다.
     """
-    link_set = {_member_parts(member.name) for member in list_member if member.issym()}
+    set_link = {_member_parts(member.name) for member in list_member if member.issym()}
     for member in list_member:
         target = archive_member_target(member.name, dest_root)
         parts = _member_parts(member.name)
-        _require_no_link_on_the_way(parts, link_set, member.name)
+        _require_no_link_on_the_way(parts, set_link, member.name)
         if member.issym():
             link_name = member.linkname.replace("\\", "/")
             if link_name.startswith("/") or PureWindowsPath(link_name).drive:
                 raise RuntimeError(f"[Archive] symlink {member.name!r} points to an absolute path: {member.linkname!r}")
-            _require_no_link_on_the_way(parts[:-1] + _member_parts(link_name), link_set, member.name)
+            _require_no_link_on_the_way(parts[:-1] + _member_parts(link_name), set_link, member.name)
             _require_inside(Path(os.path.normpath(target.parent / link_name)), dest_root, member.name)
         elif member.islnk():
             archive_member_target(member.linkname, dest_root)
-            _require_no_link_on_the_way(_member_parts(member.linkname), link_set, member.name)
+            _require_no_link_on_the_way(_member_parts(member.linkname), set_link, member.name)
         elif not (member.isfile() or member.isdir()):
             raise RuntimeError(f"[Archive] unsupported member type (device · FIFO): {member.name!r}")
 

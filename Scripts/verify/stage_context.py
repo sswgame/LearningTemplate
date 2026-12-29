@@ -112,10 +112,10 @@ def list_failed_ctest(list_line: Iterable[str]) -> list[str]:
 def list_failed_cases(report: Path) -> list[str]:
     """단위 테스트 보고의 진 케이스 이름. 보고가 없거나 읽지 못하면(크래시 · 새니타이저 중단) 빈 것이다."""
     try:
-        item_list = read_test_report(report, ReportType.UnitTest)[ReportKey.items]
+        list_item = read_test_report(report, ReportType.UnitTest)[ReportKey.items]
     except (OSError, ValueError, KeyError):
         return []
-    return [str(item[ReportKey.name]) for item in item_list if item.get(ReportKey.result) == "Failed" and item.get(ReportKey.name)]
+    return [str(item[ReportKey.name]) for item in list_item if item.get(ReportKey.result) == "Failed" and item.get(ReportKey.name)]
 
 
 def list_pending_ctest(list_line: Sequence[str], list_planned: Sequence[str] | None) -> list[str]:
@@ -376,25 +376,25 @@ class StageContext:
         하나가 져도 나머지는 끝까지 짓고, 진 까닭을 모아 `StageFailedError` 로 낸다. 묶음 밖 컴파일이 져도 그 프리셋의 산출물은 있으므로 사슬을 잇는다.
         """
         def build_chain(list_preset: Sequence[str]) -> str:
-            reason_list: list[str] = []
+            list_reason: list[str] = []
             for preset in list_preset:
                 try:
                     self.build(preset)
                 except StageFailedError as failed:
-                    reason_list.append(str(failed))
+                    list_reason.append(str(failed))
                     break
                 try:
                     self.compile_separate_sources(preset)
                 except StageFailedError as failed:
-                    reason_list.append(str(failed))
-            return " · ".join(reason_list)
+                    list_reason.append(str(failed))
+            return " · ".join(list_reason)
 
         if reasons := [reason for reason in self.run_together(build_chain, list_chain, len(list_chain)) if reason]:
             raise StageFailedError(" · ".join(reasons))
 
-    def run_together(self, work: Callable[[_Item], _Result], item_list: Sequence[_Item], job_count: int) -> list[_Result]:
+    def run_together(self, work: Callable[[_Item], _Result], list_item: Sequence[_Item], job_count: int) -> list[_Result]:
         """
-        @p item_list 의 것마다 @p work 를 @p job_count 개까지 겹쳐 돌고 결과를 적은 차례로 돌려준다. 줄 머리 · 시한은 부른 스레드의 것이고, 적은 실패 수도 부른 스레드에 더한다.
+        @p list_item 의 것마다 @p work 를 @p job_count 개까지 겹쳐 돌고 결과를 적은 차례로 돌려준다. 줄 머리 · 시한은 부른 스레드의 것이고, 적은 실패 수도 부른 스레드에 더한다.
         --dry-run 은 차례로 찍는다.
         """
         scope, limit, recorded = self.stage_scope, self.time_limit, self.recorded_count
@@ -405,7 +405,7 @@ class StageContext:
             return work(item), self.recorded_count
 
         with ThreadPoolExecutor(max_workers=1 if self.options.dry_run else job_count) as executor:
-            list_result = list(executor.map(run_one, item_list))
+            list_result = list(executor.map(run_one, list_item))
         self._local.recorded = recorded + sum(count for _, count in list_result)
         return [result for result, _ in list_result]
 

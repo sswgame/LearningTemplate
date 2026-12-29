@@ -190,7 +190,7 @@ def _list_renamed_file_stem(source: Path, map_file: dict[str, str]) -> list[tupl
     곁 이름(`<옛>.online.json` — `OnlineServerConfig::makeConfigPath`)과 확장자 없는 이름(`"Config/Server/<옛>"`)이 같은 줄기로 적힌다.
     옛 폴더에 같은 줄기로 시작하는 옮기지 않는 파일이 있으면 그 파일을 가리키는 글이라 두지 않는다. 옮기기 전에 잰다."""
     list_stem = []
-    moved_set = set(map_file)
+    set_moved = set(map_file)
     for old, new in map_file.items():
         old_folder, _, old_name = old.rpartition("/")
         new_folder, _, new_name = new.rpartition("/")
@@ -199,7 +199,7 @@ def _list_renamed_file_stem(source: Path, map_file: dict[str, str]) -> list[tupl
         if Path(old).suffix.lower() in C_LIKE_SUFFIX | {".py"} or old_stem == new_stem or old_rest != new_rest or not old_folder:
             continue
         list_sibling = [f"{old_folder}/{path.name}" for path in (source / old_folder).glob(f"{old_stem}.*") if path.is_file()]
-        if any(sibling not in moved_set for sibling in list_sibling):
+        if any(sibling not in set_moved for sibling in list_sibling):
             continue
         list_stem.append((f"{old_folder}/{old_stem}", f"{new_folder}/{new_stem}"))
     return list_stem
@@ -570,10 +570,10 @@ class MoveSourceCommand(Command):
                 text = rewrite_bare_includes(read_text(path), old.rpartition("/")[0], new.rpartition("/")[0], source, map_file)
                 map_moved_text[new] = rewrite_own_file_tag(text, Path(new).name)
         list_neighbour_text: dict[Path, str] = {}
-        moved_set = set(map_file)
+        set_moved = set(map_file)
         for path in list_tracked_text(root):
             relative = path.relative_to(source).as_posix() if path.is_relative_to(source) else None
-            if relative is None or relative in moved_set or path.suffix.lower() not in CPP_SUFFIX:
+            if relative is None or relative in set_moved or path.suffix.lower() not in CPP_SUFFIX:
                 continue
             folder = relative.rpartition("/")[0]
             text = read_text(path)
@@ -603,7 +603,7 @@ class MoveSourceCommand(Command):
         list_warning += rewrite_clang_format(root / ".clang-format", list_folder_move)
 
         list_rule = _make_text_rules(map_file, map_include, list_folder_prefix, list_stem, base_prefix == "", {path.name for path in list_tracked_text(root, CPP_SUFFIX)})
-        changed_cpp_set = {source / new for new in map_moved_text} | set(list_neighbour_text)
+        set_changed_cpp = {source / new for new in map_moved_text} | set(list_neighbour_text)
         # 옮긴 파일은 새 자리로 훑는다 — 훑는 뿌리 자체를 옮기면(`Test` → `IntegrationTests`) 뿌리 목록에 새 이름이 없어 그 안의 참조가 그대로 남았다.
         list_moved_text = [source / new for new in map_file.values() if Path(new).suffix.lower() in TEXT_SUFFIX]
         for path in _list_rewrite_targets(root, list_moved_text):
@@ -612,8 +612,8 @@ class MoveSourceCommand(Command):
             if rewritten != text:
                 write_text(path, rewritten)
                 if path.suffix.lower() in CPP_SUFFIX:
-                    changed_cpp_set.add(path)
-        list_changed_cpp = sorted(changed_cpp_set)
+                    set_changed_cpp.add(path)
+        list_changed_cpp = sorted(set_changed_cpp)
 
         from lint.lint import filter_cpp_format_targets, run_clang_format_batch
 

@@ -300,8 +300,8 @@ def find_source_reach(map_source: Mapping[str, str], map_file_use: Mapping[str, 
     set_log = {name for category, name in map_use if category == LOG}
 
     def find_scenarios(list_name: Iterable[tuple[str, str]]) -> set[str]:
-        user_set = {user for use in list_name for user in map_use.get(use, ())}
-        return {found for user in user_set for found in _find_nearest_scenarios(user, map_referrer)}
+        set_user = {user for use in list_name for user in map_use.get(use, ())}
+        return {found for user in set_user for found in _find_nearest_scenarios(user, map_referrer)}
 
     list_reach: list[Reach] = []
     for path, text in map_source.items():
