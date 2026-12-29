@@ -5,8 +5,8 @@
   <Flag id="Flammable"/>
   <Flag id="Conductive"/>
   <Flag id="Updraft"/>
-  <Status id="Burning" type="Age"/>
-  <Status id="Charged" type="Countdown" steps="2"/>
+  <Status id="Burning" mode="Age"/>
+  <Status id="Charged" mode="Countdown" steps="2"/>
   <Material id="Empty"/>
   <Material id="Grass" flags="Flammable,Updraft" burnSteps="4"/>
   <Material id="Wood" flags="Flammable" burnSteps="12"/>
