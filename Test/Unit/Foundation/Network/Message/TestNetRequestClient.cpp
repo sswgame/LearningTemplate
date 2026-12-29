@@ -32,7 +32,7 @@ namespace
     /** @struct NetRequestClientTestAccess @brief `NetRequestClient` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct NetRequestClientTestAccess
     {
-        static constexpr const utf8* kMutexField = "_mutex";
+        static constexpr const utf8* kMutexField      = "_mutex";
         static constexpr const utf8* kMapPendingField = "_mapPending";
 
         static int32 getPendingCount( const NetRequestClient& self )
@@ -143,10 +143,10 @@ namespace
     struct RequestFixture
     {
         vector<unique_ptr<ResponseLog>> _listLog{}; ///< 쌍이 닫히며 부르는 콜백이 닿으므로 맨 먼저 선언한다
-        EchoService                          _echo{};
-        ServerSide                           _serverSide{};
-        ClientSide                           _clientSide{};
-        test::StreamEndpointPair             _pair;
+        EchoService                     _echo{};
+        ServerSide                      _serverSide{};
+        ClientSide                      _clientSide{};
+        test::StreamEndpointPair        _pair;
 
         explicit RequestFixture( const NetRequestServerDesc& serverSettings = NetRequestServerDesc{}, uint64 principalID = 0 )
             : _pair{ _serverSide, _clientSide, StreamEndpointDesc{}, LoopbackStreamConditions{} }
@@ -345,7 +345,7 @@ SW_TEST_CASE( NetRequestTest, TraceIDTravelsInTheHeadAndWrapsTheHandler )
     LogContext     caller;
     caller._traceID = LogTraceID{ 0xAB, 0xCD };
     {
-        ScopedLogContext scope( caller ); // 보내는 스레드의 문맥 — 옵션이 비면 이것이 실린다
+        LogContext::Scope scope( caller ); // 보내는 스레드의 문맥 — 옵션이 비면 이것이 실린다
         SW_EXPECT_TRUE( fixture.send( fixture._pair._clientHandle, 1, vector<uint8>{ 1 }, NetRequestParams{}, log ) != 0 );
         NetRequestParams explicitParams;
         explicitParams._traceID = LogTraceID{ 0x1, 0x2 }; // 옵션에 적은 것이 이긴다
@@ -420,7 +420,7 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
     SW_REQUIRE_EQUAL( kRequestCount, static_cast<int32>( fixture._echo._listDeferred.size() ) );
 
     sw::atomic<bool> bStarted{ false };
-    thread      responder{ ThreadTestAccess::getKey(), "TestWorker", [&fixture, &bStarted]()
+    thread           responder{ ThreadTestAccess::getKey(), "TestWorker", [&fixture, &bStarted]()
     {
         for ( const NetRequestToken& token : fixture._echo._listDeferred )
         {

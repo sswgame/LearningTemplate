@@ -178,7 +178,7 @@ namespace sw
         PROPERTY( NoSave )
         unordered_map<string, vector<uint8>> _mapMemoryFile; ///< 등록한 메모리 폰트입니다(소문자 경로에서 바이트를 찾습니다).
         PROPERTY( NoSave )
-        mutable OnceKeySet           _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
+        mutable LogOnce::KeySet      _warnedOnce;        ///< 한 번 경고한 항목입니다(패밀리, 코드 포인트 — 원문 키의 해시).
         SystemFontLocator            _systemFontLocator; ///< 시스템 패밀리의 파일 찾기(리눅스는 하위 폴더 색인을 든다)
         const LocalizationSubsystem* _pLocalization;     ///< 문화권 출처(생성자 주입, 엔진 서브시스템은 `initializeSubsystem` 이 한 번 받음. nullptr = 대체 없음)
         uint8                        _bInitialized : 1;  ///< 기본 패밀리를 열었는지 나타냅니다.

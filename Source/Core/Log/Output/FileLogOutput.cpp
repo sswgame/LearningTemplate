@@ -16,16 +16,16 @@
 namespace sw
 {
     FileLogOutput::FileLogOutput( AbsolutePath fixedFilePath )
-        : FileLogOutput( std::move( fixedFilePath ), FileLogOutputFolder{} )
+        : FileLogOutput( std::move( fixedFilePath ), Folder{} )
     {
     }
 
-    FileLogOutput::FileLogOutput( FileLogOutputFolder rollingFolder )
+    FileLogOutput::FileLogOutput( Folder rollingFolder )
         : FileLogOutput( AbsolutePath{}, std::move( rollingFolder ) )
     {
     }
 
-    FileLogOutput::FileLogOutput( AbsolutePath fixedFilePath, FileLogOutputFolder rollingFolder )
+    FileLogOutput::FileLogOutput( AbsolutePath fixedFilePath, Folder rollingFolder )
         : _mutex{}
         , _fixedFilePath{ std::move( fixedFilePath ) }
         , _rollingFolderPath{ std::move( rollingFolder._path ) }

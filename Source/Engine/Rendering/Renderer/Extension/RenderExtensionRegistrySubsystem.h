@@ -132,7 +132,7 @@ namespace sw
         /// 렌더 스레드가 `ScopedExtensionRender` 안에서 합치고 읽는다. 해제는 `_runMutex` 를 쥔 채 비운다.
         ExtensionPassBuilder _mergedDeclaration;
         uint32               _mergedGeneration{ 0 }; ///< `_mergedDeclaration` 을 합친 때의 `_declarationGeneration`
-        OnceKeySet           _failureLogged;         ///< 실패를 알린 키(`recordFailureOnce`)
+        LogOnce::KeySet      _failureLogged;         ///< 실패를 알린 키(`recordFailureOnce`)
         /** @brief `subscribeExtension` 이 낸 구독입니다. 맨 끝 멤버라 먼저 닫혀, 진행 중인 해제가 잠금 · 목록이 사라지기 전에 끝난다. */
         SubscriptionList<IRenderExtension*> _subscriptions{ SW_DELEGATE_METHOD( SubscriptionList<IRenderExtension*>::ReleaseFunction, &RenderExtensionRegistrySubsystem::releaseExtension, this ) };
 

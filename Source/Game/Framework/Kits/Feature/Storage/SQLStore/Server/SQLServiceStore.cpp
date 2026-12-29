@@ -284,7 +284,7 @@ namespace sw
 
                 void run( ISQLConnection& connection ) override
                 {
-                    ScopedLogContext scope( _job->getLogContext() );
+                    LogContext::Scope scope( _job->getLogContext() );
                     if ( _job->isSnapshotRead() == false )
                     {
                         SQLServiceStoreConnection adapter{ connection, ServiceStoreJobMode::ReadWrite };
@@ -304,7 +304,7 @@ namespace sw
 
                 void complete() override
                 {
-                    ScopedLogContext scope( _job->getLogContext() );
+                    LogContext::Scope scope( _job->getLogContext() );
                     _job->complete();
                 }
 

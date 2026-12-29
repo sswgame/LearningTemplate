@@ -330,8 +330,8 @@ namespace sw
         {
             case RequestAdmission::Action::Dispatch:
             {
-                ScopedLogContext scope( LogContext{ admission._context._traceID, admission._context._principalID } ); // 처리기 · 그가 맡긴 저장소 작업의 로그 줄에 같은 태그
-                admission._function( *this, admission._context );                                                     // 어떤 잠금도 쥐지 않은 채
+                LogContext::Scope scope( LogContext{ admission._context._traceID, admission._context._principalID } ); // 처리기 · 그가 맡긴 저장소 작업의 로그 줄에 같은 태그
+                admission._function( *this, admission._context );                                                      // 어떤 잠금도 쥐지 않은 채
                 break;
             }
             case RequestAdmission::Action::Reply:

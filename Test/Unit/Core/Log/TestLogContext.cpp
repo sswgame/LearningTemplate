@@ -46,11 +46,11 @@ SW_TEST_CASE( LogContextTest, ScopeRestoresThePreviousContext )
     LogContext outer;
     outer._principalID = 1;
     {
-        ScopedLogContext outerScope( outer );
-        LogContext       inner;
+        LogContext::Scope outerScope( outer );
+        LogContext        inner;
         inner._traceID = LogTraceID{ 0, 9 };
         {
-            ScopedLogContext innerScope( inner );
+            LogContext::Scope innerScope( inner );
             SW_EXPECT_TRUE( LogContext::getCurrent()._traceID == inner._traceID );
             SW_EXPECT_EQUAL( LogContext::getCurrent()._principalID, uint64( 0 ) );
         }
@@ -63,9 +63,9 @@ SW_TEST_CASE( LogContextTest, ThreadsDoNotShareTheContext )
 {
     LogContext context;
     context._principalID = 7;
-    ScopedLogContext scope( context );
-    bool             bOtherEmpty = false;
-    thread      worker( ThreadTestAccess::getKey(), "TestWorker", &readOtherThread, &bOtherEmpty );
+    LogContext::Scope scope( context );
+    bool              bOtherEmpty = false;
+    thread            worker( ThreadTestAccess::getKey(), "TestWorker", &readOtherThread, &bOtherEmpty );
     worker.join();
     SW_EXPECT_TRUE( bOtherEmpty );
     SW_EXPECT_EQUAL( LogContext::getCurrent()._principalID, uint64( 7 ) );
@@ -106,7 +106,7 @@ SW_TEST_CASE( LogContextTest, OnlyLinesWithAContextCarryTheTag )
     context._traceID     = LogTraceID{ 0x0123456789abcdefull, 0x1 };
     context._principalID = 0x42;
     {
-        ScopedLogContext scope( context );
+        LogContext::Scope scope( context );
         logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "context line", source_location::current() } );
     }
     logger.shutdown();
@@ -147,7 +147,7 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
     LogContext context;
     context._principalID = 0x42;
     {
-        ScopedLogContext scope( context );
+        LogContext::Scope scope( context );
         logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "tick and context", source_location::current() } );
     }
     // 리슨 호스트(App)는 고정 틱이 없어 프레임 번호를 "frame" 으로 적는다.
@@ -178,11 +178,11 @@ SW_TEST_CASE( LogContextTest, TickTagAppearsOnlyWhileTheTickNumberIsSet )
 SW_TEST_CASE( LogContextTest, LogOnceClaimsOncePerScopeAndType )
 {
     LogOnceTestAccess::clearClaims();
-    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceType::SkippedField, 7 ) );
-    SW_EXPECT_FALSE( LogOnce::tryClaim( LogOnceType::SkippedField, 7 ) );
-    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceType::UnknownEnumerator, 7 ) ); // 종류마다 키 공간이 따로다
+    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnce::Type::SkippedField, 7 ) );
+    SW_EXPECT_FALSE( LogOnce::tryClaim( LogOnce::Type::SkippedField, 7 ) );
+    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnce::Type::UnknownEnumerator, 7 ) ); // 종류마다 키 공간이 따로다
     LogOnceTestAccess::clearClaims();
-    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnceType::SkippedField, 7 ) );
+    SW_EXPECT_TRUE( LogOnce::tryClaim( LogOnce::Type::SkippedField, 7 ) );
 }
 
 SW_TEST_FILE_END()

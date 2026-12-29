@@ -778,8 +778,8 @@ namespace sw
         callContext._traceID        = context._traceID;
         callContext._now            = _now;
         callContext._method         = method;
-        BitReader        body( waiting._body.data(), context._bodySize );
-        ScopedLogContext scope( LogContext{ callContext._traceID, callContext._accountID } ); // 서비스가 맡긴 저장소 일까지 같은 꼬리표
+        BitReader         body( waiting._body.data(), context._bodySize );
+        LogContext::Scope scope( LogContext{ callContext._traceID, callContext._accountID } ); // 서비스가 맡긴 저장소 일까지 같은 꼬리표
         pService->onServiceRequest( *this, callContext, body );
     }
 

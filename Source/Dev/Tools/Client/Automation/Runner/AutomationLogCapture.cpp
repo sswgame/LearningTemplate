@@ -82,7 +82,7 @@ namespace sw
     {
         scoped_lock<mutex> lock{ _mutex };
         if ( _listFrameStart.empty() || _listFrameStart.back()._frameIndex != frameIndex )
-            _listFrameStart.push_back( FrameStart{ LogMetadata::getNextSequence(), frameIndex } );
+            _listFrameStart.push_back( FrameStart{ LogEvent::Metadata::getNextSequence(), frameIndex } );
     }
 
     uint32 AutomationLogCapture::countLinesWithID( const string& id, const string& contains, uint32 sinceFrame ) const

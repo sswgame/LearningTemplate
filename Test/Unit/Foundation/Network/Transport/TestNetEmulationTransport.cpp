@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Core/Concurrency/scoped_lock.h"
-#include "Core/Log/DebugReplyLine.h"
+#include "Core/String/DebugReplyLine.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Foundation/Network/Transport/INetTransport.h"
@@ -29,11 +29,11 @@ namespace
         static constexpr const utf8* kEditLink = "editLink";
         static constexpr const utf8* kFindLink = "findLink";
 
-        static constexpr const utf8* kMutexField = "_mutex";
-        static constexpr const utf8* kMapLinkField = "_mapLink";
+        static constexpr const utf8* kMutexField             = "_mutex";
+        static constexpr const utf8* kMapLinkField           = "_mapLink";
         static constexpr const utf8* kDefaultConditionsField = "_defaultConditions";
-        static constexpr const utf8* kRemoveIdleLinkLocked = "removeIdleLinkLocked";
-        static constexpr const utf8* kListPendingField = "_listPending";
+        static constexpr const utf8* kRemoveIdleLinkLocked   = "removeIdleLinkLocked";
+        static constexpr const utf8* kListPendingField       = "_listPending";
 
         /** @brief 회선 상태를 들고 있는 목적지 수입니다. 덮어쓴 조건이 있거나 줄 선 패킷이 있는 곳만 든다. */
         static size_t getLinkCount( const NetEmulationTransport& transport )
@@ -48,7 +48,7 @@ namespace
             if ( pLink == nullptr )
                 return; // 덮어쓴 적이 없다 — 이미 기본 조건이다
             pLink->_conditions = test::ReflectedFieldRead::edit<NetEmulationConditions>( self, kDefaultConditionsField );
-            pLink->_bOverride     = SW_FALSE;
+            pLink->_bOverride  = SW_FALSE;
             test::ReflectedMethod<void( const NetAddress& )>::call( self, kRemoveIdleLinkLocked, to );
         }
 

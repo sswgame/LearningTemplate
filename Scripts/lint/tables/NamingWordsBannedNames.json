@@ -4151,7 +4151,7 @@
     "equalsFieldWithCodec": "equalsFieldWithSchema — LayoutSchema",
     "stopForMissingCodec": "stopForMissingSchema — LayoutSchema",
     "logMissingCodec": "logMissingSchema — LayoutSchema",
-    "LogStamp": "LogMetadata — 줄을 남긴 순간의 시각 · 순번 · 시계 · 스레드 · 문맥 묶음 — 값 묶음이라 Metadata(spdlog log_msg · 언리얼 FOutputDevice 인자)",
+    "LogStamp": "LogEvent::Metadata — 줄을 남긴 순간의 시각 · 순번 · 시계 · 스레드 · 문맥 묶음 — 값 묶음이라 Metadata(spdlog log_msg · 언리얼 FOutputDevice 인자)",
     "_pFixedCodec": "_pLayoutSchema — TypeInfo 칸 — LayoutSchema",
     "pFixedCodec": "pLayoutSchema — LayoutSchema",
     "withFixedCodec": "withLayoutSchema — LayoutSchema",
@@ -12901,6 +12901,18 @@
     "ProcessEnvironmentEntry": "Process::EnvironmentEntry — 주인이 Process 하나인 형식은 Process 의 중첩 형식이다",
     "ProcessReleaseMode": "Process::ReleaseMode — 주인이 Process 하나인 형식은 Process 의 중첩 형식이다",
     "DetachedProcessID": "Process::DetachedID — 주인이 Process 하나인 형식은 Process 의 중첩 형식이다",
+    "ScopedLogContext": "LogContext::Scope — 문맥 범위는 LogContext 의 내부 클래스(2026-12-30)",
+    "LogIDTag": "ParsedLogLine::kIDTagOpen · kIDTagClose — 꼬리표 글은 줄을 읽는 형식의 상수(2026-12-30)",
+    "LogMetadata": "LogEvent::Metadata — 만드는 곳이 LogEvent 뿐이라 내부 구조체(2026-12-30)",
+    "LogLineText": "LogRecord::LineText — 주인이 LogRecord 하나(2026-12-30)",
+    "LogLineTextTestAccess": "LogRecordLineTextTestAccess — LogRecord::LineText 의 테스트 접근(2026-12-30)",
+    "JSONLogFields": "JSONLinesLogOutput::Fields — 주인이 JSONLinesLogOutput 하나(2026-12-30)",
+    "FileLogOutputFolder": "FileLogOutput::Folder — 주인이 FileLogOutput 하나(2026-12-30)",
+    "LogOnceType": "LogOnce::Type — 주인이 LogOnce 하나(2026-12-30)",
+    "OnceKeySet": "LogOnce::KeySet — 주인이 LogOnce 하나(2026-12-30)",
+    "OnceKeySetTestAccess": "LogOnceKeySetTestAccess — LogOnce::KeySet 의 테스트 접근(2026-12-30)",
+    "LogFormatCheck": "Logger::Format — 매크로가 부르는 서식 검사와 몸통은 Logger 의 내부 구조체 하나(2026-12-30)",
+    "LogFormatUtil": "Logger::Format — 매크로가 부르는 서식 검사와 몸통은 Logger 의 내부 구조체 하나(2026-12-30)",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

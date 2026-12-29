@@ -17,41 +17,62 @@
 namespace sw
 {
     /**
-     * @enum LogOnceType
-     * @brief "한 번만" 경고의 종류입니다. 종류마다 키 공간이 따로라 서로 다른 종류의 같은 키가 겹치지 않습니다.
+     * @struct LogOnce
+     * @brief 종류와 키마다 범위 안에서 처음인지 답합니다. 여러 스레드가 함께 부릅니다. 상태는 전역 로그 백엔드의 것(`LogOnceClaims`)입니다.
      */
-    enum class LogOnceType : uint8
+    struct SW_API LogOnce
     {
-        SkippedField,       ///< 바이너리 엄격 읽기가 타입에 없는 필드를 건너뜀(타입 × 필드 이름 해시)
-        UnreadableField,    ///< 바이너리 엄격 읽기가 읽지 못한 필드를 건너뜀(타입 × 필드)
-        UnknownEnumerator,  ///< 저장된 열거자 이름을 모름(열거형 × 열거자 이름 해시)
-        BusMessageRejected, ///< 서버 버스가 받은 메시지를 읽지 못해 버림(타입 × 결과 × 받은 버전)
-        PushRelayRejected,  ///< 릴레이한 푸시를 이 빌드가 변환하지 못해 버림(열거형 × 열거자 × 이유)
-        NameCaseMismatch,   ///< 데이터의 이름이 코드의 철자와 대소문자만 다름(적힌 철자 × 정본 철자, `hashed_string::matchesWrittenName`)
-        CallSite,           ///< `SW_LOG_ERROR_ONCE_ID` · `SW_LOG_WARNING_ONCE_ID` — 호출 지점(파일 × 줄)마다 한 번
-        Count,
-    };
+        /**
+         * @enum Type
+         * @brief "한 번만" 경고의 종류입니다. 종류마다 키 공간이 따로라 서로 다른 종류의 같은 키가 겹치지 않습니다.
+         */
+        enum class Type : uint8
+        {
+            SkippedField,       ///< 바이너리 엄격 읽기가 타입에 없는 필드를 건너뜀(타입 × 필드 이름 해시)
+            UnreadableField,    ///< 바이너리 엄격 읽기가 읽지 못한 필드를 건너뜀(타입 × 필드)
+            UnknownEnumerator,  ///< 저장된 열거자 이름을 모름(열거형 × 열거자 이름 해시)
+            BusMessageRejected, ///< 서버 버스가 받은 메시지를 읽지 못해 버림(타입 × 결과 × 받은 버전)
+            PushRelayRejected,  ///< 릴레이한 푸시를 이 빌드가 변환하지 못해 버림(열거형 × 열거자 × 이유)
+            NameCaseMismatch,   ///< 데이터의 이름이 코드의 철자와 대소문자만 다름(적힌 철자 × 정본 철자, `hashed_string::matchesWrittenName`)
+            CallSite,           ///< `SW_LOG_ERROR_ONCE_ID` · `SW_LOG_WARNING_ONCE_ID` — 호출 지점(파일 × 줄)마다 한 번
+            Count,
+        };
 
-    /**
-     * @class OnceKeySet
-     * @brief "이 키는 이미 알렸다" 집합 하나입니다(여러 스레드가 함께 부른다). `LogOnce` 의 종류마다 하나씩 들고, 지울 때가 따로 있는 주인(캐시를 비우면 다시 알리는
-     *        메시 캐시 · 폰트 서비스 · 렌더 확장 등록부)은 이것을 직접 든다 — 같은 모양의 집합 · 잠금을 주인마다 다시 만들지 않는다.
-     * @details 키는 이름들의 해시다(`LogOnce::tryClaim` 과 같은 이유 — 겹치면 알림 한 줄이 사라질 뿐이다).
-     */
-    class SW_API OnceKeySet
-    {
-    public:
-        /** @brief @p key 를 처음 받으면 true 이고 받은 것으로 적습니다. */
-        [[nodiscard]] bool tryClaim( uint64 key );
-        /** @brief 받은 키를 모두 잊습니다(다음 알림이 다시 나간다). */
-        void clear();
+        /**
+         * @class KeySet
+         * @brief "이 키는 이미 알렸다" 집합 하나입니다(여러 스레드가 함께 부른다). `LogOnce` 의 종류마다 하나씩 들고, 지울 때가 따로 있는 주인(캐시를 비우면 다시 알리는
+         *        메시 캐시 · 폰트 서비스 · 렌더 확장 등록부)은 이것을 직접 든다 — 같은 모양의 집합 · 잠금을 주인마다 다시 만들지 않는다.
+         * @details 키는 이름들의 해시다(`LogOnce::tryClaim` 과 같은 이유 — 겹치면 알림 한 줄이 사라질 뿐이다).
+         */
+        class SW_API KeySet
+        {
+        public:
+            /** @brief @p key 를 처음 받으면 true 이고 받은 것으로 적습니다. */
+            [[nodiscard]] bool tryClaim( uint64 key );
+            /** @brief 받은 키를 모두 잊습니다(다음 알림이 다시 나간다). */
+            void clear();
 
-    private:
-        friend struct OnceKeySetTestAccess; ///< 테스트만 비공개 멤버를 본다
+        private:
+            friend struct LogOnceKeySetTestAccess; ///< 테스트만 비공개 멤버를 본다
 
-        /// 이미 알린 키를 다시 묻는 일(같은 줄이 프레임마다 도는 길)이 대부분이라 공유 잠금으로 찾고, 처음 받는 키만 독점 잠금으로 넣는다.
-        mutable shared_mutex                 _mutex;
-        unordered_set<uint64> _uniqueClaimed SW_GUARDED_BY( _mutex );
+            /// 이미 알린 키를 다시 묻는 일(같은 줄이 프레임마다 도는 길)이 대부분이라 공유 잠금으로 찾고, 처음 받는 키만 독점 잠금으로 넣는다.
+            mutable shared_mutex                 _mutex;
+            unordered_set<uint64> _uniqueClaimed SW_GUARDED_BY( _mutex );
+        };
+
+        /**
+         * @brief 이번 범위에서 @p type 의 @p key 를 처음 알리는 것이면 true 이고, 그 키를 알린 것으로 적습니다.
+         * @details 키는 호출자가 이름들의 해시로 만든 값이라 서로 다른 일이 같은 키로 겹치면 두 번째 알림이 사라진다. 그 대가는 알림 한 줄이고 기능은 틀리지 않으므로
+         *          원문 키를 두지 않는다(원문 키는 거절이 쏟아지는 길에서 문자열을 만들어야 한다). 결과를 바꾸는 판정에는 쓰지 않는다.
+         *          상태를 든 백엔드가 없으면(백엔드가 서기 전 · 엔진 종료 뒤) 기억할 곳이 없어 늘 true 다.
+         *          같은 까닭으로 부른 횟수를 세지 않는다. 거절 · 버림 지표는 부르는 쪽이 원자 카운터(`MetricCounter`)로 따로 센다.
+         */
+        [[nodiscard]] static bool tryClaim( Type type, uint64 key );
+        /** @brief 호출 지점의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */
+        [[nodiscard]] static constexpr uint64 makeSiteKey( source_location location ) noexcept
+        {
+            return Hasher{}.add( string_view( location.file_name() ), TextCase::Exact ).add( location.line() ).finish();
+        }
     };
 
     /**
@@ -63,35 +84,14 @@ namespace sw
     {
     public:
         /** @brief `LogOnce::tryClaim` 의 몸통입니다. */
-        [[nodiscard]] bool tryClaim( LogOnceType type, uint64 key );
+        [[nodiscard]] bool tryClaim( LogOnce::Type type, uint64 key );
         /** @brief 모든 종류의 알린 키를 잊습니다. */
         void clear();
 
     private:
-        static constexpr size_t kTypeCount = kEnumCount<LogOnceType>;
+        static constexpr size_t kTypeCount = kEnumCount<LogOnce::Type>;
 
-        OnceKeySet _arrClaimed[kTypeCount];
-    };
-
-    /**
-     * @struct LogOnce
-     * @brief 종류와 키마다 범위 안에서 처음인지 답합니다. 여러 스레드가 함께 부릅니다. 상태는 전역 로그 백엔드의 것(`LogOnceClaims`)입니다.
-     */
-    struct SW_API LogOnce
-    {
-        /**
-         * @brief 이번 범위에서 @p type 의 @p key 를 처음 알리는 것이면 true 이고, 그 키를 알린 것으로 적습니다.
-         * @details 키는 호출자가 이름들의 해시로 만든 값이라 서로 다른 일이 같은 키로 겹치면 두 번째 알림이 사라진다. 그 대가는 알림 한 줄이고 기능은 틀리지 않으므로
-         *          원문 키를 두지 않는다(원문 키는 거절이 쏟아지는 길에서 문자열을 만들어야 한다). 결과를 바꾸는 판정에는 쓰지 않는다.
-         *          상태를 든 백엔드가 없으면(백엔드가 서기 전 · 엔진 종료 뒤) 기억할 곳이 없어 늘 true 다.
-         *          같은 까닭으로 부른 횟수를 세지 않는다. 거절 · 버림 지표는 부르는 쪽이 원자 카운터(`MetricCounter`)로 따로 센다.
-         */
-        [[nodiscard]] static bool tryClaim( LogOnceType type, uint64 key );
-        /** @brief 호출 지점의 키입니다(파일 경로 해시 × 줄). `SW_LOG_*_ONCE` 가 `CallSite` 종류의 키로 쓴다. */
-        [[nodiscard]] static constexpr uint64 makeSiteKey( source_location location ) noexcept
-        {
-            return Hasher{}.add( string_view( location.file_name() ), TextCase::Exact ).add( location.line() ).finish();
-        }
+        LogOnce::KeySet _arrClaimed[kTypeCount];
     };
 } // namespace sw
 
@@ -99,11 +99,11 @@ namespace sw
 #define SW_LOG_ONCE_SITE_KEY ::sw::LogOnce::makeSiteKey( ::sw::source_location::current() )
 
 // 키마다 한 번 남기는 몸통이다. 로그 수준 매크로(`SW_LOG_ERROR_ID` · `SW_LOG_WARNING_ID`)와 키 식만 다르다.
-#define SW_LOG_ONCE_INTERNAL( logMacro, key, id, ... )                     \
-    do                                                                     \
-    {                                                                      \
-        if ( ::sw::LogOnce::tryClaim( ::sw::LogOnceType::CallSite, key ) ) \
-            logMacro( id, __VA_ARGS__ );                                   \
+#define SW_LOG_ONCE_INTERNAL( logMacro, key, id, ... )                       \
+    do                                                                       \
+    {                                                                        \
+        if ( ::sw::LogOnce::tryClaim( ::sw::LogOnce::Type::CallSite, key ) ) \
+            logMacro( id, __VA_ARGS__ );                                     \
     } while ( 0 )
 
 /**

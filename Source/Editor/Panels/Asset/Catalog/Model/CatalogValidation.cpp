@@ -30,7 +30,7 @@ namespace sw::editor
             CatalogWarningCollector( const CatalogWarningCollector& )            = delete;
             CatalogWarningCollector& operator=( const CatalogWarningCollector& ) = delete;
 
-            /** @brief 지금 스레드의 로그 문맥에 이 추적 id 를 얹은 값입니다. `ScopedLogContext` 에 넘깁니다. */
+            /** @brief 지금 스레드의 로그 문맥에 이 추적 id 를 얹은 값입니다. `LogContext::Scope` 에 넘깁니다. */
             [[nodiscard]] LogContext makeContext() const
             {
                 LogContext context = LogContext::getCurrent();
@@ -99,7 +99,7 @@ namespace sw::editor
     bool CatalogValidation::validateWithLoader( const Delegate<bool()>& load, vector<string>& outListWarning )
     {
         CatalogWarningCollector collector;
-        const ScopedLogContext  context{ collector.makeContext() };
+        const LogContext::Scope context{ collector.makeContext() };
         const bool              bLoaded = load();
         outListWarning                  = collector.take();
         return bLoaded;

@@ -1,6 +1,6 @@
 /**
  * @file LogRecord.cpp
- * @brief `LogRecord.h` 의 구현입니다 — 로그 문맥(`LogContext` · `ScopedLogContext`)과, 남기는 순간에 시각 · 순번 · 시계 · 스레드 · 문맥을 정하는 사건(`LogMetadata` · `LogEvent`), 텍스트 로그 줄 읽기(`ParsedLogLine`)입니다.
+ * @brief `LogRecord.h` 의 구현입니다 — 로그 문맥(`LogContext` · `LogContext::Scope`)과, 남기는 순간에 시각 · 순번 · 시계 · 스레드 · 문맥을 정하는 사건(`LogEvent` · `LogEvent::Metadata`), 텍스트 로그 줄 읽기(`ParsedLogLine`)입니다.
  */
 #include "pch.h"
 
@@ -82,28 +82,28 @@ namespace sw
         return t_logContext;
     }
 
-    ScopedLogContext::ScopedLogContext( const LogContext& context )
+    LogContext::Scope::Scope( const LogContext& context )
         : _previous{ t_logContext }
     {
         t_logContext = context;
     }
 
-    ScopedLogContext::~ScopedLogContext()
+    LogContext::Scope::~Scope()
     {
         t_logContext = _previous;
     }
 
-    uint64 LogMetadata::getNextSequence()
+    uint64 LogEvent::Metadata::getNextSequence()
     {
         return s_logSequenceIDs.getNextValue();
     }
 
-    LogMetadata LogMetadata::captureNow()
+    LogEvent::Metadata LogEvent::captureNow()
     {
         if ( t_logThreadID == 0 )
             t_logThreadID = s_logThreadIDs.allocate();
 
-        LogMetadata metadata;
+        Metadata metadata;
         metadata._sequence  = s_logSequenceIDs.allocate();
         metadata._time      = WallClock::nowUnixMilliseconds();
         metadata._bHasClock = Logger::tryGetClockNumber( metadata._clock, metadata._clockNumber );
@@ -113,7 +113,7 @@ namespace sw
     }
 
     LogEvent::LogEvent( LogLevel level, const utf8* pTag, const utf8* pMessage, source_location location, const utf8* pID )
-        : _metadata{ LogMetadata::captureNow() }
+        : _metadata{ captureNow() }
         , _pTag{ pTag }
         , _pMessage{ pMessage }
         , _pFile{ location.file_name() }
@@ -155,13 +155,13 @@ namespace sw
         // id 꼬리표 `[id:영역.사건] ` 는 구분 뒤 본문 맨 앞에 붙는다(`AsyncLogBackend::formatLine`).
         string_view body = line.substr( separator + kMessageSeparator.size() );
         outLine._id      = string_view{};
-        if ( body.substr( 0, LogIDTag::kOpen.size() ) == LogIDTag::kOpen )
+        if ( body.substr( 0, kIDTagOpen.size() ) == kIDTagOpen )
         {
-            const size_t idClose = body.find( LogIDTag::kClose, LogIDTag::kOpen.size() );
+            const size_t idClose = body.find( kIDTagClose, kIDTagOpen.size() );
             if ( idClose != string_view::npos )
             {
-                outLine._id = body.substr( LogIDTag::kOpen.size(), idClose - LogIDTag::kOpen.size() );
-                body        = body.substr( idClose + LogIDTag::kClose.size() );
+                outLine._id = body.substr( kIDTagOpen.size(), idClose - kIDTagOpen.size() );
+                body        = body.substr( idClose + kIDTagClose.size() );
             }
         }
         outLine._message = body;

@@ -54,7 +54,7 @@ namespace sw
     struct MeshCache::State
     {
         AssetLoadTable<MeshLoadPolicy> _table{ MeshCache::kMemoryTag };
-        OnceKeySet                     _warned{};                ///< 읽지 못해 경고한 경로(캐시를 비우면 잊는다)
+        LogOnce::KeySet                _warned{};                ///< 읽지 못해 경고한 경로(캐시를 비우면 잊는다)
         atomic<IRHIDevice*>            _pBoundDevice{ nullptr }; ///< 엔진이 붙인 디바이스(`linkDevice`) — 다시 읽기 전 대기
     };
 

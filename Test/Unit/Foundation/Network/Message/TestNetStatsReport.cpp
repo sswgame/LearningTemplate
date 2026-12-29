@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Core/Log/DebugReplyLine.h"
+#include "Core/String/DebugReplyLine.h"
+#include "Core/String/FormatString.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
-#include "Core/String/FormatString.h"
 
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Framework/TestCaseRegistration.h"
@@ -26,8 +26,14 @@ SW_TEST_CASE( NetStatsReportTest, ReportLineRoundTripsThroughALogLine )
     report._receivedBytesPerSecond = 512.5f;
     report._rttMilliseconds        = 12.25f;
     report._lossPercent            = 29.5f;
-    report._listTypeEntry.push_back( NetStatsTypeEntry{ { 100, 102400 }, 0x0F } );
-    report._listTypeEntry.push_back( NetStatsTypeEntry{ { 3, 90 }, 0x81 } );
+    report._listTypeEntry.push_back( NetStatsTypeEntry{
+        { 100, 102400 },
+        0x0F
+    } );
+    report._listTypeEntry.push_back( NetStatsTypeEntry{
+        { 3, 90 },
+        0x81
+    } );
     StringBuilder<constant::buffer::kMax1024> lineBuilder;
     lineBuilder.appendFormat( "[12:00:01.234] [Info] [DevConsole] > net.stats : %#", report.makeLine() );
     const string_view line = lineBuilder.view();

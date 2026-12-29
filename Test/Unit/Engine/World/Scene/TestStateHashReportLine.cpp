@@ -1,9 +1,9 @@
 // GameObjectHash · StateHashHistorySubsystem 의 글 형식 — 이력 한 줄 · 오브젝트 목록(여러 줄 · 틱 · 한 줄 판) 되읽기와 거절, 한 줄 상한, 키트 해시 줄.
 #include "pch.h"
-#include "Core/String/fixed_string.h"
 
-#include "Core/Log/DebugReplyLine.h"
+#include "Core/String/DebugReplyLine.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/World/Scene/GameObjectHash.h"
 
@@ -20,7 +20,7 @@ namespace
     struct StateHashHistorySubsystemTestAccess
     {
         static constexpr const utf8* kRecordChannels = "recordChannels";
-        static constexpr const utf8* kRecord = "record";
+        static constexpr const utf8* kRecord         = "record";
 
         static void recordChannels( StateHashHistorySubsystem& self, uint64 hostTick ) { test::ReflectedMethod<void( uint64 )>::call( self, kRecordChannels, hostTick ); }
         static void record( StateHashHistorySubsystem& self, uint64 tick, uint64 hash ) { test::ReflectedMethod<void( uint64, uint64 )>::call( self, kRecord, tick, hash ); }
@@ -94,7 +94,7 @@ SW_TEST_CASE( StateHashReportLineTest, DifferingObjectsAreNamed )
 
     // Hero 의 해시가 다르고, Door 는 한쪽에만 있다.
     vector<GameObjectHash> listRight = listLeft;
-    listRight[1]._hash                = 0x9999ull;
+    listRight[1]._hash               = 0x9999ull;
     listRight.erase( listRight.begin() );
     SW_EXPECT_TRUE( GameObjectHash::tryGetDifferingObjects( listLeft, listRight, listName ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listName.size() );
@@ -126,7 +126,7 @@ SW_TEST_CASE( StateHashReportLineTest, ADigestNamesTheObjectsThatDiffer )
 
     // Hero 의 해시가 다르고, Door 는 기록에만, Turret 은 재생에만 있다.
     vector<GameObjectHash> listReplayed = listRecorded;
-    listReplayed[1]._hash                = 0x9999ull;
+    listReplayed[1]._hash               = 0x9999ull;
     listReplayed.erase( listReplayed.begin() );
     listReplayed.push_back( GameObjectHash{ "Turret", 0x4444ull } );
     SW_EXPECT_TRUE( GameObjectHash::tryGetDifferingFromDigest( digest, listReplayed, listName ) );
@@ -151,7 +151,7 @@ SW_TEST_CASE( StateHashReportLineTest, ATickedObjectReportRoundTripsAndRejectsAM
     };
     string text;
     GameObjectHash::writeTickedObjectReport( 42, listObject, text );
-    uint64                  tick = 0;
+    uint64                 tick = 0;
     vector<GameObjectHash> listParsed;
     SW_REQUIRE_TRUE( GameObjectHash::parseTickedObjectReport( text, tick, listParsed ) );
     SW_EXPECT_EQUAL( uint64( 42 ), tick );
@@ -179,7 +179,7 @@ SW_TEST_CASE( StateHashReportLineTest, AnObjectLineRoundTripsAwkwardNamesInsideA
     SW_REQUIRE_TRUE( GameObjectHash::writeObjectReportLine( 42, listObject, line ) );
     SW_EXPECT_TRUE( line.find( '\n' ) == string::npos );
     uint64                                   tick = 0;
-    vector<GameObjectHash>                  listParsed;
+    vector<GameObjectHash>                   listParsed;
     StringBuilder<constant::buffer::kMax256> logLine;
     logLine.appendFormat( "[12:00:00][Info] %# (client)", line );
     SW_REQUIRE_TRUE( GameObjectHash::tryParseObjectReportLine( logLine.view(), tick, listParsed ) );
@@ -226,7 +226,7 @@ SW_TEST_CASE( StateHashReportLineTest, ALineOverTheLimitIsAnErrorOnBothSides )
     listObject.resize( 20 );
     SW_REQUIRE_TRUE( GameObjectHash::writeObjectReportLine( 1, listObject, line ) );
     SW_EXPECT_TRUE( line.size() <= DebugReplyLine::kMaxBytes );
-    uint64                  tick = 0;
+    uint64                 tick = 0;
     vector<GameObjectHash> listParsed;
     SW_EXPECT_TRUE( GameObjectHash::tryParseObjectReportLine( line, tick, listParsed ) );
     SW_EXPECT_EQUAL( size_t( 20 ), listParsed.size() );
