@@ -771,6 +771,18 @@ namespace sw
         SubscriptionList<T*> _subscriptions;
     };
 
+    /** @brief 배포에 없는 개발 목록(`RegistrationList<build::PresentInDev<T>>`)입니다. 저장 · 전역 열거가 없고 늘 비었다(`build::AbsentInShipping`). */
+    template <typename T, DuplicateNamePolicy kDuplicatePolicy>
+    class RegistrationList<build::AbsentInShipping<T>, kDuplicatePolicy> final
+    {
+    public:
+        explicit RegistrationList( const utf8*, RegistrationOrder = RegistrationOrder::Insertion, TextCase = TextCase::Exact ) noexcept {}
+
+        [[nodiscard]] Subscription            subscribe( T*, const utf8*, string_view = {}, int32 = 0 ) { return {}; }
+        [[nodiscard]] static constexpr uint32 getCount() noexcept { return 0; }
+        [[nodiscard]] static constexpr T*     getAt( uint32 ) noexcept { return nullptr; }
+    };
+
     /**
      * @class LockedRegistrationListBase
      * @brief 항목 형식을 모르고 "그 항목이 아직 올라 있는가" 를 묻는 면입니다 — 항목이 만든 값을 쥔 쪽(`RegisteredParams`)이 항목 형식마다의 함수 표 없이 묻는다.

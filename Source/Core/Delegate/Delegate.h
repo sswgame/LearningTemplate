@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
@@ -292,6 +293,15 @@ namespace sw
         const void*      _pInstance{ nullptr };
         stub_function    _stubFunc{ nullptr };
         manager_function _managerFunc{ nullptr };
+    };
+
+    /** @brief 배포에 없는 개발 대리자(`Delegate<build::PresentInDev<R( Args... )>>`)입니다. 저장이 없고 `isBound` 가 컴파일 때 false 라 부르는 갈래가 사라진다(`build::AbsentInShipping`). */
+    template <typename R, typename... Args>
+    class Delegate<build::AbsentInShipping<R( Args... )>>
+    {
+    public:
+        [[nodiscard]] static constexpr bool isBound() noexcept { return false; }
+        R                                   operator()( Args... ) const { return R(); }
     };
 
     // 칸이 늘면 버퍼(`kInlineBufferSize`)를 다시 정한다 — 상한을 넘기면 델리게이트를 값으로 든 큐마다 캐시 줄이 둘이 된다.

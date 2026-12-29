@@ -46,7 +46,7 @@ namespace sw
             /** @brief 읽으려고 연 파일 수입니다(`recordFileOpenedForRead`). */
             inline static atomic<uint64> s_fileOpenCount{ 0 };
             /** @brief 걸린 읽기 관찰자입니다(`registerReadObserver`). */
-            inline static ObserverSlot<const FileReadListener> s_readObserverSlot{};
+            inline static ObserverSlot<build::PresentInDev<const FileReadListener>> s_readObserverSlot{};
             /** @brief 걸린 쓰기 관찰자입니다(`registerWriteObserver`). */
             inline static ObserverSlot<const FileWriteListener> s_writeObserverSlot{};
 

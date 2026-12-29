@@ -41,7 +41,7 @@ namespace sw
         /** @brief 새 이름 규칙의 등록 토큰입니다. 토큰이 사라지면 규칙을 걷습니다. */
         using RuleSubscription = ObserverSlot<RuleSignature>::Subscription;
         /** @brief 쓰기 게이트의 등록 토큰입니다. */
-        using WriteFilterSubscription = ObserverSlot<WriteFilterSignature>::Subscription;
+        using WriteFilterSubscription = ObserverSlot<build::PresentInDev<WriteFilterSignature>>::Subscription;
         /** @brief 체크아웃 규칙의 등록 토큰입니다. */
         using CheckoutRuleSubscription = ObserverSlot<CheckoutRuleSignature>::Subscription;
         /** @brief 걸린 체크아웃 규칙을 잠깐 떼어 두는 범위입니다(테스트가 호스트 규칙을 비우고 자기 규칙을 걸 때). */

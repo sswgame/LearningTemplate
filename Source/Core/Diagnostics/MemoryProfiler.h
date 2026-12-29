@@ -362,14 +362,14 @@ namespace sw
          */
         static void captureMemoryLeakBaseline( MemoryProfiler* pProfiler );
         /** @brief 누수 기준선 질의의 등록 토큰입니다. 토큰이 사라지면 질의를 걷고 기본 `TagTotals` 로 돌아갑니다. */
-        using LeakBaselineDetailQuerySubscription = ObserverSlot<LeakBaselineDetailQuerySignature>::Subscription;
+        using LeakBaselineDetailQuerySubscription = ObserverSlot<build::PresentInDev<LeakBaselineDetailQuerySignature>>::Subscription;
         /**
          * @brief 기준선 창의 기록 수준을 묻는 함수를 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 토큰입니다(앞 주인의 질의를 덮지 않는다).
          * @details 스택 전수 캡처는 누수 출처를 찾는 개발 진단이라 그 스위치는 개발 도구가 든다 — 메모리 계층은 이 창구만 안다.
          */
         [[nodiscard]] static LeakBaselineDetailQuerySubscription registerLeakBaselineDetailQuery( LeakBaselineDetailQuery query );
         /** @brief 종료 보고를 받을 칸의 등록 토큰입니다. */
-        using ShutdownLeakSubscription = ObserverSlot<optional<uint64>>::Subscription;
+        using ShutdownLeakSubscription = ObserverSlot<build::PresentInDev<optional<uint64>>>::Subscription;
         /**
          * @brief 종료 보고(`reportShutdownLeaks`)가 남은 바이트를 적을 칸을 겁니다. 칸은 하나라 둘째 등록은 단언이고 빈 토큰입니다.
          * @details 보고는 로거 · 서비스 범위가 다 내려간 뒤라 이벤트로 받을 수 없다 — 시나리오의 종료 감시가 제 값을 걸어 두고 엔진이 내려간 뒤 읽는다.
