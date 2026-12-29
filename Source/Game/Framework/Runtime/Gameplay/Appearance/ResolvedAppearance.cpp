@@ -22,6 +22,18 @@
 
 namespace sw
 {
+    /** @brief `targetTag(Head, Helmet.FullFace)` 의 칸입니다. */
+    REFLECT()
+    struct AppearanceTargetTagParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _target{};
+        PROPERTY( Required )
+        TagID _tag{};
+    };
+
     namespace
     {
         struct ResolvedAppearanceInternal
@@ -508,13 +520,13 @@ namespace sw
             /** @brief 상태가 바꾼 부품 배치입니다. 상태가 없거나 그 부품의 배치가 없으면 부품의 기본 배치입니다. */
             static AppearancePlacement findPartPlacement( const AppearanceStateDef* pState, const AppearancePartDef& part )
             {
-                AppearancePlacement placement = part.makePlacement();
+                AppearancePlacement placement = static_cast<const AppearancePlacement&>( part );
                 if ( pState == nullptr )
                     return placement;
                 for ( const AppearanceStatePlacementDef& statePlacement : pState->_listPlacement )
                 {
                     if ( statePlacement._part == part._name )
-                        placement = statePlacement.makePlacement();
+                        placement = static_cast<const AppearancePlacement&>( statePlacement );
                 }
                 return placement;
             }
@@ -1185,3 +1197,5 @@ namespace sw
         return hasher.finish();
     }
 } // namespace sw
+
+#include "ResolvedAppearance.cpp.gen.inl"

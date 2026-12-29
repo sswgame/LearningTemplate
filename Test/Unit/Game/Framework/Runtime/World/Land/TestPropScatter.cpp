@@ -35,9 +35,9 @@ namespace
         return section;
     }
 
-    sw::PropScatterModel makeTree( const utf8* pMesh )
+    sw::FoliageMesh makeTree( const utf8* pMesh )
     {
-        sw::PropScatterModel model;
+        sw::FoliageMesh model;
         model._meshID = pMesh;
         model._listSection.push_back( makeSection( "bark_normaltree", "common/materials/tree/bark.material" ) );
         model._listSection.push_back( makeSection( "leaves_normaltree", "common/materials/tree/leaves.material" ) );
@@ -49,21 +49,21 @@ namespace
 SW_TEST_CASE( PropScatterTest, SectionModelsNeedNamedMaterials )
 {
     sw::string                       error;
-    sw::vector<sw::PropScatterModel> listModel{ makeTree( "common/models/tree_a.mesh" ) };
-    sw::PropScatterModel             plain;
+    sw::vector<sw::FoliageMesh>      listModel{ makeTree( "common/models/tree_a.mesh" ) };
+    sw::FoliageMesh                  plain;
     plain._meshID = "common/models/flowers.mesh";
     listModel.push_back( plain );
     SW_EXPECT_TRUE( sw::PropScatterPlacement::validateModels( listModel, "" ) );
 
-    sw::vector<sw::PropScatterModel> listMissing{ makeTree( "common/models/tree_a.mesh" ) };
+    sw::vector<sw::FoliageMesh> listMissing{ makeTree( "common/models/tree_a.mesh" ) };
     listMissing[0]._listSection[1]._materialPath.clear();
     SW_EXPECT_FALSE( sw::PropScatterPlacement::validateModels( listMissing, "" ) );
 
-    sw::vector<sw::PropScatterModel> listTwice{ makeTree( "common/models/tree_a.mesh" ) };
+    sw::vector<sw::FoliageMesh> listTwice{ makeTree( "common/models/tree_a.mesh" ) };
     listTwice[0]._listSection[1]._sectionName = "bark_normaltree";
     SW_EXPECT_FALSE( sw::PropScatterPlacement::validateModels( listTwice, "" ) );
 
-    sw::vector<sw::PropScatterModel> listNoMesh( 1 );
+    sw::vector<sw::FoliageMesh> listNoMesh( 1 );
     SW_EXPECT_FALSE( sw::PropScatterPlacement::validateModels( listNoMesh, "" ) );
 }
 
@@ -71,12 +71,12 @@ SW_TEST_CASE( PropScatterTest, SectionModelsNeedNamedMaterials )
 SW_TEST_CASE( PropScatterTest, SectionAndComponentMaterialAreExclusive )
 {
     sw::string                       error;
-    sw::vector<sw::PropScatterModel> listTree{ makeTree( "common/models/tree_a.mesh" ) };
+    sw::vector<sw::FoliageMesh>      listTree{ makeTree( "common/models/tree_a.mesh" ) };
     error = sw::test::TestRunner::describeError( sw::PropScatterPlacement::validateModels( listTree, "game/park/materials/palette.material" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
 
-    sw::vector<sw::PropScatterModel> listPlain( 1 );
+    sw::vector<sw::FoliageMesh> listPlain( 1 );
     listPlain[0]._meshID = "common/models/flowers.mesh";
     SW_EXPECT_TRUE( sw::PropScatterPlacement::validateModels( listPlain, "game/park/materials/palette.material" ) );
 }

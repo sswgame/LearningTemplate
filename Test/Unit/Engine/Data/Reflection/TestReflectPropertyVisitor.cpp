@@ -200,8 +200,8 @@ SW_TEST_CASE( ReflectVisitTest, LeafHoldingSettlesOnTypeCycles )
 
     // 칸 배치는 원소 래퍼를 빌린 벡터 하나 뒤에 int32 하나다(값은 걷지 않고 타입 그래프만 묻는다).
     constexpr size_t                listSize = sizeof( sw::vector<sw::NestedInner> );
-    const sw::PropertyContainerDesc listOfB{ sw::ContainerCategory::Sequence, "swtest::LeafCycleB", nullptr, pList->_container._pWrapper, nullptr };
-    const sw::PropertyContainerDesc listOfA{ sw::ContainerCategory::Sequence, "swtest::LeafCycleA", nullptr, pList->_container._pWrapper, nullptr };
+    const sw::NestedContainerDesc   listOfB{ sw::ContainerCategory::Sequence, nullptr, "swtest::LeafCycleB", nullptr, pList->_container._pWrapper, nullptr };
+    const sw::NestedContainerDesc   listOfA{ sw::ContainerCategory::Sequence, nullptr, "swtest::LeafCycleA", nullptr, pList->_container._pWrapper, nullptr };
     const sw::PropertyDesc          arrPropertiesA[] = {
         { "_listB", "vector<swtest::LeafCycleB>", 0u, nullptr, &listOfB },
         { "_leaf", "int32", listSize },

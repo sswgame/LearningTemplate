@@ -210,17 +210,7 @@ namespace sw
             hashed_string               _memberID{};
         };
 
-        /** @brief 쏠 투사체 하나입니다. 틱이 끝난 뒤(`launchProjectile` 이 미룬 일) 시뮬레이션에 넣습니다. */
-        struct ProjectileRequest
-        {
-            AbilityEffectSpec _damageEffect{};
-            AbilityEffectSpec _extraEffect{};
-            hashed_string     _projectileID{};
-            float3            _origin{}; ///< 쏜 유닛의 발 위치(탄은 몸 밖에서 나간다)
-            float3            _direction{};
-            int32             _team{ kNoTeam }; ///< 쏜 유닛의 팀(`ArenaUnitSnapshot::_team`)
-            uint32            _shooterUnitID{ IDAllocator<uint32>::kInvalid };
-        };
+        struct ProjectileRequest;
 
         /** @brief 날고 있는 탄 하나가 실은 이펙트 스펙입니다. 탄 id(`ProjectileState::_id`)로 찾고, 탄이 끝나면 지웁니다. */
         struct ProjectilePayload

@@ -240,17 +240,7 @@ namespace sw
         uint64 findOnlineSessionID( AccountID accountID ) const;
 
     private:
-        /** @brief 외부 제공자의 확인을 기다리는 요청입니다(확인 완료 람다가 값으로 잡는다). */
-        struct PendingVerification
-        {
-            LoginSessionToken _token{}; ///< LinkPlatform
-            string            _provider{};
-            string            _storeURL{};
-            uint64            _requestTag{ 0 };
-            UnixMilliseconds  _now{ 0 };
-            LoginOperation    _operation{ LoginOperation::PlatformLogin };
-            uint8             _bUpdateRecommended{ SW_FALSE };
-        };
+        struct PendingVerification;
 
         /** @brief 제공자 하나에 맡긴 요청(확인 · 철회)의 열쇠입니다. 번호는 제공자마다 따로 센다. */
         struct ProviderRequestKey
@@ -262,15 +252,7 @@ namespace sw
             uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _pProvider, _requestID ); }
         };
 
-        /**
-         * @brief 해시 줄에 들어가도 된다는 증표입니다. 모든 계정이 같이 쓰는 해시 줄(`submitPasswordCall`)은 이것을 받으므로, 시도 제한을 거치지 않은 해시 경로를 만들 수 없다.
-         * @details 만드는 곳은 `acceptPasswordAttempt` 의 허용 완료(클라이언트 요청)와 `seedAccount`(서버가 만드는 시드) 둘이다.
-         */
-        class PasswordHashAdmission
-        {
-            friend class LoginLogic;
-            PasswordHashAdmission() {}
-        };
+        class PasswordHashAdmission;
 
         /**
          * @brief 주소 @p clientKey 의 짧은 시도 창(`login/rate/`, `_attemptBurst` · `_attemptRefill` 를 옮긴 서버 전체 창)을 하나 세고, 허용이면 @p onAllowed 를 부릅니다.

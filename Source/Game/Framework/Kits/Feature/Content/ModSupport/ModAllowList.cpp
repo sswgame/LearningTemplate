@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
@@ -12,8 +13,24 @@
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @struct ModAllowEntryDef @brief `<Mod>` 한 줄의 스키마입니다. */
+    REFLECT()
+    struct ModAllowEntryDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _id;
+        PROPERTY( Required )
+        string _version; ///< `major.minor.patch`
+        PROPERTY( Required )
+        string _contentHash; ///< 팩 내용 요약(SHA-256, 16 진수 64 자리)
+    };
+
     bool ModAllowList::parseXMLText( string_view text, string_view sourceName, ModAllowList& outList )
     {
         // 목록 하나의 판정은 문맥 하나에 적고 읽기를 끝낸 자리에서 낸다.
@@ -97,3 +114,5 @@ namespace sw
         return true;
     }
 } // namespace sw
+
+#include "ModAllowList.cpp.gen.inl"

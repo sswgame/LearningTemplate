@@ -109,11 +109,11 @@ namespace sw
 
     private:
         PROPERTY( Category = "Room", DisplayName = "Entrance Spawns", Tooltip = "Monsters and positions of the entrance fight before the hall; empty starts in the hall" )
-        vector<ActionCombatRoomSpawnDef> _listEntranceSpawn{};
+        vector<MonsterSpawnDef> _listEntranceSpawn{};
         PROPERTY( Category = "Room", DisplayName = "Hall Spawns", Tooltip = "Monsters and positions of the hall fight" )
-        vector<ActionCombatRoomSpawnDef> _listHallSpawn{};
+        vector<MonsterSpawnDef> _listHallSpawn{};
         PROPERTY( Category = "Room", DisplayName = "Boss Spawns", Tooltip = "Monsters and positions of the boss fight" )
-        vector<ActionCombatRoomSpawnDef> _listBossSpawn{};
+        vector<MonsterSpawnDef> _listBossSpawn{};
         PROPERTY( Required, Category = "Player", DisplayName = "Room", Tooltip = "Dash, invulnerability, attack cooldown and damage of the player; every value is required" )
         ActionCombatRoomRules _roomSettings{};
         PROPERTY( Category = "Player", DisplayName = "Command Moves", Tooltip = "Attacks by command with recovery cancel windows; empty keeps the single cooldown attack" )

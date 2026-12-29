@@ -187,14 +187,14 @@ namespace sw
             entry._listTileInputHash.clear();
             const bool bTiles = reader.readList( entry._listTile, tileCount, NavMeshAssetInternal::kMinTileBytes, [&]( NavTileData& tile ) -> bool
             {
-                NavTileRange range{};
-                uint64       inputHash = 0;
-                tile._tileX            = reader.readPod<decltype( tile._tileX )>();
-                tile._tileZ            = reader.readPod<decltype( tile._tileZ )>();
-                range._offset          = reader.readPod<decltype( range._offset )>();
-                range._size            = reader.readPod<decltype( range._size )>();
-                inputHash              = reader.readPod<uint64>();
-                const bool bTile       = reader.hasFailed() == false;
+                ByteRange range{ 0, 0 };
+                uint64    inputHash = 0;
+                tile._tileX         = reader.readPod<decltype( tile._tileX )>();
+                tile._tileZ         = reader.readPod<decltype( tile._tileZ )>();
+                range._offset       = reader.readPod<decltype( range._offset )>();
+                range._size         = reader.readPod<decltype( range._size )>();
+                inputHash           = reader.readPod<uint64>();
+                const bool bTile    = reader.hasFailed() == false;
                 // 타일 바이트는 머리의 순서대로 빈틈없이 놓인다 — 그 밖의 구간(겹침 · 틈 · 내용 밖)은 깨진 파일이다.
                 const bool bRangeInOrder = range._offset == nextContentOffset && range._size <= contentSize - nextContentOffset;
                 if ( bTile == false || bRangeInOrder == false )

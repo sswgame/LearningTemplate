@@ -24,7 +24,7 @@ namespace sw
         /** @brief 자리 하나에 모델 · 크기 · 요를 정해 목록에 넣습니다. 마스크 모양 안이면 모델만 꺼내고 넣지 않는다(뒤 자리의 난수가 밀리지 않게). */
         void plant( const PropScatterParams& params, const float3& position, DeterministicRandom32& inoutRandom, vector<PropScatterPlacement>& outListPlacement )
         {
-            const optional<int32> modelIndex = inoutRandom.pickWeightedIndex( params._listModel, []( const PropScatterModel& model )
+            const optional<int32> modelIndex = inoutRandom.pickWeightedIndex( params._listModel, []( const FoliageMesh& model )
             { return model._weight; } );
             if ( PlacementScatter::isExcluded( params._listMaskShape, position ) )
                 return;
@@ -54,11 +54,11 @@ namespace sw
         }
     } // namespace
 
-    expected<void> PropScatterPlacement::validateModels( const vector<PropScatterModel>& listModel, string_view componentMaterial )
+    expected<void> PropScatterPlacement::validateModels( const vector<FoliageMesh>& listModel, string_view componentMaterial )
     {
         for ( size_t modelIndex = 0; modelIndex < listModel.size(); ++modelIndex )
         {
-            const PropScatterModel& model = listModel[modelIndex];
+            const FoliageMesh& model = listModel[modelIndex];
             if ( model._meshID.empty() )
                 return makeModelError( "the model has no mesh (model index)", "%#", modelIndex );
             if ( model._listSection.empty() )
@@ -227,7 +227,7 @@ namespace sw
                 pManager->destroyGameObject( pProp );
                 continue;
             }
-            const PropScatterModel& model = _listModel[static_cast<size_t>( placement._modelIndex )];
+            const FoliageMesh& model = _listModel[static_cast<size_t>( placement._modelIndex )];
             pMesh->setMeshID( model._meshID );
             pMesh->setLocalPosition( placement._position );
             pMesh->setLocalRotation( float3{ 0.0f, placement._yaw, 0.0f } );

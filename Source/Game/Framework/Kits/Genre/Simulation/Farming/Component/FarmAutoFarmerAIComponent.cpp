@@ -5,6 +5,7 @@
 #include "Core/Container/StructRows.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
@@ -24,6 +25,20 @@
 
 namespace sw
 {
+    /** @brief `farm.walkUpTo` 의 칸입니다. 칸 아래(−Z) 통로로 갔다가 위(+Z)를 보며 걸어 들어갑니다. */
+    REFLECT()
+    struct FarmWalkUpToParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Blackboard key of the stand spot below the tile" )
+        hashed_string _key{};
+        PROPERTY( Required, Min = 0.0, Units = m, Tooltip = "Counts as standing on the spot inside this distance" )
+        float32 _tolerance{ 0.0f };
+        PROPERTY( Required, Min = 0.0, Units = m, Tooltip = "How far below the stand spot the farmer steps back, to walk up into it facing up" )
+        float32 _approachBack{ 0.0f };
+    };
+
     namespace
     {
         /**
@@ -247,3 +262,5 @@ namespace sw
     SW_GAME_ACTION( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, &FarmAutoFarmerAIComponentInternal::taskWalkUpTo );
     SW_GAME_BLACKBOARD_ACTION_KEYS( FarmWalkUpTo, "farm.walkUpTo", FarmWalkUpToParams, BlackboardKeyParam::make<FarmWalkUpToParams, &FarmWalkUpToParams::_key>( BlackboardKeyRequirement::Vector ) );
 } // namespace sw
+
+#include "FarmAutoFarmerAIComponent.cpp.gen.inl"

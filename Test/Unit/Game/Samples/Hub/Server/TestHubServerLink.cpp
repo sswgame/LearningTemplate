@@ -9,7 +9,6 @@
 #include "Engine/World/Scene/Scene.h"
 #include "Engine/World/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/Component/CharacterEquipmentComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
@@ -24,6 +23,7 @@
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Gameplay/Appearance/Catalog/AppearanceDatabaseTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/MemoryServiceDatabaseTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 namespace sw
 {

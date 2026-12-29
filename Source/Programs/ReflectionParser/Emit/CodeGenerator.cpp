@@ -1260,14 +1260,14 @@ namespace sw
         if ( prop._container._bIsContainer == SW_FALSE )
             return string( "nullptr" );
 
-        // 단계마다 상수 줄 하나다 — 안쪽이 먼저 있어야 바깥이 그 주소를 든다(아래에서 거꾸로 낸다).
+        // 단계마다 상수 줄 하나이고 프로퍼티는 맨 바깥 줄을 가리킨다 — 안쪽이 먼저 있어야 바깥이 그 주소를 든다(아래에서 거꾸로 낸다).
         struct Level
         {
             string _category;
             string _typeName;
             string _elementTypeName;
             string _keyTypeName;
-            string _wrapperType;
+            string _wrapperExpr; ///< 래퍼 주소의 식
         };
         const auto makeWrapperType = [propIndex]( const string& containerType, const int32 depth )
         {
@@ -1279,8 +1279,7 @@ namespace sw
         const ParsedContainerNode& root        = prop._container;
         const string               wrapperType = makeWrapperType( root._containerType, 0 );
         vector<Level>              listLevel;
-        listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerCategoryExpr( root._containerCategory ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ),
-                                    _session._typeNameMap.normalize( root._keyTypeName ), wrapperType } );
+        listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerCategoryExpr( root._containerCategory ), root._typeName, _session._typeNameMap.normalize( root._elementTypeName ), _session._typeNameMap.normalize( root._keyTypeName ), {} } );
         const ParsedContainerNode* pNode            = root._elementNested.get();
         ContainerCategory          previousCategory = root._containerCategory;
         int32                      depth            = 1;
@@ -1289,26 +1288,15 @@ namespace sw
         {
             emit.linef( "using NestC%#_%# = typename NestC%#_%#::%#;", propIndex, depth, propIndex, depth - 1,
                         CodeGeneratorInternal::getElementTypeMember( previousCategory ) );
+            StringBuilder<constant::buffer::kMax512> innerWrapper;
+            innerWrapper.appendFormat( "&ContainerWrapperOf<%#>::kInstance", makeWrapperType( pNode->_containerType, depth ) );
             // 안쪽 단계의 키 이름은 정규화하지 않는다(예전 출력과 같다).
             listLevel.push_back( Level{ CodeGeneratorInternal::makeContainerCategoryExpr( pNode->_containerCategory ), pNode->_typeName, _session._typeNameMap.normalize( pNode->_elementTypeName ), pNode->_keyTypeName,
-                                        makeWrapperType( pNode->_containerType, depth ) } );
+                                        innerWrapper.toString() } );
             previousCategory = pNode->_containerCategory;
             pNode            = pNode->_elementNested.get();
             ++depth;
         }
-        for ( size_t level = listLevel.size(); level-- > 0; )
-        {
-            const Level&                             entry = listLevel[level];
-            StringBuilder<constant::buffer::kMax128> next;
-            if ( level + 1 < listLevel.size() )
-                next.appendFormat( "&kNested%#_%#", propIndex, static_cast<uint32>( level + 1 ) );
-            else
-                next.append( "nullptr" );
-            emit.linef( "static constexpr NestedContainerDesc kNested%#_%#{ %#, %#, %#, %#, &ContainerWrapperOf<%#>::kInstance, %# };", propIndex, static_cast<uint32>( level ),
-                        entry._category, CodeEmit::quoted( entry._typeName ), CodeEmit::quoted( entry._elementTypeName ), CodeEmit::quoted( entry._keyTypeName ), entry._wrapperType,
-                        next.view() );
-        }
-
         // 표(`ReflectBuiltins.xxx` CONTAINER 줄)의 종류 · 역할이 래퍼 형식과 같은지 컴파일이 본다 — 어긋나면 이 칸의 생성 코드가 멈춘다.
         // 표 밖 컨테이너(`REFLECT_CONTAINER( Type, Stem )`)는 역할 칸이 없어 종류만 본다.
         StringBuilder<constant::buffer::kMax512> wrapper;
@@ -1322,11 +1310,21 @@ namespace sw
         {
             wrapper.appendFormat( "ContainerWrapperOf<%#>::getOfCategory<%#>()", wrapperType, CodeGeneratorInternal::makeContainerCategoryExpr( root._containerCategory ) );
         }
-        emit.linef( "static constexpr PropertyContainerDesc kContainer%#{ %#, %#, %#, %#, &kNested%#_0 };", propIndex, CodeGeneratorInternal::makeContainerCategoryExpr( root._containerCategory ),
-                    CodeEmit::quotedOrNull( _session._typeNameMap.normalize( root._elementTypeName ) ), CodeEmit::quotedOrNull( _session._typeNameMap.normalize( root._keyTypeName ) ),
-                    wrapper.view(), propIndex );
+        listLevel.front()._wrapperExpr = wrapper.toString();
+        for ( size_t level = listLevel.size(); level-- > 0; )
+        {
+            const Level&                             entry = listLevel[level];
+            StringBuilder<constant::buffer::kMax128> next;
+            if ( level + 1 < listLevel.size() )
+                next.appendFormat( "&kNested%#_%#", propIndex, static_cast<uint32>( level + 1 ) );
+            else
+                next.append( "nullptr" );
+            emit.linef( "static constexpr NestedContainerDesc kNested%#_%#{ %#, %#, %#, %#, %#, %# };", propIndex, static_cast<uint32>( level ), entry._category, CodeEmit::quoted( entry._typeName ),
+                        CodeEmit::quoted( entry._elementTypeName ), CodeEmit::quoted( entry._keyTypeName ), entry._wrapperExpr, next.view() );
+        }
+
         StringBuilder<constant::buffer::kMax64> address;
-        address.appendFormat( "&kContainer%#", propIndex );
+        address.appendFormat( "&kNested%#_0", propIndex );
         return address.toString();
     }
 

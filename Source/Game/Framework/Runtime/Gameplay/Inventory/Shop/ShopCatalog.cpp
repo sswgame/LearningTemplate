@@ -187,28 +187,28 @@ namespace sw
     ShopResult ShopManager::evaluateBuy( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Wallet& wallet,
                                          const Inventory& inventory ) const
     {
-        return evaluateCart( shopID, vector<ShopCartLine>{
-                                         ShopCartLine{ itemID, count }
+        return evaluateCart( shopID, vector<ItemStack>{
+                                         ItemStack{ itemID, count }
         },
                              wallet, inventory );
     }
 
     ShopResult ShopManager::buy( const hashed_string& shopID, const hashed_string& itemID, int32 count, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
     {
-        return buyCart( shopID, vector<ShopCartLine>{
-                                    ShopCartLine{ itemID, count }
+        return buyCart( shopID, vector<ItemStack>{
+                                    ItemStack{ itemID, count }
         },
                         wallet, inventory, pOutPaid );
     }
 
-    ShopResult ShopManager::evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const
+    ShopResult ShopManager::evaluateCart( const hashed_string& shopID, const vector<ItemStack>& listLine, const Wallet& wallet, const Inventory& inventory ) const
     {
         Inventory trial = inventory;
         int64     total = 0;
         return applyCart( shopID, listLine, wallet, trial, total );
     }
 
-    ShopResult ShopManager::applyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const
+    ShopResult ShopManager::applyCart( const hashed_string& shopID, const vector<ItemStack>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const
     {
         const ShopDef*   pShop    = _pShopCatalog->find( shopID );
         const ShopState* pRuntime = findRuntime( shopID );
@@ -217,7 +217,7 @@ namespace sw
         if ( listLine.empty() )
             return ShopResult::InvalidCount;
         ItemStackList order; // 같은 아이템의 줄을 합친다
-        for ( const ShopCartLine& line : listLine )
+        for ( const ItemStack& line : listLine )
         {
             const bool bUnknownShopItem = findStockIndex( *pShop, line._itemID ).has_value() == false || _pItemCatalog->find( line._itemID ) == nullptr;
             if ( bUnknownShopItem )
@@ -268,7 +268,7 @@ namespace sw
         return ShopResult::Ok;
     }
 
-    ShopResult ShopManager::buyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
+    ShopResult ShopManager::buyCart( const hashed_string& shopID, const vector<ItemStack>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid )
     {
         // 가방을 먼저 바꾸고 돈을 쓴다. 어느 단계든 지면 가방을 넣기 전으로 되돌려 돈 · 재료만 빠지는 길이 없다(`buyBack` 과 같은 차례).
         ScopedRollback<Inventory> rollback{ inventory };
@@ -281,7 +281,7 @@ namespace sw
             return ShopResult::NotEnoughMoney;
         rollback.commit();
         ShopState* pRuntime = findRuntimeMutable( shopID );
-        for ( const ShopCartLine& line : listLine )
+        for ( const ItemStack& line : listLine )
         {
             int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( findStockIndex( *pShop, line._itemID ).value() )];
             if ( ShopStockDef::isFiniteStock( stockCount ) )

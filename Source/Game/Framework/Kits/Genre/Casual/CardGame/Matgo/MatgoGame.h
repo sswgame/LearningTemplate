@@ -26,6 +26,9 @@
 
 namespace sw
 {
+    struct MatgoLayout;
+    struct MatgoPayout;
+
     /** @brief 화투의 종류입니다. */
     ENUM()
     enum class HwatuType : uint8
@@ -201,27 +204,6 @@ namespace sw
         int32 _goCount{ 0 };
         PROPERTY( Min = 0 )
         int32 _scoreAtLastGo{ 0 };
-    };
-
-    /** @brief 판의 시작 배치입니다(테스트와 리플레이용). 더미는 맨 위(끝)부터 뒤집습니다. */
-    struct MatgoLayout
-    {
-        vector<CardPile> _listHand{};
-        vector<CardPile> _listCaptured{}; ///< 이미 먹은 패이다(비우면 없다, 채우면 인원 수와 같아야 한다. 이어 하기와 테스트용)
-        CardPile         _floor{};
-        CardPile         _drawPile{};
-        int32            _firstPlayer{ 0 };
-    };
-
-    /** @brief 이긴 쪽이 진 쪽 한 명에게 받는 점수의 내역입니다. */
-    struct MatgoPayout
-    {
-        int32 _baseScore{ 0 };  ///< 점수에 고 가산을 더한 값이다
-        int32 _multiplier{ 1 }; ///< 고 배수 x 박 배수이다
-        int32 _total{ 0 };
-        uint8 _bPibak{ SW_FALSE };
-        uint8 _bGwangbak{ SW_FALSE };
-        uint8 _bMeongbak{ SW_FALSE };
     };
 
     /**

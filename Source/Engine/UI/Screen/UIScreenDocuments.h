@@ -75,12 +75,7 @@ namespace sw
         UIThemeSubsystem& getThemes() const { return *_pThemes; }
 
     private:
-        /** @brief 문서 하나와 그것이 끼운 조각 문서 연쇄입니다(`collectDocumentChain`). */
-        struct DocumentChain
-        {
-            vector<string> _listDocument;   ///< 문서 경로(너비 우선, 읽지 못한 문서의 경로도 든다)
-            vector<string> _listStyleSheet; ///< 읽은 문서의 스타일 시트 경로(문서의 것 다음에 조각의 것)
-        };
+        struct DocumentChain;
 
         /** @brief 문서 @p rootPath 에서 시작해 조각 연쇄를 너비 우선으로 모읍니다(이미 본 문서와 시트는 건너뜁니다). 조각은 @p tagOverride 변형에서 찾습니다. */
         DocumentChain collectDocumentChain( string_view rootPath, const AssetTagSet& tagOverride ) const;

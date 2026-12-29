@@ -19,61 +19,13 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
 #include "Dev/Game/Base/Network/NetSimulationHarness.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
-    /** @brief 샘플 선 형식의 상한입니다. */
-    struct NetSimulationSampleLimit
-    {
-        static constexpr int32 kMaxAvatarCount = 64; ///< 상태 메시지 하나의 아바타 수 상한(연결 하나에 아바타 하나)
-        static constexpr int32 kAxisMin        = -1; ///< 이동 입력 한 축의 정수 범위 아래 끝(본문 `PROPERTY( Min )` 이 이 값을 쓴다)
-        static constexpr int32 kAxisMax        = 1;  ///< 이동 입력 한 축의 정수 범위 위 끝
-    };
-
-    /** @brief 이동 입력(클라이언트 → 서버) 본문입니다. 순서가 뒤바뀐 낡은 입력은 서버가 버린다. */
-    REFLECT()
-    struct NetSimulationSampleInputBody
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        uint32 _clientTick{ 0 };
-        PROPERTY( Min = NetSimulationSampleLimit::kAxisMin, Max = NetSimulationSampleLimit::kAxisMax )
-        int32 _moveX{ 0 };
-        PROPERTY( Min = NetSimulationSampleLimit::kAxisMin, Max = NetSimulationSampleLimit::kAxisMax )
-        int32 _moveY{ 0 };
-    };
-
-    /** @brief 아바타 하나의 위치입니다(서버 상태 본문의 원소). */
-    REFLECT()
-    struct NetSimulationSampleAvatarState
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        uint32 _netObjectID{ 0 };
-        PROPERTY( Min = -100000, Max = 100000 )
-        float32 _x{ 0.0f }; ///< 허용 범위 검사(유한하지 않은 값도 거절한다)
-        PROPERTY( Min = -100000, Max = 100000 )
-        float32 _z{ 0.0f };
-    };
-
-    /** @brief 아바타 목록(서버 → 클라이언트) 본문입니다. 낡은 것은 클라이언트가 버린다. */
-    REFLECT()
-    struct NetSimulationSampleStateBody
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        uint32 _serverTick{ 0 };
-        PROPERTY( MaxCount = NetSimulationSampleLimit::kMaxAvatarCount )
-        vector<NetSimulationSampleAvatarState> _listAvatar{};
-    };
-
     class GameObject;
 
     /** @brief 월드의 이동 입력(x 오른쪽, y 앞, 각 −1..1)을 돌려주는 함수입니다. 입력 초점이 없는 월드의 값은 이 함수가 0 으로 거른다. */

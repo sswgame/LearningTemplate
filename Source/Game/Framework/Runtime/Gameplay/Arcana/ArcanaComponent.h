@@ -12,6 +12,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/World/Object/Component/Component.h"
 
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -71,18 +73,6 @@ namespace sw
         hashed_string _item{};
         PROPERTY( Min = 0.1, Tooltip = "Factor on the enchantment value" )
         float32 _scale{ 1.0f };
-    };
-
-    /** @brief 재료 상자를 받을 때 들어오는 아이템 한 줄입니다. */
-    REFLECT()
-    struct SW_GAME_API ArcanaSupply
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Item id" )
-        hashed_string _item{};
-        PROPERTY( Min = 1, Tooltip = "How many" )
-        int32 _count{ 1 };
     };
 
     /** @brief 알아낸 (재료, 효과) 한 쌍입니다. */
@@ -158,7 +148,7 @@ namespace sw
         PROPERTY( Category = "Enchanting", DisplayName = "Soul Gems", Tooltip = "Gems that power an enchantment" )
         vector<ArcanaSoulGem> _listSoulGem{};
         PROPERTY( Category = "Supplies", DisplayName = "Supplies", Tooltip = "Items given once by arcana.takeSupplies" )
-        vector<ArcanaSupply> _listSupply{};
+        vector<ItemStackParams> _listSupply{};
 
         PROPERTY( RuntimeState )
         vector<hashed_string> _listKnownEnchantment{};

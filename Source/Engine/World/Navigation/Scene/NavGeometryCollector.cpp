@@ -2,6 +2,7 @@
 
 #include "Engine/World/Navigation/Scene/NavGeometryCollector.h"
 
+#include "Core/Container/vector.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
@@ -21,7 +22,7 @@
 #include "Engine/World/Navigation/NavMeshAsset.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavMeshSettings.h"
-#include "Engine/World/Navigation/Scene/NavGeometryContributorRegistry.h"
+#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/TagContainer.h"
@@ -34,11 +35,19 @@
 
 namespace sw
 {
-    // 기하 기여 등록 목록(`NavGeometryContributorRegistry.h`)은 읽는 쪽인 이 파일이 정의한다.
+    // 기하 기여 등록 목록(`NavGeometryContribution.h`)은 읽는 쪽인 이 파일이 정의한다.
     SW_DEFINE_REGISTRATION_LIST( NavGeometryContribution::getEntries, const NavGeometryContribution, "NavGeometryContributorRegistry", RegistrationOrder::Insertion )
 
     namespace
     {
+        /** @class NavGeometryContributorRegistry @brief 기하 기여 함수의 레지스트리(`NavGeometryContribution.h` 머리말)입니다. 정적 초기화에서 채우고 기하 모으기가 읽습니다. */
+        class NavGeometryContributorRegistry : public NamedEntryRegistry<NavGeometryContribution>
+        {
+        public:
+            /** @brief 지금까지 등록된 줄입니다(등록 순서). */
+            static const vector<const NavGeometryContribution*>& getAll() { return NavGeometryContribution::getEntries().getItems(); }
+        };
+
         struct NavGeometryCollectorInternal
         {
             /** @brief 오브젝트 하나를 베이크에 넣을지 · 영역입니다. */

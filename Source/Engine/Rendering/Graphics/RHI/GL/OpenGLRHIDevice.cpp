@@ -14,7 +14,6 @@
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Rendering/Graphics/RHI/GL/IOpenGLPlatformContext.h"
 #include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHICommandContext.h"
-#include "Engine/Rendering/Graphics/RHI/GL/OpenGLRHIUtil.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIStaticSamplerDesc.h"
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -23,8 +22,61 @@
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
+#include <glad/gl.h>
+
 namespace sw
 {
+    namespace
+    {
+        /** @brief GPU 메모리 질의의 확장 상수와 확장 확인입니다. */
+        struct OpenGLRHIUtil
+        {
+            // GPU 메모리 질의 토큰. glad 는 이 벤더 확장을 싣지 않아 값을 직접 둔다(GL 레지스트리의 값).
+            static constexpr GLenum kGPUMemoryInfoTotalAvailableNvx   = 0x9048; ///< GPU_MEMORY_INFO_TOTAL_AVAILABLE_MEMORY_NVX (KB)
+            static constexpr GLenum kGPUMemoryInfoCurrentAvailableNvx = 0x9049; ///< GPU_MEMORY_INFO_CURRENT_AVAILABLE_VIDMEM_NVX (KB)
+            static constexpr GLenum kTextureFreeMemoryAti             = 0x87FC; ///< TEXTURE_FREE_MEMORY_ATI (KB × 4)
+
+            /** @brief 컨텍스트가 이 확장을 제공하는지 확인합니다(`glGetStringi( GL_EXTENSIONS, … )`). 컨텍스트가 붙은 스레드에서 부릅니다. */
+            static bool hasGlExtension( const utf8* pName )
+            {
+                GLint extensionCount{ 0 };
+                glGetIntegerv( GL_NUM_EXTENSIONS, &extensionCount );
+                for ( GLint extensionIndex = 0; extensionIndex < extensionCount; ++extensionIndex )
+                {
+                    const GLubyte* pExtension = glGetStringi( GL_EXTENSIONS, static_cast<GLuint>( extensionIndex ) );
+                    if ( pExtension != nullptr && StringUtil::equals( reinterpret_cast<const utf8*>( pExtension ), pName ) )
+                        return true;
+                }
+                return false;
+            }
+        };
+
+        /**
+         * @brief KHR_debug 메시지를 엔진 로그로 보냅니다. DX11/DX12 디버그 레이어(flushDebugMessages) · Vulkan 검증 레이어와 같은 자리입니다.
+         * @details GL 오류가 로그에 나오는 경로는 이것뿐입니다(엔진은 glGetError 를 부르지 않습니다). 이 콜백이 있어야 드로우가 정상으로
+         *          나가고 화면만 비는 결함이 스모크의 `[Error]` 수로 드러납니다.
+         *          알림(NOTIFICATION)은 드라이버 잡담("Buffer detailed info")이라 glDebugMessageControl 로 아예 끕니다.
+         */
+        void GLAPIENTRY onOpenGLDebugMessage( GLenum /*source*/, GLenum type, GLuint id, GLenum severity, GLsizei /*length*/, const GLchar* pMessage,
+                                              const void* /*pUserParam*/ )
+        {
+            if ( pMessage == nullptr || severity == GL_DEBUG_SEVERITY_NOTIFICATION )
+                return;
+            // 성능 안내(상태에 따른 셰이더 재컴파일 · 픽셀 전송 동기화, NVIDIA 가 낸다)는 정보다. 언리얼도 GL 성능 메시지는 상세 로그로 둔다. 따로 id 로 남긴다.
+            if ( type == GL_DEBUG_TYPE_PERFORMANCE && severity != GL_DEBUG_SEVERITY_HIGH )
+            {
+                SW_LOG_INFO_ID( "OpenGL.GLDebugPerformance", "GL performance note %#: %#", static_cast<uint32>( id ), pMessage );
+                return;
+            }
+            if ( type == GL_DEBUG_TYPE_ERROR || severity == GL_DEBUG_SEVERITY_HIGH )
+                SW_LOG_ERROR_ID( "OpenGL.GLDebug", "GL debug %#: %#", static_cast<uint32>( id ), pMessage );
+            else if ( severity == GL_DEBUG_SEVERITY_MEDIUM )
+                SW_LOG_WARNING_ID( "OpenGL.GLDebug", "GL debug %#: %#", static_cast<uint32>( id ), pMessage );
+            else
+                SW_LOG_TRACE_ID( "OpenGL.GLDebug", "GL debug %#: %#", static_cast<uint32>( id ), pMessage );
+        }
+    } // namespace
+
     OpenGLRHIDevice::OpenGLRHIDevice( uint32 deviceGeneration )
         : IRHIDevice{ deviceGeneration }
         , _pHDC{ nullptr }
@@ -346,34 +398,6 @@ namespace sw
     {
         return _bindless.isLive( space, index );
     }
-
-    namespace
-    {
-        /**
-         * @brief KHR_debug 메시지를 엔진 로그로 보냅니다. DX11/DX12 디버그 레이어(flushDebugMessages) · Vulkan 검증 레이어와 같은 자리입니다.
-         * @details GL 오류가 로그에 나오는 경로는 이것뿐입니다(엔진은 glGetError 를 부르지 않습니다). 이 콜백이 있어야 드로우가 정상으로
-         *          나가고 화면만 비는 결함이 스모크의 `[Error]` 수로 드러납니다.
-         *          알림(NOTIFICATION)은 드라이버 잡담("Buffer detailed info")이라 glDebugMessageControl 로 아예 끕니다.
-         */
-        void GLAPIENTRY onOpenGLDebugMessage( GLenum /*source*/, GLenum type, GLuint id, GLenum severity, GLsizei /*length*/, const GLchar* pMessage,
-                                              const void* /*pUserParam*/ )
-        {
-            if ( pMessage == nullptr || severity == GL_DEBUG_SEVERITY_NOTIFICATION )
-                return;
-            // 성능 안내(상태에 따른 셰이더 재컴파일 · 픽셀 전송 동기화, NVIDIA 가 낸다)는 정보다. 언리얼도 GL 성능 메시지는 상세 로그로 둔다. 따로 id 로 남긴다.
-            if ( type == GL_DEBUG_TYPE_PERFORMANCE && severity != GL_DEBUG_SEVERITY_HIGH )
-            {
-                SW_LOG_INFO_ID( "OpenGL.GLDebugPerformance", "GL performance note %#: %#", static_cast<uint32>( id ), pMessage );
-                return;
-            }
-            if ( type == GL_DEBUG_TYPE_ERROR || severity == GL_DEBUG_SEVERITY_HIGH )
-                SW_LOG_ERROR_ID( "OpenGL.GLDebug", "GL debug %#: %#", static_cast<uint32>( id ), pMessage );
-            else if ( severity == GL_DEBUG_SEVERITY_MEDIUM )
-                SW_LOG_WARNING_ID( "OpenGL.GLDebug", "GL debug %#: %#", static_cast<uint32>( id ), pMessage );
-            else
-                SW_LOG_TRACE_ID( "OpenGL.GLDebug", "GL debug %#: %#", static_cast<uint32>( id ), pMessage );
-        }
-    } // namespace
 
     // 길이 유지(긴 함수 정리 기준): 컨텍스트 · 확장 확인 · 기본 객체 생성의 순서가 곧 의미라 나누지 않는다(나누면 순서를 여러 곳에서 읽는다).
     bool OpenGLRHIDevice::initializeInternal( const RHIDeviceDesc& deviceDesc )

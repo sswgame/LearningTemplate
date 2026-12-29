@@ -35,7 +35,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/InterpToMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterAutoPlayParams.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEffectComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterEnemyComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterNetPawnComponent.h"

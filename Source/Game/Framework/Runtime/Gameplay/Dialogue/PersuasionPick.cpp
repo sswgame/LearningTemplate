@@ -10,8 +10,26 @@
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief `persuade.pick` 의 칸입니다. */
+    REFLECT()
+    struct PersuadePickParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Flag that holds the listener's disposition" )
+        FlagName _disposition{};
+        PROPERTY( Required, Tooltip = "Flag that holds the persuasion round" )
+        FlagName _round{};
+        PROPERTY( Required, Tooltip = "Approach the player takes" )
+        PersuasionApproach _approach{ PersuasionApproach::Admire };
+        PROPERTY( Min = -2, Max = 2, Tooltip = "How the listener takes this approach" )
+        int32 _reaction{ 1 };
+    };
+
     namespace
     {
         struct PersuasionPickInternal
@@ -52,3 +70,5 @@ namespace sw
 
     SW_GAME_ACTION( PersuadePick, "persuade.pick", PersuadePickParams, &PersuasionPickInternal::runPick );
 } // namespace sw
+
+#include "PersuasionPick.cpp.gen.inl"

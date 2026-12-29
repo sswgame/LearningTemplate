@@ -65,12 +65,7 @@ namespace sw
     private:
         static constexpr int32 kSlotCapacity = 1; ///< 슬롯 하나는 한 번에 한 NPC 다
 
-        /** @brief 후보 슬롯 하나입니다. */
-        struct Candidate
-        {
-            float3          _position{};
-            ScheduleSlotKey _slot{};
-        };
+        struct Candidate;
 
         /** @brief 슬롯 열쇠 @p slot 의 살아 있는 오브젝트입니다(파일 id 열쇠는 씬에서 지금 오브젝트를 찾는다). 내려갔거나 사라졌으면 nullptr 입니다. */
         GameObject* findSlotObject( const ScheduleSlotKey& slot ) const;

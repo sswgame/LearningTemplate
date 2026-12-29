@@ -17,7 +17,7 @@
 
 namespace sw::editor
 {
-    EditorDocumentPanelBase::EditorDocumentPanelBase( EditorPanelSize initialSize )
+    EditorDocumentPanelBase::EditorDocumentPanelBase( EditorTextExtent initialSize )
         : EditorPanel{ EditorPanelOpenState::Closed, initialSize }
         , _bConfirmClose{ SW_FALSE }
         , _lastCaptureMicroseconds{ 0 }

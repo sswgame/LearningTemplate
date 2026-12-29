@@ -12,8 +12,6 @@
 #include "Engine/Gameplay/Behavior/ConditionExpr.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     struct EquipmentSlot;
@@ -40,18 +38,6 @@ namespace sw
         UnequipTogether = 0, ///< 함께 벗는다(벗은 것은 호출한 쪽에 돌려준다)
         KeepHidden,          ///< 낀 채로 둔다. 외형에서 숨기고, 능력치와 다른 조건에서는 세지 않는다
         RefuseUnequip,       ///< 조건을 깨뜨리는 벗기와 바꿔 끼기를 거부한다. 캐릭터 쪽 변화로 깨지면 숨김으로 둔다
-    };
-
-    /** @brief `setPieces(id, n)` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API EquipmentSetPiecesParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _set{};
-        PROPERTY( Required, Min = 1 )
-        int32 _pieces{ 1 };
     };
 
     /**

@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
@@ -8,14 +9,16 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/UI/Interface/UIViewModel.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
-#include "Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/CardBattleGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 
@@ -23,6 +26,35 @@
 
 namespace sw
 {
+    /**
+     * @class CardBattleHUDViewModel
+     * @brief 덱 전투 HUD 의 뷰모델입니다. `CardBattleViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
+     * @details `set` 은 값이 같으면 알리지 않으므로 매 프레임 넣어도 바인딩은 바뀐 칸만 씁니다. 게임 스레드만.
+     */
+    REFLECT( DisplayName = "CardGame HUD View Model" )
+    class CardBattleHUDViewModel : public MatchHUDViewModel
+    {
+    public:
+        REFLECT_BODY( Override );
+
+        PROPERTY( DisplayName = "Player HP" )
+        int32 _playerHP{ 0 }; ///< 내 체력입니다
+        PROPERTY( DisplayName = "Player Block" )
+        int32 _playerBlock{ 0 }; ///< 내 방어입니다
+        PROPERTY( DisplayName = "Enemy HP" )
+        int32 _enemyHP{ 0 }; ///< 적 체력입니다
+        PROPERTY( DisplayName = "Enemy Intent" )
+        int32 _enemyIntent{ 0 }; ///< 적이 이번 턴에 할 일의 양입니다
+        PROPERTY( DisplayName = "Energy" )
+        int32 _energy{ 0 }; ///< 남은 에너지입니다
+        PROPERTY( DisplayName = "Turn" )
+        int32 _turn{ 0 }; ///< 턴입니다
+        PROPERTY( DisplayName = "Cost" )
+        int32 _cost{ 0 }; ///< 고른 카드의 비용입니다
+        PROPERTY( DisplayName = "Draw Count" )
+        int32 _drawCount{ 0 }; ///< 뽑을 더미 장수입니다
+    };
+
     /**
      * @class CardBattleViewComponent
      * @brief 카드 게임 키트의 클라이언트 쪽입니다. `Move` 축을 좌우로 한 번 기울일 때 고른 카드가 한 장 옮겨 가고, 확정 액션은 카드 내기, 턴 끝 액션은 턴 끝으로 디렉터(`CardBattleGameModeComponent`)에 넘깁니다.

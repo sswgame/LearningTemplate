@@ -8,7 +8,7 @@
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 
-#include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/AreaMapScreen.h"
+#include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/AreaMapDesc.h"
 #include "Game/Framework/Runtime/World/Land/AreaGraph.h"
 
 #include "Framework/TestCaseRegistration.h"

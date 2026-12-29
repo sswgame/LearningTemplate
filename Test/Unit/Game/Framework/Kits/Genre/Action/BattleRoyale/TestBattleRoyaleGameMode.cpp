@@ -5,20 +5,20 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/WorldOrigin.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/World/Object/Component/ComponentStateCodec.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/Data/Serialization/Serializer/Archive.h"
-#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/Component/BattleRoyaleGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 #include <limits>
 

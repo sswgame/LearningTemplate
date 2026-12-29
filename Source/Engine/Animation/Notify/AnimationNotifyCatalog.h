@@ -39,6 +39,7 @@
 namespace sw
 {
     struct AnimationFiredNotify;
+    struct AnimationNotifyParamDesc;
 
     /**
      * @struct AnimationFootContactDef
@@ -102,20 +103,6 @@ namespace sw
         Float,    ///< 실수다.
         Vector,   ///< 세 수 "x y z" 다.
         Bool,     ///< 참과 거짓이다.
-    };
-
-    /**
-     * @brief 처리기가 받는 인자 하나의 선언입니다. 선택 인자의 "적지 않음" 값도 여기 한 곳에 둡니다.
-     * @details 테이블을 읽을 때 적지 않은 선택 인자는 이 선언의 값으로 채운다 — 그래서 처리기는 인자를 읽을 때 대신할 값을 넘기지 않는다.
-     *          이름 · 글 · 벡터의 "적지 않음" 은 빈 이름 · 빈 글 · 영벡터다.
-     */
-    struct AnimationNotifyParamDesc
-    {
-        const utf8*              _pName{ nullptr };
-        AnimationNotifyParamType _type{ AnimationNotifyParamType::Name };
-        bool                     _bRequired{ false };
-        float32                  _absentNumber{ 0.0f }; ///< 적지 않은 선택 실수 인자의 값
-        bool                     _bAbsentBool{ false }; ///< 적지 않은 선택 참거짓 인자의 값
     };
 
     /** @brief 테이블 항목 하나에 적힌 인자 값 하나입니다(종류에 맞는 필드만 씁니다). */

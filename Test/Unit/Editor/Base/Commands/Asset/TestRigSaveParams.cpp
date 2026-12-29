@@ -26,6 +26,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Base/Workspace/Play/EditorPlaySessionSubsystemTestAccess.h"
 #include "Unit/Engine/Animation/Rig/RigAssetTestAccess.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 

@@ -14,7 +14,7 @@
 
 namespace sw::editor
 {
-    EditorStateDocumentPanel::EditorStateDocumentPanel( EditorPanelSize initialSize )
+    EditorStateDocumentPanel::EditorStateDocumentPanel( EditorTextExtent initialSize )
         : EditorDocumentPanelBase{ initialSize }
         , _mapCopyTextHash{}
         , _pStateHistory{}

@@ -102,24 +102,6 @@ namespace sw
         int32 _height{ 1 };
     };
 
-    /** @brief 장착 조건(`<Requires …/>`)의 칸입니다. `set` · `equippedTag` · `characterTag` · `bodyShape` 중 정확히 하나를 적는다(읽기가 본다). 몸 모양은 이름 목록이라 손으로 푼다. */
-    REFLECT()
-    struct SW_GAME_API EquipmentRequiresParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        optional<hashed_string> _set{};
-        PROPERTY( Min = 0 )
-        int32 _pieces{ 0 }; ///< 적지 않으면 세트를 다 갖춘 조건이다
-        PROPERTY()
-        optional<string> _equippedTag{};
-        PROPERTY()
-        optional<string> _characterTag{};
-        PROPERTY( Name = "bodyShape" )
-        vector<hashed_string> _listBodyShape{};
-    };
-
     /** @brief 강화에 실패했을 때 장비 개체에 일어나는 일입니다. */
     ENUM()
     enum class EnhanceFailResult : uint8

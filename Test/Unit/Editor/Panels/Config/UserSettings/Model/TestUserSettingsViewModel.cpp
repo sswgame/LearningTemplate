@@ -3,13 +3,13 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Config/UserSettings/Model/UserSettingsViewModel.h"
 
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 
 SW_TEST_FILE_BEGIN( TestUserSettingsViewModel )
 

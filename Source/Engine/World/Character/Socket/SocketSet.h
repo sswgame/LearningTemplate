@@ -107,26 +107,6 @@ namespace sw
         optional<SocketAnchor> _anchor{};
     };
 
-    /** @brief `<SocketTypes><Type>` 의 칸입니다. */
-    REFLECT()
-    struct SW_API SocketTypeParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-    };
-
-    /** @brief 소켓 종류 파일 루트(`<SocketTypes>`)입니다. */
-    REFLECT()
-    struct SW_API SocketTypesRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( XMLForm = Repeated, Name = "Type" )
-        vector<SocketTypeParams> _listType{};
-    };
-
     /** @brief 덮어쓰기 층에서 "이 필드를 적었다"를 나타내는 비트입니다. */
     ENUM( Flags )
     enum class SocketFieldBit : uint16
@@ -184,18 +164,6 @@ namespace sw
 
         /** @brief 두 본의 유닛 공간 변환 @p from · @p to 를 `_weight` 로 섞은 이 가상 본의 변환입니다. */
         float4x4 blend( const float4x4& from, const float4x4& to ) const;
-    };
-
-    /** @brief 소켓 파일 루트(`<SocketSet>`)입니다. 가상 본과 소켓은 종류마다 되풀이하는 자식 원소다. */
-    REFLECT()
-    struct SW_API SocketSetRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( XMLForm = Repeated, Name = "VirtualBone" )
-        vector<VirtualBoneDef> _listVirtualBone{};
-        PROPERTY( XMLForm = Repeated, Name = "Socket" )
-        vector<SocketParams> _listSocket{};
     };
 
     /** @brief 소켓 에셋 하나입니다. 소켓 항목과 가상 본을 담습니다. */

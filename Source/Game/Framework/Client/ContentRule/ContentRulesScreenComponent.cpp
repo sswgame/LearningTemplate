@@ -16,26 +16,24 @@
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRatingSubsystem.h"
 #include "Game/Framework/Runtime/Base/ContentRule/ContentRulesComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 #include "Foundation/Reflection/ReflectTypeName.h"
 
 namespace sw
 {
     ContentRulesScreenComponent::ContentRulesScreenComponent( GameObject& owner )
-        : Component{ owner }
-        , _screen{}
+        : ButtonRowPanelComponent{ owner }
         , _pauseMenuCommand{}
         , _bPlayTimeShown{ SW_FALSE }
     {
-        setCanEverTick( true );
     }
 
     ContentRulesScreenComponent::~ContentRulesScreenComponent() = default;
 
     void ContentRulesScreenComponent::onBeginPlay()
     {
-        Component::onBeginPlay();
+        ButtonRowPanelComponent::onBeginPlay();
+        setCanEverTick( true ); // 버튼이 없어도 이용 시간을 본다
         UIGlobalCommandRegistrySubsystem* const pCommands = GameInstanceSubsystem::findSubsystem<UIGlobalCommandRegistrySubsystem>();
         if ( pCommands != nullptr )
         {
@@ -47,22 +45,19 @@ namespace sw
     void ContentRulesScreenComponent::onEndPlay()
     {
         _pauseMenuCommand = Subscription{};
-        _screen.reset();
         closeKeypad();
-        Component::onEndPlay();
+        ButtonRowPanelComponent::onEndPlay();
     }
 
     void ContentRulesScreenComponent::onTick( TickContext& context )
     {
-        Component::onTick( context );
+        ButtonRowPanelComponent::onTick( context );
         // shortcut: 이용 시간 초과는 이 화면이 있는 씬에서만 안내를 연다. 게임 전체를 세우려면 게임 흐름이 읽게 한다.
         const ContentRatingSubsystem* const pRating   = GameInstanceSubsystem::findSubsystem<ContentRatingSubsystem>();
         const bool                          bExceeded = pRating != nullptr && pRating->isPlayTimeExceeded();
         const bool                          bNotify   = bExceeded && _bPlayTimeShown == SW_FALSE;
         _bPlayTimeShown                               = bExceeded ? SW_TRUE : SW_FALSE;
-        const PawnComponent* const pPawn              = getOwner().getComponent<PawnComponent>();
-        const bool                 bPressed           = pPawn != nullptr && pPawn->wasNamedButtonTriggered( _openButton );
-        if ( bNotify == false && bPressed == false )
+        if ( bNotify == false )
             return;
         // 화면을 여는 일은 병렬 틱 밖(틱 뒤)에서 한다.
         context.deferPostTickOnComponent( *this, []( ContentRulesScreenComponent& component, GameObjectManager& )
@@ -75,8 +70,7 @@ namespace sw
         const bool         bReady = pUI != nullptr && getOwner().getComponent<ContentRulesComponent>() != nullptr;
         if ( bReady == false || isScreenOpen() )
             return false;
-        _screen = RowPanelScreen::openOwned<&ContentRulesScreenComponent::populateRows>( *pUI, _panelDocument.path(), *this );
-        return _screen.isHeld();
+        return openPanelScreen<&ContentRulesScreenComponent::populateRows>( *pUI, *this );
     }
 
     void ContentRulesScreenComponent::populateRows( vector<PanelRow>& outListRow )

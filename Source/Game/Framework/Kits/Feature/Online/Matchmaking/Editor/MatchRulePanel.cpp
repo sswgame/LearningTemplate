@@ -42,9 +42,9 @@ namespace sw::editor
     class MatchRulePanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns = 32.0f;                                    ///< 모드 목록의 처음 폭(글자 칸 수)
-        static constexpr float32         kGraphLines  = 6.0f;                                     ///< 실력 범위 그래프의 높이(글자 줄 수)
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns = 32.0f;                                     ///< 모드 목록의 처음 폭(글자 칸 수)
+        static constexpr float32          kGraphLines  = 6.0f;                                      ///< 실력 범위 그래프의 높이(글자 줄 수)
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */

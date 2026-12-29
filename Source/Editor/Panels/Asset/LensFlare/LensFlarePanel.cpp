@@ -38,11 +38,11 @@ namespace sw::editor
     class LensFlarePanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 120.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns = 30.0f;                                    ///< 원소 목록의 처음 폭(글자 칸 수)
-        static constexpr float32         kViewLines   = 15.0f;                                    ///< 미리 보기 높이(글자 줄 수)
-        static constexpr float32         kAspect      = 16.0f / 9.0f;                             ///< 미리 보기 화면의 가로 / 세로
-        static constexpr float2          kInitialLight{ -1.0f, 0.5f };                            ///< 처음 빛 자리(평면 단위 — 격자점). 가운데면 원소가 모두 겹친다
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 120.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns = 30.0f;                                     ///< 원소 목록의 처음 폭(글자 칸 수)
+        static constexpr float32          kViewLines   = 15.0f;                                     ///< 미리 보기 높이(글자 줄 수)
+        static constexpr float32          kAspect      = 16.0f / 9.0f;                              ///< 미리 보기 화면의 가로 / 세로
+        static constexpr float2           kInitialLight{ -1.0f, 0.5f };                             ///< 처음 빛 자리(평면 단위 — 격자점). 가운데면 원소가 모두 겹친다
 
         // 모양의 결 — lens_flare.hlsl 의 마스크를 ImGui 도형으로 옮긴 값(반지름 1 이 스프라이트 끝)
         static constexpr uint32  kGlowLayerCount  = 12;           ///< 빛무리를 이루는 겹친 원의 수

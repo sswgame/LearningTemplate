@@ -95,48 +95,6 @@ namespace sw
         EffectStackExpirationPolicy _stackExpiration{ AbilityEffectDef{}._stackExpirationPolicy };
     };
 
-    /** @brief 이펙트의 모디파이어(`<Modifier …/>`) 칸입니다. `backing` 은 AttributeBased, `name` 은 SetByCaller 에서 필수다(읽기가 본다). */
-    REFLECT()
-    struct SW_GAME_API AbilityModifierParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _attribute{};
-        PROPERTY()
-        AttributeModOp _op{ AbilityEffectModifier{}._op };
-        PROPERTY()
-        EffectMagnitudeSource _source{ AbilityEffectModifier{}._magnitudeSource };
-        PROPERTY()
-        float32 _magnitude{ AbilityEffectModifier{}._scalableMagnitude._baseValue };
-        PROPERTY()
-        float32 _perLevel{ AbilityEffectModifier{}._scalableMagnitude._perLevel };
-        PROPERTY( Name = "table" )
-        vector<float32> _listTableValue{}; ///< 레벨 1 부터의 값 목록(`"0,20,45"`). 적으면 `magnitude` · `perLevel` 대신 쓴다
-        PROPERTY()
-        float32 _coefficient{ AbilityEffectModifier{}._coefficient };
-        PROPERTY()
-        float32 _pre{ AbilityEffectModifier{}._preMultiplyAdditive };
-        PROPERTY()
-        float32 _post{ AbilityEffectModifier{}._postMultiplyAdditive };
-        PROPERTY()
-        hashed_string _backing{};
-        PROPERTY()
-        hashed_string _name{};
-        PROPERTY()
-        string _from{}; ///< `Target` 이면 맞는 쪽을 읽는다(그 밖은 쏜 쪽)
-    };
-
-    /** @brief 클래스 이름 하나를 받는 원소(`<Execution class>` · `<AttributeSet class>`)의 칸입니다. 실행 클래스의 인자는 그 클래스가 읽는다. */
-    REFLECT()
-    struct SW_GAME_API AbilityClassParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _class{};
-    };
-
     /** @brief id 하나를 받는 원소(`<GrantAbility id>` · `<AbilitySet id>`)의 칸입니다. */
     REFLECT()
     struct SW_GAME_API AbilityIDParams
@@ -145,22 +103,6 @@ namespace sw
 
         PROPERTY( Required )
         hashed_string _id{};
-    };
-
-    /** @brief 피해 실행(`<Execution class="Damage" setByCaller attackPowerCoefficient base/>`)의 인자입니다. 셋 다 필수다. */
-    REFLECT()
-    struct SW_GAME_API DamageExecutionParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _class{};
-        PROPERTY( Required )
-        hashed_string _setByCaller{};
-        PROPERTY( Required )
-        float32 _attackPowerCoefficient{ 0.0f };
-        PROPERTY( Required )
-        float32 _base{ 0.0f };
     };
 
     /** @brief 게임플레이 큐 표현(`<AbilityCue …/>`)의 칸입니다. 프리팹 · 소리 · 흔들림 중 하나는 적는다(읽기가 본다). */

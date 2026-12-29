@@ -58,7 +58,7 @@ namespace sw::editor
     class ProjectSettingsPanel final : public EditorStateDocumentPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */

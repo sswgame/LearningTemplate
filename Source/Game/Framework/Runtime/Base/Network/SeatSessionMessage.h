@@ -64,16 +64,6 @@ namespace sw
         uint32 _action{ 0 };
     };
 
-    /** @brief 음성 패킷(Opus) 하나입니다. 받은 쪽에서 `_seat` 는 말한 자리입니다. */
-    struct SeatVoiceBlock
-    {
-        vector<uint8> _bytes{};
-        float32       _gain{ 1.0f };
-        int32         _seat{ 0 };
-        uint32        _epoch{ 0 };    ///< 말한 흐름 — 바뀌면 순번이 처음부터다
-        uint32        _sequence{ 0 }; ///< 흐름 안의 패킷 순번(1 부터)
-    };
-
     /** @brief 바뀔 때만 보내는 값 하나이고, 그대로 레코드 메시지의 본문입니다. */
     REFLECT()
     struct SeatRecord
@@ -127,7 +117,7 @@ namespace sw
         vector<uint8> _bytes{};
     };
 
-    /** @brief 서버가 넘기는 음성 패킷 본문입니다. */
+    /** @brief 음성 패킷(Opus) 하나이고, 그대로 서버가 넘기는 메시지의 본문입니다. 칸 차례가 전송 배치입니다. */
     REFLECT()
     struct SeatHeardBody
     {
@@ -135,9 +125,9 @@ namespace sw
         PROPERTY( Min = 0, Max = SeatSessionLimit::kLastSeat )
         int32 _seat{ 0 }; ///< 말한 자리
         PROPERTY()
-        uint32 _epoch{ 0 };
+        uint32 _epoch{ 0 }; ///< 말한 흐름 — 바뀌면 순번이 처음부터다
         PROPERTY()
-        uint32 _sequence{ 0 };
+        uint32 _sequence{ 0 }; ///< 흐름 안의 패킷 순번(1 부터)
         PROPERTY( Min = 0, Max = 1, Step = 0.004 )
         float32 _gain{ 1.0f };
         PROPERTY( MaxCount = VoiceChatFormat::kMaxPacketBytes, Min = 0, Max = 255 )
@@ -189,14 +179,14 @@ namespace sw
         /** @brief 자리 @p seat 을 쥔 연결입니다. 접속한 사람이 없으면 비어 있습니다. */
         optional<int32> findConnection( int32 seat ) const;
         /** @brief 자리 @p seat 의 마지막 입력입니다. 접속한 사람이 없으면 nullptr 입니다. */
-        const SeatInput*       findInput( int32 seat ) const;
-        vector<SeatAction>     takeActions();
-        vector<SeatVoiceBlock> takeVoice();
+        const SeatInput*      findInput( int32 seat ) const;
+        vector<SeatAction>    takeActions();
+        vector<SeatHeardBody> takeVoice();
 
         /** @brief 자리 @p seat 의 연결에 상태를 보냅니다. 상한을 넘으면 false 입니다. */
         [[nodiscard]] bool sendState( int32 seat, const vector<uint8>& bytes );
         /** @brief @p block 을 자리 @p listenerSeat 의 연결에 `block._gain` 세기로 넘깁니다. */
-        void sendHeard( int32 listenerSeat, const SeatVoiceBlock& block );
+        void sendHeard( int32 listenerSeat, const SeatHeardBody& block );
         /** @brief 레코드 @p key 를 바뀌었으면 모두에게 보냅니다. */
         void publishRecord( uint32 key, const vector<uint8>& bytes );
 
@@ -218,15 +208,15 @@ namespace sw
         void        sendRecord( int32 connectionID, const SeatRecord& record );
 
     private:
-        vector<Peer>           _listPeer;
-        vector<SeatAction>     _listAction;
-        vector<SeatVoiceBlock> _listVoice;
-        vector<SeatRecord>     _listRecord;
-        NetMessageWriter       _writer;
-        INetPeers*             _pPeers;
-        int32                  _seatCount;
-        int32                  _firstRemoteSeat;
-        uint32                 _lastVoiceEpoch; ///< 들어온 연결마다 하나씩 올린다(0 은 호스트)
+        vector<Peer>          _listPeer;
+        vector<SeatAction>    _listAction;
+        vector<SeatHeardBody> _listVoice;
+        vector<SeatRecord>    _listRecord;
+        NetMessageWriter      _writer;
+        INetPeers*            _pPeers;
+        int32                 _seatCount;
+        int32                 _firstRemoteSeat;
+        uint32                _lastVoiceEpoch; ///< 들어온 연결마다 하나씩 올린다(0 은 호스트)
     };
 
     /** @brief 클라이언트 쪽입니다. */
@@ -252,23 +242,23 @@ namespace sw
         void   sendVoice( const vector<uint8>& bytes );
 
         /** @brief 지난 호출 뒤에 새 상태가 왔으면 @p outBytes 에 옮기고 true 입니다. */
-        [[nodiscard]] bool     takeState( vector<uint8>& outBytes );
-        vector<SeatRecord>     takeRecords();
-        vector<SeatVoiceBlock> takeHeard();
+        [[nodiscard]] bool    takeState( vector<uint8>& outBytes );
+        vector<SeatRecord>    takeRecords();
+        vector<SeatHeardBody> takeHeard();
 
     private:
         void reset();
 
     private:
-        vector<uint8>          _state;
-        vector<SeatRecord>     _listRecord;
-        vector<SeatVoiceBlock> _listHeard;
-        NetMessageWriter       _writer;
-        INetPeers*             _pPeers;
-        int32                  _seat;
-        uint32                 _stateSequence;
-        uint32                 _inputSequence;
-        uint32                 _voiceSequence; ///< 내가 보낸 마지막 음성 순번
-        uint8                  _bHasState;
+        vector<uint8>         _state;
+        vector<SeatRecord>    _listRecord;
+        vector<SeatHeardBody> _listHeard;
+        NetMessageWriter      _writer;
+        INetPeers*            _pPeers;
+        int32                 _seat;
+        uint32                _stateSequence;
+        uint32                _inputSequence;
+        uint32                _voiceSequence; ///< 내가 보낸 마지막 음성 순번
+        uint8                 _bHasState;
     };
 } // namespace sw

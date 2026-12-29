@@ -444,17 +444,4 @@ namespace sw
         template <typename DeserializeStateFunc>
         [[nodiscard]] static bool loadStateInPlace( GameObject* pGameObject, const ObjectLoadContext& context, DeserializeStateFunc&& deserializeState );
     };
-
-    /*
-     * 전용 서버가 짓지 않는 소스(런타임 UI · `Client/`)의 리플렉션 형식 이름 표입니다 — 서버가 씬에서 그 컴포넌트를 만나면 `MissingComponent` 가 아니라 조용히 건너뜁니다.
-     * 표는 빌드(`Source/Engine/CMakeLists.txt`)가 클라이언트 전용 헤더에서 C++ 헤더로 만들어(`Scripts/generators/build_steps.py`) Engine 이미지에 굽는다(날 파일이 없어 이미지와 어긋나지 않는다). 서버는 그 형식을 모르므로
-     *          이름 바꾸기 · 빠진 모듈(오류, 경고를 남기고 원문을 지킨다)과 클라이언트 전용(정상, 서버에는 할 일이 없다)을 이 표로 가른다.
-     *          언리얼은 클래스를 서버도 지어 두고 HUD 를 띄우지 않지만, 여기는 클래스를 짓지 않으니 이름만 싣는다(기억). 클라이언트로 선 프로세스는 표를 읽지 않는다.
-     */
-    /** @struct ClientOnlyTypeTable @brief 표 읽기입니다. 전용 서버로 선 프로세스의 기동이 한 번 이미지의 표로 집합을 만들어 둡니다(`EngineStartupSettings`). */
-    struct SW_API ClientOnlyTypeTable
-    {
-        /** @brief @p typeName 이 이 구성이 짓지 않는 클라이언트 전용 형식이면 true 입니다. 클라이언트로 선 프로세스(배포 클라이언트 · 에디터 · 게임)는 언제나 false 입니다. */
-        [[nodiscard]] static bool isClientOnlyTypeSkipped( string_view typeName );
-    };
 } // namespace sw

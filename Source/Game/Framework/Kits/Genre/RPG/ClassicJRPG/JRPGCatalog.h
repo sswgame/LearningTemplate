@@ -14,7 +14,6 @@
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/Data/Serialization/Reference/CatalogKey.h"
-#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
@@ -46,28 +45,6 @@ namespace sw
 
     /** @brief 직업 · 적의 능력치 묶음입니다. 데이터에 적지 않은 칸은 0 이다. */
     using JRPGStats = EnumArray<JRPGStat, int32>;
-
-    /** @brief 데이터에 적은 능력치 한 칸(`hp="100"`)입니다. */
-    REFLECT()
-    struct JRPGStatEntry
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{}; ///< `JRPGStat` 의 글
-        PROPERTY( Min = 0 )
-        int32 _value{ 0 };
-    };
-
-    /** @brief 원소 하나의 능력치 속성입니다. 능력치마다 칸을 선언하지 않고 이름째 받아 `JRPGStats` 로 옮긴다. */
-    REFLECT()
-    struct JRPGStatAttributes
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        ExtraAttributeList<JRPGStatEntry> _listEntry{};
-    };
 
     /** @brief 주문과 특기가 하는 일입니다. */
     ENUM()
@@ -342,16 +319,6 @@ namespace sw
         int32 _minSteps{ 0 }; ///< 걸은 거리로 정하는 조우의 하한 걸음 수(`stepsMax` 가 0 이면 보지 않는다)
         PROPERTY( Name = "stepsMax", Min = 0 )
         int32 _maxSteps{ 0 }; ///< 0 보다 크면 조우 사이 걸음 수를 [`stepsMin`, `stepsMax`] 에서 뽑고 `rate` 는 보지 않는다(`StepEncounterMode::Range`). 거리는 걸음 × 판의 걸음 길이다
-    };
-
-    /** @brief `<JRPGCatalog>` 루트의 속성입니다. */
-    REFLECT()
-    struct JRPGCatalogRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _currency{}; ///< 전투 보상 · 여관 · 교회 · 필드 금화의 통화
     };
 
     /**

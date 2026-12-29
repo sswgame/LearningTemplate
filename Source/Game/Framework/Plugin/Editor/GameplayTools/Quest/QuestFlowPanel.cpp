@@ -36,11 +36,11 @@ namespace sw::editor
     class QuestFlowPanel final : public CatalogGraphPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize      = EditorPanelSize::ofText( 140.0f, 44.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns      = 28.0f;                                    ///< 단계 목록 폭(글자 칸 수)
-        static constexpr float32         kTextColumns      = 48.0f;                                    ///< 글 · 수 칸의 폭(글자 칸 수)
-        static constexpr int32           kTimeDecimalCount = 1;                                        ///< 제한 시간 칸이 보이는 소수 자리(`%.1f`)
-        static constexpr uint32          kNextOutput       = 0;                                        ///< 나가는 핀 0 번은 다음 단계, 그 뒤가 선택지, 마지막이 새 선택지다
+        static constexpr EditorTextExtent kInitialSize      = EditorTextExtent::ofText( 140.0f, 44.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns      = 28.0f;                                     ///< 단계 목록 폭(글자 칸 수)
+        static constexpr float32          kTextColumns      = 48.0f;                                     ///< 글 · 수 칸의 폭(글자 칸 수)
+        static constexpr int32            kTimeDecimalCount = 1;                                         ///< 제한 시간 칸이 보이는 소수 자리(`%.1f`)
+        static constexpr uint32           kNextOutput       = 0;                                         ///< 나가는 핀 0 번은 다음 단계, 그 뒤가 선택지, 마지막이 새 선택지다
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */

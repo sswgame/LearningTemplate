@@ -11,13 +11,11 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/UI/Style/UIStyleSheetAssetType.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 #include "Foundation/Reflection/PropertyHandle.h"
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -67,52 +65,6 @@ namespace sw
     };
 
     // 시트 원소의 속성 스키마다. 파일의 이름은 멤버 이름 그대로다(위젯 · 스타일 PROPERTY 와 같은 철자).
-
-    /** @brief `<Variable _name _value/>` 입니다. */
-    REFLECT()
-    struct UIStyleVariableDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Name = "_name" )
-        string _name{};
-        PROPERTY( Required, Name = "_value" )
-        string _value{}; ///< 빈 글도 값이다
-    };
-
-    /** @brief `<TypeVariation _name _extends/>` 입니다. */
-    REFLECT()
-    struct UIStyleTypeVariationDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Name = "_name" )
-        hashed_string _name{};
-        PROPERTY( Required, Name = "_extends" )
-        hashed_string _extends{};
-    };
-
-    /** @brief `<Rule _selector …>` 입니다. 선택자 밖의 속성은 스타일 필드라 열린 이름 목록이 받는다. */
-    REFLECT()
-    struct UIStyleRuleDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Name = "_selector" )
-        string _selector{};
-        PROPERTY()
-        ExtraAttributeList<NamedText> _listEntry{};
-    };
-
-    /** @brief `<Rule>` 의 자식 원소(구조체 스타일 필드 하나)입니다. 속성은 그 구조체의 칸이라 열린 이름 목록이 받는다. */
-    REFLECT()
-    struct UIStyleNestedDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        ExtraAttributeList<NamedText> _listEntry{};
-    };
 
     /** @struct UIStyleRule @brief 선택자 하나와 필드들입니다. */
     struct UIStyleRule

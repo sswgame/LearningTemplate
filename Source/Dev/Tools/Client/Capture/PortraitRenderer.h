@@ -20,29 +20,9 @@
 namespace sw
 {
     class IRHIDevice;
+    struct PortraitCapture;
+    struct PortraitRequest;
     class RenderThread;
-
-    /** @brief 초상화 한 장의 요청입니다. 프리팹, 크기, 카메라 각도, 여백을 담습니다. */
-    struct PortraitRequest
-    {
-        string  _prefabPath{};
-        uint32  _width{ 256 };
-        uint32  _height{ 256 };
-        float32 _yaw{ 0.55f };         ///< 대상 정면(+Z)에서 +X 쪽으로 돈 카메라 각(rad)
-        float32 _pitch{ 0.2f };        ///< 내려다보는 각(rad)
-        float32 _fieldOfViewY{ 0.6f }; ///< 수직 시야각(rad)
-        float32 _padding{ 1.15f };     ///< 경계 구 반지름에 곱하는 여백
-        float4  _backgroundColor{ 0.10f, 0.11f, 0.13f, 1.0f };
-    };
-
-    /** @brief GPU 에서 읽은 초상화 한 장입니다(계약 포맷 RGBA8, 행 사이에 빈틈이 있을 수 있다). RGBA 로 옮기기는 다른 캡처와 같은 `RenderTargetImageFile::unpackRGBA8` 이 한다. */
-    struct PortraitCapture
-    {
-        vector<uint8> _bytes{};
-        uint32        _width{ 0 };
-        uint32        _height{ 0 };
-        uint32        _rowBytes{ 0 }; ///< 한 행의 바이트(너비 × 4 보다 클 수 있다)
-    };
 
     /**
      * @class PortraitRenderer

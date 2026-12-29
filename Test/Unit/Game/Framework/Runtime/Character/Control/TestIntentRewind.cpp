@@ -14,9 +14,9 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
-#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
@@ -47,6 +47,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/World/Replay/ReplayFileTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/RewindCounterKey.h"
 #include "Unit/Game/Framework/Runtime/Instance/GameInstanceTestAccess.h"
 

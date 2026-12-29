@@ -79,13 +79,13 @@ namespace sw
             }
 
             /** @brief 몸 모프(주인이 빈 것) 위에 그 주인의 모프를 얹은 가중치입니다. 같은 이름이면 주인의 것이 이긴다. */
-            static void collectMorphWeights( const ResolvedAppearance& resolved, const hashed_string& owner, vector<BodyMorphWeight>& outListWeight )
+            static void collectMorphWeights( const ResolvedAppearance& resolved, const hashed_string& owner, vector<RigNamedWeight>& outListWeight )
             {
                 outListWeight.clear();
                 for ( const ResolvedMorph& morph : resolved._listMorph )
                 {
                     if ( morph._owner.empty() )
-                        outListWeight.push_back( BodyMorphWeight{ morph._name, morph._weight } );
+                        outListWeight.push_back( RigNamedWeight{ morph._name, morph._weight } );
                 }
                 if ( owner.empty() )
                     return;
@@ -93,20 +93,20 @@ namespace sw
                 {
                     if ( morph._owner != owner )
                         continue;
-                    BodyMorphWeight* pExisting = VectorUtil::findBy<&BodyMorphWeight::_morph>( outListWeight, morph._name );
+                    RigNamedWeight* pExisting = VectorUtil::findBy<&RigNamedWeight::_name>( outListWeight, morph._name );
                     if ( pExisting != nullptr )
                         pExisting->_weight = morph._weight;
                     else
-                        outListWeight.push_back( BodyMorphWeight{ morph._name, morph._weight } );
+                        outListWeight.push_back( RigNamedWeight{ morph._name, morph._weight } );
                 }
             }
 
             /** @brief 메시에 그 이름의 타깃이 있고 가중치가 0 이 아닌 모프가 하나라도 있으면 true 입니다(구울 것이 있다). */
-            static bool hasBakedMorph( const Mesh& mesh, const vector<BodyMorphWeight>& listWeight )
+            static bool hasBakedMorph( const Mesh& mesh, const vector<RigNamedWeight>& listWeight )
             {
-                for ( const BodyMorphWeight& weight : listWeight )
+                for ( const RigNamedWeight& weight : listWeight )
                 {
-                    if ( weight._weight != 0.0f && mesh.findMorphTargetIndex( weight._morph ).has_value() )
+                    if ( weight._weight != 0.0f && mesh.findMorphTargetIndex( weight._name ).has_value() )
                         return true;
                 }
                 return false;
@@ -260,10 +260,10 @@ namespace sw
 
         // 피팅에 들어갈 부품 — 위치로 이은 형상에 그 부품의 체형 모프를 건다(피팅은 체형을 적용한 바인드 공간에서 푼다).
         // 굽기는 이 형상의 번호(`_listIndex`) · 정점 수만 읽으므로 모프를 건 형상 하나를 피팅과 굽기가 함께 쓴다(건 것 · 안 건 것 두 벌을 두지 않는다).
-        vector<vector<BodyMorphWeight>> listPartWeight( partCount );
-        vector<AppearanceGeometry>      listMorphed( partCount );
-        FitInput                        input;
-        vector<uint32>                  listInputPart;
+        vector<vector<RigNamedWeight>> listPartWeight( partCount );
+        vector<AppearanceGeometry>     listMorphed( partCount );
+        FitInput                       input;
+        vector<uint32>                 listInputPart;
         Internal::collectMorphWeights( resolved, hashed_string{}, input._listMorphWeight );
         input._pBindBones = &bindBones;
         bool bValid       = true;
@@ -294,7 +294,7 @@ namespace sw
             }
             {
                 SW_PROFILE_SCOPE( "Appearance.Assemble.weld" );
-                CharacterMeshUtil::makeMorphedWeldedGeometry( *part._pMesh, vector_reference<const BodyMorphWeight>( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() ),
+                CharacterMeshUtil::makeMorphedWeldedGeometry( *part._pMesh, vector_reference<const RigNamedWeight>( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() ),
                                                               listMorphed[partIndex] );
             }
             // 고리 본과 보정 정점은 이 캐릭터의 본 · 이 부품의 형상에서만 판정할 수 있다
@@ -338,10 +338,10 @@ namespace sw
         size_t fitCursor = 0; // listInputPart 는 부품 번호 오름차순이라 부품을 훑는 순서대로 한 칸씩 따라간다(부품마다 다시 찾지 않는다)
         for ( size_t partIndex = 0; partIndex < partCount; ++partIndex )
         {
-            const AppearanceMeshPart&                     part = listPart[partIndex];
-            const vector_reference<const BodyMorphWeight> listWeight( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() );
-            const bool                                    bFitted  = fitCursor < listInputPart.size() && listInputPart[fitCursor] == partIndex;
-            const size_t                                  fitIndex = fitCursor;
+            const AppearanceMeshPart&                    part = listPart[partIndex];
+            const vector_reference<const RigNamedWeight> listWeight( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() );
+            const bool                                   bFitted  = fitCursor < listInputPart.size() && listInputPart[fitCursor] == partIndex;
+            const size_t                                 fitIndex = fitCursor;
             fitCursor += bFitted ? 1 : 0;
             if ( bFitted == false && Internal::hasBakedMorph( *part._pMesh, listPartWeight[partIndex] ) == false )
                 continue; // 바꿀 것이 없다 — 원본을 그린다

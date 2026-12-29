@@ -514,30 +514,13 @@ namespace sw
         struct PartialStep;
         /** @brief 일부만 흐르는 걸음에서 두 바디의 접촉이 갱신되는가입니다. 온전한 걸음이면 늘 참입니다. */
         bool isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
-        /** @brief 상태를 싣는 바디 하나의 짝 열쇠입니다 — 다시 지은 씬에서 핸들 · Jolt 번호가 달라도 (사용자 값, 차례)는 같다. */
-        struct SimulationBody
-        {
-            uint64            _userData{ 0 };
-            uint32            _ordinal{ 0 }; ///< 같은 사용자 값을 가진 바디 가운데 핸들 차례
-            JPH::BodyID       _bodyID{};
-            PhysicsBodyHandle _body{};
-        };
+        struct SimulationBody;
         /**
          * @brief 상태를 싣는 바디를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다).
          * @details shortcut: 한 사용자 값의 바디 여럿(래그돌 · 파편)은 핸들 차례로 짝짓는다 — 다시 지을 때 같은 차례로 지어야 맞고, 다르면 바디 종류 대조가 아니라 상태가 엇갈린다. 바디마다 안정 열쇠가 생기면 그것으로 바꾼다.
          */
         void collectSimulationBodies( vector<SimulationBody>& outListBody ) const;
-        /**
-         * @brief 상태를 싣는 구속 하나입니다(관절 · 바퀴 차). 두 바디의 짝 표 자리와 같은 쌍 안의 핸들 차례로 짝짓는다.
-         * @details Jolt `SaveState( Constraints )` 는 시스템 안 구속 차례로 짝지어, 컴포넌트가 관절을 다른 차례로 다시 지은 씬에서 엇갈린다. 그래서 구속마다 `Constraint::SaveState` 로 따로 뜬다.
-         */
-        struct SimulationConstraint
-        {
-            uint32           _bodyIndexA{ 0 };
-            uint32           _bodyIndexB{ 0 }; ///< 월드에 건 관절은 `kNoBodyIndex`, 바퀴 차는 `kVehicleBodyIndex`
-            uint32           _ordinal{ 0 };
-            JPH::Constraint* _pConstraint{ nullptr };
-        };
+        struct SimulationConstraint;
         /** @brief 바퀴 차의 둘째 바디 자리입니다(차는 차체 하나에 건 구속이다). */
         static constexpr uint32 kVehicleBodyIndex = 0xFFFFFFFEu;
         /**
@@ -545,62 +528,16 @@ namespace sw
          * @details 짝 표에 없는 바디(꺼진 바디 · 캐릭터 속 바디)에 걸린 구속은 싣지 않는다 — 뜨는 쪽과 되돌리는 쪽이 같은 규칙이라 수가 맞는다.
          */
         void collectSimulationConstraints( const unordered_map<uint64, uint32>& mapBodyIndex, vector<SimulationConstraint>& outListConstraint ) const;
-        /** @brief 상태를 싣는 캐릭터 하나입니다(바디와 같은 (사용자 값, 차례) 열쇠). */
-        struct SimulationCharacter
-        {
-            uint64                 _userData{ 0 };
-            uint32                 _ordinal{ 0 };
-            PhysicsCharacterHandle _character{};
-        };
+        struct SimulationCharacter;
         /** @brief 캐릭터를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다). */
         void collectSimulationCharacters( vector<SimulationCharacter>& outListCharacter ) const;
-        /** @brief 상태 바이트의 캐릭터 한 칸입니다. 되돌릴 때 사용자 값을 지금 id 로 옮긴다(`readSimulationCharacters`). */
-        struct SavedSimulationCharacter
-        {
-            uint64        _userData{ 0 };
-            uint32        _ordinal{ 0 };
-            float3        _velocity{};
-            float3        _carriedVelocity{};
-            float32       _groundYawRate{ 0.0f };
-            vector<uint8> _bytes{}; ///< Jolt `CharacterVirtual::SaveState`
-        };
-        /**
-         * @brief 상태를 싣는 소프트 바디(천) 하나입니다(바디와 같은 (사용자 값, 차례) 열쇠).
-         * @details Jolt `SaveState( Bodies )` 는 Jolt 번호로 짝짓는데 천은 컴포넌트가 다른 차례로 다시 지어 번호가 엇갈린다. 그래서 몸마다 `Body::SaveState`(정점 위치 · 속도 포함)로 따로 뜬다.
-         */
-        struct SimulationSoftBody
-        {
-            uint64      _userData{ 0 };
-            uint32      _ordinal{ 0 };
-            JPH::BodyID _bodyID{};
-        };
+        struct SavedSimulationCharacter;
+        struct SimulationSoftBody;
         /** @brief 소프트 바디를 (사용자 값, 차례) 순으로 채웁니다(비우고 채운다). */
         void collectSimulationSoftBodies( vector<SimulationSoftBody>& outListSoftBody ) const;
-        /** @brief 상태 바이트의 소프트 바디 한 칸입니다. 되돌릴 때 사용자 값을 지금 id 로 옮긴다(`readSimulationSoftBodies`). */
-        struct SavedSimulationSoftBody
-        {
-            uint64        _userData{ 0 };
-            uint32        _ordinal{ 0 };
-            bool          _bActive{ false }; ///< 깨어 있었다. `Body::SaveState` 는 깨어 있음을 싣지 않는다(바디 관리자의 활성 목록이 든다)
-            vector<uint8> _bytes{};          ///< Jolt `Body::SaveState`
-        };
-        /** @brief 상태 바이트의 바디 짝 표 한 칸입니다. */
-        struct SavedSimulationBody
-        {
-            uint64      _userData{ 0 };
-            uint32      _ordinal{ 0 };
-            uint32      _savedIndex{ 0 }; ///< 짝 표에 쓴 자리(접촉 쌍 · 구속이 이 자리로 바디를 적는다). 바이트에 싣지 않고 되돌릴 때 매긴다
-            JPH::BodyID _bodyID{};
-        };
-        /** @brief 상태 바이트의 구속 한 칸입니다(`SimulationConstraint` 의 열쇠와 Jolt 바이트). */
-        struct SavedSimulationConstraint
-        {
-            uint32        _bodyIndexA{ 0 };
-            uint32        _bodyIndexB{ 0 };
-            uint32        _ordinal{ 0 };
-            uint32        _solveOrder{ 0 }; ///< `computeConstraintSolveOrder`
-            vector<uint8> _bytes{};         ///< Jolt `Constraint::SaveState`
-        };
+        struct SavedSimulationSoftBody;
+        struct SavedSimulationBody;
+        struct SavedSimulationConstraint;
         /** @brief 시뮬레이션 상태 바이트의 값 형식입니다. 칸 배치(`serializeState`)는 Jolt 형식을 쓰는 `.cpp` 에 둔다. */
         struct SavedSimulationState;
         /**

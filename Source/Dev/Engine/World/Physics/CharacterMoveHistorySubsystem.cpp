@@ -17,7 +17,7 @@ namespace sw
 
     CharacterMoveHistorySubsystem::CharacterMoveHistorySubsystem()
         : _mutex{}
-        , _mapKeyToRing{}
+        , _mapHandleToRing{}
         , _characterMoveListener{ *this }
     {
     }
@@ -26,13 +26,13 @@ namespace sw
     {
         // 기록은 살아 있는 캐릭터만 읽는다(HUD 섹션 `movement`). 끝난 게임의 캐릭터 기록은 아무도 읽지 않으니 어느 경계에서든 비운다.
         ScopedLock<mutex> lock{ _mutex };
-        _mapKeyToRing.clear();
+        _mapHandleToRing.clear();
     }
 
     const utf8* CharacterMoveHistorySubsystem::findGameInstanceStateName() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return _mapKeyToRing.empty() ? nullptr : "character step history";
+        return _mapHandleToRing.empty() ? nullptr : "character step history";
     }
 
     void CharacterMoveHistorySubsystem::setEnabled( bool bEnabled )
@@ -45,26 +45,20 @@ namespace sw
         return gv_movementHistory;
     }
 
-    CharacterMoveHistorySubsystem::CharacterKey CharacterMoveHistorySubsystem::makeKey( const CharacterControllerComponent& character )
-    {
-        const ComponentHandle handle = character.getHandle();
-        return CharacterKey{ handle.objectID(), handle.getComponentID() };
-    }
-
     void CharacterMoveHistorySubsystem::record( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result )
     {
-        const CharacterKey key = makeKey( character );
-        ScopedLock<mutex>  lock{ _mutex };
-        _mapKeyToRing[key].push( MoveRecord{ stepVelocity, result } );
+        const ComponentHandle handle = character.getHandle();
+        ScopedLock<mutex>     lock{ _mutex };
+        _mapHandleToRing[handle].push( MoveRecord{ stepVelocity, result } );
     }
 
     void CharacterMoveHistorySubsystem::collect( const CharacterControllerComponent& character, vector<MoveRecord>& outListRecord ) const
     {
         outListRecord.clear();
-        const CharacterKey key = makeKey( character );
-        ScopedLock<mutex>  lock{ _mutex };
-        const auto         found = _mapKeyToRing.find( key );
-        if ( found == _mapKeyToRing.end() )
+        const ComponentHandle handle = character.getHandle();
+        ScopedLock<mutex>     lock{ _mutex };
+        const auto            found = _mapHandleToRing.find( handle );
+        if ( found == _mapHandleToRing.end() )
             return;
         for ( const MoveRecord& record : found->second )
         {
@@ -74,9 +68,9 @@ namespace sw
 
     void CharacterMoveHistorySubsystem::removeCharacter( const CharacterControllerComponent& character )
     {
-        const CharacterKey key = makeKey( character );
-        ScopedLock<mutex>  lock{ _mutex };
-        _mapKeyToRing.erase( key );
+        const ComponentHandle handle = character.getHandle();
+        ScopedLock<mutex>     lock{ _mutex };
+        _mapHandleToRing.erase( handle );
     }
 
     namespace

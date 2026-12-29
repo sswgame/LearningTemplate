@@ -15,6 +15,17 @@
 
 namespace sw
 {
+    /** @brief 노릴 대상입니다. 병사, 지휘관, 거점 구조물(성문과 성벽) 중 하나입니다. */
+    struct ConquestSimulation::Target
+    {
+        float32 _x{ 0.0f };
+        int32   _unitIndex{ constant::invalid_index::kInt32 };
+        int32   _siteIndex{ constant::invalid_index::kInt32 };
+        uint8   _bCommander{ SW_FALSE };
+
+        bool isValid() const { return _unitIndex >= 0 || _siteIndex >= 0 || _bCommander == SW_TRUE; }
+    };
+
     namespace
     {
         struct ConquestSimulationInternal

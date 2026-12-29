@@ -56,6 +56,7 @@
 
 namespace sw
 {
+    struct GuildResult;
     class IAccountNameIndex;
     class ILedgerPolicy;
     class ServiceIndexTable;
@@ -141,9 +142,9 @@ namespace sw
         int64 _funds{ 0 };
     };
 
-    /** @brief 길드 버프 정의입니다. */
+    /** @brief 길드에 걸리는 효과 하나의 값 · 조건입니다. 버프와 거점 정의가 상속합니다. */
     REFLECT()
-    struct GuildBuffDef
+    struct GuildEffectDef
     {
         REFLECT_BODY();
         PROPERTY( Required, MaxCount = GuildLimit::kMaxIDSize )
@@ -156,25 +157,22 @@ namespace sw
         int64 _cost{ 0 };
         PROPERTY( Min = 1 )
         int32 _minLevel{ 1 };
+    };
+
+    /** @brief 길드 버프 정의입니다. */
+    REFLECT()
+    struct GuildBuffDef : GuildEffectDef
+    {
+        REFLECT_BODY();
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _duration{};
     };
 
     /** @brief 길드 거점 정의입니다. 가진 길드에 효과가 걸립니다. */
     REFLECT()
-    struct GuildBaseDef
+    struct GuildBaseDef : GuildEffectDef
     {
         REFLECT_BODY();
-        PROPERTY( Required, MaxCount = GuildLimit::kMaxIDSize )
-        string _id{};
-        PROPERTY( Required )
-        GuildEffect _effect{ GuildEffect::ExperienceBonus };
-        PROPERTY( Required, Min = 1, Max = 100 )
-        int32 _percent{ 0 };
-        PROPERTY( Min = 0 )
-        int64 _cost{ 0 };
-        PROPERTY( Min = 1 )
-        int32 _minLevel{ 1 };
         PROPERTY()
         GuildBaseTier _tier{ GuildBaseTier::Node };
     };
@@ -280,8 +278,8 @@ namespace sw
         int32              _experiencePercent{ 100 }; ///< 요청한 사람의 경험치 배율(%, `IExperienceRateSource`). CheckIn · Donate 가 쓴다
     };
 
-    /** @brief 요청 하나의 완료입니다. */
-    struct GuildCompletion
+    /** @brief 요청한 사람에게 돌려주는 결과입니다. 로직의 작업 결과와 완료가 상속하고, 옮길 때 이 묶음을 통째로 옮깁니다. */
+    struct GuildReplyContent
     {
         GuildInfo                   _info{};              ///< Create 에서는 id 와 이름이고 Get 에서는 멤버까지 담는다
         vector<GuildStorageItem>    _listStorage{};       ///< ListStorage 는 창고 한 쪽, Deposit · Withdraw 는 옮긴 자산의 창고 잔액 하나이다
@@ -291,28 +289,13 @@ namespace sw
         GuildActivityInfo           _activity{};          ///< 활동 요청(ViewActivity · CheckIn · Donate · ActivateBuff · ClaimBase)의 결과이다
         GuildBrowseInfo             _browse{};            ///< Browse 의 결과이다
         vector<LedgerBalanceChange> _listBalanceChange{}; ///< 창고 · 납품 · 몫 돌려주기가 바꾼 계정 잔액이다. 서비스가 경제 키트의 알림 창구에 넘긴다
-        uint64                      _requestTag{ 0 };
         SocialServiceResult         _result{ SocialResult::Ok };
     };
 
-    /** @brief 작업 하나가 정한 결과입니다. 서비스가 완료, 알림, 이벤트로 나눕니다. */
-    struct GuildResult
+    /** @brief 요청 하나의 완료입니다. */
+    struct GuildCompletion : GuildReplyContent
     {
-        GuildInfo                   _info{};
-        vector<GuildStorageItem>    _listStorage{};
-        vector<GuildApplication>    _listApplication{};
-        vector<GuildStorageGrant>   _listGrant{};
-        vector<AccountID>           _listNotifyMember{};  ///< GuildChanged 를 받을 멤버이다
-        GuildStorageCursor          _storageNextCursor{}; ///< ListStorage 의 다음 쪽 커서이다
-        GuildActivityInfo           _activity{};
-        GuildBrowseInfo             _browse{};
-        vector<LedgerBalanceChange> _listBalanceChange{};
-        AccountID                   _invitedID{ kInvalidAccountID };
-        AccountID                   _joinedID{ kInvalidAccountID };
-        AccountID                   _leftID{ kInvalidAccountID };
-        AccountID                   _attachedID{ kInvalidAccountID };
-        uint64                      _guildID{ 0 };
-        SocialServiceResult         _result{ SocialResult::Ok };
+        uint64 _requestTag{ 0 };
     };
 
     /**

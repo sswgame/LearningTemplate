@@ -65,18 +65,6 @@ namespace sw
         int32 _maxHealers{ 3 };
     };
 
-    /** @brief 스킬 체크 창에 판정 폭(`TimingWindow`)과 함께 적는 키트의 칸입니다(`<Window grade="Great" bonus="0.02">`). */
-    REFLECT()
-    struct AsymmetricHorrorSkillCheckWindowDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _grade{};
-        PROPERTY()
-        optional<float32> _bonus{}; ///< 이 등급이 더하는 진행량이다. 비면 더하지 않는다
-    };
-
     /** @brief 스킬 체크 수치입니다(`<SkillCheck>`). 창(`<Window grade early late score bonus>`)은 기반 `TimingJudge` 가 판정합니다. */
     REFLECT()
     struct AsymmetricHorrorSkillCheckDef
@@ -271,18 +259,6 @@ namespace sw
         hashed_string _category{};
         PROPERTY( Required )
         float32 _points{ 0.0f };
-    };
-
-    /** @brief `<Category id="Objectives" cap="8000"/>` — 블러드포인트 범주 하나의 상한입니다. */
-    REFLECT()
-    struct AsymmetricHorrorScoreCategoryDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Required, Min = 0.0 )
-        float32 _cap{ 0.0f }; ///< 0 이면 상한이 없다
     };
 
     /**

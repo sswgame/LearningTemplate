@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
+#include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
@@ -34,6 +35,15 @@
 
 namespace sw::editor
 {
+    /** @brief 굽기 결과의 요약입니다. */
+    struct OutfitAtlasBakeResult
+    {
+        uint32         _partCount{ 0 };
+        uint32         _vertexCount{ 0 };
+        string         _meshPath{};
+        vector<string> _listTexturePath{};
+    };
+
     namespace
     {
         struct OutfitAtlasDefInternal

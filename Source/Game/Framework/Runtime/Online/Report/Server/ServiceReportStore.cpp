@@ -11,6 +11,12 @@
 
 namespace sw
 {
+    /** @brief 처리한 신고의 키입니다. 칸은 열린 키와 같다. */
+    struct ServiceReportStore::ClosedKeyLayout
+    {
+        static constexpr const utf8* kLayout = "closed/%t/%x.%x";
+    };
+
     namespace
     {
         struct ServiceReportStoreInternal

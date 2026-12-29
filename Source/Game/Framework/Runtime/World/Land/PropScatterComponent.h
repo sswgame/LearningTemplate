@@ -14,7 +14,7 @@
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Rendering/Graphics/Material/Material.h"
-#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/World/Environment/Foliage/FoliageComponent.h"
 #include "Engine/World/Environment/Placement/PlacementRule.h"
 #include "Engine/World/Object/Component/Component.h"
 
@@ -29,25 +29,6 @@ namespace sw
     {
         Edge = 0, ///< 영역 네 변을 따라 한 줄(잔디 가장자리의 나무)
         Fill,     ///< 영역 안쪽 격자(숲 · 꽃밭)
-    };
-
-    /**
-     * @brief 고를 수 있는 모델 하나입니다. 메시 경로와 뽑힐 비중, 구간마다의 머티리얼을 담습니다.
-     * @details 구간이 없으면 메시 전체를 컴포넌트의 머티리얼(`_materialPath`) 하나로 그린다. 구간이 있으면 첫 구간은 주 메시 컴포넌트가, 나머지는
-     *          `MeshSectionComponent` 가 같은 메시를 빌려 그린다 — 언리얼 Foliage(HISM)가 메시의 머티리얼 슬롯마다 그리는 것과 같은 나눔이고, 씬에 손으로 둔 구간 모델
-     *          (놀이공원 벤치 · 농장 나무)과 같은 모양이다.
-     */
-    REFLECT()
-    struct SW_GAME_API PropScatterModel
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Tooltip = "Mesh asset path or built-in shape name" )
-        AssetRef<MeshAssetFormat> _meshID;
-        PROPERTY( Min = 0.0 )
-        float32 _weight{ 1.0f };
-        PROPERTY( Tooltip = "Section materials; empty draws the whole mesh with the component material" )
-        vector<MeshSectionMaterial> _listSection{};
     };
 
     /** @brief 흩뿌리기 설정입니다. 컴포넌트가 칸 하나로 들고 계산 입력(`PropScatterParams`)이 그대로 싣는다 — 기본값은 이 선언 한 곳이다. */
@@ -79,7 +60,7 @@ namespace sw
     /** @brief 흩뿌리기의 입력입니다. 컴포넌트의 설정 · 모델에 마스크 모양을 더한 것이며, 계산은 씬 없이 테스트할 수 있습니다. */
     struct PropScatterParams
     {
-        vector<PropScatterModel>  _listModel{};
+        vector<FoliageMesh>       _listModel{};
         vector<PlacedVolumeShape> _listMaskShape{}; ///< 아무것도 놓지 않는 모양(Placement 채널 마스크 볼륨을 영역과 같은 좌표로 옮긴 것)
         PropScatterSettings       _settings{};      ///< 영역은 놓을 좌표계(프레임 로컬이나 지금 월드 원점 기준)다
     };
@@ -107,7 +88,7 @@ namespace sw
          * @details 메시가 비면 안 된다. 구간을 적은 모델은 구간마다 이름 · 머티리얼이 있어야 하고 이름이 겹치면 안 되며, 컴포넌트 머티리얼(@p componentMaterial)과
          *          함께 적으면 안 된다(어느 쪽이 그릴지 모호하다). 구간 없는 모델은 컴포넌트 머티리얼로 그린다(비면 장면 기본).
          */
-        [[nodiscard]] static expected<void> validateModels( const vector<PropScatterModel>& listModel, string_view componentMaterial );
+        [[nodiscard]] static expected<void> validateModels( const vector<FoliageMesh>& listModel, string_view componentMaterial );
     };
 
     /**
@@ -132,7 +113,7 @@ namespace sw
         void onEndPlay() override;
 
         /** @brief 고를 모델 목록을 바꿉니다. 다음 시작부터 적용됩니다. */
-        void setModels( const vector<PropScatterModel>& listModel ) { _listModel = listModel; }
+        void setModels( const vector<FoliageMesh>& listModel ) { _listModel = listModel; }
         /** @brief 플레이 시작에 스폰해 둔 소품 수입니다. */
         FUNCTION( Watch = "PropScatter.PlacedCount", Tooltip = "Props the target's scatter spawned at play start" )
         uint32 getPlacedCount() const { return static_cast<uint32>( _listSpawned.size() ); }
@@ -150,7 +131,7 @@ namespace sw
 
     private:
         PROPERTY( Category = "Scatter", DisplayName = "Models", Tooltip = "Meshes to pick from, with weights" )
-        vector<PropScatterModel> _listModel{};
+        vector<FoliageMesh> _listModel{};
         PROPERTY( Category = "Scatter", DisplayName = "Material", Tooltip = "Material of every prop; empty uses the scene default" )
         AssetRef<Material> _materialPath;
         PROPERTY( Required, Category = "Scatter", DisplayName = "Prop Name", Tooltip = "Name of the spawned objects" )

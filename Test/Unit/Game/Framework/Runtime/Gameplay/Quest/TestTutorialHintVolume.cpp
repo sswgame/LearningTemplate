@@ -9,7 +9,6 @@
 #include "Engine/World/Object/GameObject/GameObjectEvents.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
@@ -18,6 +17,7 @@
 #include "Unit/Engine/Gameplay/UserSettings/UserSettingsSubsystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 #include "Unit/Game/Framework/Runtime/Base/Trigger/TriggerComponentTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestTutorialHintVolume )
 

@@ -108,7 +108,7 @@ namespace sw
          */
         static AsyncFileHandle openNativeRange( NativeFileHandle nativeHandle, uint64 baseOffset, uint64 size, string_view path );
 
-        /** @brief 메모리에 든 바이트를 파일처럼 엽니다(`MemoryContentFileSource`). @p path 는 로그용 이름입니다. */
+        /** @brief 메모리에 든 바이트를 파일처럼 엽니다. @p path 는 로그용 이름입니다. */
         static AsyncFileHandle openMemory( shared_ptr<const vector<uint8>> pBytes, string_view path );
 
         /** @brief 열린 파일이면 true 입니다. */

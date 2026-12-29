@@ -13,6 +13,16 @@
 
 namespace sw
 {
+    /** @brief `<Funding>` 한 줄의 스키마입니다. 가상 화폐가 차감할 재원 자산입니다. */
+    REFLECT()
+    struct CurrencyFundingDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _asset{};
+    };
+
     namespace
     {
         /** @brief 재원이 모두 정의된 비가상 화폐이면 true 입니다. */
@@ -111,3 +121,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<CurrencyCatalog>::load`). 상한 정책이 이 객체를 참조로 들어 옮길 수 없으므로 다시 읽으면 떼어 낸다. */
     SW_MODULE_SHARED_ASSET_CACHE( CurrencyCatalog, CurrencyCatalog, SW_KIT_API, CurrencyCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<CurrencyCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "CurrencyCatalog.cpp.gen.inl"

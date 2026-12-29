@@ -129,16 +129,6 @@ namespace sw
         float32 _maxDistance{ 0.0f };
     };
 
-    /** @brief 파일 루트(`<PairedAnimation duration>`)의 칸입니다. */
-    REFLECT()
-    struct SW_API PairedAnimationRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Units = s )
-        Duration _duration{};
-    };
-
     /**
      * @struct PairedAnimationContentDef
      * @brief 파일 한 장의 내용 그대로입니다(타임라인 길이 · 역할 · 알림 · 고르기 조건). 에디터는 이것을 고치고 `PairedAnimationDef::makeXMLText` 로 쓴 뒤 다시 읽어 검사합니다.

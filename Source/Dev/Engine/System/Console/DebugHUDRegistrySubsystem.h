@@ -19,6 +19,8 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Dev/Engine/System/Console/DebugHUDBudgetPolicy.h"
+
 #include "Engine/Base/Module/ModuleEntryAutoRegister.h"
 
 #include "Foundation/Base/GameObjectHandle.h"
@@ -242,14 +244,6 @@ namespace sw
         bool isOverBudget( string_view section, string_view label, string_view value ) const;
 
     private:
-        /** @brief 줄 하나의 예산입니다(`setBudget`). */
-        struct Budget
-        {
-            string  _section;
-            string  _label;
-            float32 _maxValue{ 0.0f };
-        };
-
         /** @brief `subscribeEntry` 의 구독 해제입니다. 잠금을 잡고 그 섹션을 빼고, 뺐으면 판 번호를 올린다. */
         void releaseEntry( const DebugHUDSectionRegistration* pRegistration ) SW_EXCLUDES_LOCK( _mutex );
 
@@ -258,7 +252,7 @@ namespace sw
         uint64 _revision                           SW_GUARDED_BY( _mutex );
         GameObjectHandle _target                   SW_GUARDED_BY( _mutex ); ///< `setTarget` 이 정한 대상(무효면 없음)
         vector<GameObjectHandle> _listRenderHidden SW_GUARDED_BY( _mutex ); ///< `addRenderHidden`
-        vector<Budget> _listBudget                 SW_GUARDED_BY( _mutex );
+        vector<DebugHUDBudgetEntry> _listBudget    SW_GUARDED_BY( _mutex );
         vector<float32> _listFrameSecond           SW_GUARDED_BY( _mutex );
         vector<FrameHitch> _listHitch              SW_GUARDED_BY( _mutex );
         uint64 _frameNumber                        SW_GUARDED_BY( _mutex );

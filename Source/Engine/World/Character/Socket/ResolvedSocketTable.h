@@ -27,6 +27,7 @@ namespace sw
 {
     struct AppearanceGeometry;
     struct CharacterBoneArray;
+    struct SocketPoseView;
 
     /** @brief 해석된 소켓 테이블의 번호입니다. 같은 테이블에서 같은 이름은 해석을 다시 해도 같은 번호입니다. */
     using SocketID = TypedID<struct SocketIDTag, uint32, 0xFFFFFFFFu>;

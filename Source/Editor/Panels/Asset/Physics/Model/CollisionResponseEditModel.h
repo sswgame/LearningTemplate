@@ -44,13 +44,13 @@ namespace sw::editor
         /** @brief 원문을 디스크 파일 @p diskPath 에 씁니다. 실패하면 상태 줄에 까닭을 두고 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, const DiskPath& diskPath );
 
-        string captureText() const { return _text; }
+        string captureText() const { return _document._text; }
         /** @brief 되돌리기 단계의 원문을 적용합니다. 읽히지 않으면 오류를 남기고 열린 원문 · 표를 그대로 두며 false 입니다. */
         [[nodiscard]] bool applyText( string_view text );
 
-        const PhysicsSettings& getPhysicsSettings() const { return _physicsSettings; }
+        const PhysicsSettings& getPhysicsSettings() const { return _document._physicsSettings; }
         /** @brief 프로필 쌍의 응답 표입니다. 문서를 읽을 때 한 번 만들어 프레임마다 다시 만들지 않는다. */
-        const CollisionLayers& getCollisionLayers() const { return _layers; }
+        const CollisionLayers& getCollisionLayers() const { return _document._layers; }
 
         /** @brief 프로필 @p profileIndex 가 채널 @p channelIndex 에 주는 응답입니다(적지 않았으면 채널 기본). */
         CollisionResponse getResponse( uint32 profileIndex, uint32 channelIndex ) const;
@@ -80,8 +80,6 @@ namespace sw::editor
         [[nodiscard]] bool acceptText( string text );
 
     private:
-        string          _text;
-        PhysicsSettings _physicsSettings;
-        CollisionLayers _layers;
+        CollisionResponseDocument _document;
     };
 } // namespace sw::editor

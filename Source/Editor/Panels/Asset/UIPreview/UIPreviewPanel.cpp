@@ -92,25 +92,25 @@ namespace sw::editor
     class UIPreviewPanel : public EditorDocumentPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize          = EditorPanelSize::ofText( 147.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kLeftColumns          = 45.0f;
-        static constexpr float32         kLanguageComboColumns = 20.0f; ///< 언어 콤보 폭(글자 칸) — 줄바꿈 판단과 폭이 같은 값을 쓴다
-        static constexpr float32         kIndentPerLevel       = 12.0f;
-        static constexpr float32         kTreeRatio            = 0.28f; ///< 왼쪽 영역에서 위젯 트리가 차지하는 높이 비율
-        static constexpr float32         kPaletteRatio         = 0.22f; ///< 팔레트가 차지하는 높이 비율(나머지는 인스펙터)
-        static constexpr EditorPx        kHandleSize{ 9.0f };           ///< 슬롯 손잡이 한 변(96 DPI 픽셀)
-        static constexpr float32         kLayoutColorAlpha       = 0.45f;
-        static constexpr float32         kSafeZoneColorAlpha     = 0.8f;
-        static constexpr float32         kResolutionComboColumns = 25.0f; ///< 글자 칸 수
-        static constexpr float32         kThemeComboColumns      = 20.0f;
-        static constexpr float32         kScaleSliderColumns     = 19.0f;
-        static constexpr float32         kAnimationComboColumns  = 16.0f;
-        static constexpr float32         kTimelineColumns        = 29.0f;
-        static constexpr float32         kMinTextScale           = 0.75f;
-        static constexpr float32         kMaxSafeZone            = 0.1f; ///< 화면 변 대비 안전 영역의 위 끝
-        static constexpr float32         kMaxFillWeight          = 1000.0f;
-        static constexpr float32         kMaxSlotSize            = 100000.0f; ///< 크기 칸의 위 끝(UI 단위)
-        static constexpr float32         kMinIndent              = 0.001f;    ///< 깊이 0 에서도 들여쓰기 폭이 0 이 아니게 한다(0 은 스타일 기본 폭을 뜻한다)
+        static constexpr EditorTextExtent kInitialSize          = EditorTextExtent::ofText( 147.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kLeftColumns          = 45.0f;
+        static constexpr float32          kLanguageComboColumns = 20.0f; ///< 언어 콤보 폭(글자 칸) — 줄바꿈 판단과 폭이 같은 값을 쓴다
+        static constexpr float32          kIndentPerLevel       = 12.0f;
+        static constexpr float32          kTreeRatio            = 0.28f; ///< 왼쪽 영역에서 위젯 트리가 차지하는 높이 비율
+        static constexpr float32          kPaletteRatio         = 0.22f; ///< 팔레트가 차지하는 높이 비율(나머지는 인스펙터)
+        static constexpr EditorPx         kHandleSize{ 9.0f };           ///< 슬롯 손잡이 한 변(96 DPI 픽셀)
+        static constexpr float32          kLayoutColorAlpha       = 0.45f;
+        static constexpr float32          kSafeZoneColorAlpha     = 0.8f;
+        static constexpr float32          kResolutionComboColumns = 25.0f; ///< 글자 칸 수
+        static constexpr float32          kThemeComboColumns      = 20.0f;
+        static constexpr float32          kScaleSliderColumns     = 19.0f;
+        static constexpr float32          kAnimationComboColumns  = 16.0f;
+        static constexpr float32          kTimelineColumns        = 29.0f;
+        static constexpr float32          kMinTextScale           = 0.75f;
+        static constexpr float32          kMaxSafeZone            = 0.1f; ///< 화면 변 대비 안전 영역의 위 끝
+        static constexpr float32          kMaxFillWeight          = 1000.0f;
+        static constexpr float32          kMaxSlotSize            = 100000.0f; ///< 크기 칸의 위 끝(UI 단위)
+        static constexpr float32          kMinIndent              = 0.001f;    ///< 깊이 0 에서도 들여쓰기 폭이 0 이 아니게 한다(0 은 스타일 기본 폭을 뜻한다)
 
         /** @brief 레이아웃 사각형 · 안전 영역 선의 색입니다(테마 토큰 — 정보색 · 오류색을 반투명으로). */
         static Color getLayoutColor() { return SW_THEME_COLOR( "Signal", "Info" ).withAlpha( kLayoutColorAlpha ); }

@@ -60,15 +60,7 @@ namespace sw
         static void collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListNetObjectID );
 
     private:
-        /** @brief 시각 하나의 앞뒤 프레임입니다. 몸마다 같으므로 `collectAt` 은 한 번만 찾는다. */
-        struct FramePair
-        {
-            const vector<LagRecord>* _pLow{ nullptr };
-            const vector<LagRecord>* _pHigh{ nullptr };
-            uint32                   _lowTick{ 0 };
-            uint32                   _highTick{ 0 };
-            float64                  _tick{ 0.0 }; ///< 기억 범위로 자른 시각
-        };
+        struct FramePair;
 
         static const LagRecord* findRecord( const vector<LagRecord>& listRecord, uint32 netObjectID );
         /** @brief @p pFrame 에서 @p inoutCursor 칸을 먼저 보고 아니면 처음부터 찾습니다. 찾으면 커서를 그다음 칸으로 옮깁니다. 몸 id 는 한 프레임 안에서 유일하다(`record` 의 계약). */

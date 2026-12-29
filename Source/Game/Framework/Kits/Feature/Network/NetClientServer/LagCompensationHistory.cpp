@@ -10,6 +10,16 @@
 
 namespace sw
 {
+    /** @brief 시각 하나의 앞뒤 프레임입니다. 몸마다 같으므로 `collectAt` 은 한 번만 찾는다. */
+    struct LagCompensationHistory::FramePair
+    {
+        const vector<LagRecord>* _pLow{ nullptr };
+        const vector<LagRecord>* _pHigh{ nullptr };
+        uint32                   _lowTick{ 0 };
+        uint32                   _highTick{ 0 };
+        float64                  _tick{ 0.0 }; ///< 기억 범위로 자른 시각
+    };
+
     LagCompensationHistory::LagCompensationHistory( int32 capacity )
         : _listFrame{}
     {

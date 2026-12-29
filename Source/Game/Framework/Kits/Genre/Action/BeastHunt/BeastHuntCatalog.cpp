@@ -17,6 +17,16 @@
 
 namespace sw
 {
+    /** @brief `<Loadout>` 의 `<Piece>` 한 줄입니다. */
+    REFLECT()
+    struct BeastHuntPieceParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _armor{};
+    };
+
     namespace
     {
         struct BeastHuntCatalogInternal
@@ -299,3 +309,5 @@ namespace sw
 
     SW_MODULE_SHARED_ASSET_CACHE( BeastHuntCatalog, BeastHuntCatalog, SW_KIT_API, BeastHuntCatalog::kAssetType.withLoader( AssetTypeLoader::of<BeastHuntCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "BeastHuntCatalog.cpp.gen.inl"

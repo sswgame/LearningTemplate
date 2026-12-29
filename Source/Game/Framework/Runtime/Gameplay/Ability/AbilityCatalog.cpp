@@ -22,6 +22,64 @@
 
 namespace sw
 {
+    /** @brief 이펙트의 모디파이어(`<Modifier …/>`) 칸입니다. `backing` 은 AttributeBased, `name` 은 SetByCaller 에서 필수다(읽기가 본다). */
+    REFLECT()
+    struct AbilityModifierParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _attribute{};
+        PROPERTY()
+        AttributeModOp _op{ AbilityEffectModifier{}._op };
+        PROPERTY()
+        EffectMagnitudeSource _source{ AbilityEffectModifier{}._magnitudeSource };
+        PROPERTY()
+        float32 _magnitude{ AbilityEffectModifier{}._scalableMagnitude._baseValue };
+        PROPERTY()
+        float32 _perLevel{ AbilityEffectModifier{}._scalableMagnitude._perLevel };
+        PROPERTY( Name = "table" )
+        vector<float32> _listTableValue{}; ///< 레벨 1 부터의 값 목록(`"0,20,45"`). 적으면 `magnitude` · `perLevel` 대신 쓴다
+        PROPERTY()
+        float32 _coefficient{ AbilityEffectModifier{}._coefficient };
+        PROPERTY()
+        float32 _pre{ AbilityEffectModifier{}._preMultiplyAdditive };
+        PROPERTY()
+        float32 _post{ AbilityEffectModifier{}._postMultiplyAdditive };
+        PROPERTY()
+        hashed_string _backing{};
+        PROPERTY()
+        hashed_string _name{};
+        PROPERTY()
+        string _from{}; ///< `Target` 이면 맞는 쪽을 읽는다(그 밖은 쏜 쪽)
+    };
+
+    /** @brief 클래스 이름 하나를 받는 원소(`<Execution class>` · `<AttributeSet class>`)의 칸입니다. 실행 클래스의 인자는 그 클래스가 읽는다. */
+    REFLECT()
+    struct AbilityClassParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _class{};
+    };
+
+    /** @brief 피해 실행(`<Execution class="Damage" setByCaller attackPowerCoefficient base/>`)의 인자입니다. 셋 다 필수다. */
+    REFLECT()
+    struct DamageExecutionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _class{};
+        PROPERTY( Required )
+        hashed_string _setByCaller{};
+        PROPERTY( Required )
+        float32 _attackPowerCoefficient{ 0.0f };
+        PROPERTY( Required )
+        float32 _base{ 0.0f };
+    };
+
     namespace
     {
         struct AbilityCatalogInternal
@@ -582,3 +640,5 @@ namespace sw
     /** @brief `AbilityCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Abilities, AbilityCatalog, SW_GAME_API, AbilityCatalog::kAssetType.withLoader( AssetTypeLoader::of<AbilityCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "AbilityCatalog.cpp.gen.inl"

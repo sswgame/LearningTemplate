@@ -862,12 +862,7 @@ namespace sw
          */
         RHIDescriptorIndex allocateBindlessIndex() SW_REQUIRES_LOCK( _bindless._mutex );
 
-        /** @brief 힙 인덱스 하나가 가리키는 두 디스크립터입니다. 온라인 힙의 CPU 핸들과 오프라인 힙의 CPU 핸들입니다. */
-        struct BindlessHandleSet
-        {
-            D3D12_CPU_DESCRIPTOR_HANDLE _cpu{};
-            D3D12_CPU_DESCRIPTOR_HANDLE _offline{};
-        };
+        struct BindlessHandleSet;
         /**
          * @brief 힙 인덱스의 디스크립터 핸들 쌍을 계산합니다.
          * @details 뷰는 온라인 힙과 오프라인 힙에 같이 만듭니다(슬롯 테이블 t#/u# 은 오프라인에서 온라인 블록으로 복사합니다).

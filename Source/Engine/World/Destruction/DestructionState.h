@@ -156,13 +156,7 @@ namespace sw
             float32 _capacity;
             uint32  _pairIndex;
         };
-        /** @brief 붙은 덩어리의 노드 사이 이웃 관계(인덱스는 `listNode` 안의 위치)와, 쌍마다 연결들 · 지지 세기입니다. */
-        struct OverloadGraph
-        {
-            vector<vector<OverloadNeighbor>> _listNeighbor;
-            vector<vector<uint32>>           _listPairLink;
-            vector<float32>                  _listPairCapacity;
-        };
+        struct OverloadGraph;
         /** @brief 이웃 쌍(작은 인덱스에서 큰 인덱스로)마다 맞닿은 넓이와 그 사이의 연결들을 구합니다. */
         void computeOverloadGraph( const vector<uint32>& listNode, OverloadGraph& outGraph ) const;
         /** @brief 앵커에서 너비 우선으로 깊이(앵커까지 몇 단계인지)를 구합니다. 큐는 너비 우선 방문 순서입니다. */

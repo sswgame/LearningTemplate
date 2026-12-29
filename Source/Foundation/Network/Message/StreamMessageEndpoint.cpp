@@ -23,6 +23,13 @@
 
 namespace sw
 {
+    /** @brief 봉투 머리에서 읽은 크기입니다. */
+    struct NetCompressionDesc::EnvelopeHeader
+    {
+        int32 _rawSize{ 0 };    ///< 풀면 나올 크기(상한 · 비율을 지난 값)
+        int32 _headerSize{ 0 }; ///< 압축 바이트가 시작하는 자리
+    };
+
     namespace
     {
         ENUM()

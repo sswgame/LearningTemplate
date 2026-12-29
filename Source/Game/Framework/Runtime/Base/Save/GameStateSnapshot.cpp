@@ -43,6 +43,13 @@
 
 namespace sw
 {
+    /** @brief 다시 선 오브젝트 하나에 돌려줄 컴포넌트 상태입니다. */
+    struct GameStateSnapshot::RestoredState
+    {
+        uint64        _objectID;
+        vector<uint8> _bytes;
+    };
+
     namespace
     {
         /**
@@ -76,12 +83,12 @@ namespace sw
         /** @brief 봉투 넷째 섹션(씬 몫)을 푼 것입니다. */
         struct ScenePart
         {
-            vector<Scene::SavedFileID>         _listFileID;  ///< 찍은 오브젝트 id → 파일 id(`_objectID` 는 찍은 실행의 id)
-            vector<SpawnedChildID>             _listDerived; ///< 찍을 때 살아 있던 파생 오브젝트의 정체(찍은 id 차례)
-            SceneStreamingSubsystem::SaveState _streaming;
-            SceneDataLayerSubsystem::SaveState _dataLayers;
-            SceneSubLevelSubsystem::SaveState  _subLevels;
-            double3                            _worldOrigin{}; ///< 씬 섹션 오브젝트의 자리가 기준한 월드 원점(`Scene::getWorldOrigin`) — 오브젝트를 만들기 전에 돌린다(셀 · 레이어 · 하위 레벨의 떠 둔 상태는 엔티티마다 원점을 든다)
+            vector<SceneDocument::StateReference> _listFileID;  ///< 찍은 오브젝트 id → 파일 id(`_objectID` 는 찍은 실행의 id)
+            vector<SpawnedChildID>                _listDerived; ///< 찍을 때 살아 있던 파생 오브젝트의 정체(찍은 id 차례)
+            SceneStreamingSubsystem::SaveState    _streaming;
+            SceneDataLayerSubsystem::SaveState    _dataLayers;
+            SceneSubLevelSubsystem::SaveState     _subLevels;
+            double3                               _worldOrigin{}; ///< 씬 섹션 오브젝트의 자리가 기준한 월드 원점(`Scene::getWorldOrigin`) — 오브젝트를 만들기 전에 돌린다(셀 · 레이어 · 하위 레벨의 떠 둔 상태는 엔티티마다 원점을 든다)
 
             /** @brief 쓰기 · 읽기(검증 — 씬을 건드리지 않는다) 한 선언입니다. 잘렸거나 셀 · 레이어 · 하위 레벨 몫을 풀지 못하면 읽기가 진다. */
             SW_DECLARE_STATE_IO();
@@ -260,10 +267,10 @@ namespace sw
                 {
                     const uint64 fileID = pScene->findFileID( pObject->getObjectID() );
                     if ( fileID != 0 )
-                        part._listFileID.push_back( Scene::SavedFileID{ pObject->getObjectID(), fileID } );
+                        part._listFileID.push_back( SceneDocument::StateReference{ pObject->getObjectID(), fileID } );
                 } );
                 // 같은 상태면 같은 바이트여야 키끼리 견줄 수 있어 순회 차례 대신 id 차례로 적는다.
-                VectorUtil::sort( part._listFileID, []( const Scene::SavedFileID& lhs, const Scene::SavedFileID& rhs )
+                VectorUtil::sort( part._listFileID, []( const SceneDocument::StateReference& lhs, const SceneDocument::StateReference& rhs )
                 { return lhs._objectID < rhs._objectID; } );
                 // 파생 오브젝트는 씬 섹션에 없다. 주인 안의 자리를 적어 두면 복원이 주인이 다시 세운 것과 짝짓는다(`mapDerived`).
                 // 주인이 파생이어도 적는다(플레이어가 세운 몸의 외형 부품). 복원이 그 주인을 먼저 짝지은 뒤 찾는다.
@@ -312,13 +319,13 @@ namespace sw
              */
             static void apply( Scene& scene, ScenePart& inoutPart, const unordered_map<uint64, uint64>& mapObjectID )
             {
-                vector<Scene::SavedFileID> listFileID;
+                vector<SceneDocument::StateReference> listFileID;
                 listFileID.reserve( inoutPart._listFileID.size() );
-                for ( const Scene::SavedFileID& entry : inoutPart._listFileID )
+                for ( const SceneDocument::StateReference& entry : inoutPart._listFileID )
                 {
                     const auto liveIt = mapObjectID.find( entry._objectID );
                     if ( liveIt != mapObjectID.end() )
-                        listFileID.push_back( Scene::SavedFileID{ liveIt->second, entry._fileID } );
+                        listFileID.push_back( SceneDocument::StateReference{ liveIt->second, entry._fileID } );
                 }
                 scene.rebindRestoredFileIDs( listFileID );
                 // 켜진 레이어가 먼저다. 스트리밍 셀 조각도 레이어로 오른다.
@@ -333,13 +340,13 @@ namespace sw
              *          짝 열쇠는 파일 id 하나다. 씬의 파일 id 표가 셀 · 레이어 · 하위 레벨을 통틀어 오브젝트마다 하나라 셀 좌표를 함께 들 까닭이 없다.
              *          읽는 중에 찍힌 하위 레벨은 문서 읽기를 여기서 기다린다(복원은 이미 멈춤 자리라 한 번 기다리는 편이 짝 없는 바디보다 낫다).
              */
-            static void restoreHeldContent( Scene& scene, const vector<Scene::SavedFileID>& listSavedFileID, unordered_map<uint64, uint64>& inoutMapObjectID )
+            static void restoreHeldContent( Scene& scene, const vector<SceneDocument::StateReference>& listSavedFileID, unordered_map<uint64, uint64>& inoutMapObjectID )
             {
                 GameObjectManager& manager = *scene.getObjectManager();
                 manager.getSubsystem<SceneDataLayerSubsystem>().update( GameSeconds{ 0.0f } ); // `applySaveState` 가 다시 지으라고 표시한 묶음을 다음 프레임 대신 지금 짓는다
                 manager.getSubsystem<SceneStreamingSubsystem>().instantiateRestoredCells();
                 manager.getSubsystem<SceneSubLevelSubsystem>().instantiateRestoredSubLevels();
-                for ( const Scene::SavedFileID& entry : listSavedFileID )
+                for ( const SceneDocument::StateReference& entry : listSavedFileID )
                 {
                     if ( ContainerUtil::contains( inoutMapObjectID, entry._objectID ) )
                         continue;
@@ -409,7 +416,7 @@ namespace sw
 
         void ScenePart::serializeState( StateIO& io )
         {
-            io.list( _listFileID, sizeof( uint64 ) * 2, [&io]( Scene::SavedFileID& entry )
+            io.list( _listFileID, sizeof( uint64 ) * 2, [&io]( SceneDocument::StateReference& entry )
             {
                 io.value( entry._objectID );
                 io.value( entry._fileID );

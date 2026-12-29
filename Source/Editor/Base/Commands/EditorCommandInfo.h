@@ -70,17 +70,6 @@ namespace sw::editor
         string _label{};
     };
 
-    /** @brief 명령 표시 파일 한 벌(`*.commands.xml`)입니다. */
-    REFLECT()
-    struct EditorCommandInfoTable
-    {
-        REFLECT_BODY();
-        PROPERTY( Required, Tooltip = "Commands of the module" )
-        vector<EditorCommandInfo> _listCommand;
-        PROPERTY( Tooltip = "Names of the menus this file's rows open (a module that only adds items to an existing menu has none)" )
-        vector<EditorMenuText> _listMenu;
-    };
-
     /** @brief 모듈 하나가 명령 표시 파일을 더하는 등록 줄입니다(`SW_EDITOR_COMMAND_INFO`). */
     struct EditorCommandInfoRegistration : EditorExtensionRegistration
     {

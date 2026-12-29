@@ -35,25 +35,11 @@ namespace sw
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "REPW" );
     };
 
-    /** @brief 조건 `questDone` 이 읽는 그 플레이어의 일지입니다. */
-    struct PlayerQuestContextKey
-    {
-        using Type                      = const QuestLog;
-        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "PQST" );
-    };
-
     /** @brief 동작이 날짜(하루 · 주 횟수)를 읽는 월드 상태입니다. */
     struct PlayerWorldContextKey
     {
         using Type                      = const GameStateComponent;
         static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "PWLD" );
-    };
-
-    /** @brief 조건 `money` 가 읽는 그 플레이어의 지갑입니다. */
-    struct WalletContextKey
-    {
-        using Type                      = const WalletComponent;
-        static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "WLLT" );
     };
 
     /** @brief 조건 `wanted` 가 읽는 씬의 수배 단계입니다. */

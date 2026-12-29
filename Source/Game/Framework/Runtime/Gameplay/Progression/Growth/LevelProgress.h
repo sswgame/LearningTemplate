@@ -36,16 +36,6 @@ namespace sw
         float32 computeXP( int32 level ) const;
     };
 
-    /** @brief 경험치 표의 한 줄(`<Level xp>`)입니다. */
-    REFLECT()
-    struct SW_GAME_API ExperienceLevelParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 1 )
-        int32 _xp{ 1 };
-    };
-
     /**
      * @class ExperienceCurve
      * @brief 레벨 L 에서 L+1 로 오르는 데 필요한 경험치입니다. 테이블이 있으면 테이블 값을 쓰고, 없으면 `base × L^exponent + linear × L`(반올림)로 계산합니다.

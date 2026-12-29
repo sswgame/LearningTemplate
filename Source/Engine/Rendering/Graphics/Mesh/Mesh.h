@@ -31,17 +31,6 @@ namespace sw
     class MeshRenderData;
 
     /**
-     * @struct MeshSkinVertex
-     * @brief 스킨드 메시 정점 하나의 본 영향(본 번호 4개와 가중치 4개)입니다. 가중치 합은 1이고, 쓰지 않는 슬롯의 가중치는 0입니다.
-     * @details 본 번호는 메시가 따르는 스켈레톤의 본 순서다(`Skeleton`). `Mesh` 가 정점과 같은 순서, 같은 길이로 가지고 있다.
-     */
-    struct MeshSkinVertex
-    {
-        uint16  _arrJoint[4]{ 0, 0, 0, 0 };
-        float32 _arrWeight[4]{ 1.0f, 0.0f, 0.0f, 0.0f };
-    };
-
-    /**
      * @struct MeshSkinBinding
      * @brief 메시가 스켈레톤에 묶인 방식입니다 — 본마다 역 바인드(스킨 팔레트 = 역 바인드 * 모델 공간)와, 메시가 저작된 본 배치의 지문입니다.
      * @details 역 바인드는 메시의 값이다(언리얼 Skeletal Mesh 의 Ref Skeleton · 유니티 `Mesh.bindposes`). 그래서 스켈레톤 한 벌을 비율이 다른 메시가 나눠 쓰고,

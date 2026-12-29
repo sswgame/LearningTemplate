@@ -16,6 +16,14 @@
 
 namespace sw
 {
+    /** @brief 정책 항목 하나가 낸 자리입니다(`RespawnFlow` 안에서만 쓴다). */
+    struct RespawnCandidate
+    {
+        hashed_string _pointID{};
+        float3        _position{};
+        float32       _yaw{ 0.0f };
+    };
+
     namespace
     {
         struct RespawnFlowInternal

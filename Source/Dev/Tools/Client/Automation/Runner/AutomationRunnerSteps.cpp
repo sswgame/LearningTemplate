@@ -15,6 +15,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCodeUtil.h"
@@ -49,6 +50,122 @@
 
 namespace sw
 {
+    /** @brief `MouseDelta` · `Wheel` 의 인자입니다. 없는 축은 0 입니다. */
+    REFLECT()
+    struct AutomationAxisPairParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float32 _x{ 0.0f };
+        PROPERTY()
+        float32 _y{ 0.0f };
+    };
+
+    /** @brief `MousePosition` 의 인자입니다(클라이언트 영역의 비율). */
+    REFLECT()
+    struct AutomationMousePositionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _x{ 0.0f };
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _y{ 0.0f };
+    };
+
+    /** @brief `Touch` 의 인자입니다(클라이언트 영역의 비율 · 닿아 있는 프레임 수). 손가락 0 이 닿았다 뗀다 — 휴대 기기의 탭을 데스크톱 시나리오에서 흉내 낸다. */
+    REFLECT()
+    struct AutomationTouchParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _x{ 0.0f };
+        PROPERTY( Required, Min = 0, Max = 1 )
+        float32 _y{ 0.0f };
+        PROPERTY( Name = "frames", Min = 1, Max = 600 )
+        uint32 _holdFrameCount{ 1 };
+    };
+
+    /** @brief `GamepadAxis` 의 인자입니다. */
+    REFLECT()
+    struct AutomationGamepadAxisParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        uint32 _axis{ 0 };
+        PROPERTY( Required )
+        float32 _value{ 0.0f };
+        PROPERTY()
+        uint32 _pad{ 0 };
+    };
+
+    /** @brief `Text` 의 인자입니다. `composition="true"` 면 확정 글 대신 IME 조합 글(확정 전 — 한글 조합 중인 음절)로 넣습니다. */
+    REFLECT()
+    struct AutomationTextStepParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _value{};
+        PROPERTY( Name = "composition" )
+        bool _bComposition{ false }; ///< 확정 글이 아니라 조합 글로 넣는다
+    };
+
+    /** @brief `CloseWindow` 의 인자입니다. */
+    REFLECT()
+    struct AutomationCloseWindowParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Units = s )
+        Duration _within{ AutomationTimeLimits::kDefaultExitWithin };
+    };
+
+    /**
+     * @brief `ExpectExitWithin` 의 인자입니다.
+     * @details `exitCode` 는 엔진이 스스로 끝낼 때 요청한 종료 코드(`QuitRequestSubsystem`, `Config/Build/ProcessExitCodes.json` 의 수)다 — 장치 분실 정책이 `DeviceLost`(18)로
+     *          끝내는지 같은, "정해진 코드로 끝난다" 를 시나리오가 판정한다. 맞으면 시나리오는 통과(0)로 끝난다. 창 닫기로 끝나는 보통의 경우는 0 이다.
+     */
+    REFLECT()
+    struct AutomationExpectExitWithinParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0, Units = s )
+        Duration _within{ AutomationTimeLimits::kDefaultExitWithin }; // `CloseWindow` 와 같은 속성 이름
+        PROPERTY( Min = 0, Max = 255 )
+        int32 _exitCode{ 0 };
+    };
+
+    /** @brief `Fail` · `Skip` 의 인자입니다. */
+    REFLECT()
+    struct AutomationEndStepParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _reason{};
+    };
+
+    /**
+     * @brief `SkipUnless` 의 인자입니다. 감시 값(`watch`)이 0 이면 시나리오를 건너뛰고(Skipped), 0 이 아니면 다음 단계로 간다.
+     * @details 장치 능력이 없어 그 그림을 그리지 않는다고 선언된 백엔드(예: `RHI.MaterialTessellation` — 변위 머티리얼)에서 시나리오가 그 능력을 요구할 때 쓴다.
+     *          조용히 통과시키지 않고 보고에 건너뛴 까닭이 남는다. 감시 값을 못 읽으면 실패다.
+     */
+    REFLECT()
+    struct AutomationSkipUnlessParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _watch{};
+        PROPERTY( Required )
+        string _reason{};
+    };
+
     /**
      * @struct AutomationRunnerEngineSteps
      * @brief 실행기 상태(가상 입력 원천, 스크린샷 대기열, 종료 시한)를 직접 만지는 엔진 단계의 준비 · 실행 · 차례 함수입니다. `AutomationRunner` 의 friend 입니다.
@@ -915,3 +1032,5 @@ namespace sw
     SW_AUTOMATION_STEP( runnerSkip, "Skip", &AutomationRunnerEngineSteps::runSkip, AutomationStepSchema::of<AutomationEndStepParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( runnerSkipUnless, "SkipUnless", &AutomationRunnerEngineSteps::runSkipUnless, AutomationStepSchema::of<AutomationSkipUnlessParams>(), AutomationStepDesc{}, Simulation );
 } // namespace sw
+
+#include "AutomationRunnerSteps.cpp.gen.inl"

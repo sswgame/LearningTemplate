@@ -146,7 +146,7 @@ namespace sw
             SW_LOG_ERROR_ID( "ExtractionRaidCatalog.NoAmmo", "ExtractionRaidCatalog: 아이템 카탈로그에 탄(<%#>)이 하나도 없습니다", ExtractionRaidAmmoFragment::kFragmentName );
             bValid = false;
         }
-        for ( const ExtractionRaidSupplyDef& supply : _listSupply )
+        for ( const ItemStackParams& supply : _listSupply )
         {
             bValid = validateItem( items, "Supply", supply._item.key(), supply._item.key() ) && bValid;
         }

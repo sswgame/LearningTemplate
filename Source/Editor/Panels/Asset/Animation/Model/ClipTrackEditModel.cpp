@@ -42,17 +42,8 @@ namespace sw::editor
             static string makeEntryText( const ClipTrackContent& content )
             {
                 JSONDocument document;
-                ModelImportAnimation::writeClipExtra( document.makeObject(), content._loopMode, content._listNotify, content._listCurve );
+                ModelImportAnimation::writeClipExtra( document.makeObject(), content );
                 return document.getRoot().describe();
-            }
-
-            static ClipTrackContent makeContent( const ModelImportAnimation::ClipExtra& extra )
-            {
-                ClipTrackContent content;
-                content._listNotify = extra._listNotify;
-                content._listCurve  = extra._listCurve;
-                content._loopMode   = extra._loopMode;
-                return content;
             }
 
             /** @brief 적을 것이 없는 줄이면 true 입니다(파일에 빈 객체를 남기지 않는다). */
@@ -195,11 +186,11 @@ namespace sw::editor
         const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
         const bool         bNoDataFile  = FileUtil::isRegularFile( clipDataPath ) == false;
         writer.acceptRead( AssetReadBaseline{ clipDataPath } );
-        unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+        unordered_map<string, ClipTrackContent> mapExtra;
         if ( ModelImportAnimation::readClipData( sourcePath, mapExtra ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "The clip data next to the source model could not be read", sourcePath.str() } );
         const auto itExtra = mapExtra.find( string( clipName ) );
-        _content           = itExtra != mapExtra.end() ? ClipTrackEditModelInternal::makeContent( itExtra->second ) : ClipTrackContent{};
+        _content           = itExtra != mapExtra.end() ? itExtra->second : ClipTrackContent{};
         _state.reset( ClipTrackEditModelInternal::makeEntryText( _content ) );
         _sourcePath     = sourcePath;
         _clipName       = clipName;
@@ -237,7 +228,7 @@ namespace sw::editor
         const JSONValue clips = ModelImportAnimation::makeClipTable( document );
         for ( const ClipTrackEntry& entry : listEntry )
         {
-            ModelImportAnimation::writeClipExtra( clips.set( entry._name ), entry._content._loopMode, entry._content._listNotify, entry._content._listCurve );
+            ModelImportAnimation::writeClipExtra( clips.set( entry._name ), entry._content );
         }
         return document.dump( ClipTrackEditModelInternal::kTextIndent );
     }
@@ -257,7 +248,7 @@ namespace sw::editor
             return unexpected( Error{ ErrorType::AccessDenied, "Not saved - the clip data file was created after the clip was opened, save again to overwrite it", clipDataPath.str() } );
         }
         // 다른 클립의 줄은 지금 디스크의 것을 싣는다 — 연 뒤 바깥에서 고친 줄을 옛 사본으로 덮지 않는다.
-        unordered_map<string, ModelImportAnimation::ClipExtra> mapExtra;
+        unordered_map<string, ClipTrackContent> mapExtra;
         if ( ModelImportAnimation::readClipData( _sourcePath, mapExtra ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "The clip data on disk could not be read - fix it before saving", _sourcePath.str() } );
         vector<ClipTrackEntry> listEntry;
@@ -265,7 +256,7 @@ namespace sw::editor
         for ( const auto& [name, extra] : mapExtra )
         {
             if ( name != _clipName )
-                listEntry.push_back( ClipTrackEntry{ name, ClipTrackEditModelInternal::makeContent( extra ) } );
+                listEntry.push_back( ClipTrackEntry{ name, extra } );
         }
         if ( ClipTrackEditModelInternal::isEmptyContent( _content ) == false )
             listEntry.push_back( ClipTrackEntry{ _clipName, _content } );

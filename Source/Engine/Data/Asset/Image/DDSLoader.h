@@ -12,37 +12,36 @@
 namespace sw
 {
     /**
-     * @struct DDSImageData
-     * @brief DDS 파일에서 파싱한 텍스처 데이터입니다(헤더 정보와 픽셀 · 블록 데이터).
+     * @struct DDSHeaderInfo
+     * @brief DDS 머리(매직 · 머리 · DX10 머리)를 푼 결과입니다 — 픽셀을 읽지 않고 크기 · 형식 · 밉 · 층과 픽셀이 시작하는 자리를 안다(`DDSLoader::parseHeader`).
      */
-    struct DDSImageData
+    struct SW_API DDSHeaderInfo
     {
-        vector<uint8>          _bytes;
-        uint32                 _width;
-        uint32                 _height;
-        uint32                 _depth;
-        uint32                 _mipCount;
-        uint32                 _layerCount; ///< 배열 원소 × 큐브 면(평면 텍스처는 1) — 바이트는 층마다 밉 사슬 하나씩이다
-        uint32                 _dxgiFormat;
-        uint32                 _dataOffset; ///< 파일 처음에서 픽셀이 시작하는 자리(매직 + 머리 + DX10 머리) — 밉 범위를 파일 구간으로 바꿀 때 쓴다(`Texture2D::makeMipLayout`)
-        uint8                  _bCompressed : 1;
-        uint8                  _bIsBgra     : 1;
-        [[maybe_unused]] uint8 _reserved    : 6;
+        uint32       _width{ 0 };
+        uint32       _height{ 0 };
+        uint32       _depth{ 1 };
+        uint32       _mipCount{ 1 };
+        uint32       _layerCount{ 1 }; ///< 배열 원소 × 큐브 면 — 바이트는 층마다 밉 사슬 하나씩이다
+        uint32       _dxgiFormat{ 0 };
+        uint32       _dataOffset{ 0 }; ///< 파일 처음에서 픽셀이 시작하는 자리(매직 + 머리 + DX10 머리) — 밉 범위를 파일 구간으로 바꿀 때 쓴다(`Texture2D::makeMipLayout`)
+        DDSFormatRow _formatRow{};     ///< 형식의 블록 크기(읽기가 쓰는 표의 줄)
+        uint8        _bIsBgra{ 0 };
+        uint8        _bCompressed{ 0 };
+        uint8        _bOpaqueAlpha{ 0 }; ///< 알파 마스크가 없는 RGBX 를 RGBA 형식으로 읽는다 — 읽은 픽셀의 알파를 255 로 채워야 한다
 
-        DDSImageData()
-            : _bytes{}
-            , _width{ 0 }
-            , _height{ 0 }
-            , _depth{ 1 }
-            , _mipCount{ 1 }
-            , _layerCount{ 1 }
-            , _dxgiFormat{ 0 }
-            , _dataOffset{ 0 }
-            , _bCompressed{ SW_FALSE }
-            , _bIsBgra{ SW_FALSE }
-            , _reserved{ 0 }
-        {
-        }
+        /** @brief 층 하나 · 밉 하나의 바이트입니다(블록 수 × 블록 바이트 × 그 밉의 깊이). */
+        [[nodiscard]] uint64 computeMipBytes( uint32 mip ) const;
+        /** @brief 머리가 말하는 픽셀 바이트 전체입니다(층 × 밉 사슬) — 파일 길이는 `_dataOffset` 에 이것을 더한 것과 같아야 한다. */
+        [[nodiscard]] uint64 computePayloadBytes() const;
+    };
+
+    /**
+     * @struct DDSImageData
+     * @brief DDS 파일에서 읽은 텍스처입니다(머리 `DDSHeaderInfo` 와 픽셀 · 블록 데이터).
+     */
+    struct DDSImageData : DDSHeaderInfo
+    {
+        vector<uint8> _bytes{};
 
         /**
          * @brief 쓸 수 있는 이미지인지 반환합니다. 픽셀 · 크기 · 포맷이 모두 있어야 합니다.
@@ -75,30 +74,6 @@ namespace sw
         uint32 _bMask;
         uint32 _aMask;
         uint32 _dxgiFormat;
-    };
-
-    /**
-     * @struct DDSHeaderInfo
-     * @brief DDS 머리(매직 · 머리 · DX10 머리)를 푼 결과입니다 — 픽셀을 읽지 않고 크기 · 형식 · 밉 · 층과 픽셀이 시작하는 자리를 안다(`DDSLoader::parseHeader`).
-     */
-    struct SW_API DDSHeaderInfo
-    {
-        uint32       _width{ 0 };
-        uint32       _height{ 0 };
-        uint32       _depth{ 1 };
-        uint32       _mipCount{ 1 };
-        uint32       _layerCount{ 1 }; ///< 배열 원소 × 큐브 면 — 바이트는 층마다 밉 사슬 하나씩이다
-        uint32       _dxgiFormat{ 0 };
-        uint32       _dataOffset{ 0 }; ///< 파일 처음에서 픽셀이 시작하는 자리(매직 + 머리 + DX10 머리)
-        DDSFormatRow _formatRow{};     ///< 형식의 블록 크기(읽기가 쓰는 표의 줄)
-        uint8        _bIsBgra{ 0 };
-        uint8        _bCompressed{ 0 };
-        uint8        _bOpaqueAlpha{ 0 }; ///< 알파 마스크가 없는 RGBX 를 RGBA 형식으로 읽는다 — 읽은 픽셀의 알파를 255 로 채워야 한다
-
-        /** @brief 층 하나 · 밉 하나의 바이트입니다(블록 수 × 블록 바이트 × 그 밉의 깊이). */
-        [[nodiscard]] uint64 computeMipBytes( uint32 mip ) const;
-        /** @brief 머리가 말하는 픽셀 바이트 전체입니다(층 × 밉 사슬) — 파일 길이는 `_dataOffset` 에 이것을 더한 것과 같아야 한다. */
-        [[nodiscard]] uint64 computePayloadBytes() const;
     };
 
     /**

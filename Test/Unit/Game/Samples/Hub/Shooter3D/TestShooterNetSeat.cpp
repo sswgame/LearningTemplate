@@ -2,6 +2,7 @@
 #include "pch.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 #include "Unit/Game/Samples/Hub/Shooter3D/ShooterServerTestWorld.h"
 
 SW_TEST_FILE_BEGIN( TestShooterNetSeat )

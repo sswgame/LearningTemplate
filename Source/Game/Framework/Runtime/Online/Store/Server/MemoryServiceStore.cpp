@@ -13,6 +13,28 @@
 
 namespace sw
 {
+    /**
+     * @class MemoryServiceSnapshot
+     * @brief 메모리 데이터의 한 시점 사본입니다. 원본의 잠금 하나 안에서 표를 복사해, 그 뒤 원본에 끼는 커밋을 보지 않습니다(스냅샷 읽기 일 — `ServiceStoreJobMode::SnapshotRead`).
+     * @details 읽기만 한다 — 커밋은 `Invalid` 다. 메모리 저장소는 테스트 · 개발용이라 복사 비용을 감수한다.
+     */
+    class MemoryServiceSnapshot final : public IServiceStoreConnection
+    {
+    public:
+        explicit MemoryServiceSnapshot( const MemoryServiceDatabase& source );
+
+        [[nodiscard]] ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override;
+
+    protected:
+        [[nodiscard]] ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override;
+
+        /** @brief 스냅샷은 읽기 전용이다 — 늘 `Invalid` 이고 아무것도 쓰지 않는다. */
+        [[nodiscard]] ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResult* pOutInfo ) override;
+
+    private:
+        MemoryServiceDatabase _copy; ///< 원본 표의 사본 — 읽기는 이것의 잠금만 잡는다
+    };
+
     namespace
     {
         struct MemoryServiceStoreInternal

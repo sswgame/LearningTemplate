@@ -24,7 +24,7 @@ SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownT
     sent._netID            = 42;
     sent._serverTick       = 3;
     sent._eventIndex       = 1;
-    sent._event._type      = static_cast<uint8>( DestructionDamageType::Impact );
+    sent._event._type      = DestructionDamageType::Impact;
     sent._event._leafHint  = DestructionDamageEvent::kNoLeafHint;
     sent._event._groupID   = 300;
     sent._event._position  = float3{ 0.1f, -2.3456789f, 1.0e-7f };
@@ -36,7 +36,7 @@ SW_TEST_CASE( DestructionNetStateTest, EventRoundTripsBitExactAndRejectsUnknownT
     Bodies::expectStrict<NetDestructionMessage::Table::MessageOf<NetDestructionEventMessage>>( sent );
 
     DestructionEventBody unknownType = sent;
-    unknownType._event._type         = static_cast<uint8>( DestructionDamageType::Count );
+    unknownType._event._type         = DestructionDamageType::Count;
     Bodies::expectWriteRefused<NetDestructionMessage::Table::MessageOf<NetDestructionEventMessage>>( unknownType );
     DestructionEventBody notANumber = sent;
     notANumber._event._strain       = std::numeric_limits<float32>::quiet_NaN();

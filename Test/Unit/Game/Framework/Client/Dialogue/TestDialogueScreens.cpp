@@ -30,6 +30,7 @@
 #include "Unit/Engine/UI/UISubsystemTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ControlSystemTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 SW_TEST_FILE_BEGIN( TestDialogueScreens )
 

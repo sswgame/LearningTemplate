@@ -21,6 +21,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -162,18 +163,6 @@ namespace sw
         bool _bStopsBleed{ false };
     };
 
-    /** @brief 기지가 판마다 채워 주는 보급 한 줄입니다. 보관함에 이 수보다 적으면 그만큼 채운다(다 잃은 플레이어도 다시 나설 수 있게). */
-    REFLECT()
-    struct ExtractionRaidSupplyDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        CatalogKey<ItemDef> _item{};
-        PROPERTY( Min = 1 )
-        int32 _count{ 1 };
-    };
-
     /** @brief 기지(안전 구역)입니다. 플레이어가 여기서 시작하고, 보관함은 이 안에서만 열리며, 봇은 안의 플레이어를 보지 못한다. 나서면 출격이다. */
     REFLECT()
     struct ExtractionRaidBaseDef
@@ -309,13 +298,13 @@ namespace sw
 
         ExtractionRaidCatalog();
 
-        const ExtractionRaidRules&             getRules() const { return _rules; }
-        const ExtractionRaidBaseDef&           getBase() const { return _base; }
-        const vector<ExtractionRaidSupplyDef>& getSupplies() const { return _listSupply; }
-        const vector<ExtractionRaidExitDef>&   getExits() const { return _exitCatalog.getAll(); }
-        const vector<ExtractionRaidWallDef>&   getWallDefs() const { return _listWall; }
-        const vector<ExtractionRaidCrateDef>&  getCrateDefs() const { return _crateCatalog.getAll(); }
-        const vector<ExtractionRaidBotDef>&    getBots() const { return _botCatalog.getAll(); }
+        const ExtractionRaidRules&            getRules() const { return _rules; }
+        const ExtractionRaidBaseDef&          getBase() const { return _base; }
+        const vector<ItemStackParams>&        getSupplies() const { return _listSupply; }
+        const vector<ExtractionRaidExitDef>&  getExits() const { return _exitCatalog.getAll(); }
+        const vector<ExtractionRaidWallDef>&  getWallDefs() const { return _listWall; }
+        const vector<ExtractionRaidCrateDef>& getCrateDefs() const { return _crateCatalog.getAll(); }
+        const vector<ExtractionRaidBotDef>&   getBots() const { return _botCatalog.getAll(); }
         /** @brief 선분 @p from → @p to 사이에 벽이 있으면 true 입니다. 시야 · 탄 · 걸음이 함께 쓰는 하나뿐인 가림 판정입니다. */
         bool isBlocked( const float2& from, const float2& to ) const;
         /** @brief 보급 · 상자 · 봇의 탄 · 전리품이 가리키는 아이템이 @p items 에 있는지, 탄이 하나 이상 있고 봇의 탄이 탄인지, 방어구 · 총을 장비 칸에 낄 수 있는지 봅니다. 어긋난 것마다 오류 로그를 남기고 false 입니다(판을 열지 않는다). */
@@ -333,7 +322,7 @@ namespace sw
         XMLCatalogFieldList<ExtractionRaidCatalog> _elementRows{};
         ExtractionRaidRules                        _rules{ _elementRows.addRequired<&ExtractionRaidCatalog::_rules>( "Rules" ) };
         ExtractionRaidBaseDef                      _base{ _elementRows.addRequired<&ExtractionRaidCatalog::_base>( "Base" ) };
-        vector<ExtractionRaidSupplyDef>            _listSupply{ _elementRows.add<&ExtractionRaidCatalog::_listSupply>( "Supply" ) };
+        vector<ItemStackParams>                    _listSupply{ _elementRows.add<&ExtractionRaidCatalog::_listSupply>( "Supply" ) };
         GameCatalog<ExtractionRaidExitDef>         _exitCatalog{ _elementRows.add<&ExtractionRaidCatalog::_exitCatalog>( "Exit" ) };
         vector<ExtractionRaidWallDef>              _listWall{ _elementRows.add<&ExtractionRaidCatalog::_listWall>( "Wall" ) };
         GameCatalog<ExtractionRaidCrateDef>        _crateCatalog{ _elementRows.add<&ExtractionRaidCatalog::_crateCatalog>( "Crate" ) };

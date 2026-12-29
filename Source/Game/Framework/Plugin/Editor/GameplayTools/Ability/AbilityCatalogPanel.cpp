@@ -53,8 +53,8 @@ namespace sw::editor
     class AbilityCatalogPanel final : public CatalogPanelBase
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 110.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListLines   = 18.0f;                                    ///< 항목 목록이 보이는 줄 수
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 110.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListLines   = 18.0f;                                     ///< 항목 목록이 보이는 줄 수
 
         /** @brief 목록 아래 더하기 단추 하나입니다(종류 · 이름표 · 자동화 표지). */
         struct AddEntryButton

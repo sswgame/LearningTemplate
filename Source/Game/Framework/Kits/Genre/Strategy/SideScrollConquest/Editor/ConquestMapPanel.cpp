@@ -41,12 +41,12 @@ namespace sw::editor
     class ConquestMapPanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize   = EditorPanelSize::ofText( 130.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns   = 28.0f;                                    ///< 거점 목록 폭(글자 칸 수)
-        static constexpr float32         kMapLines      = 12.0f;                                    ///< 전선 지도 높이(줄 수)
-        static constexpr float32         kMapPadRatio   = 0.1f;                                     ///< 지도 가장자리 여유(전선 길이의 비) — 거점을 밖으로 끌어 낼 자리
-        static constexpr float32         kMapMinExtent  = 10.0f;                                    ///< 거점이 한 자리에 모여도 보이는 범위의 최소 폭
-        static constexpr float32         kFrontLineSize = 2.0f;                                     ///< 전선 줄의 굵기
+        static constexpr EditorTextExtent kInitialSize   = EditorTextExtent::ofText( 130.0f, 40.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns   = 28.0f;                                     ///< 거점 목록 폭(글자 칸 수)
+        static constexpr float32          kMapLines      = 12.0f;                                     ///< 전선 지도 높이(줄 수)
+        static constexpr float32          kMapPadRatio   = 0.1f;                                      ///< 지도 가장자리 여유(전선 길이의 비) — 거점을 밖으로 끌어 낼 자리
+        static constexpr float32          kMapMinExtent  = 10.0f;                                     ///< 거점이 한 자리에 모여도 보이는 범위의 최소 폭
+        static constexpr float32          kFrontLineSize = 2.0f;                                      ///< 전선 줄의 굵기
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */

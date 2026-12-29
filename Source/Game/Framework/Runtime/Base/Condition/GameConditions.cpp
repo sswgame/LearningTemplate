@@ -8,12 +8,70 @@
 
 #include "Engine/Gameplay/Behavior/ActionRegistry.h"
 #include "Engine/Gameplay/Behavior/ConditionRegistry.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 
 namespace sw
 {
+    /**
+     * @brief 확률 하나를 받는 조건의 칸입니다(`chance(0.5)`). 0 ~ 1 밖이면 식 컴파일이 실패한다.
+     * @details 백분율로 적은 `chance(50)` 은 늘 참, `chance(-1)` 은 늘 거짓인 조건이 되어 오류 없이 지나갔다(유니티 `Random.value` 비교 · 언리얼 확률 칸의 0..1 메타처럼 범위를 칸에 둔다).
+     */
+    REFLECT()
+    struct ConditionChanceParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 0.0, Max = 1.0 )
+        float32 _value{ 0.0f };
+    };
+
+    /** @brief 플래그 하나를 받는 조건의 칸입니다(`flag(hasKey)`, 그냥 이름 `hasKey`). 칸이 `FlagName` 이라 선언 표에 없는 이름은 실행기의 이름 표와 상관없이 컴파일 오류다. */
+    REFLECT()
+    struct ConditionFlagParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        FlagName _flag{};
+    };
+
+    /** @brief `flag.set` 의 칸입니다. 값 0 은 지우기입니다(`GameFlags` 규칙). */
+    REFLECT()
+    struct GameFlagSetParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Flag name" )
+        FlagName _flag{};
+        PROPERTY( Tooltip = "Value; 0 clears the flag" )
+        int32 _value{ 1 };
+    };
+
+    /** @brief `flag.add` 의 칸입니다. */
+    REFLECT()
+    struct GameFlagAddParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Flag name" )
+        FlagName _flag{};
+        PROPERTY( Tooltip = "Amount to add" )
+        int32 _delta{ 1 };
+    };
+
+    /** @brief `event` 의 칸입니다. 실행기의 알림(대화의 `registerDialogueEvent`)으로만 나가고 세계를 바꾸지 않습니다. */
+    REFLECT()
+    struct GameEventParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Name the game listens for" )
+        hashed_string _event{};
+    };
+
     namespace
     {
         struct GameConditionsInternal
@@ -120,3 +178,5 @@ namespace sw
     SW_GAME_ACTION( FlagAdd, "flag.add", GameFlagAddParams, &GameConditionsInternal::runAddFlag );
     SW_GAME_ACTION( GameEvent, "event", GameEventParams, &GameConditionsInternal::runEvent );
 } // namespace sw
+
+#include "GameConditions.cpp.gen.inl"

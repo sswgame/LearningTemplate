@@ -8,6 +8,7 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Log/Logger.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 
@@ -20,6 +21,13 @@ namespace sw
 {
     namespace
     {
+        /** @brief 조건 문맥(`GameplayContext`)에서 태그 조건이 읽는 칸입니다. */
+        struct AssetTagSlot
+        {
+            using Type                      = const AssetTagSet;
+            static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "RTAG" );
+        };
+
         struct AssetTagsInternal
         {
             static constexpr const utf8* kArrScreenValue[]      = { AssetTags::kRegularScreen, AssetTags::kCompactScreen };              ///< UI 뷰포트 너비가 `UIScaleSettings::_compactMaxWidth` 보다 좁으면 compact(`UISubsystem::syncScreenTags`)

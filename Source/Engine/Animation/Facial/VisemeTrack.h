@@ -119,30 +119,6 @@ namespace sw
      */
     SW_DECLARE_SHARED_ASSET_CACHE( SW_API_EXTERN_TEMPLATE, LipSyncSettings );
 
-    /** @brief 비즘 트랙 파일의 `<Frame>` 한 줄입니다. 칸이 하나라 원소의 글이 그 칸이다(`<Frame>가중치,가중치,…</Frame>`). */
-    REFLECT()
-    struct SW_API VisemeTrackFrame
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        vector<float32> _listWeight{};
-    };
-
-    /** @brief 비즘 트랙 파일 루트입니다. */
-    REFLECT()
-    struct SW_API VisemeTrackRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Name = "_frameRate" )
-        float32 _frameRate{ 0.0f };
-        PROPERTY( ChildElement, Required, Name = "_listViseme" )
-        vector<hashed_string> _listViseme{};
-        PROPERTY( Required, ItemElement = "Frame", Name = "_listFrame" )
-        vector<VisemeTrackFrame> _listFrame{};
-    };
-
     /**
      * @struct VisemeTrack
      * @brief 비즘 가중치 트랙(곡선 묶음)입니다. 프레임 × 비즘 가중치이며, 음성 곁 `<…>/voice/<음성>.visemes.xml` 로 저장합니다(`App --import-models` 의 립싱크 임포트, `LipSyncImporter`).

@@ -18,6 +18,18 @@
 
 namespace sw
 {
+    /** @brief 세트 완성 표현(`<Complete visual slots/>`)의 칸입니다. */
+    REFLECT()
+    struct EquipmentSetCompleteParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _visual{};
+        PROPERTY( Name = "slots" )
+        vector<hashed_string> _listSlot{}; ///< `slots="a,b"`
+    };
+
     /** @brief 함께 못 끼는 묶음(`<Exclusive items/>`)의 칸입니다. */
     REFLECT()
     struct EquipmentSetExclusiveParams

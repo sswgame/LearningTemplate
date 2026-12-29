@@ -117,10 +117,10 @@
 						<_healthRules _bDownedEnabled="1" _reviveTime="1" />
 						<_listPreset>
 							<LoadoutPreset _id="assault" _damage="25" _range="10" _fireInterval="0.4" _moveSpeed="6">
-								<_listItem><LoadoutItem _item="scifi_rifle" _count="1" /><LoadoutItem _item="ammo_rifle" _count="90" /></_listItem>
+								<_listItem><ItemStackParams _item="scifi_rifle" _count="1" /><ItemStackParams _item="ammo_rifle" _count="90" /></_listItem>
 							</LoadoutPreset>
 							<LoadoutPreset _id="support" _damage="18" _range="8" _fireInterval="0.6" _moveSpeed="5">
-								<_listItem><LoadoutItem _item="scifi_shotgun" _count="1" /><LoadoutItem _item="potion_health" _count="3" /></_listItem>
+								<_listItem><ItemStackParams _item="scifi_shotgun" _count="1" /><ItemStackParams _item="potion_health" _count="3" /></_listItem>
 							</LoadoutPreset>
 						</_listPreset>
 						<_listReward><KillStreakReward _kills="2" _prefab="guid:7b2e91c4d05a4f3e9c618a2d4e7f1a03" _bAtTarget="true" /><KillStreakReward _kills="3" _prefab="guid:c48d0f7a2b6e41d98a35f1e60b9c7d24" _bAtTarget="false" /></_listReward>
@@ -142,7 +142,7 @@
 						<_healthRules _bDownedEnabled="1" _reviveTime="1" />
 						<_listPreset>
 							<LoadoutPreset _id="support" _damage="18" _range="8" _fireInterval="0.6" _moveSpeed="5">
-								<_listItem><LoadoutItem _item="scifi_shotgun" _count="1" /><LoadoutItem _item="potion_health" _count="3" /></_listItem>
+								<_listItem><ItemStackParams _item="scifi_shotgun" _count="1" /><ItemStackParams _item="potion_health" _count="3" /></_listItem>
 							</LoadoutPreset>
 						</_listPreset>
 					</BattleSoldierComponent>

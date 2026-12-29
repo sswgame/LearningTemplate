@@ -185,24 +185,6 @@ namespace sw
         bool _bClearLinksOnWrong{ true }; ///< 틀린 추리 뒤 단서 연결을 모두 지운다
     };
 
-    /** @brief `<Combine id="mixGR" a="herbGreen" b="herbRed" out="herbMix" count="1"/>` 의 스키마입니다(읽은 뒤 기반 `RecipeDef` 로 옮긴다). */
-    REFLECT()
-    struct SurvivalHorrorRecipeDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-        PROPERTY( Name = "a", Required )
-        CatalogKey<ItemDef> _firstItem{};
-        PROPERTY( Name = "b", Required )
-        CatalogKey<ItemDef> _secondItem{};
-        PROPERTY( Name = "out", Required )
-        CatalogKey<ItemDef> _outItem{};
-        PROPERTY( Min = 1 )
-        int32 _count{ 1 };
-    };
-
     /**
      * @class SurvivalHorrorCatalog
      * @brief `<SurvivalHorrorCatalog><Rules saveMode="InkRibbon" gridWidth="6" .../>

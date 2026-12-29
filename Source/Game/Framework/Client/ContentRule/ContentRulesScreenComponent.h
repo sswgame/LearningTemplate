@@ -10,11 +10,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/World/Object/Component/Component.h"
-
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -29,7 +25,7 @@ namespace sw
      * @details 씬에 있는 동안 일시정지 메뉴의 "게임 규칙"(`OpenGameRules`)으로도 엽니다.
      */
     REFLECT( Category = "UI", DisplayName = "Content Rules Screen", Tooltip = "Opens the content rule list declared by the world" )
-    class SW_GAME_API ContentRulesScreenComponent : public Component
+    class SW_GAME_API ContentRulesScreenComponent : public ButtonRowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -50,7 +46,7 @@ namespace sw
         bool pickRuleRow( int32 row );
 
         FUNCTION( Watch = "ContentRulesScreen.Open", Tooltip = "Whether the content rule screen of the target is open" )
-        bool isScreenOpen() const { return _screen.find() != nullptr; }
+        bool isScreenOpen() const { return hasOpenScreen(); }
 
         // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
         // @p id 는 규칙 id, @p argument 는 숫자판의 숫자다. PIN 을 받는 명령은 처음 불리면 숫자판을 열고, PIN 을 받은 뒤 다시 불려 일을 마친다.
@@ -95,6 +91,7 @@ namespace sw
         bool beginEntry( const utf8* pCommand, Entry entry );
         /** @brief 숫자판을 닫고 친 값 · 옛 PIN 을 지웁니다. */
         void closeKeypad();
+        void openFromButton() override { (void)openRules(); }
         void handleOpenCommand( const hashed_string& command, Widget& source );
         /**
          * @brief 지금 줄 목록을 만듭니다. 규칙 하나가 한 줄이고 선언 순서이며, 뒤에 연령 확인 · 보호자 줄이 붙습니다. 숫자를 받는 동안에는 숫자판입니다.
@@ -103,15 +100,9 @@ namespace sw
         void populateRows( vector<PanelRow>& outListRow );
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Category = "Input", DisplayName = "Open Button", Tooltip = "Pawn button that opens the screen (empty: none)" )
-        hashed_string _openButton{};
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
         PROPERTY( NoSave )
         Subscription _pauseMenuCommand;
-        // 화면 입력은 싣지 않는다 — 화면(`_screen`)과 함께 사라지고, PIN · 생년은 저장 바이트에 남기지 않는다.
+        // 화면 입력은 싣지 않는다 — 화면과 함께 사라지고, PIN · 생년은 저장 바이트에 남기지 않는다.
         PROPERTY( NoSave )
         string _digits{}; ///< 숫자판에 친 값
         PROPERTY( NoSave )

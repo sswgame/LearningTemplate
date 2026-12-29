@@ -9,6 +9,16 @@
 
 namespace sw
 {
+    /**
+     * @brief 유닛마다의 본 배열과 월드 행렬 모음입니다(유닛 번호로 찾습니다). 호출하는 동안만 쓰는 뷰입니다.
+     * @details 2D 유닛도 같다. 본이 Z 축으로만 돌 뿐이다.
+     */
+    struct SocketPoseView
+    {
+        vector_reference<const CharacterBoneArray* const> _listUnitBones{};
+        vector_reference<const float4x4>                  _listUnitWorld{};
+    };
+
     namespace
     {
         struct ResolvedSocketTableInternal

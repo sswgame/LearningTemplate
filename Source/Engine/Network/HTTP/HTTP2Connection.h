@@ -26,17 +26,6 @@
 
 namespace sw
 {
-    /** @brief HTTP/2 오류 코드입니다(RFC 9113 7절). */
-    struct HTTP2ErrorCode
-    {
-        static constexpr uint32 kNoError          = 0;
-        static constexpr uint32 kProtocolError    = 1;
-        static constexpr uint32 kFlowControlError = 3;
-        static constexpr uint32 kFrameSizeError   = 6;
-        static constexpr uint32 kCancel           = 8;
-        static constexpr uint32 kCompressionError = 9;
-    };
-
     /**
      * @brief HPACK 으로 쓴 요청 하나(헤더 블록 + 본문)입니다. `HTTP2Connection::encodeRequest` 가 만듭니다.
      * @details 헤더 블록에는 `authorization` 의 토큰이, 본문에는 키 · 토큰이 평문으로 실리므로 둘 다 지우는 버퍼다. 연결이 서기를 기다리는 요청도 이 꼴로 들어 `HTTPClientRequest` 사본을 두지 않는다.

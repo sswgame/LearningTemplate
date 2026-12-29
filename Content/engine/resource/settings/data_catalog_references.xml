@@ -205,8 +205,8 @@
 	<Field owner="MeadowHomeAction" field="_item" tag="ItemDef"/>
 	<Element type="EstateNodeDef" catalog="EstateCatalog" path="Node"/>
 	<Field owner="EstateNodeDef" field="_product" tag="ItemDef"/>
-	<Element type="EstateFoodDef" catalog="EstateCatalog" path="Food"/>
-	<Field owner="EstateFoodDef" field="_item" tag="ItemDef"/>
+	<Element type="ItemStaminaDef" catalog="EstateCatalog" path="Food"/>
+	<Field owner="ItemStaminaDef" field="_item" tag="ItemDef"/>
 	<Element type="EstateGoodDef" catalog="EstateCatalog" path="Good"/>
 	<Field owner="EstateGoodDef" field="_item" tag="ItemDef"/>
 	<CatalogKey tag="ActionStageDef" catalog="ActionPlatformer" entry="Stage"/>
@@ -528,8 +528,7 @@
 	<Field owner="FarmAnimalDef" field="_feed" tag="ItemDef"/>
 	<Field owner="FarmAnimalDef" field="_product" tag="ItemDef"/>
 	<Field owner="FarmAnimalDef" field="_largeProduct" tag="ItemDef"/>
-	<Element type="FarmFoodDef" catalog="FarmLifeCatalog" path="Food"/>
-	<Field owner="FarmFoodDef" field="_item" tag="ItemDef"/>
+	<Element type="ItemStaminaDef" catalog="FarmLifeCatalog" path="Food"/>
 	<Element type="FarmStockDef" catalog="FarmLifeCatalog" path="Stock"/>
 	<Field owner="FarmStockDef" field="_item" tag="ItemDef"/>
 	<Element type="FarmFamilyDef" catalog="FarmLifeCatalog" path="Family"/>
@@ -543,8 +542,7 @@
 	<Field owner="FarmLetterDef" field="_item" tag="ItemDef"/>
 	<Element type="FarmFairDef" catalog="FarmLifeCatalog" path="Fair"/>
 	<Field owner="FarmFairDef" field="_reward" tag="ItemDef"/>
-	<Element type="ExtractionRaidSupplyDef" catalog="ExtractionRaidCatalog" path="Supply"/>
-	<Field owner="ExtractionRaidSupplyDef" field="_item" tag="ItemDef"/>
+	<Element type="ItemStackParams" catalog="ExtractionRaidCatalog" path="Supply"/>
 	<Element type="ExtractionRaidCrateDef" catalog="ExtractionRaidCatalog" path="Crate"/>
 	<Field owner="ExtractionRaidCrateDef" field="_item" tag="ItemDef"/>
 	<Element type="ExtractionRaidBotDef" catalog="ExtractionRaidCatalog" path="Bot"/>

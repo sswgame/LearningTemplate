@@ -50,6 +50,20 @@ namespace sw
 
     namespace
     {
+        /** @brief 조건 `questDone` 이 읽는 그 플레이어의 일지입니다. */
+        struct PlayerQuestContextKey
+        {
+            using Type                      = const QuestLog;
+            static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "PQST" );
+        };
+
+        /** @brief 조건 `money` 가 읽는 그 플레이어의 지갑입니다. */
+        struct WalletContextKey
+        {
+            using Type                      = const WalletComponent;
+            static constexpr uint32 kSlotID = ByteOrderCodec::makeFourCC( "WLLT" );
+        };
+
         struct PlayerConditionsInternal
         {
             static constexpr int32   kNoTier  = -1;                                        ///< 평판이나 단계가 없을 때의 단계 번호

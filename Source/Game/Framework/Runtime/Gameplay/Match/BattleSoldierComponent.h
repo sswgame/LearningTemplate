@@ -19,6 +19,7 @@
 
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Respawn/RespawnFlow.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -27,17 +28,6 @@ namespace sw
 {
     class GameObject;
     class GameObjectManager;
-
-    /** @brief 병과가 가방에 넣는 아이템 하나입니다. */
-    REFLECT()
-    struct SW_GAME_API LoadoutItem
-    {
-        REFLECT_BODY();
-        PROPERTY( Required )
-        hashed_string _item;
-        PROPERTY( Min = 1 )
-        int32 _count{ 1 };
-    };
 
     /** @brief 병과 하나입니다. 총의 세기 · 사거리 · 간격, 이동 속도, 가방에 넣는 아이템이 다릅니다. */
     REFLECT()
@@ -55,7 +45,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _moveSpeed{ 3.0f };
         PROPERTY()
-        vector<LoadoutItem> _listItem{};
+        vector<ItemStackParams> _listItem{};
     };
 
     /** @brief 연속 처치 보상 하나입니다. `_kills` 를 이어 간 순간 프리팹을 놓습니다(폭격 · 드론). */

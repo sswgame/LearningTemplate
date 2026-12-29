@@ -15,6 +15,16 @@
 
 namespace sw
 {
+    /** @brief 경험치 표의 한 줄(`<Level xp>`)입니다. */
+    REFLECT()
+    struct ExperienceLevelParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1 )
+        int32 _xp{ 1 };
+    };
+
     float32 ExperienceCurveParams::computeXP( int32 level ) const
     {
         return _base * MathUtil::pow( static_cast<float32>( level ), _exponent ) + _linear * static_cast<float32>( level );
@@ -159,3 +169,5 @@ namespace sw
         io.validate( _xp <= _totalXP ); // 칸 사이 검사만 손으로 — 칸마다의 범위는 `PROPERTY( Min )` 이 지킨다
     }
 } // namespace sw
+
+#include "LevelProgress.cpp.gen.inl"

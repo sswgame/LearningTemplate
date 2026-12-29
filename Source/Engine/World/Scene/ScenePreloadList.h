@@ -12,7 +12,6 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
@@ -20,24 +19,10 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/FormatDesc.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     class GameObjectManager;
     class SceneIterationKey;
-
-    /** @brief 프리로드 목록 파일(`….preload.json`)의 스키마입니다. */
-    REFLECT()
-    struct SW_API ScenePreloadListFile
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        uint32 _version{ 0 };
-        PROPERTY( Required, Name = "paths" )
-        vector<string> _listPath;
-    };
 
     /** @brief 씬 프리로드 목록의 파일 형식과 수집입니다(전부 static). */
     struct SW_API ScenePreloadList

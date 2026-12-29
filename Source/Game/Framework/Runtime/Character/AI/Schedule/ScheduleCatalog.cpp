@@ -20,6 +20,15 @@
 
 namespace sw
 {
+    /** @brief `<Block>` 의 활동 이름만 읽는 칸입니다(로드 실패 판정이 모든 깊이를 다시 본다). */
+    REFLECT()
+    struct ScheduleBlockActivityParams
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _activity{};
+    };
+
     namespace
     {
         struct ScheduleCatalogInternal
@@ -575,3 +584,5 @@ namespace sw
     /** @brief `ScheduleCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Schedules, ScheduleCatalog, SW_GAME_API, ScheduleCatalog::kAssetType.withLoader( AssetTypeLoader::of<ScheduleCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "ScheduleCatalog.cpp.gen.inl"

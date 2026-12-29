@@ -25,6 +25,7 @@
 #include "Engine/Data/Content/AssetIO.h"
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/Pack/PackManager.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
@@ -32,6 +33,107 @@
 
 namespace sw
 {
+    /**
+     * @struct AutomationStepAttributes
+     * @brief 단계 원소의 속성 전부입니다. 단계 종류가 원소 이름이라 속성 이름은 단계마다 다르다 — 열린 이름 목록으로 받아 두고 단계 처리기가 제 구조체로 읽는다(`AutomationStep::readProperties`).
+     */
+    REFLECT()
+    struct AutomationStepAttributes
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        ExtraAttributeList<NamedText> _listAttribute{};
+    };
+
+    /**
+     * @struct AutomationScenarioRoot
+     * @brief `<Scenario>` 루트 속성의 스키마입니다 — 받는 속성 · 범위는 `PROPERTY` 가 정한다(`AutomationLoad` · 단계 인자와 같은 읽기).
+     * @details 적었는지가 뜻을 가르거나 기본값이 `AutomationScenario` 에 있는 칸은 optional 이다(기본값을 이 구조체에 또 적지 않는다). 칸 사이 · 상수와의 비교는 읽는 쪽이 본다.
+     */
+    REFLECT()
+    struct AutomationScenarioRoot
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Scenario name; names the report and the output folder (required)" )
+        string _name{};
+        PROPERTY( Min = 0, Units = s, Tooltip = "Fixed simulation step in seconds, more than zero; declaring it enables <AdvanceSimulation>" )
+        optional<float32> _fixedDelta{};
+        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frame limit of the written frames" )
+        optional<uint32> _timeoutFrames{};
+        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frames to wait for the start condition" )
+        optional<uint32> _startTimeoutFrames{};
+        PROPERTY( Units = s, Tooltip = "Wall clock limit from start to end, more than zero and below the clock-hold timeout" )
+        optional<Duration> _wallTimeout{};
+        PROPERTY( Name = "startAfter" )
+        optional<AutomationStartCondition> _startCondition{};
+        PROPERTY( Name = "input", Tooltip = "exclusive (default) or mixed" )
+        string _inputMode{};
+        PROPERTY( Name = "requireForeground", Tooltip = "Needs the window in the foreground; needs input=\"mixed\"" )
+        optional<bool> _bRequiresForeground{};
+        PROPERTY( Name = "editor", Tooltip = "Runs with the editor enabled" )
+        optional<bool> _bRequiresEditor{};
+        PROPERTY( Name = "present", Tooltip = "Presents the drawn frames on screen even when unattended" )
+        optional<bool> _bPresents{};
+        PROPERTY( Name = "presentCapture", Tooltip = "Keeps the Present capture on during the scenario (default true)" )
+        optional<bool> _bKeepsPresentCapture{};
+        PROPERTY( Name = "compilesShaders", Tooltip = "The scenario edits shaders or materials and compiles them; without it a shader that is not baked is an error" )
+        optional<bool> _bAllowsShaderCompile{};
+        PROPERTY( Name = "needsModule", Tooltip = "Modules that must all be enabled, comma separated" )
+        optional<string> _requiredModules{}; ///< 적었는지가 뜻이다(적고 비우면 오류)
+        PROPERTY( Tooltip = "Sequential ctest chain (Scenario.<pack>.<chain>) that runs this scenario one backend at a time instead of the game chain" )
+        string _chain{}; ///< 구성(Test/Integration/Scenario/CMakeLists.txt)만 읽고 실행기는 읽지 않는다
+    };
+
+    /** @brief `<Scratch from as>` 의 인자입니다 — 원본 폴더(추적 중인 픽스처)와 사본 폴더(`scratch/…`). */
+    REFLECT()
+    struct AutomationScratchParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        DataPath _from; ///< 폴더(정체성이 없다)나 사본 원본 하나
+        PROPERTY( Required )
+        string _as{}; ///< 만들 사본 자리(`scratch/…`) — 아직 없는 자리라 글이다
+    };
+
+    /** @brief `<AdvanceSimulation frames [render]>` 의 인자입니다. 고정 프레임 시간이 있는지는 읽는 쪽(`AutomationScenario`)이 본다. */
+    REFLECT()
+    struct AutomationAdvanceSimulationParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1, Tooltip = "Simulation frames to advance" )
+        uint32 _frames{ 1 };
+        PROPERTY( Name = "render", Tooltip = "true draws every frame; by default only the last few frames are drawn" )
+        bool _bRender{ false };
+    };
+
+    /** @brief `<AllowLog id reason>` 의 인자입니다. 빈 글 · 와일드카드는 읽는 쪽이 거절한다. */
+    REFLECT()
+    struct AutomationAllowLogParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Log id this scenario may emit" )
+        string _id{};
+        PROPERTY( Required, Tooltip = "Why the log is allowed here" )
+        string _reason{};
+    };
+
+    /** @brief `<Launch variable value>` 의 인자입니다. `gv_` 앞머리 · 공백 없는 값 · 중복은 읽는 쪽이 본다. */
+    REFLECT()
+    struct AutomationLaunchParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _variable{};
+        PROPERTY( Required )
+        string _value{};
+    };
+
     namespace
     {
         struct AutomationScenarioInternal
@@ -993,3 +1095,5 @@ namespace sw
         return {};
     }
 } // namespace sw
+
+#include "AutomationScenario.cpp.gen.inl"

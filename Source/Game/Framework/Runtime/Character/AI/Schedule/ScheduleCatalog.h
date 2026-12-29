@@ -100,15 +100,6 @@ namespace sw
         string _id{};
     };
 
-    /** @brief `<Block>` 의 활동 이름만 읽는 칸입니다(로드 실패 판정이 모든 깊이를 다시 본다). */
-    REFLECT()
-    struct ScheduleBlockActivityParams
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        string _activity{};
-    };
-
     /** @brief 일정 블록 하나입니다. 그 시간에 할 활동을 담습니다. */
     REFLECT()
     struct ScheduleBlockDef

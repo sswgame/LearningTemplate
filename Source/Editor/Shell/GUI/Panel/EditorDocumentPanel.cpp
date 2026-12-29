@@ -204,7 +204,7 @@ namespace sw::editor
         EditorDocumentPanel::restoreFocusAfterCancel( editor::EditorSubsystem::getSubsystem<EditorWorkspaceSubsystem>(), _loadedAssetPath );
     }
 
-    EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
+    EditorDocumentPanel::EditorDocumentPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorTextExtent initialSize )
         : EditorDocumentPanelBase{ initialSize }
         , _type{ type }
         , _loadedAssetPath{}

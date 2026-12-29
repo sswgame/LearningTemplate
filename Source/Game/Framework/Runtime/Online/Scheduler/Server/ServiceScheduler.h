@@ -150,13 +150,7 @@ namespace sw
             uint8                _bClaimPending{ SW_FALSE };
         };
 
-        /** @brief 차지 일이 완료로 넘기는 값입니다. */
-        struct ClaimReport
-        {
-            uint64           _runToken{ 0 };
-            UnixMilliseconds _retryAt{}; ///< Busy 일 때만 — 다른 서버의 임대가 끝나는 시각이다
-            ClaimResult      _result{ ClaimResult::Retry };
-        };
+        struct ClaimReport;
 
         /** @brief 회차 하나를 차지해 봅니다(저장소 스레드). */
         static ClaimReport claimOccurrence( IServiceStoreConnection& connection, const string& jobID, UnixMilliseconds occurrence, uint64 serverID, UnixMilliseconds now, Duration lease );

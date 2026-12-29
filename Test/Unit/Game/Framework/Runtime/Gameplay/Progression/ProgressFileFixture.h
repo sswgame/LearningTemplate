@@ -15,13 +15,13 @@
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ThreadedLocalStore.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/PlayerStatsSubsystem.h"
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/FileLocalStoreBackendTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 namespace sw::test
 {

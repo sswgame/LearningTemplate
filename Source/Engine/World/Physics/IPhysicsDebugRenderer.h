@@ -6,14 +6,11 @@
  *          일은 백엔드와 무관하므로 여기 한 곳에 둔다. 두 백엔드는 바디 자세만 넘긴다.
  */
 #pragma once
-#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
 #include "Engine/Base/PhysicsHandle.h"
-#include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
 #include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
 namespace sw
@@ -53,50 +50,5 @@ namespace sw
 
         /** @brief 선 하나를 그립니다(월드). */
         virtual void drawLine( const float3& from, const float3& to, const float4& color ) = 0;
-    };
-
-    /** @brief 디버그 선 하나입니다(월드). */
-    struct PhysicsDebugLine
-    {
-        float3 _from{};
-        float3 _to{};
-        float4 _color{};
-    };
-
-    /**
-     * @brief 받은 선을 목록에 모으는 출구입니다. 셰이프 시각화(에디터 기즈모, 테스트)가 선을 직접 그리지 않고 목록으로 받을 때 씁니다.
-     * @details `IPhysicsDebugRenderer::drawShape3D`(시뮬레이션 없이 서술자와 자세만으로)나 `drawBody`(살아 있는 바디)에 넘긴다.
-     *          `clear` 는 용량을 남기므로 프레임마다 다시 써도 할당하지 않는다. 언리얼의 `FKAggregateGeom` 선 그리기, 유니티의 `OnDrawGizmos` 콜라이더 선에 해당한다.
-     */
-    class SW_API PhysicsDebugLineCollector final : public IPhysicsDebugRenderer
-    {
-    public:
-        PhysicsDebugLineCollector()           = default;
-        ~PhysicsDebugLineCollector() override = default;
-
-        void drawLine( const float3& from, const float3& to, const float4& color ) override { _listLine.push_back( PhysicsDebugLine{ from, to, color } ); }
-
-    private:
-        vector<PhysicsDebugLine> _listLine;
-    };
-
-    /**
-     * @brief 받은 선을 디버그 드로우 큐로 옮기는 출구입니다. 디버그 HUD 범주(물리 · 내비)의 그리기가 쓴다.
-     */
-    class PhysicsDebugQueueRenderer final : public IPhysicsDebugRenderer
-    {
-    public:
-        /** @brief @p category 는 선의 분류(범주 이름)입니다 — 에디터의 디버그 드로우 분류 토글이 먹는다. */
-        PhysicsDebugQueueRenderer( IDebugDrawQueue& queue, const hashed_string& category )
-            : _queue{ queue }
-            , _category{ category }
-        {
-        }
-
-        void drawLine( const float3& from, const float3& to, const float4& color ) override { _queue.drawLine( from, to, color, Duration::zero(), _category ); }
-
-    private:
-        IDebugDrawQueue& _queue;
-        hashed_string    _category;
     };
 } // namespace sw

@@ -195,13 +195,6 @@ namespace sw
         int64                 _price{ 0 }; ///< 팔 때 받은 돈이자 되살 때 내는 돈
     };
 
-    /** @brief 장바구니 한 줄입니다. */
-    struct ShopCartLine
-    {
-        hashed_string _itemID{};
-        int32         _count{ 0 };
-    };
-
     /** @brief 시세가 떨어진 아이템 하나입니다. */
     struct ShopSellFactor
     {
@@ -254,7 +247,7 @@ namespace sw
          * @brief 장바구니를 한 번에 삽니다. 전부 되거나 아무것도 바뀌지 않습니다(재고 · 재료 · 돈 · 가방). 빈 장바구니는 `InvalidCount` 입니다.
          * @details 재료(`ShopStockDef::_cost`)를 먼저 빼고 산 것을 넣으므로, 재료가 비운 칸에 산 것이 들어갈 수 있다. 같은 아이템의 줄은 합쳐 재고를 본다.
          */
-        ShopResult buyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
+        ShopResult buyCart( const hashed_string& shopID, const vector<ItemStack>& listLine, Wallet& wallet, Inventory& inventory, int64* pOutPaid = nullptr );
         /** @brief 값을 받지 않고 재고만 뺍니다(계산하지 않고 들고 나간 물건). 모르는 가게 · 진열에 없음 · 재고 부족이면 아무것도 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool takeStock( const hashed_string& shopID, const ItemStackList& items );
         /** @brief 교체 진열에서 지금 진열 중인지입니다. 가게 id · 회차만으로 정해지므로 저장한 판을 읽어도 같습니다. */
@@ -301,7 +294,7 @@ namespace sw
         /** @brief 꺼낸 조각의 값을 치르고 되사기 목록 · 시세 · 이벤트를 남깁니다. 두 `sell` 의 뒷부분입니다. */
         void settleSale( const hashed_string& shopID, const hashed_string& itemID, int32 count, int64 total, vector<InventorySlot>&& listPiece, Wallet& wallet, int64* pOutReceived );
         /** @brief `buyCart` 의 몸통입니다. 돈은 쓰지 않고 @p inoutBag 에서 재료를 빼고 산 것을 넣습니다. 실패하면 @p inoutBag 은 부르는 쪽이 버리거나 되돌린다. */
-        ShopResult applyCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const;
+        ShopResult applyCart( const hashed_string& shopID, const vector<ItemStack>& listLine, const Wallet& wallet, Inventory& inoutBag, int64& outTotal ) const;
         bool       isStockOnDisplay( const ShopDef& shop, const ShopState& runtime, int32 stockIndex ) const;
         /** @brief 지금 조건 문맥에서 걸리는 할인 배율입니다(없으면 1). */
         float32 findDiscount( const ShopDef& shop ) const;
@@ -312,7 +305,7 @@ namespace sw
          * @details 카탈로그 읽기는 배율 비만 본다. 진열 고정 단가(`<Stock price>`)와 실행 중 배율은 아이템 값을 아는 여기서만 견줄 수 있다.
          */
         const ShopStockDef* findArbitrageStock( const ShopDef& shop, float32 buyModifier, float32 sellModifier ) const;
-        ShopResult          evaluateCart( const hashed_string& shopID, const vector<ShopCartLine>& listLine, const Wallet& wallet, const Inventory& inventory ) const;
+        ShopResult          evaluateCart( const hashed_string& shopID, const vector<ItemStack>& listLine, const Wallet& wallet, const Inventory& inventory ) const;
         ShopResult          evaluateSell( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Inventory& inventory ) const;
         /** @brief 그 아이템의 매입 시세입니다. 1 이면 보통입니다. */
         float32 getSellFactor( const hashed_string& shopID, const hashed_string& itemID ) const;

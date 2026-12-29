@@ -39,6 +39,16 @@
 
 namespace sw
 {
+    /** @brief 씬 루트(`<Scene formatVersion name>`)의 칸입니다. 이름을 적지 않으면 파일 이름이다. `formatVersion` 은 에셋 형식이 읽는다. */
+    REFLECT()
+    struct SceneRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        string _name{};
+    };
+
     namespace
     {
         struct SceneDocumentInternal
@@ -1021,3 +1031,5 @@ namespace sw
     }
 
 } // namespace sw
+
+#include "SceneDocument.cpp.gen.inl"

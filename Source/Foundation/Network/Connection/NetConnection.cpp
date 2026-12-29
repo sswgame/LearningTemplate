@@ -12,6 +12,22 @@
 
 namespace sw
 {
+    /** @brief `writePacket` 이 쓰는 중인 패킷 본문입니다. 채널마다 싣는 함수가 같은 예산과 메시지 수를 나눠 씁니다. */
+    struct NetConnection::PacketBody
+    {
+        BitWriter*           _pWriter{ nullptr };
+        SentPacket*          _pSent{ nullptr };
+        MonotonicNanoseconds _time{};
+        Duration             _resendDelay{};
+        int32                _budgetBits{ 0 };
+        int32                _usedBits{ 0 };
+        int32                _written{ 0 };
+        uint16               _sequence{ 0 }; ///< 이 패킷의 번호 — 비신뢰 · 순서만 메시지의 흐름 id 가 (번호, 패킷 안 자리)다
+
+        /** @brief 메시지 하나를 "더 있다" 1비트와 함께 씁니다. 예산이나 메시지 수 상한을 넘으면 쓰지 않고 false 를 반환합니다. */
+        [[nodiscard]] bool tryWriteMessage( NetChannelType channel, uint16 messageID, const SecretBuffer& buffer, bool bMore, optional<uint16> afterReliableID = {} );
+    };
+
     namespace
     {
         struct NetConnectionInternal

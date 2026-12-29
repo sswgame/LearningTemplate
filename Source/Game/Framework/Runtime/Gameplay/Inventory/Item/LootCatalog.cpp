@@ -17,6 +17,23 @@
 
 namespace sw
 {
+    /** @brief 굴리기 한 번에 남은 판정 수입니다(`kMaxRollSteps`). */
+    struct LootCatalog::RollSteps
+    {
+        int32 _left{ kMaxRollSteps };
+        bool  _bExceeded{ false }; ///< 다 쓰고도 더 판정하려 했다
+
+        /** @brief 판정 하나를 씁니다. 남은 것이 없으면 넘쳤다고 적고 false 입니다. */
+        [[nodiscard]] bool spend()
+        {
+            _bExceeded = _bExceeded || _left <= 0;
+            if ( _bExceeded )
+                return false;
+            --_left;
+            return true;
+        }
+    };
+
     namespace
     {
         constexpr float32 kMinLootLuck = 0.01f;

@@ -779,9 +779,9 @@ namespace sw
             runtime._listStreamTile.clear();
             for ( size_t tileIndex = 0; tileIndex < pEntry->_listTile.size(); ++tileIndex )
             {
-                const NavTileData&  tile      = pEntry->_listTile[tileIndex];
-                const NavTileRange& range     = pEntry->_listTileRange.size() == pEntry->_listTile.size() ? pEntry->_listTileRange[tileIndex] : NavTileRange{ 0, tile._bytes.size() };
-                const bool          bWalkable = pAsset->hasTileBytes() ? tile._bytes.empty() == false : range._size != 0;
+                const NavTileData& tile      = pEntry->_listTile[tileIndex];
+                const ByteRange&   range     = pEntry->_listTileRange.size() == pEntry->_listTile.size() ? pEntry->_listTileRange[tileIndex] : ByteRange{ 0, tile._bytes.size() };
+                const bool         bWalkable = pAsset->hasTileBytes() ? tile._bytes.empty() == false : range._size != 0;
                 if ( bWalkable == false )
                     continue;
                 NavStreamTile streamTile{};
@@ -1353,7 +1353,7 @@ namespace sw
                     return true;
                 }
                 const shared_ptr<NavStreamTile::Read> pRead = make_shared<NavStreamTile::Read>();
-                tile._readHandle                            = AssetIO::readBinaryAssetAsync( AssetID{ runtime._streamPath }, ByteRange{ tile._range._offset, tile._range._size }, priority,
+                tile._readHandle                            = AssetIO::readBinaryAssetAsync( AssetID{ runtime._streamPath }, tile._range, priority,
                                                                                              SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [pRead]( bool bSuccess, vector<uint8>& bytes )
                 {
                     if ( bSuccess )

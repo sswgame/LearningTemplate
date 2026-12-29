@@ -7,7 +7,6 @@
 #include "Core/String/FormatString.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
@@ -27,6 +26,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 
 namespace sw::editor
 {

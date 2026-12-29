@@ -6,16 +6,41 @@
  */
 #include "pch.h"
 
+#include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/string.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Math/Radians.h"
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Editor/Base/Config/EditorPreferences.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
+
+#include "Engine/Data/Serialization/Reference/DataPath.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
 {
+    /**
+     * @brief 진단 — 단언 대화상자(Windows Debug 대화형 실행에서 App 이 건다)를 띄울지와 "이 자리 늘 무시" 를 기억할지입니다.
+     * @details 값은 `EditorAssertDevCommands.cpp` 가 바뀔 때마다 Core 의 대화상자 설정(`internal::AssertUtil::setAssertDialogParams`)에 입힌다. 환경설정을 읽기 전의
+     *          초기화 구간은 Core 의 기본값(둘 다 켬)으로 돈다. 자동 실행(-scenario · -unattended)은 대화상자를 걸지 않으므로 이 값과 상관없이 멈춘다.
+     */
+    REFLECT()
+    struct EditorDiagnosticsPreferences
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Ask in a dialog when an assert fails (Windows Debug editor runs). Off: stop at the assert as automated runs do" )
+        bool _bShowAssertDialog{ true };
+
+        PROPERTY( Tooltip = "Cancel in the assert dialog ignores that file and line until the editor closes. Off: Cancel ignores it this time only" )
+        bool _bRememberIgnoredAsserts{ true };
+    };
+
     namespace
     {
         struct EditorAssertDevCommandsInternal
@@ -85,3 +110,5 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorAssertIgnoredSites, "Editor.AssertIgnoredSites", "Assert sites the dialog remembers to ignore for the rest of the run",
                          &EditorAssertDevCommandsInternal::tryGetAssertIgnoredSites, Simulation );
 } // namespace sw::editor
+
+#include "EditorAssertDevCommands.cpp.gen.inl"

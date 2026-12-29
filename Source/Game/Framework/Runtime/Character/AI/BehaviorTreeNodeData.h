@@ -10,7 +10,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Reflection/InstancedStruct.h"
@@ -111,74 +110,6 @@ namespace sw
 
         /** @brief .cpp 에 두어 이 헤더가 `BehaviorTreeAsset` 을 앞선 선언으로만 안다(그 헤더가 이 칸들을 쓴다). */
         BehaviorSubTreeParams();
-    };
-
-    /** @brief `blackboard.clear` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API BlackboardClearParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Blackboard key" )
-        hashed_string _key{};
-    };
-
-    /** @brief `blackboard.set` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API BlackboardSetParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Blackboard key" )
-        hashed_string _key{};
-        PROPERTY( Tooltip = "Number to store" )
-        float32 _value{ 1.0f };
-    };
-
-    /** @brief `blackboard.add` 의 칸입니다. 수치 값에 더합니다(없는 키는 실패 — 처음 값은 감각이나 `blackboard.set` 이 둔다). */
-    REFLECT()
-    struct SW_GAME_API BlackboardAddParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Blackboard key of a number" )
-        hashed_string _key{};
-        PROPERTY( Required, Tooltip = "Amount to add (negative subtracts)" )
-        float32 _value{ 0.0f };
-    };
-
-    /** @brief `blackboard.copy` 의 칸입니다. 값을 종류째(위치 · 수 · 참거짓 · 오브젝트) 옮겨 적습니다. */
-    REFLECT()
-    struct SW_GAME_API BlackboardCopyParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Blackboard key to read" )
-        hashed_string _from{};
-        PROPERTY( Required, Tooltip = "Blackboard key to write" )
-        hashed_string _to{};
-    };
-
-    /** @brief 어느 종류의 노드든 적을 수 있는 공통 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API BehaviorNodeHeadParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "id" )
-        string _inheritID{}; ///< `_base` 트리에서 이 노드를 짚는 열쇠
-        PROPERTY()
-        string _name{}; ///< 표시 이름. 비면 종류 이름이다
-    };
-
-    /** @brief 등록되지 않은 동작의 칸 모두입니다. 스키마가 없어 이름과 글로 받는다. */
-    REFLECT()
-    struct SW_GAME_API BehaviorRawActionParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        ExtraAttributeList<NamedText> _listParam{};
     };
 
     /** @brief 노드 하나의 칸입니다. `_params` 는 종류의 스키마 값이고, `_actionParams` 는 작업의 동작 칸입니다. */

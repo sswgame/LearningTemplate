@@ -351,7 +351,7 @@ namespace sw
             const bool bInside = from <= to ? ( event._time >= from && ( event._time < to || ( bIncludeEnd && event._time <= to ) ) )
                                             : ( event._time <= from && ( event._time > to || ( bIncludeEnd && event._time >= to ) ) );
             if ( bInside )
-                _listPendingEvent.push_back( PendingEvent{ event._command, event._time } );
+                _listPendingEvent.push_back( event );
         }
         for ( const ResolvedTrack& track : active._listTrack )
         {
@@ -361,7 +361,7 @@ namespace sw
         // 지나간 순서대로(거꾸로 재생이면 늦은 것부터).
         const bool bForward = from <= to;
         VectorUtil::sortRange<SortStability::Stable>( _listPendingEvent.begin() + static_cast<ptrdiff_t>( first ), _listPendingEvent.end(),
-                                                      [bForward]( const PendingEvent& lhs, const PendingEvent& rhs )
+                                                      [bForward]( const UIAnimationEvent& lhs, const UIAnimationEvent& rhs )
         { return bForward ? lhs._time < rhs._time : lhs._time > rhs._time; } );
     }
 
@@ -387,7 +387,7 @@ namespace sw
                 if ( bCrossed == false )
                     continue;
                 const float32 crossedTime = previousTime + ( time - previousTime ) * ( ( limit - before ) / ( after - before ) ); // 지났으면 after != before 다
-                _listPendingEvent.push_back( PendingEvent{ curveEvent._command, crossedTime } );
+                _listPendingEvent.push_back( UIAnimationEvent{ crossedTime, curveEvent._command } );
             }
             previousTime  = time;
             previousValue = value;
@@ -416,13 +416,13 @@ namespace sw
     {
         if ( _listPendingEvent.empty() )
             return;
-        vector<PendingEvent> listEvent;
+        vector<UIAnimationEvent> listEvent;
         listEvent.swap( _listPendingEvent );
         UIScreen* pScreen = _pTree->getScreen();
         Widget*   pRoot   = _pTree->getRoot();
         if ( pScreen == nullptr || pRoot == nullptr )
             return;
-        for ( const PendingEvent& event : listEvent )
+        for ( const UIAnimationEvent& event : listEvent )
         {
             pScreen->dispatchCommand( event._command, *pRoot );
         }

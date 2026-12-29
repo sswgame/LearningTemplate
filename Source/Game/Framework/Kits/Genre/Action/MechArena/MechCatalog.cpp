@@ -15,6 +15,28 @@
 
 namespace sw
 {
+    /** @brief 거리 분류 하나의 보정입니다(`<Class id="Near"><Modifier melee="1.2" shot="0.9"/></Class>`). 이름은 `MechModifierName::kArrClassName` 이다. */
+    REFLECT()
+    struct MechClassDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "id" )
+        MechRangeClass _rangeClass{ MechRangeClass::Mid };
+        PROPERTY( Name = "Modifier" )
+        StatBlock _modifier{};
+    };
+
+    /** @brief 루트 `<MechCatalog>` 의 속성입니다. */
+    REFLECT()
+    struct MechCatalogRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Min = 0 )
+        int32 _deckCostLimit{ 0 }; ///< 0이면 제한 없음
+    };
+
     namespace
     {
         struct MechCatalogInternal
@@ -178,3 +200,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<MechCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( MechCatalog, MechCatalog, SW_KIT_API, MechCatalog::kAssetType.withLoader( AssetTypeLoader::of<MechCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "MechCatalog.cpp.gen.inl"

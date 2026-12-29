@@ -12,7 +12,7 @@ namespace sw
     {
         if ( pSession != nullptr )
         {
-            for ( const SeatVoiceBlock& block : pSession->takeHeard() )
+            for ( const SeatHeardBody& block : pSession->takeHeard() )
             {
                 _playback.push( block );
             }

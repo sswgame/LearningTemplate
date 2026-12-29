@@ -320,7 +320,7 @@ namespace sw::editor
     SW_AUTOMATION_WATCH( editorPreviewTickCount, "Editor.PreviewTickCount", "Ticks the scene manager gave all preview scenes (a hidden preview window adds none)",
                          &tryGetPreviewTickCount, Simulation );
 
-    EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize )
+    EditorPreviewPanel::EditorPreviewPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorTextExtent initialSize )
         : EditorDocumentPanel{ type, loadPolicy, initialSize }
         , _viewport{}
         , _scrubTimeline{}

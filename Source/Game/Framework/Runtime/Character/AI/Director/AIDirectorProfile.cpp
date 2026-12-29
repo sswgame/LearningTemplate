@@ -18,6 +18,16 @@
 
 namespace sw
 {
+    /** @brief `<AIDirector>` 루트의 속성입니다. */
+    REFLECT()
+    struct AIDirectorRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _startPhase{}; ///< 비면 첫 `<Phase>`
+    };
+
     AIDirectorProfile::AIDirectorProfile()
         : _intensity{}
         , _listPhase{}
@@ -258,3 +268,5 @@ namespace sw
     SW_MODULE_SHARED_ASSET_CACHE( AIDirector, AIDirectorProfile, SW_GAME_API,
                                   AIDirectorProfile::kAssetType.withLoader( AssetTypeLoader::of<AIDirectorProfile>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "AIDirectorProfile.cpp.gen.inl"

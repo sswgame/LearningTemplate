@@ -310,52 +310,6 @@ namespace sw
         int32 _penalty{ 0 }; ///< 떨어지는 등급
     };
 
-    /** @brief `<PeltGrade>` 의 칸입니다. */
-    REFLECT()
-    struct WesternPeltGradeParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "scales" )
-        vector<float32> _listScale{}; ///< 0..3 성의 값 배율 넷
-    };
-
-    /** @brief `<WesternCatalog>` 루트 속성의 스키마입니다. */
-    REFLECT()
-    struct WesternCatalogRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _currency;
-        PROPERTY( Min = 0 )
-        int32 _extraHitPenalty{ 1 }; ///< 첫 발 뒤 한 발마다 떨어지는 등급
-    };
-
-    /** @brief `<Honor>` 의 값 범위(최소 · 최대 · 시작)입니다. 시작은 범위 안이어야 합니다. */
-    REFLECT()
-    struct WesternHonorRangeDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        int32 _min{ -1000 };
-        PROPERTY( Min = "_min" )
-        int32 _max{ 1000 };
-        PROPERTY( Min = "_min", Max = "_max" )
-        int32 _start{ 0 };
-    };
-
-    /** @brief `<Honor><Tier>` 하나의 경계입니다(효과는 `WesternHonorTierDef`). */
-    REFLECT()
-    struct WesternHonorTierBoundDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        int32 _min{ 0 }; ///< 이 단계가 시작하는 명예 값
-    };
-
     /** @brief 무기 손질 규칙입니다(레드 데드 2 의 총기 상태 — 쏠수록 더러워져 성능이 떨어지고 총포상에서 닦으면 돌아옵니다. 망가지지 않습니다). `foulPerShot` 0 이면 더러워지지 않습니다. */
     REFLECT()
     struct WesternWeaponCareDef

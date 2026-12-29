@@ -21,6 +21,18 @@
 
 namespace sw
 {
+    /**
+     * @brief 기다리는 스레드 하나의 스핀 상태입니다(`helpOrSpin` 이 고친다). 대기 함수의 스택에 둡니다.
+     * @details 큐는 `_jobEpoch` 가 바뀌었을 때만 다시 봅니다 — 워커의 유휴 스핀과 같은 규칙입니다. 스핀마다 큐를 뒤지면 High · Normal 전역 큐의
+     *          읽기와 데크마다의 steal 을 대기자(게임 · 렌더 · 로더 스레드)가 64 번씩 반복해 워커와 같은 캐시 라인을 두드립니다.
+     */
+    struct TaskSubsystem::WaitSpinState
+    {
+        uint32 _spinCount{ 0 };         ///< 이번 스핀 예산에서 쓴 `pauseCPU` 수
+        uint32 _observedJobEpoch{ 0 };  ///< 마지막으로 큐를 볼 때 읽은 `_jobEpoch`
+        bool   _bQueueCheckDue{ true }; ///< 세대와 상관없이 다음 걸음에 큐를 봐야 하면 true(처음 · 일을 하나 한 뒤 · 잠들었다 깬 뒤)
+    };
+
     namespace
     {
         constexpr uint32 kSpinCountPerClockCheck = 32; ///< 시계를 매번 보면 그것이 스핀 비용이다

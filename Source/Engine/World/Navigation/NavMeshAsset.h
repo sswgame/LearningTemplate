@@ -18,6 +18,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
+#include "Core/File/ByteRange.h"
 #include "Core/Math/AABB.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -33,24 +34,17 @@ namespace sw
 
     class NavMeshGeometry;
 
-    /** @brief 쿠킹본 안 타일 하나의 바이트 구간입니다(파일 처음에서 센 시작 · 길이). */
-    struct NavTileRange
-    {
-        uint64 _offset{ 0 };
-        uint64 _size{ 0 }; ///< 0 이면 그 타일에 걸을 곳이 없다
-    };
-
     /** @brief 에이전트 종류 하나의 쿠킹한 타일들입니다. */
     struct NavMeshAssetEntry
     {
-        hashed_string        _agentType{};
-        uint64               _settingsHash{ 0 }; ///< `NavMeshSettings::computeAgentTypeHash`
-        uint64               _inputHash{ 0 };    ///< `NavMeshGeometry::computeHash`
-        AABB                 _bounds{};
-        vector<NavTileData>  _listTile;          ///< 타일 자리와 바이트. 머리만 읽은 쿠킹본(`loadHeadFromAsset`)은 바이트가 비어 있다 — `_listTileRange` 로 읽는다
-        vector<NavTileRange> _listTileRange;     ///< 쿠킹본에서 읽었으면 타일마다 파일 안 구간(`_listTile` 과 같은 순서). 쓰기는 보지 않는다
-        vector<uint64>       _listTileInputHash; ///< 타일마다 그 베이크 영역의 입력 해시(`NavMeshGeometry::computeRegionHash`, `_listTile` 과 같은 순서). 비었거나 0 이면 모른다 — 런타임이 그 타일을 다시 굽는다
-        NavClusterGraph      _clusterGraph;      ///< 모든 타일을 끼운 내비메시의 대략 그래프(쿠킹). 스트리밍 씬이 오르지 않은 구역을 지나는 먼 경로를 정한다(`NavStreamRoute`)
+        hashed_string       _agentType{};
+        uint64              _settingsHash{ 0 }; ///< `NavMeshSettings::computeAgentTypeHash`
+        uint64              _inputHash{ 0 };    ///< `NavMeshGeometry::computeHash`
+        AABB                _bounds{};
+        vector<NavTileData> _listTile;          ///< 타일 자리와 바이트. 머리만 읽은 쿠킹본(`loadHeadFromAsset`)은 바이트가 비어 있다 — `_listTileRange` 로 읽는다
+        vector<ByteRange>   _listTileRange;     ///< 쿠킹본에서 읽었으면 타일마다 파일 안 구간(`_listTile` 과 같은 순서). 크기가 0 이면 그 타일에 걸을 곳이 없다. 쓰기는 보지 않는다
+        vector<uint64>      _listTileInputHash; ///< 타일마다 그 베이크 영역의 입력 해시(`NavMeshGeometry::computeRegionHash`, `_listTile` 과 같은 순서). 비었거나 0 이면 모른다 — 런타임이 그 타일을 다시 굽는다
+        NavClusterGraph     _clusterGraph;      ///< 모든 타일을 끼운 내비메시의 대략 그래프(쿠킹). 스트리밍 씬이 오르지 않은 구역을 지나는 먼 경로를 정한다(`NavStreamRoute`)
     };
 
     struct NavMeshBakeStats;

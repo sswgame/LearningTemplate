@@ -18,6 +18,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
+#include "Editor/Base/Asset/ModelImport/ClipTrackContent.h"
 #include "Editor/Base/Workspace/Undo/EditorDocumentState.h"
 
 #include "Engine/Animation/AnimationClip.h"
@@ -25,17 +26,6 @@
 namespace sw::editor
 {
     class AssetWriter;
-
-    /**
-     * @brief 클립 하나의 곁 데이터(반복 · 알림 · 커브)입니다. 되돌리기 한 단계의 값이기도 합니다.
-     * @details 임포터가 읽는 `ModelImportAnimation::ClipExtra` 와 같은 세 칸이다. 그 헤더는 임포터 내부 전용(cgltf 를 끈다)이라 모델 헤더가 include 하지 않고, 두 값은 `.cpp` 에서 옮긴다.
-     */
-    struct ClipTrackContent
-    {
-        vector<AnimationNotifyEvent> _listNotify; ///< 파일에 적힌 순서(시각순이 아니다 — 임포트가 시각순으로 넣는다)
-        vector<AnimationClipCurve>   _listCurve;  ///< 곡선마다 키는 시각 오름차순
-        optional<LoopMode>           _loopMode;   ///< 적지 않았으면 값이 없다(원본 클립의 기본). `Once` 또는 `Loop` 다
-    };
 
     /** @brief 곁 데이터 파일의 클립 줄 하나(원본 안의 클립 이름과 그 내용)입니다. */
     struct ClipTrackEntry

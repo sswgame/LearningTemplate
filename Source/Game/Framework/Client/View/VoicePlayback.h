@@ -29,7 +29,7 @@ namespace sw
         VoicePlayback& operator=( const VoicePlayback& ) = delete;
 
         /** @brief 패킷 하나를 그 자리의 흐름에 풀어 붙입니다. 낡은 순번 · 깨진 패킷은 버립니다. */
-        void push( const SeatVoiceBlock& block );
+        void push( const SeatHeardBody& block );
         /** @brief 다 모인 조각과, 더 오지 않는 자투리를 재생합니다(프레임마다). */
         void update();
         /** @brief 모은 소리와 클립 캐시의 조각을 버립니다. */

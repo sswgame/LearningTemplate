@@ -45,7 +45,7 @@ namespace sw
     struct FitInput
     {
         vector<FitPartInput>      _listPart{};
-        vector<BodyMorphWeight>   _listMorphWeight{};
+        vector<RigNamedWeight>    _listMorphWeight{};
         const CharacterBoneArray* _pBindBones{ nullptr };
     };
 

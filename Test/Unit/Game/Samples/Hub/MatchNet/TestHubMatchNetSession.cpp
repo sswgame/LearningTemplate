@@ -16,6 +16,7 @@
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 #include "Unit/Engine/Network/Session/NetBodyTestUtil.h"
 #include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 #include <limits>
 

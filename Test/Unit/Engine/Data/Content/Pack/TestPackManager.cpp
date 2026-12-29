@@ -14,7 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Content/Pack/PackManagerTestAccess.h"
 #include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
-#include "Unit/Foundation/AsyncFile/MemoryContentFileSourceTestAccess.h"
+#include "Unit/Foundation/AsyncFile/MemoryContentFileSource.h"
 
 SW_TEST_FILE_BEGIN( TestPackManager )
 
@@ -151,9 +151,9 @@ SW_TEST_CASE( PackManagerTest, ScansAndReadsPacksThroughTheContentFileSource )
     SW_REQUIRE_TRUE( FileUtil::readFile( diskPack, packBytes ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::removeFile( diskPack ).has_value() );
 
-    MemoryContentFileSource memorySource;
+    test::MemoryContentFileSource memorySource;
     const AbsolutePath      fetchedFolder = test::TestRunner::makeScratchPath( "downloaded" ); // 메모리 원천의 자리 — 디스크에는 없다
-    MemoryContentFileSourceTestAccess::addFile( memorySource, fetchedFolder.join( "engine" ).join( "engine.pack" ), std::move( packBytes ) );
+    memorySource.addFile( fetchedFolder.join( "engine" ).join( "engine.pack" ), std::move( packBytes ) );
     PackManager    packs{ memorySource };
     PackFolderScan folder;
     SW_EXPECT_TRUE( PackFolderScan::readFolder( memorySource, fetchedFolder, folder ) && packs.mountPackFolder( folder ) );

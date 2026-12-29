@@ -185,16 +185,7 @@ namespace sw
 
         /** @brief 유닛, 에셋, 대상을 다시 바인딩합니다(게임 스레드). */
         void linkRig();
-        /** @brief 소켓 · 본 대상이 가리키는 유닛과 본(소켓이면 부모 본과 소켓 로컬)입니다. */
-        struct SocketTargetResolution
-        {
-            SkeletalMeshComponent* _pTargetUnit{ nullptr };
-            GameObject*            _pRigidObject{ nullptr }; ///< 강체 유닛의 소켓이면 그 오브젝트다(`_socketLocal` 이 오브젝트 원점 기준)
-            SceneComponent*        _pRigidFrame{ nullptr };  ///< 컴포넌트가 기준인 강체 유닛의 소켓이면 그 컴포넌트다(`_socketLocal` 이 컴포넌트 원점 기준)
-            hashed_string          _boneName{};
-            BoneTransform          _socketLocal{};
-            bool                   _bSocketRoot{ false };
-        };
+        struct SocketTargetResolution;
         /** @brief 바깥 대상을 오브젝트와 유닛에 연결하고 의존을 등록합니다. */
         void resolveExternalTargets();
         /** @brief 같은 이름의 유닛 연결이 있으면 @p binding 으로 바꾸고 없으면 더한 뒤, 대상을 다시 묶습니다(`linkUnit` · `linkRigidUnit` · `linkRigidComponentUnit` 공통). */

@@ -4,14 +4,14 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/FormatString.h"
+#include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/System/Console/DebugHUDBudgetPolicy.h"
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"
 #include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
-#include "Dev/Tools/Console/DebugHUDBudgetPolicy.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
 #include "Dev/Tools/Material/MaterialGraphCompileResult.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
@@ -23,10 +23,10 @@
 
 #include "Engine/Data/Asset/AssetIdentityProjectRules.h"
 #include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
 #include "Engine/System/Config/ConfigFileID.h"
 #include "Engine/System/Config/ConfigSubsystem.h"
-#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
-#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -13,6 +13,28 @@
 
 namespace sw
 {
+    /** @brief 서식지의 `<Key>` 한 줄입니다(패턴 기호의 뜻). */
+    REFLECT()
+    struct HabitatKeyParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _symbol{}; ///< 한 글자(`.` 제외)
+        PROPERTY()
+        string _object{}; ///< `empty` 나 빈 값은 빈 셀이다
+    };
+
+    /** @brief 서식지의 `<Row>` 한 줄입니다. */
+    REFLECT()
+    struct HabitatRowParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _cells{};
+    };
+
     namespace
     {
         struct CreatureLifeCatalogInternal
@@ -229,3 +251,5 @@ namespace sw
     /** @brief `CreatureLifeCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Creatures, CreatureLifeCatalog, SW_KIT_API, CreatureLifeCatalog::kAssetType.withLoader( AssetTypeLoader::of<CreatureLifeCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "CreatureLifeCatalog.cpp.gen.inl"

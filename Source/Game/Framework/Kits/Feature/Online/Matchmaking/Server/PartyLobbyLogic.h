@@ -253,13 +253,7 @@ namespace sw
             ListGet,          ///< 목록의 로비 하나를 읽는다
         };
 
-        struct PendingStep
-        {
-            Request  _request{};
-            uint64   _listID{ 0 };
-            int32    _slot{ 0 };
-            StepType _type{ StepType::IndexRead };
-        };
+        struct PendingStep;
 
         struct PendingList
         {

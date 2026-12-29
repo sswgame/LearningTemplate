@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -10,12 +11,12 @@
 
 #include "Engine/Text/Localization/LocalizationSubsystem.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
-#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Client/WesternHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -29,6 +30,28 @@
 
 namespace sw
 {
+    /**
+     * @class WesternHUDViewModel
+     * @brief 서부극 플레이어 HUD 의 뷰모델입니다. `WesternRiderViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
+     * @details 칸은 승마의 것이라 키트가 가집니다. 슈터의 무기 이름 · 체력 칸을 빌려 쓰지 않습니다(한 HUD 에 뷰모델 하나, `HUDControllerComponent::attachViewModel`).
+     *          `set` 은 값이 같으면 알리지 않으므로 매 프레임 넣어도 바인딩은 바뀐 칸만 씁니다. 게임 스레드만.
+     */
+    REFLECT( DisplayName = "Western HUD View Model" )
+    class WesternHUDViewModel : public UIViewModel
+    {
+    public:
+        REFLECT_BODY( Override );
+
+        PROPERTY( DisplayName = "Ride Status", Tooltip = "One line about the ride: on foot, or the horse, its gait and speed" )
+        string _rideStatus{}; ///< 탑승 상태 한 줄입니다(걸어 다니는 중 · 탄 말과 걸음새 · 조작 안내). 현지화하지 않은 글입니다
+        PROPERTY( DisplayName = "Outlaw Status", Tooltip = "One line about honor, the law, pelts, money and hunger; empty while nothing happened" )
+        string _outlawStatus{}; ///< 명예 · 수배 · 현상금 · 가죽 · 돈 · 허기 한 줄입니다. 아무 일도 없으면 빈 글이라 그려지지 않습니다. 현지화하지 않은 글입니다
+        PROPERTY( DisplayName = "Stamina" )
+        int32 _stamina{ 0 }; ///< 말 스태미나(보이는 정수 — 소수는 올림)와 비율(0..1, 막대)입니다. 말에 타지 않았으면 0 입니다
+        PROPERTY( DisplayName = "Stamina Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _staminaRatio{ 0.0f };
+    };
+
     // OpenWorldWestern 키트의 글(엔진 현지화 폴더의 `kits/open_world_western/`) — 이 모듈이 올라온 동안 조회 사슬에 든다(언리얼 플러그인 현지화 타깃)
     SW_LOCALIZATION_PROJECT( OpenWorldWesternKit, "common/localization/kits/open_world_western/open_world_western.locproject.xml" );
 

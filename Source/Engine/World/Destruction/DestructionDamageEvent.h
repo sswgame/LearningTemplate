@@ -13,7 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Foundation/Reflection/ReflectionEnumMacros.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -32,19 +32,33 @@ namespace sw
 
     struct DestructionLeafStrain;
 
-    /** @brief 피해 사건 하나입니다. */
+    /**
+     * @brief 피해 사건 하나입니다. 네트워크 파괴 키트가 이 칸 차례 그대로 싣습니다(`DestructionEventBody`).
+     * @details 실수는 범위만 적고 양자화하지 않는다(비트 그대로) — 같은 이벤트열이 같은 상태를 만들어야 한다(`DestructionState::computeStateHash`). 범위는 NaN · 무한대를 거절하는 경계다.
+     */
+    REFLECT()
     struct SW_API DestructionDamageEvent
     {
+        REFLECT_BODY();
+
         /** @brief 잎 힌트가 없다는 값입니다(네트워크로 그대로 보내는 칸이라 optional 로 두지 않는다 — `DestructionReplication`). */
         static constexpr int32 kNoLeafHint = constant::invalid_index::kInt32;
 
-        float3                _position{};              ///< 중심이다(메시 공간).
-        float3                _direction{};             ///< 맞은 방향이다(메시 공간, 단위 벡터). 폭발은 쓰지 않는다(바깥쪽으로 향한다).
-        float32               _strain{ 0.0f };          ///< 중심의 변형이다.
-        float32               _radius{ 0.0f };          ///< 감쇠 반경이다(미터). 0 이면 잎 하나만 맞는다.
-        float32               _impulse{ 0.0f };         ///< 떨어진 조각에 줄 충격량이다(뉴턴초). 런타임만 쓴다.
-        int32                 _leafHint{ kNoLeafHint }; ///< 맞은 잎이다(광선이 고른 것). 있으면 그 잎은 감쇠 없이 `_strain` 을 받는다.
-        uint32                _groupID{ 0 };            ///< 이 그룹의 잎만 맞는다(떨어져서 다른 곳에 있는 덩어리를 맞힌 경우). 0 이면 모든 잎이 대상이다.
+        PROPERTY( Min = -1000000000, Max = 1000000000 )
+        float3 _position{}; ///< 중심이다(메시 공간).
+        PROPERTY( Min = -1000000000, Max = 1000000000 )
+        float3 _direction{}; ///< 맞은 방향이다(메시 공간, 단위 벡터). 폭발은 쓰지 않는다(바깥쪽으로 향한다).
+        PROPERTY( Min = -1000000000, Max = 1000000000 )
+        float32 _strain{ 0.0f }; ///< 중심의 변형이다.
+        PROPERTY( Min = -1000000000, Max = 1000000000 )
+        float32 _radius{ 0.0f }; ///< 감쇠 반경이다(미터). 0 이면 잎 하나만 맞는다.
+        PROPERTY( Min = -1000000000, Max = 1000000000 )
+        float32 _impulse{ 0.0f }; ///< 떨어진 조각에 줄 충격량이다(뉴턴초). 런타임만 쓴다.
+        PROPERTY()
+        int32 _leafHint{ kNoLeafHint }; ///< 맞은 잎이다(광선이 고른 것). 있으면 그 잎은 감쇠 없이 `_strain` 을 받는다.
+        PROPERTY()
+        uint32 _groupID{ 0 }; ///< 이 그룹의 잎만 맞는다(떨어져서 다른 곳에 있는 덩어리를 맞힌 경우). 0 이면 모든 잎이 대상이다.
+        PROPERTY()
         DestructionDamageType _type{ DestructionDamageType::Point };
 
         /** @brief 실수 칸이 모두 유한한지입니다. NaN · 무한은 상태와 속도에 그대로 번지므로 적용하기 전에 거절합니다. */

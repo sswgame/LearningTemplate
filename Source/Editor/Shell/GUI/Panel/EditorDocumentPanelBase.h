@@ -139,7 +139,7 @@ namespace sw::editor
         friend class EditorStateDocumentPanel; // 연 문서 경로가 없는 상태 · 설정 묶음
 
         /** @brief 닫힌 채 문서 패널을 만듭니다(문서는 열 때 읽는다). 두 기반(`EditorDocumentPanel` · `EditorStateDocumentPanel`)만 부른다. */
-        explicit EditorDocumentPanelBase( EditorPanelSize initialSize );
+        explicit EditorDocumentPanelBase( EditorTextExtent initialSize );
         /**
          * @brief 닫기 확인에서 고른 항목을 적용합니다. 선택이 없으면 아무 일도 하지 않습니다.
          * @details Save 는 저장에 성공해야 닫는다(실패하면 열어 두어 편집을 지키고 확인도 끝낸다). Don't Save 는 `revertDocument` 로 편집을 버린 뒤 닫고, Cancel 은 열어 둔다.

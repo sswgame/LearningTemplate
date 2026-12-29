@@ -43,6 +43,18 @@ namespace sw
         int32 _count{ 1 };
     };
 
+    /** @brief 데이터 파일의 음식 줄(`<Food item stamina/>`)입니다. 농장 주민과 거점 일꾼이 먹으면 기력이 그만큼 찹니다. */
+    REFLECT()
+    struct SW_GAME_API ItemStaminaDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        CatalogKey<ItemDef> _item{};
+        PROPERTY( Min = 1 )
+        int32 _stamina{ 1 };
+    };
+
     /**
      * @class ItemStackList
      * @brief 같은 아이템은 한 원소로 합치고, 개수가 0 이 되면 원소를 지웁니다. 순서는 처음 추가한 순서입니다.

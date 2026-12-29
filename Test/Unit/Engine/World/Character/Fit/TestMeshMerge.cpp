@@ -277,7 +277,7 @@ SW_TEST_CASE( MeshMergeTest, BakedPartDropsHiddenTrianglesAndAddsFitDeltasBefore
     fit.setTriangleVisible( 3u, false );
     fit._listVertexDelta[welded._listIndex[1]] = float3{ 0.0f, 0.0f, 3.0f }; // 삼각형 0 의 둘째 모서리(메시 정점 1)
 
-    const shared_ptr<Mesh> baked = CharacterMeshUtil::createBakedMesh( *outfit, vector_reference<const BodyMorphWeight>{}, &welded, &fit );
+    const shared_ptr<Mesh> baked = CharacterMeshUtil::createBakedMesh( *outfit, vector_reference<const RigNamedWeight>{}, &welded, &fit );
     SW_REQUIRE_TRUE( baked != nullptr );
     SW_REQUIRE_EQUAL( 4u, baked->getVertexCount() ); // 덮인 사각형의 정점 넷이 빠졌다
     SW_EXPECT_EQUAL( 6u, baked->getIndexCount() );
@@ -311,10 +311,10 @@ SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
     listTarget[1]._name = hashed_string( "Chest" );
     listTarget[1]._listDelta.push_back( MeshMorphDelta{ 2u, float3{ 0.0f, 0.0f, 5.0f }, float3{} } );
     SW_REQUIRE_TRUE( mesh->setMorphTargets( std::move( listTarget ) ) );
-    vector<BodyMorphWeight> listWeight( 2 );
-    listWeight[0] = BodyMorphWeight{ hashed_string( "Belly" ), 0.5f };
-    listWeight[1] = BodyMorphWeight{ hashed_string( "Chest" ), 0.0f };
-    const vector_reference<const BodyMorphWeight> listWeightView( listWeight.data(), listWeight.size() );
+    vector<RigNamedWeight> listWeight( 2 );
+    listWeight[0] = RigNamedWeight{ hashed_string( "Belly" ), 0.5f };
+    listWeight[1] = RigNamedWeight{ hashed_string( "Chest" ), 0.0f };
+    const vector_reference<const RigNamedWeight> listWeightView( listWeight.data(), listWeight.size() );
 
     AppearanceGeometry expectedGeometry;
     CharacterMeshUtil::makeWeldedGeometry( *mesh, expectedGeometry );

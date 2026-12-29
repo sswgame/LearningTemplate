@@ -13,8 +13,62 @@
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    /** @brief `<Mod id version minContentVersion maxContentVersion priority>` 입니다. */
+    REFLECT()
+    struct ModManifestRootDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _id;
+        PROPERTY( Required )
+        string _version;
+        PROPERTY( Required )
+        uint32 _minContentVersion{ 0 };
+        PROPERTY( Required )
+        uint32 _maxContentVersion{ 0 };
+        PROPERTY( Required )
+        int32 _priority{ 0 };
+    };
+
+    /** @brief `<Dependency id minVersion optional/>` 입니다. */
+    REFLECT()
+    struct ModDependencyDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _id;
+        PROPERTY( Required )
+        string _minVersion;
+        PROPERTY( Required, Name = "optional" )
+        bool _bOptional{ false }; ///< NOLINT(sw-bool-flag): 스키마 집합체다(XMLFields 가 칸마다 쓴다)
+    };
+
+    /** @brief `<Conflict id/>` 입니다. */
+    REFLECT()
+    struct ModConflictDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _id;
+    };
+
+    /** @brief `<Override path/>` · `<Layer path/>` 입니다. */
+    REFLECT()
+    struct ModPathDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        string _path;
+    };
+
     namespace
     {
         struct ModManifestInternal
@@ -201,3 +255,5 @@ namespace sw
         return VectorUtil::findBy<&ModDependency::_id>( _listDependency, id );
     }
 } // namespace sw
+
+#include "ModManifest.cpp.gen.inl"

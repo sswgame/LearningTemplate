@@ -33,11 +33,11 @@ namespace sw::editor
     {
         struct GlobalVariablesPanelInternal
         {
-            static constexpr float32         kPinColumnWidth   = 30.0f; ///< 논리 px
-            static constexpr float32         kNameColumnWidth  = 180.0f;
-            static constexpr float32         kTypeColumnWidth  = 60.0f;
-            static constexpr float32         kResetColumnWidth = 50.0f;
-            static constexpr EditorPanelSize kInitialSize      = EditorPanelSize::ofText( 91.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+            static constexpr float32          kPinColumnWidth   = 30.0f; ///< 논리 px
+            static constexpr float32          kNameColumnWidth  = 180.0f;
+            static constexpr float32          kTypeColumnWidth  = 60.0f;
+            static constexpr float32          kResetColumnWidth = 50.0f;
+            static constexpr EditorTextExtent kInitialSize      = EditorTextExtent::ofText( 91.0f, 25.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
             /**
              * @brief 모듈별 그룹 테이블의 플래그입니다. 스크롤(ScrollY)이 없으므로 행 수만큼만 차지합니다.

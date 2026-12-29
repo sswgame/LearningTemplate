@@ -33,7 +33,7 @@
 #include "Engine/World/Environment/Terrain/TerrainComponent.h"
 #include "Engine/World/Navigation/NavMeshGeometry.h"
 #include "Engine/World/Navigation/NavPath.h"
-#include "Engine/World/Navigation/Scene/NavGeometryContributorRegistry.h"
+#include "Engine/World/Navigation/Scene/NavGeometryContribution.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
@@ -48,6 +48,28 @@ namespace sw
 {
     namespace
     {
+        /** @brief 지형이 없을 때의 표면입니다. 놓을 높이의 평평한 땅이라 제외 모양 · 높이 필터가 실제 월드 높이를 본다(식생 · 소품 흩뿌리기). */
+        class FlatPlacementSurface final : public IPlacementSurface
+        {
+        public:
+            explicit FlatPlacementSurface( float32 height )
+                : _height{ height }
+            {
+            }
+
+            [[nodiscard]] bool trySampleSurface( const float2& /*planePosition*/, PlacementSurfaceSample& outSample ) const override
+            {
+                outSample         = PlacementSurfaceSample{};
+                outSample._height = _height;
+                outSample._normal = float3{ 0.0f, 1.0f, 0.0f };
+                outSample._bValid = SW_TRUE;
+                return true;
+            }
+
+        private:
+            float32 _height;
+        };
+
         struct FoliageComponentInternal
         {
             static constexpr float32 kMinMeshRadius = 0.01f;

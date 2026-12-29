@@ -137,12 +137,7 @@ namespace sw
         [[nodiscard]] static string findActiveSceneID();
 
     private:
-        /** @brief 다시 선 오브젝트 하나에 돌려줄 컴포넌트 상태입니다. */
-        struct RestoredState
-        {
-            uint64        _objectID;
-            vector<uint8> _bytes;
-        };
+        struct RestoredState;
 
         /** @brief `deserializeGameObjects` 가 읽는 씬 오브젝트 데이터의 형식입니다. */
         ENUM()

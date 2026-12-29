@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -10,15 +11,17 @@
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/UI/Interface/UIViewModel.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
-#include "Game/Framework/Kits/Genre/Casual/Rhythm/Client/RhythmHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/Component/RhythmGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -29,6 +32,27 @@ namespace sw
     class RhythmGameModeComponent;
     class RhythmHUDViewModel;
     struct AudioMusicAsset;
+
+    /**
+     * @class RhythmHUDViewModel
+     * @brief 리듬 HUD 의 뷰모델입니다. `RhythmViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
+     * @details `set` 은 값이 같으면 알리지 않으므로 매 프레임 넣어도 바인딩은 바뀐 칸만 씁니다. 게임 스레드만.
+     */
+    REFLECT( DisplayName = "Rhythm HUD View Model" )
+    class RhythmHUDViewModel : public MatchHUDViewModel
+    {
+    public:
+        REFLECT_BODY( Override );
+
+        PROPERTY( DisplayName = "Score" )
+        int32 _score{ 0 }; ///< 점수입니다
+        PROPERTY( DisplayName = "Combo" )
+        int32 _combo{ 0 }; ///< 지금 콤보입니다
+        PROPERTY( DisplayName = "Accuracy" )
+        int32 _accuracy{ 0 }; ///< 정확도입니다(%)
+        PROPERTY( DisplayName = "Life Ratio", Min = 0.0, Max = 1.0, Units = ratio )
+        float32 _lifeRatio{ 0.0f }; ///< 남은 라이프 비율(0..1, 막대)입니다
+    };
 
     /**
      * @class RhythmViewComponent

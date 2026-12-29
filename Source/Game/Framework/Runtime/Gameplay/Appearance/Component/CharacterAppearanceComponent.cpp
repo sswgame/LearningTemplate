@@ -2218,15 +2218,15 @@ namespace sw
         job._presetID                                        = _presetID;
         job._resolved                                        = _state.getResolved();
         // 체형 축이 정한 몸 모프(주인이 빈 모프)를 해석의 모프에 더해 굽는다. 같은 이름이 해석에 있으면 해석의 것이 이긴다(데이터가 직접 정한 값).
-        for ( const BodyMorphWeight& shapeMorph : _listShapeMorph )
+        for ( const RigNamedWeight& shapeMorph : _listShapeMorph )
         {
             bool bDeclared = false;
             for ( const ResolvedMorph& morph : job._resolved._listMorph )
             {
-                bDeclared = bDeclared || ( morph._owner.empty() && morph._name == shapeMorph._morph );
+                bDeclared = bDeclared || ( morph._owner.empty() && morph._name == shapeMorph._name );
             }
             if ( bDeclared == false )
-                job._resolved._listMorph.push_back( ResolvedMorph{ hashed_string{}, shapeMorph._morph, shapeMorph._weight } );
+                job._resolved._listMorph.push_back( ResolvedMorph{ hashed_string{}, shapeMorph._name, shapeMorph._weight } );
         }
         // 읽기 실패는 데이터 오류다 — 어느 것인지 알리고 원본을 그린다(베이크한 것과 원본이 섞인 차림을 만들지 않는다).
         if ( _fitTablesLoad.hasFailed() )
@@ -2250,9 +2250,9 @@ namespace sw
         // 같은 차림이면 이미 베이크한 것을 나눈다. 키는 메시에 들어가는 해석(메시 해시) · 체형 모프 · 부품 · 원본 내용 · 데이터 판이다.
         // 메시 해시는 체형 모프를 더하기 전에 셌으므로 체형 축을 다시 읽어 모프만 바뀌어도 옛 메시를 받지 않게 따로 섞는다.
         Hasher shapeHash{};
-        for ( const BodyMorphWeight& shapeMorph : _listShapeMorph )
+        for ( const RigNamedWeight& shapeMorph : _listShapeMorph )
         {
-            shapeHash.add( shapeMorph._morph ).add( shapeMorph._weight );
+            shapeHash.add( shapeMorph._name ).add( shapeMorph._weight );
         }
         job._bakeKey = Hash::compute<HashAlgorithm::Local>( job._resolved._meshHash, shapeHash.finish(), _fitTablesReload.getSeenCount() + _fitPartReload.getSeenCount() );
         for ( const MeshAssemblyLoad& load : _listMeshAssemblyLoad )

@@ -124,16 +124,6 @@ namespace sw
         bool _bPromote{ false };
     };
 
-    /** @brief `training.start` 액션의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API TrainingStartParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Drill id" )
-        hashed_string _drill{};
-    };
-
     /** @brief 수련 시작의 결과입니다. */
     ENUM()
     enum class TrainingResult : uint8

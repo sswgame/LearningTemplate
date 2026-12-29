@@ -186,46 +186,35 @@ namespace sw
         }
     }
 
-    MaterialPermutationDef MaterialXML::makePermutation( const MaterialPermutationParams& params )
+    MaterialPermutationDef MaterialXML::makePermutation( MaterialPermutationDef permutationDesc )
     {
-        MaterialPermutationDef desc;
-        desc._quality          = params._quality;
-        desc._shaderLOD        = params._shaderLOD;
-        desc._usage            = params._usage;
-        desc._listAlwaysDefine = params._listAlwaysDefine;
-        desc._listStaticSwitch = params._listStaticSwitch;
-        for ( const MaterialMultiCompile& multiCompile : params._listMultiCompile )
-        {
-            if ( multiCompile._selected.empty() == false || multiCompile._listChoice.empty() == false )
-                desc._listMultiCompile.push_back( multiCompile );
-        }
-        return desc;
+        VectorUtil::removeIf( permutationDesc._listMultiCompile, []( const MaterialMultiCompile& multiCompile )
+        { return multiCompile._selected.empty() && multiCompile._listChoice.empty(); } );
+        return permutationDesc;
     }
 
     void MaterialXML::appendPermutationNode( XMLNode root, const MaterialPermutationDef& permutationDesc )
     {
-        const MaterialRootParams        rootShape{};
-        const XMLNode                   node = XMLFields::appendFieldChild( root, rootShape, rootShape._permutations );
-        const MaterialPermutationParams params{ permutationDesc._quality, permutationDesc._shaderLOD, permutationDesc._usage, permutationDesc._listAlwaysDefine, permutationDesc._listStaticSwitch,
-                                                permutationDesc._listMultiCompile };
+        const MaterialRootParams rootShape{};
+        const XMLNode            node = XMLFields::appendFieldChild( root, rootShape, rootShape._permutations );
         // 속성 칸은 기본값도 모두 쓴다 — 차이(`DataInheritance::tryMakeDelta`)가 적지 않은 칸을 부모 값으로 읽는다(부모가 켠 스위치를 끈 자식의 `bEnabled="0"`).
         // 목록은 아래가 쓴다(빈 목록은 쓰지 않는다).
-        XMLFields::writeEveryAttribute( node, params );
-        MaterialXMLInternal::appendStringListItems( node, params, params._listAlwaysDefine );
+        XMLFields::writeEveryAttribute( node, permutationDesc );
+        MaterialXMLInternal::appendStringListItems( node, permutationDesc, permutationDesc._listAlwaysDefine );
 
-        if ( params._listStaticSwitch.empty() == false )
+        if ( permutationDesc._listStaticSwitch.empty() == false )
         {
-            const XMLNode list = XMLFields::appendFieldChild( node, params, params._listStaticSwitch );
-            for ( const MaterialStaticSwitch& entry : params._listStaticSwitch )
+            const XMLNode list = XMLFields::appendFieldChild( node, permutationDesc, permutationDesc._listStaticSwitch );
+            for ( const MaterialStaticSwitch& entry : permutationDesc._listStaticSwitch )
             {
                 XMLFields::writeEveryField( list.appendChild( kXMLItemTag ), entry );
             }
         }
 
-        if ( params._listMultiCompile.empty() == false )
+        if ( permutationDesc._listMultiCompile.empty() == false )
         {
-            const XMLNode list = XMLFields::appendFieldChild( node, params, params._listMultiCompile );
-            for ( const MaterialMultiCompile& multiCompile : params._listMultiCompile )
+            const XMLNode list = XMLFields::appendFieldChild( node, permutationDesc, permutationDesc._listMultiCompile );
+            for ( const MaterialMultiCompile& multiCompile : permutationDesc._listMultiCompile )
             {
                 const XMLNode item = list.appendChild( kXMLItemTag );
                 XMLFields::writeEveryAttribute( item, multiCompile );
@@ -249,8 +238,8 @@ namespace sw
         properties._keyAttribute = XMLFields::getFieldAttributeName( propertyShape, propertyShape._name );
         properties._bEmptyClears = SW_FALSE;
         schema._listChild.push_back( std::move( properties ) );
-        const MaterialPermutationParams& permutationShape = rootShape._permutations;
-        DataInheritanceSchema            permutations{ XMLFields::getFieldAttributeName( rootShape, permutationShape ) };
+        const MaterialPermutationDef& permutationShape = rootShape._permutations;
+        DataInheritanceSchema         permutations{ XMLFields::getFieldAttributeName( rootShape, permutationShape ) };
         permutations._bEmptyClears = SW_FALSE;
         permutations._listChild.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._listAlwaysDefine ), DataInheritanceSchema::kTextKey ) );
         permutations._listChild.push_back( DataInheritanceSchema::makeKeyedList( XMLFields::getFieldAttributeName( permutationShape, permutationShape._listStaticSwitch ),

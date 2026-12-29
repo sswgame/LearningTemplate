@@ -230,20 +230,6 @@ namespace sw
         Duration _warnTime{ Duration::fromSeconds( 8 ) }; ///< 들은 경고를 기억하는 시간
     };
 
-    /** @brief `<ScavengerCatalog>` 루트 속성의 스키마입니다. */
-    REFLECT()
-    struct ScavengerRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( DefaultName, Name = "terminalShop" )
-        hashed_string _terminalShopID{ "terminal" }; ///< 터미널 상점 id
-        PROPERTY( DefaultName )
-        hashed_string _currency{ "Credits" };
-        PROPERTY( Min = 1.0 )
-        float32 _crewHealth{ 100.0f };
-    };
-
     /**
      * @class ScavengerCatalog
      * @brief `<ScavengerCatalog terminalShop="terminal" currency="Credits" crewHealth="100"><Quota start="130" days="3" increase="100" steepness="16" randomness="0.5" overtime="5" credits="60"/>

@@ -135,7 +135,7 @@ namespace sw
             return NetHandleResult::Handled;
         pPeer->_voiceBudget -= 1.0f;
         pPeer->_voiceSequence = body._sequence;
-        _listVoice.push_back( SeatVoiceBlock{ body._bytes, 1.0f, pPeer->_seat, pPeer->_voiceEpoch, body._sequence } );
+        _listVoice.push_back( SeatHeardBody{ pPeer->_seat, pPeer->_voiceEpoch, body._sequence, 1.0f, body._bytes } );
         return NetHandleResult::Handled;
     }
 
@@ -171,9 +171,9 @@ namespace sw
         return listAction;
     }
 
-    vector<SeatVoiceBlock> SeatSessionServer::takeVoice()
+    vector<SeatHeardBody> SeatSessionServer::takeVoice()
     {
-        vector<SeatVoiceBlock> listVoice = std::move( _listVoice );
+        vector<SeatHeardBody> listVoice = std::move( _listVoice );
         _listVoice.clear();
         return listVoice;
     }
@@ -196,13 +196,12 @@ namespace sw
         return true;
     }
 
-    void SeatSessionServer::sendHeard( int32 listenerSeat, const SeatVoiceBlock& block )
+    void SeatSessionServer::sendHeard( int32 listenerSeat, const SeatHeardBody& block )
     {
         const Peer* pPeer = findPeerBySeat( listenerSeat );
         if ( _pPeers == nullptr || pPeer == nullptr )
             return;
-        const SeatHeardBody body{ block._seat, block._epoch, block._sequence, block._gain, block._bytes };
-        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionHeardMessage>( body ) )
+        if ( _writer.writeMessage<SeatSessionMessage::Table, SeatSessionHeardMessage>( block ) )
             (void)_writer.send( *_pPeers, NetSendTarget::connection( pPeer->_connectionID ) );
     }
 
@@ -314,7 +313,7 @@ namespace sw
         if ( body._bytes.empty() )
             return NetHandleResult::Malformed;
         if ( _listHeard.size() < SeatSessionMessage::kMaxQueuedVoice )
-            _listHeard.push_back( SeatVoiceBlock{ body._bytes, body._gain, body._seat, body._epoch, body._sequence } );
+            _listHeard.push_back( body );
         return NetHandleResult::Handled;
     }
 
@@ -364,9 +363,9 @@ namespace sw
         return listRecord;
     }
 
-    vector<SeatVoiceBlock> SeatSessionClient::takeHeard()
+    vector<SeatHeardBody> SeatSessionClient::takeHeard()
     {
-        vector<SeatVoiceBlock> listHeard = std::move( _listHeard );
+        vector<SeatHeardBody> listHeard = std::move( _listHeard );
         _listHeard.clear();
         return listHeard;
     }

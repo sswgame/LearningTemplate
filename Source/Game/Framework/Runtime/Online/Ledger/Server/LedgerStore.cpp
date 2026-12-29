@@ -22,6 +22,42 @@
 
 namespace sw
 {
+    /**
+     * @brief 인스턴스 아이템 하나의 개체 상태(`ledger_item`, 키는 자산 id)입니다. 소유는 잔액이 말하고 여기는 상태만 둔다.
+     * @details 발행 이동이 "없어야 한다" 조건으로 만들고, 다른 계정에 들어갈 때마다 마지막 주인과 남은 횟수를, 주인의 작업장 명령마다 상태를 고친다(`LedgerStore::stageItemState`). 소각해도 지우지 않는다 — 같은 id 를 다시 발행하지 못하게 한다.
+     *          `_ownerID` 는 맡김을 거쳐 본인에게 돌아온 것(창고 · 반송 · 취소)을 이전으로 세지 않으려고 든다. 분개처럼 계정 번호만 남아 탈퇴 정리의 대상이 아니다.
+     */
+    REFLECT()
+    struct LedgerItemRecord
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        LedgerItemState _state{};
+        PROPERTY()
+        LedgerAssetID _originID{}; ///< 진화로 생긴 개체의 처음 개체. 빈 id 는 자기가 처음이다
+        PROPERTY()
+        LedgerAssetID _currentID{}; ///< 처음 개체의 레코드만. 진화한 지금 개체이며 빈 id 는 그대로라는 뜻이다. 산 기록(분개)의 개체 id 로 지금 것을 한 번에 찾는다
+        PROPERTY()
+        uint64 _ownerID{ 0 };
+        PROPERTY( Min = 0, Max = 1 )
+        uint8 _bModified{ SW_FALSE }; ///< 작업장이 손봤거나 다른 계정으로 넘어간 적이 있다. 수리 · 되돌려받기로 지워지지 않는다(쓴 것의 환불을 막는다)
+
+        ServiceRecordUnknownFields _unknownProperties{};
+    };
+
+    /** @brief 지운 분개의 발행 · 소각 이월(`ledger_carry`, 키는 자산)입니다. */
+    REFLECT()
+    struct LedgerCarryRecord
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        int64 _issued{ 0 };
+        PROPERTY()
+        int64 _burned{ 0 };
+
+        ServiceRecordUnknownFields _unknownProperties{};
+    };
+
     template <>
     struct ServiceConflictResult<LedgerResult>
     {

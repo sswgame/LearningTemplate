@@ -116,16 +116,6 @@ namespace sw
         float32 _blendSpeed{ 0.0f };
     };
 
-    /** @brief `<targets>` 원소입니다. */
-    REFLECT()
-    struct SW_API RigTargetListParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( XMLForm = Repeated, Name = "item" )
-        vector<RigTargetParams> _listTarget{};
-    };
-
     /** @brief 호스트가 프레임마다 넣는 바깥 대상 값입니다(유닛 모델 공간). */
     struct RigTargetValue
     {

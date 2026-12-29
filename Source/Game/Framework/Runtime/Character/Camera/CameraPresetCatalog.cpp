@@ -18,6 +18,52 @@
 
 namespace sw
 {
+    /** @brief 프리셋 머리(`<Preset id>`)의 칸입니다. 섹션(`<View>` · `<Lens>` …)은 자식 원소다. */
+    REFLECT()
+    struct CameraPresetHeadParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _id{};
+    };
+
+    /** @brief 돌리 경로의 점(`<Point position/>`)입니다. */
+    REFLECT()
+    struct CameraDollyPointParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Units = m )
+        float3 _position{};
+    };
+
+    /** @brief 상황 머리(`<Context name priority action>`)의 칸입니다. 바꿀 프리셋은 자식 `<Map from to>` 다. */
+    REFLECT()
+    struct CameraContextParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{}; ///< 게임 코드(`CameraDirectorComponent::setContext`)와 데이터가 부르는 이름(Aim · Vehicle · Indoor …)
+        PROPERTY( Required )
+        int32 _priority{ 0 }; ///< 켜진 상황이 여럿이면 큰 쪽이 이긴다. 같으면 먼저 적은 쪽
+        PROPERTY()
+        hashed_string _action{}; ///< 비어 있지 않으면 이 입력 맵 액션을 누르고 있는 동안 상황이 켜진다(입력을 읽는 디렉터만)
+    };
+
+    /** @brief `<Blend>` 줄의 스키마입니다. 블렌드 칸에 두 끝 프리셋 이름을 더한다(읽은 뒤 `CameraBlendRule` 로 옮긴다). */
+    REFLECT()
+    struct CameraBlendRuleParams : public BlendCurveDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _from{};
+        PROPERTY( Required )
+        hashed_string _to{};
+    };
+
     namespace
     {
 
@@ -486,3 +532,5 @@ namespace sw
     /** @brief `CameraPresetCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( CameraPresets, CameraPresetCatalog, SW_GAME_API, CameraPresetCatalog::kAssetType.withLoader( AssetTypeLoader::of<CameraPresetCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "CameraPresetCatalog.cpp.gen.inl"

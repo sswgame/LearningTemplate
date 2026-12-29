@@ -8,15 +8,11 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Gameplay/Behavior/FlagName.h"
 #include "Engine/Gameplay/Behavior/GameActionCall.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/World/Object/Component/Component.h"
 
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -42,7 +38,7 @@ namespace sw
      * @brief `_openButton` 으로 연락처 화면을 엽니다. 아직 열리지 않은 연락처는 꺼 둡니다.
      */
     REFLECT( Category = "UI", DisplayName = "Phone", Tooltip = "Opens the contact list; calling a contact runs its game actions" )
-    class SW_GAME_API PhoneComponent : public Component
+    class SW_GAME_API PhoneComponent : public ButtonRowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -52,8 +48,6 @@ namespace sw
         ~PhoneComponent() override;
 
         void onBeginPlay() override;
-        void onTick( TickContext& context ) override;
-        void onEndPlay() override;
 
         /** @brief 연락처 화면을 엽니다. 이미 열렸으면 false 입니다. */
         [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
@@ -66,6 +60,7 @@ namespace sw
         int32 getCallCount() const { return _callCount; }
 
     private:
+        void openFromButton() override { (void)openPhone(); }
         void handleRow( int32 row );
         /** @brief 요구 플래그가 섰는지입니다. */
         bool isAvailable( const PhoneContact& contact ) const;
@@ -73,16 +68,10 @@ namespace sw
         void populateRows( vector<PanelRow>& outListRow );
 
     private:
-        PROPERTY( Category = "Phone", DisplayName = "Panel Document" )
-        AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( Category = "Phone", DisplayName = "Open Button", Tooltip = "Pawn button that opens the phone (empty: opened by code only)" )
-        hashed_string _openButton{};
         PROPERTY( Category = "Phone", DisplayName = "Contacts" )
         vector<PhoneContact> _listContact{};
         PROPERTY( NoSave )
         vector<vector<GameActionCall>> _listCall; ///< `_listContact` 의 `_actions` 를 읽은 것
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
         PROPERTY( NoSave )
         int32 _callCount{ 0 };
     };

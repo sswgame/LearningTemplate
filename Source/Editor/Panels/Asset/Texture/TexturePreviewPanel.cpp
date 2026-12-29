@@ -62,8 +62,8 @@ namespace sw::editor
         void drawImage() const;
 
     private:
-        static constexpr float32         kMipColumns  = 16.0f;                                   ///< 밉 슬라이더 폭(글자 칸 수)
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 80.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kMipColumns  = 16.0f;                                    ///< 밉 슬라이더 폭(글자 칸 수)
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 80.0f, 36.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
 
         TexturePreviewViewModel _model;
         TexturePreviewViewState _viewState;

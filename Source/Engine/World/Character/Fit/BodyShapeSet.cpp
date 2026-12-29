@@ -42,17 +42,17 @@ namespace sw
                 return MathUtil::clamp( axisValue, axis._min, axis._max );
             }
 
-            static void addMorphWeight( vector<BodyMorphWeight>& inoutListMorphWeight, const hashed_string& morph, float32 weight )
+            static void addMorphWeight( vector<RigNamedWeight>& inoutListMorphWeight, const hashed_string& morph, float32 weight )
             {
                 if ( morph.empty() || weight <= 0.0f )
                     return;
-                BodyMorphWeight* pExisting = VectorUtil::findBy<&BodyMorphWeight::_morph>( inoutListMorphWeight, morph );
+                RigNamedWeight* pExisting = VectorUtil::findBy<&RigNamedWeight::_name>( inoutListMorphWeight, morph );
                 if ( pExisting != nullptr )
                 {
                     pExisting->_weight += weight;
                     return;
                 }
-                inoutListMorphWeight.push_back( BodyMorphWeight{ morph, weight } );
+                inoutListMorphWeight.push_back( RigNamedWeight{ morph, weight } );
             }
 
             static bool validateSide( const BodyShapeAxis& axis, const BodyShapeAxisSide& side, const AppearanceGeometry* pBody, const CharacterBoneArray* pBones,
@@ -235,7 +235,7 @@ namespace sw
         return bValid;
     }
 
-    bool BodyShapeSet::evaluate( vector_reference<const BodyShapeValue> listValue, vector<BodyMorphWeight>& outListMorphWeight, BoneProportion& outProportion,
+    bool BodyShapeSet::evaluate( vector_reference<const BodyShapeValue> listValue, vector<RigNamedWeight>& outListMorphWeight, BoneProportion& outProportion,
                                  ValidationContext& outIssues ) const
     {
         outListMorphWeight.clear();

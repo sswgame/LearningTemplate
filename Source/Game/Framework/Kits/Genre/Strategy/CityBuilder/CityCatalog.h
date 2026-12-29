@@ -335,16 +335,6 @@ namespace sw
         hashed_string _currency{}; ///< 빌린 지갑에서 쓰는 통화
     };
 
-    /** @brief `<CityCatalog>` 루트 속성의 스키마입니다. */
-    REFLECT()
-    struct CityCatalogRootDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0 )
-        int32 _roadCost{ 2 }; ///< 도로 한 칸의 값
-    };
-
     /**
      * @class CityCatalog
      * @brief `<CityCatalog roadCost="2"><Terrain .../><Service .../><Good .../><Building .../><HouseLevel .../></CityCatalog>` 를 읽습니다. 키 이름은 `Content/game/hub/resource/definitions/nile_city/nile_city.city.xml` 입니다.

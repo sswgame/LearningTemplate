@@ -24,17 +24,6 @@ namespace sw
             /** @brief 맨손 피해입니다. 룸의 방어 공식은 0 이면 피해를 주지 않으므로(`DamageMath::applyArmor`) 최소 피해가 나게 1 을 싣는다. */
             static constexpr float32 kBareHandDamage = 1.0f;
 
-            /** @brief 지역 표의 배치 줄을 액션 룸의 배치 줄로 옮깁니다(두 키트는 서로의 형식을 모른다). */
-            static vector<ActionCombatRoomSpawnDef> makeRoomSpawns( const vector<AdventureSpawnDef>& listSpawn )
-            {
-                vector<ActionCombatRoomSpawnDef> listRoomSpawn;
-                for ( const AdventureSpawnDef& spawn : listSpawn )
-                {
-                    listRoomSpawn.push_back( ActionCombatRoomSpawnDef{ spawn._monsterID, spawn._position } );
-                }
-                return listRoomSpawn;
-            }
-
             /** @brief 룸이 이 지역에 있음을 이벤트에 싣는 자리입니다(문 · 클리어 이벤트가 지역 id 를 단다 — 지역마다 존 하나). 돌아갈 지역은 지는 때 정한다. */
             static ActionCombatRoomSite makeSite( const AdventureRegionDef& region )
             {
@@ -44,8 +33,8 @@ namespace sw
             static ActionCombatRoomLayout makeLayout( const AdventureRegionDef& region )
             {
                 ActionCombatRoomLayout layout;
-                layout._listHallSpawn = makeRoomSpawns( region._listHallSpawn );
-                layout._listBossSpawn = makeRoomSpawns( region._listBossSpawn );
+                layout._listHallSpawn = region._listHallSpawn;
+                layout._listBossSpawn = region._listBossSpawn;
                 return layout;
             }
 
@@ -93,9 +82,9 @@ namespace sw
         bool bAllFound = true;
         for ( const AdventureRegionDef& region : regions.getAll() )
         {
-            for ( const vector<AdventureSpawnDef>* pListSpawn : { &region._listHallSpawn, &region._listBossSpawn } )
+            for ( const vector<MonsterSpawnDef>* pListSpawn : { &region._listHallSpawn, &region._listBossSpawn } )
             {
-                for ( const AdventureSpawnDef& spawn : *pListSpawn )
+                for ( const MonsterSpawnDef& spawn : *pListSpawn )
                 {
                     if ( pMonsters->find( spawn._monsterID ) != nullptr )
                         continue;

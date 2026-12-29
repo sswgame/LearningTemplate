@@ -9,13 +9,13 @@
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/ActionCombatRoom.h"
 #include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/ScopedGameScope.h"
 
 #include <limits>
 
@@ -144,7 +144,7 @@ namespace
         static void startBossWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
         {
             sw::ActionCombatRoomLayout   layout;
-            sw::ActionCombatRoomSpawnDef spawn;
+            sw::MonsterSpawnDef          spawn;
             spawn._monsterID = monsterID;
             spawn._position  = position;
             layout._listBossSpawn.push_back( spawn );
@@ -155,7 +155,7 @@ namespace
         static void startHallWith( sw::ActionCombatRoom& room, const sw::hashed_string& monsterID, const sw::float2& position )
         {
             sw::ActionCombatRoomLayout   layout;
-            sw::ActionCombatRoomSpawnDef spawn;
+            sw::MonsterSpawnDef          spawn;
             spawn._monsterID = monsterID;
             spawn._position  = position;
             layout._listHallSpawn.push_back( spawn );
@@ -897,11 +897,11 @@ SW_TEST_CASE( ActionCombatRoomTest, RoomDeterminism )
     const auto setup = []( sw::ActionCombatRoom& room )
     {
         sw::ActionCombatRoomLayout layout;
-        for ( const sw::ActionCombatRoomSpawnDef& spawn : {
-                  sw::ActionCombatRoomSpawnDef{    kWalker,  sw::float2{ 3.0f, 1.0f }},
-                  sw::ActionCombatRoomSpawnDef{    kGunner, sw::float2{ -2.0f, 2.0f }},
-                  sw::ActionCombatRoomSpawnDef{kSideGunner, sw::float2{ 2.0f, -2.0f }},
-                  sw::ActionCombatRoomSpawnDef{     kGrunt,  sw::float2{ 0.8f, 0.0f }}
+        for ( const sw::MonsterSpawnDef& spawn : {
+                  sw::MonsterSpawnDef{    kWalker,  sw::float2{ 3.0f, 1.0f }},
+                  sw::MonsterSpawnDef{    kGunner, sw::float2{ -2.0f, 2.0f }},
+                  sw::MonsterSpawnDef{kSideGunner, sw::float2{ 2.0f, -2.0f }},
+                  sw::MonsterSpawnDef{     kGrunt,  sw::float2{ 0.8f, 0.0f }}
         } )
         {
             layout._listHallSpawn.push_back( spawn );
@@ -928,10 +928,10 @@ SW_TEST_CASE( ActionCombatRoomTest, LockCandidatesAreLiveEnemiesWithStableIds )
 
     sw::ActionCombatRoom         room;
     sw::ActionCombatRoomLayout   layout;
-    sw::ActionCombatRoomSpawnDef nearSpawn;
+    sw::MonsterSpawnDef          nearSpawn;
     nearSpawn._monsterID = kGrunt;
     nearSpawn._position  = sw::float2{ 1.0f, 0.0f };
-    sw::ActionCombatRoomSpawnDef farSpawn;
+    sw::MonsterSpawnDef farSpawn;
     farSpawn._monsterID = kGrunt;
     farSpawn._position  = sw::float2{ 3.0f, 2.0f };
     layout._listHallSpawn.push_back( nearSpawn );
@@ -1003,8 +1003,8 @@ SW_TEST_CASE( ActionCombatRoomTest, HeldAndDormantEnemiesStandAndStrikesKill )
     room.setSettings( ActionCombatRoomTestUtil::makeSettings() );
     sw::ActionCombatRoomLayout layout;
     layout._listHallSpawn = {
-        sw::ActionCombatRoomSpawnDef{kWalker,  sw::float2{ 5.0f, 0.0f }},
-        sw::ActionCombatRoomSpawnDef{kWalker, sw::float2{ -5.0f, 0.0f }}
+        sw::MonsterSpawnDef{kWalker,  sw::float2{ 5.0f, 0.0f }},
+        sw::MonsterSpawnDef{kWalker, sw::float2{ -5.0f, 0.0f }}
     };
     room.setLayout( layout );
     room.startHall();

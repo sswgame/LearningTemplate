@@ -37,7 +37,7 @@ namespace sw
                 // mesh_skin.hlsl 과 같은 식 — 본 넷을 가중치로 섞고, 노멀은 이동 없이 옮겨 정규화한다.
                 float3 skinnedPosition{};
                 float3 skinnedNormal{};
-                for ( uint32 influence = 0; influence < 4; ++influence )
+                for ( uint32 influence = 0; influence < MeshSkinVertex::kMaxInfluence; ++influence )
                 {
                     const uint32    bone   = static_cast<uint32>( listSkin[vertexIndex]._arrJoint[influence] );
                     const float32   weight = listSkin[vertexIndex]._arrWeight[influence];

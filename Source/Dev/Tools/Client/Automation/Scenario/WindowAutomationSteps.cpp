@@ -41,6 +41,96 @@ extern "C" int swAutomationDispatchDOMEvent( const char* pType, const char* pVal
 
 namespace sw
 {
+    /** @brief `PostWindowMessage` 가 보내는 창 메시지입니다. */
+    ENUM()
+    enum class AutomationWindowMessage : uint8
+    {
+        ActivateInactive,
+        ActivateActive,
+        KillFocus,
+        SetFocus,
+        Close,
+        LeftButtonDownClient,
+        LeftButtonUpClient,
+    };
+
+    /** @brief `PostWindowMessage` 의 인자입니다. */
+    REFLECT()
+    struct AutomationWindowMessageParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        AutomationWindowMessage _message{ AutomationWindowMessage::ActivateInactive };
+    };
+
+    /** @brief `SimulateAppSuspend` 의 인자입니다. */
+    REFLECT()
+    struct AutomationAppSuspendParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Tooltip = "Main loop ticks the app stays suspended; the scenario does not run during them" )
+        uint32 _ticks{ 0 };
+    };
+
+    /**
+     * @brief `SendInput` 의 인자입니다 — OS 입력 큐에 상대 마우스 이동을 넣는다(Win32 `SendInput` + `MOUSEEVENTF_MOVE`).
+     * @details 창 메시지(`PostWindowMessage`)와 달리 OS 입력 스택을 지나므로 원시 입력(WM_INPUT)도 난다 — 커서 잠금 중 시선이 원시 델타로 도는지 볼 때 쓴다.
+     */
+    REFLECT()
+    struct AutomationSendInputParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Relative mouse motion per event along X (mickeys)" )
+        int32 _dx{ 0 };
+        PROPERTY( Tooltip = "Relative mouse motion per event along Y (mickeys)" )
+        int32 _dy{ 0 };
+        PROPERTY( Min = 1, Max = 256, Tooltip = "Events sent in one step" )
+        uint32 _count{ 1 };
+    };
+
+    /** @brief `DispatchDOMEvent` 가 내는 DOM 이벤트입니다. `AutomationDOMEvent.js` 는 열거자 이름 글로 받는다. */
+    ENUM()
+    enum class AutomationDOMEventType : uint8
+    {
+        KeyDown = 0,    ///< `_value` 는 `KeyboardEvent.code`("Tab" · "Backspace")
+        KeyUp,          ///< 같은 키를 뗀다
+        Text,           ///< 조합 없는 확정 글(`input` · insertText)
+        Composition,    ///< 조합 중 글 전체(`compositionupdate`)
+        CompositionEnd, ///< 확정(`compositionend`)
+        PointerMove,    ///< 캔버스 안 (`_x`, `_y`) 비율 자리
+        PointerDown,
+        PointerUp,
+    };
+
+    /** @brief `DispatchDOMEvent` 의 인자입니다 — 브라우저 페이지에 DOM 이벤트를 낸다(웹 창의 입력 길 전체를 지난다). 웹 밖에서는 건너뜀이다. */
+    REFLECT()
+    struct AutomationDOMEventParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        AutomationDOMEventType _type{ AutomationDOMEventType::KeyDown };
+        PROPERTY( Tooltip = "KeyboardEvent.code for keys, the text for text and composition events" )
+        string _value{};
+        PROPERTY( Min = 0, Max = 1, Tooltip = "Pointer position inside the canvas, 0 left to 1 right" )
+        float32 _x{ 0.5f };
+        PROPERTY( Min = 0, Max = 1, Tooltip = "Pointer position inside the canvas, 0 top to 1 bottom" )
+        float32 _y{ 0.5f };
+    };
+
+    /** @brief `ExpectCursorClip` 의 인자입니다. */
+    REFLECT()
+    struct AutomationCursorClipParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "locked", Tooltip = "true expects the cursor clipped inside the client area, false expects it free on the whole screen" )
+        bool _bLocked{ false };
+    };
+
     namespace
     {
         struct WindowAutomationStepsInternal
@@ -414,3 +504,5 @@ namespace sw
     SW_AUTOMATION_STEP( windowCursorClip, "ExpectCursorClip", &WindowAutomationStepsInternal::runClip, AutomationStepSchema::of<AutomationCursorClipParams>(), AutomationStepDesc{}.withDesktop(), Simulation );
     SW_AUTOMATION_STEP( windowCapture, "CaptureWindow", &WindowAutomationStepsInternal::runCapture, AutomationStepSchema::of<AutomationFileStepParams>( &WindowAutomationStepsInternal::validateCapture ), AutomationStepDesc{}.withDesktop(), Render );
 } // namespace sw
+
+#include "WindowAutomationSteps.cpp.gen.inl"

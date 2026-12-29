@@ -6,6 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
+#include "Core/Registry/RegistrationSlotFwd.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -25,6 +26,18 @@ namespace sw
 {
     namespace
     {
+        /**
+         * @struct NetSecurityDevExtension
+         * @brief 개발 인증서의 확장점입니다. DevOnline 단위(`NetSecurity.cpp`)가 올린다(`DevOnlineExtension.h`). 같은 모듈(GameFramework) 안에서만 쓴다.
+         */
+        struct NetSecurityDevExtension
+        {
+            using EnsureDevCertificateFunction = expected<void> ( * )( INetSecurityProvider& provider, AbsolutePath& outCertificateFile, AbsolutePath& outPrivateKeyFile );
+
+            EnsureDevCertificateFunction _pEnsureDevCertificate{ nullptr };
+
+            static SW_DECLARE_REGISTRATION_SLOT( getDevOnline, const NetSecurityDevExtension ); ///< 개발 대체물 칸(`SW_DEFINE_DEV_ONLINE_EXTENSION` 이 정의 — `DevOnlineExtension` 으로 읽는다)
+        };
 
         struct NetSecurityInternal
         {

@@ -12,9 +12,9 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
-#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeService.h"
+#include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeSessionSettings.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
@@ -31,6 +31,28 @@
 
 namespace sw
 {
+    /** @brief 거래 키트의 서버 설정입니다. */
+    REFLECT()
+    struct TradeKitConfig
+    {
+        REFLECT_BODY();
+        /** @brief 종류 전체를 거래할 수 있는 자산 종류입니다(예: `Item`). 이 목록과 `_listTradableDefinitionID` 가운데 하나는 비어 있지 않아야 합니다. */
+        PROPERTY()
+        vector<LedgerAssetType> _listTradableType{};
+        /** @brief 거래할 수 있는 정의 id 입니다(예: `cur.gold`). 인스턴스 아이템은 정의 id `item.<정의>` 로 맞춘다(`LedgerAssetID::getDefinitionID`). */
+        PROPERTY()
+        vector<string> _listTradableDefinitionID{};
+        /** @brief 한쪽이 내놓을 수 있는 자산 줄 수입니다. */
+        PROPERTY( Required, Min = 1 )
+        int32 _maxLegsPerSide{ 0 };
+        /** @brief 닫힌 거래 레코드의 TTL 입니다. TTL 쓸기가 닫은 뒤 이 기간이 지난 거래를 지웁니다(분쟁 조회 기간). */
+        PROPERTY( Required )
+        ServiceTTLConfig _closedSessionTTL{};
+        /** @brief 거래 한 건의 시한입니다. */
+        PROPERTY( Required )
+        TradeSessionSettings _session{};
+    };
+
     namespace
     {
         /** @brief 설정의 자산 종류와 정의 id 로 거래 가능 여부를 답하는 거래 정책입니다. 게임이 더 세밀한 규칙을 원하면 자기 정책으로 조립합니다. */
@@ -140,3 +162,5 @@ namespace sw
 
     SW_GAME_REGISTER_ONLINE_SERVER_KIT( TradeOnlineServerKit, OnlineServerKitName::kTrade );
 } // namespace sw
+
+#include "TradeOnlineServerKit.cpp.gen.inl"

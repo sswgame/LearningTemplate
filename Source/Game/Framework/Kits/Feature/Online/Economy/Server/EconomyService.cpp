@@ -31,6 +31,13 @@
 
 namespace sw
 {
+    /** @brief 스토어 하나의 환불 조회 기준 시각입니다. */
+    struct EconomyRefundCursor
+    {
+        string           _storeName{};
+        UnixMilliseconds _lastRead{};
+    };
+
     namespace
     {
         struct EconomyServiceInternal

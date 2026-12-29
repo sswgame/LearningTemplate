@@ -137,7 +137,7 @@ namespace sw
         startFight( ActionCombatRoomType::Boss, _layout._listBossSpawn, "boss" );
     }
 
-    void ActionCombatRoom::startFight( ActionCombatRoomType type, const vector<ActionCombatRoomSpawnDef>& listSpawn, const utf8* pTypeName )
+    void ActionCombatRoom::startFight( ActionCombatRoomType type, const vector<MonsterSpawnDef>& listSpawn, const utf8* pTypeName )
     {
         clear();
         _type = type;
@@ -145,7 +145,7 @@ namespace sw
         sendGateState( true, true );
         if ( listSpawn.empty() )
             SW_LOG_ERROR_ID( "Action.RoomLayoutNoSpawns", "Action room layout has no %# spawns - the fight starts without enemies (ActionCombatRoom::setLayout)", pTypeName );
-        for ( const ActionCombatRoomSpawnDef& spawn : listSpawn )
+        for ( const MonsterSpawnDef& spawn : listSpawn )
         {
             spawnMonster( spawn._monsterID, spawn._position );
         }

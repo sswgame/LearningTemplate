@@ -93,19 +93,9 @@ namespace sw
             const ILedgerPolicy& _ledgerPolicy;
         };
 
-        struct SessionRead
-        {
-            TradeSnapshot _snapshot{};
-            uint64        _ownerServerID{ 0 };
-            uint64        _version{ 0 };
-        };
+        struct SessionRead;
 
-        /** @brief 정산을 붙인 트랜잭션이 커밋에서 충돌했을 때 분개로 확인하려고 남기는 값입니다. */
-        struct StagedSettlement
-        {
-            LedgerTransferRequest _request;
-            bool                  _bStaged{ false }; ///< 이 시도가 분개를 새로 붙였으면 true 이다(이미 있던 분개를 되풀이한 것이면 false)
-        };
+        struct StagedSettlement;
 
         /** @brief 거래 레코드를 읽습니다. 시도 안에서는 시도 연결(@p connection)로 읽어 그 커밋의 조건이 되게 한다. */
         TradeServiceResult readSession( IServiceStoreConnection& connection, uint64 tradeID, SessionRead& outSession );

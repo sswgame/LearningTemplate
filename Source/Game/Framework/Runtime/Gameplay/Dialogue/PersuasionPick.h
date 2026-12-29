@@ -12,8 +12,6 @@
 
 #include "Engine/Gameplay/Behavior/FlagName.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     /** @brief 설득 접근입니다. */
@@ -37,21 +35,5 @@ namespace sw
 
         int32 _round{ 0 }; ///< 다음 판 상태(아래 4 비트는 이번 판에 쓴 접근, 그 위는 지금까지 고른 수)
         int32 _share{ 0 }; ///< 이번 접근의 몫
-    };
-
-    /** @brief `persuade.pick` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API PersuadePickParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Flag that holds the listener's disposition" )
-        FlagName _disposition{};
-        PROPERTY( Required, Tooltip = "Flag that holds the persuasion round" )
-        FlagName _round{};
-        PROPERTY( Required, Tooltip = "Approach the player takes" )
-        PersuasionApproach _approach{ PersuasionApproach::Admire };
-        PROPERTY( Min = -2, Max = 2, Tooltip = "How the listener takes this approach" )
-        int32 _reaction{ 1 };
     };
 } // namespace sw

@@ -26,6 +26,13 @@
 
 namespace sw
 {
+    /** @brief 문서 하나와 그것이 끼운 조각 문서 연쇄입니다(`collectDocumentChain`). */
+    struct UIScreenDocuments::DocumentChain
+    {
+        vector<string> _listDocument;   ///< 문서 경로(너비 우선, 읽지 못한 문서의 경로도 든다)
+        vector<string> _listStyleSheet; ///< 읽은 문서의 스타일 시트 경로(문서의 것 다음에 조각의 것)
+    };
+
     UIScreenDocuments::UIScreenDocuments( UISubsystem& ui, UIScreenStack& screens )
         : _ui{ ui }
         , _screens{ screens }

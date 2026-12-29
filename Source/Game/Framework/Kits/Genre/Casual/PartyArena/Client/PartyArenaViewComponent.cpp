@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
@@ -9,14 +10,16 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/UI/Interface/UIViewModel.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Client/View/PrefabViewPool.h"
-#include "Game/Framework/Kits/Genre/Casual/PartyArena/Client/PartyHUDViewModel.h"
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/Component/PartyGameModeComponent.h"
+#include "Game/Framework/Runtime/Base/GameMode/MatchHUDViewModel.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -26,6 +29,31 @@ namespace sw
     class GameObjectManager;
     class PartyGameModeComponent;
     class PartyHUDViewModel;
+
+    /**
+     * @class PartyHUDViewModel
+     * @brief 파티 아레나 HUD 의 뷰모델입니다. `PartyArenaViewComponent` 가 소유하고 `IHUDViewModelBinder` 로 HUD 화면에 겁니다.
+     * @details `set` 은 값이 같으면 알리지 않으므로 매 프레임 넣어도 바인딩은 바뀐 칸만 씁니다. 게임 스레드만.
+     */
+    REFLECT( DisplayName = "PartyArena HUD View Model" )
+    class PartyHUDViewModel : public MatchHUDViewModel
+    {
+    public:
+        REFLECT_BODY( Override );
+
+        PROPERTY( DisplayName = "Round" )
+        int32 _round{ 0 }; ///< 지금 라운드입니다(1 부터)
+        PROPERTY( DisplayName = "Time Left" )
+        int32 _timeLeft{ 0 }; ///< 라운드의 남은 초입니다(올림, 제한이 없으면 0)
+        PROPERTY( DisplayName = "Round Score" )
+        int32 _roundScore{ 0 }; ///< 내 라운드 점수입니다
+        PROPERTY( DisplayName = "Total" )
+        int32 _total{ 0 }; ///< 내 순위 점수 합입니다
+        PROPERTY( DisplayName = "Win Score" )
+        int32 _winScore{ 0 }; ///< 우승 점수입니다
+        PROPERTY( DisplayName = "Combo" )
+        int32 _combo{ 0 }; ///< 튕김 콤보입니다
+    };
 
     /**
      * @class PartyArenaViewComponent

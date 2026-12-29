@@ -46,14 +46,14 @@
 						</_listWeaponDamageScale>
 						<_awakeningRules _capacity="50" _gainPerHitDealt="25" _gainPerDamageTaken="1" _duration="5" _damageScale="1.5" />
 						<_listEntranceSpawn>
-								<ActionCombatRoomSpawnDef _monsterID="demo_grunt" _position="1.2,0" />
+								<MonsterSpawnDef monster="demo_grunt" at="1.2,0" />
 							</_listEntranceSpawn>
 							<_listHallSpawn>
-							<ActionCombatRoomSpawnDef _monsterID="demo_grunt" _position="1.2,0" />
-							<ActionCombatRoomSpawnDef _monsterID="demo_grunt" _position="-1.5,0" />
+							<MonsterSpawnDef monster="demo_grunt" at="1.2,0" />
+							<MonsterSpawnDef monster="demo_grunt" at="-1.5,0" />
 						</_listHallSpawn>
 						<_listBossSpawn>
-							<ActionCombatRoomSpawnDef _monsterID="demo_boss" _position="1.6,0" />
+							<MonsterSpawnDef monster="demo_boss" at="1.6,0" />
 						</_listBossSpawn>
 					</ActionCombatGameModeComponent>
 					<ActionCombatViewComponent _localID="7311592208746153035" _componentName="ActionCombatViewComponent"

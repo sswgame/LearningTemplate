@@ -8,7 +8,6 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreMinimal.h"
 #include "Core/Diagnostics/PhaseTimings.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 
@@ -43,35 +42,11 @@ namespace sw
         int32 run( Duration setupSeconds );
 
     private:
-        /**
-         * @brief 입력 하나(겹치지 않게 한 번씩)의 산출물 경로와 스탬프입니다. 스탬프는 실행마다 입력당 한 번만 읽는다.
-         * @details 증분 판정 · 이름 충돌 검사 · 산출물 목록(FlagOps 우산 · 형식 · 경로 칸 · 스키마 결합형 · depfile)이 이 기록을 함께 쓴다.
-         *          이번 실행에서 새로 쓴 입력은 디스크에 저장한 값과 같은 스탬프로 갱신한다.
-         */
-        struct InputRecord
-        {
-            const AbsolutePath*         _pInputFile;
-            GeneratedPaths              _paths;
-            optional<GeneratedManifest> _manifest; ///< 디스크에 읽을 수 있는 스탬프(없으면 자리 표시자이거나 이번 실행에 실패했다)
-        };
+        struct InputRecord;
 
-        /** @brief 파싱해야 하는 입력 하나입니다. 키워드를 거를 때 읽은 내용을 파서에 그대로 넘깁니다(이중 I/O 방지). */
-        struct PendingInput
-        {
-            InputRecord* _pRecord; ///< 이 입력의 기록. 산출물을 쓰면 스탬프를 바꾼다(입력마다 한 워커만 쓴다)
-            string       _content;
-            uint64       _inputWriteTime; /**< 내용을 읽기 전에 측정한 입력의 쓰기 시각 — 스탬프에 적는다(`GeneratedManifest::write`) */
-        };
+        struct PendingInput;
 
-        /**
-         * @brief 이번 실행의 번역 단위들이 함께 읽는 PCH 입니다. 원본은 출력 폴더의 `ReflectionParser.pch.h`(`pch.h` 하나를 include)다.
-         * @details 언리얼 UBT 가 모듈의 공유 PCH 를 쓰는 자리다. 실행마다 새로 굽고 실행 끝에 지운다(다음 실행의 인자 · 헤더와 맞는다는 보장이 없다).
-         */
-        struct ModulePCH
-        {
-            AbsolutePath               _pchPath;
-            vector<ManifestDependency> _listDependency; ///< PCH 를 구울 때 include 한 프로젝트 헤더. PCH 를 읽은 번역 단위의 의존에 더한다
-        };
+        struct ModulePCH;
 
         /**
          * @brief 파싱할 헤더 입력들을 처리합니다. 둘 이상이거나 PCH 를 쓰면 한 번역 단위로 묶고, 묶음이 깨지면 하나씩(PCH 없이). 실패한 수를 돌려줍니다.

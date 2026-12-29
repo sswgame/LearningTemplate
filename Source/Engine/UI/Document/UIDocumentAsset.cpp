@@ -16,6 +16,7 @@
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Data/Serialization/XML/NamedText.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLElementValueRead.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
@@ -26,12 +27,29 @@
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectedInstance.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 namespace sw
 {
+    /**
+     * @brief 문서 요소 하나(위젯 · 구조체 칸 · 목록 줄)의 속성과 본문입니다.
+     * @details 문서 읽기는 요소를 값으로 풀지 않고 바인딩 식을 떼어 낸 사본(`UIDocumentNode::_propertyXML`)으로 옮긴다 — 값은 만들 때 `XMLSerializer` 가 위젯 형식으로 읽는다.
+     *          그래서 속성은 열린 이름 목록이, 글은 본문 칸이 받는다.
+     */
+    REFLECT()
+    struct UIDocumentElementDef
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        ExtraAttributeList<NamedText> _listAttribute{};
+        PROPERTY( XMLForm = Text )
+        string _text{};
+    };
+
     namespace
     {
         struct UIDocumentAssetInternal
@@ -555,3 +573,5 @@ namespace sw
 
     SW_ASSET_TYPE( UIDocumentAsset, UIDocumentAsset::kAssetType );
 } // namespace sw
+
+#include "UIDocumentAsset.cpp.gen.inl"

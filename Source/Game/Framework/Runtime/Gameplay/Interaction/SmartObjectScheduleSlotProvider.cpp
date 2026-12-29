@@ -19,6 +19,13 @@
 
 namespace sw
 {
+    /** @brief 후보 슬롯 하나입니다. */
+    struct SmartObjectScheduleSlotProvider::Candidate
+    {
+        float3          _position{};
+        ScheduleSlotKey _slot{};
+    };
+
     SmartObjectScheduleSlotProvider::SmartObjectScheduleSlotProvider( Scene& scene )
         : _scene{ scene }
         , _manager{ *scene.getObjectManager() }

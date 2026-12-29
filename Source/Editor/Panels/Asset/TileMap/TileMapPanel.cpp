@@ -51,7 +51,7 @@ namespace sw::editor
     class TileMapPanel : public EditorDocumentPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 131.0f, 33.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
         /** @brief 칸 테두리를 그리는 가장 작은 칸 크기(화면 px)입니다. 이보다 작으면 테두리 1 px 가 칸을 거의 덮는다. */
         static constexpr float32 kMinBorderCellSize = 6.0f;
 

@@ -329,13 +329,7 @@ namespace sw
     private:
         friend struct GPULightBufferTestAccess; ///< 테스트만 비공개 멤버를 본다
 
-        /** @brief 그리드 생산자 하나가 하는 일입니다. 생산자를 더하면 `getProducerInfo` 의 표 한 줄입니다. */
-        struct ProducerInfo
-        {
-            void ( GPULightBuffer::*_pUpdateGrid )( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj ); ///< 그리드를 만듭니다(nullptr: 만들지 않는다)
-            RHIStructuredBuffer GPULightBuffer::* _pGridBuffer;                                                              ///< 그리드가 담긴 버퍼(nullptr: 없다)
-            bool                                  _bCompute;                                                                 ///< 컴퓨트가 만듭니다
-        };
+        struct ProducerInfo;
         static const ProducerInfo& getProducerInfo( LightGridProducer producer );
 
         /** @brief CPU 라이트를 프레임 상한(GPU 구간을 뺀 몫)에 맞춥니다 — 넘치면 @p listViewProj 로 골라 줄이고(`cullLightsToLimit`) 한 번 경고합니다. 남은 수를 돌려줍니다. */

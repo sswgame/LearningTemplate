@@ -1,4 +1,4 @@
-// PhaseTimingsTest — 단계 시간표(`PhaseTimings`)와 스코프 측정(nogpu). 시간 값은 실제 단조 시계라 크기가 아니라 합침 · 차례만 본다.
+// PhaseTimingsTest — 단계 시간표(`PhaseTimings`)와 `ScopedTimer`(nogpu). 시간 값은 실제 단조 시계라 크기가 아니라 합침 · 차례만 본다.
 #include "pch.h"
 
 #include "Core/Diagnostics/PhaseTimings.h"
@@ -12,7 +12,7 @@ SW_TEST_FILE_BEGIN( TestPhaseTimings )
 using namespace sw;
 
 /**
- * @brief [PhaseTimingsTest] 같은 이름의 단계는 한 칸으로 합치고, 스코프 측정과 차례 찍기가 같은 표에 든다
+ * @brief [PhaseTimingsTest] 같은 이름의 단계는 한 칸으로 합치고, 더한 단계와 차례 찍기가 같은 표에 든다
  * @details 변이: 합치지 않으면 add 뒤의 값이 앞 값을 덮거나 칸이 둘이 되어 진다.
  */
 SW_TEST_CASE( PhaseTimingsTest, SameNameMerges )
@@ -21,15 +21,12 @@ SW_TEST_CASE( PhaseTimingsTest, SameNameMerges )
     table.begin();
     table.add( "load", Duration::fromMicroseconds( 10 ) );
     table.add( "load", Duration::fromMicroseconds( 5 ) );
-    {
-        ScopedPhaseTiming scope{ table, "scoped" };
-    }
+    table.add( "device", Duration::zero() );
     table.mark( "marked" );
     SW_EXPECT_TRUE( table.findDuration( "load" ) == Duration::fromMicroseconds( 15 ) );
-    SW_EXPECT_TRUE( table.findDuration( "scoped" ) >= Duration::zero() );
     SW_EXPECT_TRUE( table.findDuration( "missing" ) == Duration::zero() );
     const string text = table.describe();
-    SW_EXPECT_TRUE( text.find( "load" ) < text.find( "scoped" ) && text.find( "scoped" ) < text.find( "marked" ) );
+    SW_EXPECT_TRUE( text.find( "load" ) < text.find( "device" ) && text.find( "device" ) < text.find( "marked" ) );
 }
 
 /**

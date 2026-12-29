@@ -13,12 +13,9 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Content/AssetTypeRegistry.h"
-
-#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -91,71 +88,6 @@ namespace sw
 
         /** @brief 규칙 타일이면 true 입니다. */
         bool isRuleTile() const { return _listRule.empty() == false; }
-    };
-
-    /** @brief `<TileSet>` 루트의 칸입니다. 그림 셀 수(`columns` × `rows`)와 타일 한 칸의 월드 크기(`tileSize`)는 모두 양수다(적지 않으면 1). */
-    REFLECT()
-    struct SW_API TileSetRootParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _name{};
-        PROPERTY()
-        AssetRef<Texture2D> _atlas;
-        PROPERTY()
-        AssetRef<Texture2D> _normalAtlas;
-        PROPERTY( Min = 1 )
-        int32 _columns{ 1 };
-        PROPERTY( Min = 1 )
-        int32 _rows{ 1 };
-        PROPERTY( Min = 0.0001 )
-        float32 _tileSize{ 1.0f };
-
-        TileSetRootParams();
-    };
-
-    /** @brief 브러시 · 규칙의 그림 칸입니다. `frames`(+ `fps`)를 적으면 애니메이션이고, 아니면 `cell` 하나다. 둘 다 없으면 읽기 오류다. */
-    REFLECT()
-    struct SW_API TileVisualParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        optional<int32> _cell{};
-        PROPERTY( Name = "frames" )
-        vector<int32> _listFrameCell{};
-        /** @brief 상한(`TileVisual::kMaxFramesPerSecond`)은 `TileSetContent::validate` 가 본다 — 에디터가 고친 값도 같은 규칙이다. */
-        PROPERTY( Min = 0.0 )
-        optional<float32> _fps{};
-    };
-
-    /** @brief `<Tile>` · `<RuleTile>` 의 칸입니다. 그림 칸은 기반(`TileVisualParams`)이다. */
-    REFLECT()
-    struct SW_API TileBrushParams : public TileVisualParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _name{};
-        PROPERTY()
-        bool _bSolid{ false };
-        /** @brief 길 찾기 이동 비용입니다(255 는 막힘 — `NavGrid`). 기본값은 `TileBrush::kDefaultNavCost` 와 같아야 한다. */
-        PROPERTY( Min = 1, Max = 255 )
-        int32 _navCost{ 1 };
-        /** @brief 이웃 규칙에서 지도 밖을 무엇으로 볼지입니다(`same` · `empty`, 비우면 empty). */
-        PROPERTY()
-        string _outside{};
-    };
-
-    /** @brief `<RuleTile><Rule pattern>` 의 칸입니다. 그림 칸은 기반(`TileVisualParams`)이다. */
-    REFLECT()
-    struct SW_API TileRuleParams : public TileVisualParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _pattern{};
     };
 
     /**

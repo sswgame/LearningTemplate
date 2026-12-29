@@ -9,11 +9,11 @@
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Commands/EditorCommandTarget.h"
-#include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Base/Workspace/Undo/EditorTransaction.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Editor/Base/Workspace/ScopedEditorScope.h"
 
 namespace sw::editor
 {

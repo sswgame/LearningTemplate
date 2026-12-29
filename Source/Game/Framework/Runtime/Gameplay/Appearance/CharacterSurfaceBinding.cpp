@@ -22,6 +22,9 @@ namespace sw
         /** @struct CharacterSurfaceBindingInternal @brief 이 .cpp 만 쓰는 함수입니다. */
         struct CharacterSurfaceBindingInternal
         {
+            /** @brief 영역 벡터 하나에 묶는 채널 수입니다(float4). */
+            static constexpr uint32 kChannelsPerVector = 4;
+
             /** @brief 채널 스칼라(모든 영역의 최댓값) 이름 `_surface<채널>` 입니다. */
             static hashed_string makeChannel( const hashed_string& channel )
             {
@@ -95,7 +98,7 @@ namespace sw
     {
         const vector<SurfaceChannelDef>& listChannel  = state.getChannels();
         const uint32                     channelCount = static_cast<uint32>( listChannel.size() );
-        const uint32                     chunkCount   = ( channelCount + SurfaceParameterNames::kChannelsPerVector - 1 ) / SurfaceParameterNames::kChannelsPerVector;
+        const uint32                     chunkCount   = ( channelCount + CharacterSurfaceBindingInternal::kChannelsPerVector - 1 ) / CharacterSurfaceBindingInternal::kChannelsPerVector;
         populateParameterNames( listChannel, state.getRegionCount(), chunkCount );
         vector<float32>& listValue = _listValueScratch;
         for ( uint32 region = 0; region < state.getRegionCount(); ++region )
@@ -104,10 +107,10 @@ namespace sw
             // 영역 벡터는 채널 순서로 네 개씩 묶는다.
             for ( uint32 chunk = 0; chunk < chunkCount; ++chunk )
             {
-                float32 arrComponent[SurfaceParameterNames::kChannelsPerVector] = {};
-                for ( uint32 lane = 0; lane < SurfaceParameterNames::kChannelsPerVector; ++lane )
+                float32 arrComponent[CharacterSurfaceBindingInternal::kChannelsPerVector] = {};
+                for ( uint32 lane = 0; lane < CharacterSurfaceBindingInternal::kChannelsPerVector; ++lane )
                 {
-                    const uint32 channelIndex = chunk * SurfaceParameterNames::kChannelsPerVector + lane;
+                    const uint32 channelIndex = chunk * CharacterSurfaceBindingInternal::kChannelsPerVector + lane;
                     arrComponent[lane]        = channelIndex < channelCount ? listValue[channelIndex] : 0.0f;
                 }
                 instance.setVectorParameter( _listRegionName[static_cast<size_t>( region ) * chunkCount + chunk], float4{ arrComponent[0], arrComponent[1], arrComponent[2], arrComponent[3] } );

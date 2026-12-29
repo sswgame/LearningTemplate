@@ -15,7 +15,6 @@
 
 namespace sw
 {
-    struct ContainerElementOps;
     struct NestedContainerInfo;
     struct TypeInfo;
 
@@ -51,13 +50,6 @@ namespace sw
         Read,           ///< 읽었습니다. 소프트 읽기는 안쪽에서 넘긴 필드가 있어도 Read 입니다(orphan 목록에 있다).
         FieldFailed,    ///< 이 필드를 읽지 못했습니다(모양 · 값이 다르다). 이어 읽는 읽기는 이 필드만 넘깁니다.
         ObjectRejected, ///< 객체째 실패여야 합니다 — 저작 파일의 금지된 필드, 되돌리지 못한 필드(읽다 만 소유 포인터 목록, 코덱 결함). 넘기지 않습니다.
-    };
-
-    /** @brief 컨테이너 하나의 원소 계획입니다. 원소마다 타입 표를 다시 찾지 않게 순회 전에 한 번 만듭니다. */
-    struct ContainerElementPlan
-    {
-        const TypeInfo*            _pElementType{ nullptr }; ///< 값 구조체 원소일 때 그 타입입니다.
-        const ContainerElementOps* _pOps{ nullptr };         ///< 원소가 실리는 모양(중첩 컨테이너 · 소유 포인터 · 값 구조체 · 스칼라)을 적고 읽는 법입니다. `make` 가 고릅니다.
     };
 
     /**

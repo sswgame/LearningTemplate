@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Weapon/WeaponCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Item/ItemCatalog.h"
-#include "Game/Samples/Hub/Shooter3D/ShooterAutoAimControllerComponent.h"
+#include "Game/Samples/Hub/Shooter3D/ShooterAutoPlayParams.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterPlayerComponent.h"
 
 namespace sw

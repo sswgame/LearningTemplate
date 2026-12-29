@@ -9,7 +9,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/atomic.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Memory/MemoryBlock.h"
 
 namespace sw
 {
@@ -81,13 +80,7 @@ namespace sw
         /** @brief minCapacity 이상인 새 블록을 할당하고 현재 블록으로 바꿉니다. _mutex 를 잡은 채로 불러야 합니다. */
         bool allocateNewBlock( size_t minCapacity );
 
-        /** @brief 블록 하나의 버퍼 · 용량 · 원자 오프셋입니다. */
-        struct Block
-        {
-            MemoryBlock    _data; ///< 블록 버퍼. 블록이 풀릴 때 함께 풀린다
-            size_t         _capacity{ 0 };
-            atomic<size_t> _offset{ 0 };
-        };
+        struct Block;
 
         /**
          * @brief 블록 테이블의 슬롯 수입니다.

@@ -11,6 +11,13 @@
 
 namespace sw
 {
+    /** @brief 레일 칸 @p cell 에서 @p heading 쪽으로 이어지는 다음 칸과 그때의 방향입니다. */
+    struct VoxelRailCart::Step
+    {
+        VoxelCoord _cell{};
+        int32      _heading{ 0 };
+    };
+
     namespace
     {
         struct VoxelRailCartInternal

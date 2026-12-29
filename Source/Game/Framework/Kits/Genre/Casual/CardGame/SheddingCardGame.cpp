@@ -16,6 +16,16 @@
 
 namespace sw
 {
+    /** @brief 판의 시작 배치입니다(테스트와 리플레이용). */
+    struct SheddingCardLayout
+    {
+        vector<CardPile>  _listHand{};
+        CardPile          _drawPile{};    ///< 맨 위(끝)부터 뽑는다
+        CardPile          _discardPile{}; ///< 맨 위가 지금 낼 기준이 된다
+        int32             _firstPlayer{ 0 };
+        SheddingCardColor _color{ SheddingCardColor::Red };
+    };
+
     namespace
     {
         struct SheddingCardGameInternal

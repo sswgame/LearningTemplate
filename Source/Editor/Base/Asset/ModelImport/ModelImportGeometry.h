@@ -63,16 +63,7 @@ namespace sw::editor
          */
         static float3 transformNormal( const float32 ( &arrMatrix )[ModelImportUtil::kMatrixFloatCount], const float3& normal, NormalVector type );
 
-        /** @brief 프리미티브의 속성 접근자입니다. UV · 색 · 관절 · 가중치는 첫 번째 세트만 읽습니다. 없는 속성은 nullptr 입니다. */
-        struct PrimitiveAccessors
-        {
-            const cgltf_accessor* _pPosition{ nullptr };
-            const cgltf_accessor* _pNormal{ nullptr };
-            const cgltf_accessor* _pUV{ nullptr };
-            const cgltf_accessor* _pColor{ nullptr };
-            const cgltf_accessor* _pJoint{ nullptr };
-            const cgltf_accessor* _pWeight{ nullptr };
-        };
+        struct PrimitiveAccessors;
 
         /**
          * @brief 프리미티브 하나를 월드 변환과 좌표계 변환을 적용해 @p inoutMesh 에 더합니다.

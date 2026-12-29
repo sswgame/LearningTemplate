@@ -17,6 +17,63 @@ namespace sw
 {
     namespace
     {
+        /** @brief 필드 값이 생성 코드의 어디로 가는지입니다(PredefinedAnnotationField.xxx 의 Emit 열). */
+        enum class AnnotationEmit : uint8
+        {
+            Display, ///< Editor 와 같은 자리에 쓰는 표시 메타 — 어느 멤버(이벤트 포함)에나 붙는다
+            Editor,  ///< 개발 전용 단위(`<이름>.gen.meta.cpp`)의 에디터 메타데이터 줄(엔진 `EditorMetadataField`)
+            Runtime, ///< 등록 단위(.gen.cpp)의 런타임 메타데이터 칸(엔진 `PropertyMetadataFlag` · `PropertyMetadataText` · `FunctionMetadataFlag`)
+            Manual,  ///< CodeGenerator 가 직접 쓴다(템플릿 변수 · 별칭 등록 · 범위처럼 메타데이터 멤버가 아닌 자리)
+        };
+
+        /** @brief 필드가 받는 값의 종류입니다. DTO 멤버 타입에서 나오며, 토큰의 꼴(단독 · `키 = 값`)을 정합니다. */
+        enum class AnnotationValue : uint8
+        {
+            Bool,           ///< uint8 비트필드 플래그 ← flag · bool
+            String,         ///< string · 목록 ← string
+            OptionalString, ///< optional<string> ← flag(빈 글) · string
+            Float,          ///< float32 ← float
+            NetRole,        ///< FunctionNetRole ← netrole
+            Range,          ///< ParsedRangeExpr ← float. 숫자 하나, 또는 숫자 · 필드 이름(`-_halfSize`)을 쉼표로 나눈 목록입니다
+            Count,          ///< uint32 ← count. 1 이상의 정수입니다
+        };
+
+        /** @brief 필드 한 줄입니다. 함수 포인터 둘은 `.xxx` 의 한 줄에서 만들어집니다. */
+        template <typename TParsed>
+        struct AnnotationField
+        {
+            string_view _id; ///< 소스에 적는 키 철자(`PredefinedAnnotationField.xxx` 의 Key)
+            /** @brief 토큰 값을 대상에 넣습니다. 단독 토큰이면 값은 빈 문자열입니다(bool 로는 참). */
+            void ( *_pApply )( TParsed& target, string_view value ){ nullptr };
+            /** @brief 값을 @p outOutput 에 모읍니다(값이 없으면 아무것도 안 모읍니다). Manual 이면 nullptr 입니다. */
+            void ( *_pCollect )( AnnotationOutput& outOutput, const TParsed& parsed ){ nullptr };
+            AnnotationValue _value{ AnnotationValue::Bool };
+            AnnotationEmit  _emit{ AnnotationEmit::Display };
+        };
+
+        /** @brief 한 스코프(REFLECT · ENUM · PROPERTY · FUNCTION)의 애노테이션 계약과 필드 표입니다. */
+        template <typename TParsed>
+        struct AnnotationScope
+        {
+            const ReflectAnnotationDesc*    _pDesc; ///< 매크로 · 애노테이션 접두사 · 스코프 이름
+            const AnnotationField<TParsed>* _pField;
+            uint32                          _fieldCount;
+
+            const AnnotationField<TParsed>* begin() const noexcept { return _pField; }
+            const AnnotationField<TParsed>* end() const noexcept { return _pField + _fieldCount; }
+
+            /** @brief 키 철자로 줄을 찾습니다. 없으면 nullptr 입니다. */
+            const AnnotationField<TParsed>* findField( const string_view id ) const noexcept
+            {
+                for ( const AnnotationField<TParsed>& field : *this )
+                {
+                    if ( field._id == id )
+                        return &field;
+                }
+                return nullptr;
+            }
+        };
+
         struct AnnotationLookupInternal
         {
             // ------------------------------------------------------------------------------

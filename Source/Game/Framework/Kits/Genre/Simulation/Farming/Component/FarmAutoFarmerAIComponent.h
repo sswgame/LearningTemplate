@@ -6,7 +6,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
-#include "Core/String/Name/hashed_string.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 
@@ -15,19 +14,7 @@
 
 namespace sw
 {
-    /** @brief `farm.walkUpTo` 의 칸입니다. 칸 아래(−Z) 통로로 갔다가 위(+Z)를 보며 걸어 들어갑니다. */
-    REFLECT()
-    struct FarmWalkUpToParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Blackboard key of the stand spot below the tile" )
-        hashed_string _key{};
-        PROPERTY( Required, Min = 0.0, Units = m, Tooltip = "Counts as standing on the spot inside this distance" )
-        float32 _tolerance{ 0.0f };
-        PROPERTY( Required, Min = 0.0, Units = m, Tooltip = "How far below the stand spot the farmer steps back, to walk up into it facing up" )
-        float32 _approachBack{ 0.0f };
-    };
+    struct FarmWalkUpToParams;
 
     /**
      * @class FarmAutoFarmerAIComponent

@@ -64,7 +64,7 @@ namespace sw::editor
          * @details 패널마다 다른 것은 이 이름과 사본뿐이고, 절차는 같다. 끌기 한 번은 상호작용 구간 하나라 되돌리기 한 단계다(`recordGraphEdit`).
          */
         EditorGraphDocumentPanelBase( const EditorAssetType& type, const utf8* pNodeMoveEditLabel, NodeEditorBindFunction bindModuleCopy,
-                                      EditorDocumentLoadPolicy loadPolicy = EditorDocumentLoadPolicy::OnOpen, EditorPanelSize initialSize = EditorPanelSize{} );
+                                      EditorDocumentLoadPolicy loadPolicy = EditorDocumentLoadPolicy::OnOpen, EditorTextExtent initialSize = kDefaultSize );
 
         /** @brief 노드를 그린 직후(`endNode` 뒤)에 호출합니다. 놓을 위치가 예약된 노드이면 그 위치에 두고 고른 노드로 삼습니다. */
         void applyNodePlacement( uint32 nodeID );

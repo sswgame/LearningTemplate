@@ -20,10 +20,8 @@
 namespace sw
 {
     struct AppearanceGeometry;
-    struct BodyMorphWeight;
     struct FitPartResult;
-    struct MeshSkinVertex;
-    struct SkinInfluence;
+    struct RigNamedWeight;
 
     class Mesh;
 
@@ -117,7 +115,7 @@ namespace sw
          * @brief `makeWeldedGeometry` 로 이은 형상에 체형 모프 가중치를 겁니다(`AppearanceGeometry::applyMorphs`). 피팅 입력이자 `createBakedMesh` 의 형상입니다.
          * @details 형상의 모프 타깃은 가중치가 0 이 아닌 이름만 편다 — 거는 데 쓰지 않는 타깃을 형상 정점 수만큼 펴지 않는다. 위치 · 노멀은 모든 타깃을 편 뒤 건 것과 같다.
          */
-        static void makeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const BodyMorphWeight> listMorphWeight, AppearanceGeometry& outGeometry );
+        static void makeMorphedWeldedGeometry( const Mesh& mesh, vector_reference<const RigNamedWeight> listMorphWeight, AppearanceGeometry& outGeometry );
         /**
          * @brief 베이크한 메시 사본을 만듭니다 — 원본 정점에 모프 가중치를 더하고, 피팅 결과가 있으면 형상 정점의 델타를 더하고 보이지 않는 삼각형을 뺍니다.
          * @param listMorphWeight 구울 모프 가중치입니다. 메시에 없는 이름은 건너뛰고, 가중치가 0 이 아닌 타깃은 사본에서 뺍니다.
@@ -125,7 +123,7 @@ namespace sw
          * @param pFit 그 형상의 피팅 결과입니다(삼각형 보임 · 정점 델타, 바인드 공간). nullptr 이면 모프만 베이크합니다.
          * @return 형상 · 결과의 크기가 원본과 맞지 않거나 구간을 옮기지 못하면 오류를 남기고 nullptr 입니다. 남은 스킨 · 모프 · 구간은 남은 정점 번호로 옮깁니다.
          */
-        static shared_ptr<Mesh> createBakedMesh( const Mesh& source, vector_reference<const BodyMorphWeight> listMorphWeight, const AppearanceGeometry* pWelded,
+        static shared_ptr<Mesh> createBakedMesh( const Mesh& source, vector_reference<const RigNamedWeight> listMorphWeight, const AppearanceGeometry* pWelded,
                                                  const FitPartResult* pFit );
         /**
          * @brief 같은 스켈레톤을 따르는 스킨드 부품들(또는 스킨 없는 부품들)을 구간이 있는 메시 하나로 합칩니다 — 유닛 하나가 몸과 옷을 한 번에 스키닝하고, 구간 컴포넌트가 자기 머티리얼로 그립니다.
@@ -142,8 +140,6 @@ namespace sw
          *         강체 부품이 첫 부품이거나 제 스킨을 가졌거나 소켓 본이 첫 부품의 본 수 밖이거나, 합친 정점이 하나도 없으면 그 까닭입니다.
          */
         [[nodiscard]] static expected<MeshMergeResult> mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHook* pHooks );
-        /** @brief 형상의 스킨 가중치를 메시 정점의 본 영향으로 옮깁니다(슬롯 그대로). */
-        [[nodiscard]] static MeshSkinVertex toMeshSkin( const SkinInfluence& influence );
     };
 
     template <typename TStage>

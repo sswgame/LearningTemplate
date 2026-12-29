@@ -23,7 +23,6 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -131,14 +130,5 @@ namespace sw::editor
         [[nodiscard]] static AssetImportSummary importAllAtlases( const AssetPaths& assetPaths, WriteMode mode );
         /** @brief 핫 리로드 묶음의 정의를 굽습니다(`AssetImportPipeline::importChangedSources`). 워커에서 불린다. */
         static void importChangedSources( AssetSourceBatch& batch );
-    };
-
-    /** @brief 굽기 결과의 요약입니다. */
-    struct OutfitAtlasBakeResult
-    {
-        uint32         _partCount{ 0 };
-        uint32         _vertexCount{ 0 };
-        string         _meshPath{};
-        vector<string> _listTexturePath{};
     };
 } // namespace sw::editor

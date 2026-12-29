@@ -129,7 +129,7 @@
         "Source/Engine/Rendering/Graphics/Shader/ShaderInterop.h": "`.hlsli` 를 C++ 로 읽게 하는 HLSL 내장 함수 · 별칭의 이름공간 `sw::shadermath` 다 — 주 형식이 없다",
         "Source/Engine/Rendering/Renderer/Frame/PostProcess/TemporalMath.h": "`temporal_math.hlsli` 를 C++ 로 포함하는 다리다 — 선언은 그 셰이더 파일에 있다",
         "Source/Foundation/Reflection/ReflectionIntellisense.h": "IntelliSense 가 반사 매크로 인자를 검사하게 하는 매크로 · 속성 표다 — 주 형식이 없다",
-        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": "활성 씬 찾기 `ActiveSceneUtil` 과 테스트 범위 `ScopedGameScope` 를 둔 헤더다 — 주 형식이 없다",
+        "Source/Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h": "활성 씬 찾기 `ActiveSceneUtil` 과 서브시스템 찾기를 둔 헤더다 — 주 형식이 없다",
         "Test/Unit/Engine/Data/Reflection/ReflectionTestSamples.h": "반사 테스트 여러 파일이 함께 쓰는 표본 형식 묶음이다",
         "Test/Unit/Engine/Text/ShapingTestFontBytes.h": "셰이핑 테스트가 쓰는 글꼴 바이트 배열이다 — 형식을 선언하지 않는다",
         "Source/Engine/World/Object/GeneratedCodeIncludes.h": "생성 코드(.gen.cpp)의 공통 머리라 주 형식이 없다",

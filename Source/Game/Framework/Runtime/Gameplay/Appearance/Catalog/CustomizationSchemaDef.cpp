@@ -12,6 +12,7 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
 #include "Engine/Data/Serialization/XML/XMLFields.h"
 
@@ -27,6 +28,112 @@
 
 namespace sw
 {
+    /**
+     * @brief 매개변수 원소(`<Slider>` · `<Color>` · `<Choice>` · `<Attachment>`)가 모두 받는 칸입니다.
+     * @details `default` 는 종류마다 꼴이 달라(수 · 색 · 선택지 이름) 파생 구조체가 저마다 갖는다. 받지 않는 칸은 칸 읽기가 오류로 낸다(언리얼의 기반 USTRUCT 와 파생 USTRUCT, Godot 의 Resource 상속과 같은 자리).
+     */
+    REFLECT()
+    struct CustomizationParamEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY()
+        hashed_string _category{};
+        PROPERTY()
+        hashed_string _symmetry{};
+    };
+
+    /** @brief `<Slider>` 의 칸입니다. */
+    REFLECT()
+    struct CustomizationSliderParams : public CustomizationParamEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        float32 _min{ 0.0f };
+        PROPERTY()
+        float32 _max{ 1.0f };
+        PROPERTY()
+        optional<float32> _default{}; ///< 적지 않으면 범위의 아래 끝
+    };
+
+    /** @brief `<Color>` 의 칸입니다. */
+    REFLECT()
+    struct CustomizationColorParams : public CustomizationParamEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _palette{}; ///< 고를 수 있는 견본 묶음(`<Palette id>`). 비어 있으면 자유 색
+        PROPERTY()
+        float4 _default{ 1.0f, 1.0f, 1.0f, 1.0f };
+    };
+
+    /** @brief `<Choice>` 의 칸입니다. */
+    REFLECT()
+    struct CustomizationChoiceParams : public CustomizationParamEntryParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        optional<hashed_string> _default{}; ///< 선택지 이름. 적지 않으면 첫 선택지
+    };
+
+    /** @brief `<Attachment>` 의 칸입니다. */
+    REFLECT()
+    struct CustomizationAttachmentParams : public CustomizationChoiceParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _socket{};
+    };
+
+    /** @brief 선택지(`<Option …/>`)의 칸입니다(파일 스키마 — 회전은 파일 글 그대로 도 단위). */
+    REFLECT()
+    struct CustomizationOptionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _name{};
+        PROPERTY()
+        hashed_string _visual{};
+        PROPERTY()
+        hashed_string _variant{};
+        PROPERTY()
+        hashed_string _materialVariant{};
+        PROPERTY()
+        hashed_string _voiceSound{};
+        /** @brief 소켓에 붙일 프리팹입니다 — 저장 꼴은 GUID 참조(`AssetRefBase`, 같은 이름의 다른 칸과 저장 꼴이 같다). */
+        PROPERTY()
+        AssetRef<PrefabAsset> _prefab;
+        PROPERTY()
+        hashed_string _sprite{};
+        PROPERTY( Units = m )
+        float3 _offset{};
+        PROPERTY()
+        EulerAngles _rotation{};
+    };
+
+    /** @brief 조건(`<Condition parameter options min max/>`)의 칸입니다. 구간은 적지 않으면 대상 슬라이더의 범위다. */
+    REFLECT()
+    struct CustomizationConditionParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _parameter{};
+        PROPERTY()
+        optional<float32> _min{};
+        PROPERTY()
+        optional<float32> _max{};
+        PROPERTY( Name = "options" )
+        vector<hashed_string> _listChoice{}; ///< 선택지 이름 목록(대상 매개변수의 항목인지는 읽은 뒤 본다)
+    };
+
     /** @brief `<Swatch name color>` 의 칸입니다. */
     REFLECT()
     struct CustomizationSwatchParams

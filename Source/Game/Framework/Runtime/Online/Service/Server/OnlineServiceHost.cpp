@@ -26,6 +26,13 @@
 
 namespace sw
 {
+    /** @brief 도배 창의 셈을 기다리는 요청입니다. 받은 문맥의 몸은 콜백 동안만 살아 있어 사본을 든다(크기는 `OnlineLimit::kMaxRequestBodySize` 이하). */
+    struct OnlineServiceHost::WaitingRequest
+    {
+        NetRequestContext _context{}; ///< `_pBody` 는 비운다. 몸은 `_body` 다
+        vector<uint8>     _body{};
+    };
+
     namespace
     {
         /** @brief 전송 누계 칸 하나를 내보내는 지표의 이름과 설명입니다. */

@@ -48,16 +48,16 @@ namespace sw::editor
     class RhythmChartPanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize     = EditorPanelSize::ofText( 150.0f, 30.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns     = 32.0f;                                    ///< 채보 정보 칸 폭(글자 칸 수)
-        static constexpr float32         kLabelColumns    = 4.0f;                                     ///< 시간축의 레인 번호 열 폭(글자 칸 수)
-        static constexpr float32         kLaneLines       = 1.5f;                                     ///< 레인 행 높이(글자 줄)
-        static constexpr float32         kSnapColumns     = 10.0f;                                    ///< 맞춤 걸음 콤보 폭(글자 칸 수)
-        static constexpr float64         kTailBeats       = 8.0;                                      ///< 마지막 노트 뒤로 더 갈 수 있는 박 — 곡 끝에 노트를 이어 놓을 자리
-        static constexpr float32         kMeasureLineSize = 2.0f;                                     ///< 마디선 굵기(박 선은 1)
-        static constexpr float32         kBeatLineAlpha   = 0.25f;                                    ///< 박 선의 불투명도(흐린 글자색 기준)
-        static constexpr float32         kTapMarkRatio    = 0.25f;                                    ///< 탭 노트 표시의 반 폭(글자 줄 높이 비 — 키 마름모 크기쯤)
-        static constexpr int32           kDefaultSnap     = 4;                                        ///< 처음 맞춤 걸음(한 박을 넷으로 — 16 분음표)
+        static constexpr EditorTextExtent kInitialSize     = EditorTextExtent::ofText( 150.0f, 30.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns     = 32.0f;                                     ///< 채보 정보 칸 폭(글자 칸 수)
+        static constexpr float32          kLabelColumns    = 4.0f;                                      ///< 시간축의 레인 번호 열 폭(글자 칸 수)
+        static constexpr float32          kLaneLines       = 1.5f;                                      ///< 레인 행 높이(글자 줄)
+        static constexpr float32          kSnapColumns     = 10.0f;                                     ///< 맞춤 걸음 콤보 폭(글자 칸 수)
+        static constexpr float64          kTailBeats       = 8.0;                                       ///< 마지막 노트 뒤로 더 갈 수 있는 박 — 곡 끝에 노트를 이어 놓을 자리
+        static constexpr float32          kMeasureLineSize = 2.0f;                                      ///< 마디선 굵기(박 선은 1)
+        static constexpr float32          kBeatLineAlpha   = 0.25f;                                     ///< 박 선의 불투명도(흐린 글자색 기준)
+        static constexpr float32          kTapMarkRatio    = 0.25f;                                     ///< 탭 노트 표시의 반 폭(글자 줄 높이 비 — 키 마름모 크기쯤)
+        static constexpr int32            kDefaultSnap     = 4;                                         ///< 처음 맞춤 걸음(한 박을 넷으로 — 16 분음표)
         /** @brief 고를 수 있는 맞춤 걸음(한 박을 나누는 수)입니다. 3 · 6 은 셋잇단이다. */
         static constexpr int32 kArrSnapDivision[] = { 1, 2, 3, 4, 6, 8 };
 

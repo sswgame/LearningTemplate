@@ -37,15 +37,15 @@ namespace sw::editor
     class SpawnTablePanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize  = EditorPanelSize::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns  = 28.0f;                                    ///< 항목 목록 폭(글자 칸 수)
-        static constexpr float32         kLabelColumns = 16.0f;                                    ///< 시간축의 이름 열 폭(글자 칸 수)
-        static constexpr float32         kGraphLines   = 5.0f;                                     ///< 예산 그래프 행의 높이(글자 줄)
-        static constexpr float32         kGraphSize    = 2.0f;                                     ///< 예산 그래프 선의 굵기
-        static constexpr int32           kGraphSamples = 64;                                       ///< 예산 그래프를 그리는 선분 수
-        static constexpr float64         kTimeSnap     = 1.0;                                      ///< 시간축의 맞춤 걸음(초)
-        static constexpr int32           kMarkCells    = 10;                                       ///< 시나리오 표시가 보이는 시간축을 나누는 칸 수
-        static constexpr float32         kKeyMarkRatio = 0.25f;                                    ///< 키 표시의 반 폭(글자 줄 높이 비 — 키 마름모 크기쯤)
+        static constexpr EditorTextExtent kInitialSize  = EditorTextExtent::ofText( 130.0f, 42.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns  = 28.0f;                                     ///< 항목 목록 폭(글자 칸 수)
+        static constexpr float32          kLabelColumns = 16.0f;                                     ///< 시간축의 이름 열 폭(글자 칸 수)
+        static constexpr float32          kGraphLines   = 5.0f;                                      ///< 예산 그래프 행의 높이(글자 줄)
+        static constexpr float32          kGraphSize    = 2.0f;                                      ///< 예산 그래프 선의 굵기
+        static constexpr int32            kGraphSamples = 64;                                        ///< 예산 그래프를 그리는 선분 수
+        static constexpr float64          kTimeSnap     = 1.0;                                       ///< 시간축의 맞춤 걸음(초)
+        static constexpr int32            kMarkCells    = 10;                                        ///< 시나리오 표시가 보이는 시간축을 나누는 칸 수
+        static constexpr float32          kKeyMarkRatio = 0.25f;                                     ///< 키 표시의 반 폭(글자 줄 높이 비 — 키 마름모 크기쯤)
 
         /**
          * @brief 시간축 행입니다 — 예산 방식이면 첫 행이 예산 그래프와 곡선의 키이고, 그 아래로 항목마다 한 행(나올 수 있는 구간)이다. 끌기는 적어 두고 다 그린 뒤 창이 명령으로 넘긴다

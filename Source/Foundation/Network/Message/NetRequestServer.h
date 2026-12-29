@@ -127,34 +127,8 @@ namespace sw
             uint8                   _bDone{ SW_FALSE };
         };
 
-        /** @brief 요청 프레임의 머리(id · 메서드 · 시한 · 멱등 키 · 추적 id)와 몸의 위치입니다. */
-        struct RequestHeader
-        {
-            NetIdempotencyKey _key{};
-            LogTraceID        _traceID{};
-            uint64            _requestID{ 0 };
-            Duration          _timeout{};
-            const uint8*      _pPayload{ nullptr };
-            int32             _payloadSize{ 0 };
-            uint16            _method{ 0 };
-        };
-        /** @brief 요청 하나를 받을지 정한 결과입니다. 잠금 안에서 정하고 잠금 밖에서 따른다. */
-        struct RequestAdmission
-        {
-            ENUM()
-            enum class Action : uint8
-            {
-                Dispatch = 0, ///< 처리기를 부른다
-                Reply,        ///< 바로 답한다(모르는 메서드 · 과부하 · 기억한 응답)
-                Wait,         ///< 처리 중인 같은 키 — 첫 응답을 같이 받는다
-                Closed,       ///< 꺼진 서버다(`shutdown` 뒤, `initialize` 전). 설정도 끝점도 없어 버린다
-            };
-            NetRequestContext  _context{};
-            SecretBuffer       _replyBytes{};
-            NetRequestFunction _function{};
-            NetRequestStatus   _replyStatus{ NetRequestStatus::Ok };
-            Action             _action{ Action::Dispatch };
-        };
+        struct RequestHeader;
+        struct RequestAdmission;
 
         /** @brief 취소 프레임: 처리 중인 그 요청에 취소 표시를 남깁니다(처리기가 `isCancelled` 로 본다). */
         void handleCancelFrame( StreamConnectionHandle handle, const uint8* pBody, int32 bodySize );

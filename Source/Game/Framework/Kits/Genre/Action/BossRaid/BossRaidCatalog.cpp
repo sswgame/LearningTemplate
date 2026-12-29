@@ -14,6 +14,16 @@
 
 namespace sw
 {
+    /** @brief `<Skill>` 의 `<Tripod>` 한 줄입니다. */
+    REFLECT()
+    struct BossRaidSkillModifierParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required )
+        hashed_string _node{};
+    };
+
     BossRaidCatalog::BossRaidCatalog()
         : _rules{}
         , _catalogGate{}
@@ -89,3 +99,5 @@ namespace sw
 
     SW_MODULE_SHARED_ASSET_CACHE( BossRaidCatalog, BossRaidCatalog, SW_KIT_API, BossRaidCatalog::kAssetType.withLoader( AssetTypeLoader::of<BossRaidCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "BossRaidCatalog.cpp.gen.inl"

@@ -731,6 +731,25 @@ namespace sw::editor
         }
     }
 
+    const EditorIntegerRow* EditorWidgets::drawIntegerRows( span<const EditorIntegerRow> listRow, float32 widthColumns, int32& outValue )
+    {
+        for ( const EditorIntegerRow& row : listRow )
+        {
+            const ScopedEditorID idScope( row._label.c_str() );
+            int32                value = row._value;
+            drawPropertyRowLabel( row._label.c_str() );
+            if ( widthColumns > 0.0f )
+                EditorChrome::setNextItemWidthColumns( widthColumns );
+            const bool bEntered = inputInt( SW_WIDGET_ID( "##integerRow" ), &value, 1, kImGuiDefaultIntStepFast, ImGuiInputTextFlags_EnterReturnsTrue, row._pMark );
+            if ( bEntered && value != row._value )
+            {
+                outValue = value;
+                return &row;
+            }
+        }
+        return nullptr;
+    }
+
     void EditorWidgets::drawPropertyRowLabel( const utf8* pLabel, const utf8* pTooltip )
     {
         const float32 columnWidth = SW_THEME_METRIC( "Layout", "PropertyLabelWidth" ) * EditorThemeUtil::getDPIScale(); // 예전 고정 120px 은 DPI 를 몰랐다

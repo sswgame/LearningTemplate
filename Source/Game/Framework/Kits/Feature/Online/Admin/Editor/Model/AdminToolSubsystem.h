@@ -147,13 +147,7 @@ namespace sw::editor
             Result,  ///< GM 이 낸 명령. 상태 줄 · 결과 칸에 적는다(`onReply`)
             Refresh, ///< 명령 뒤의 새로 고침. 결과 칸과 상태 줄을 덮지 않는다(`onRefreshReply`)
         };
-        /** @brief 보낼 명령 하나입니다. 멱등 키는 넘기지 않는다 — 상태를 바꾸는 명령의 새 키는 제공자(클라이언트 `call` · 메모리 제공자)가 만든다(도구는 다시 보내지 않는다). */
-        struct AdminSendDesc
-        {
-            uint16       _method{ 0 };
-            AdminRequest _request{};
-            ReplyRoute   _route{ ReplyRoute::Result };
-        };
+        struct AdminSendDesc;
 
         /** @brief 계정을 정한 연결을 엽니다(`connectWithLogin` 만 부른다 — 로그인 없는 연결 길을 두지 않는다). */
         [[nodiscard]] expected<void> connectServer( string_view address, string_view gameBuild );

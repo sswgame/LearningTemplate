@@ -123,14 +123,6 @@ namespace sw
         Type            _type{ Type::LevelUp };
     };
 
-    /** @brief 파티가 낀 장비(아이템의 `<Stats>`)에서 읽는 능력치의 이름입니다. */
-    struct JRPGGearStat
-    {
-        static constexpr utf8 kAttack[]      = "attack";
-        static constexpr utf8 kDefense[]     = "defense";
-        static constexpr utf8 kGuardWindow[] = "guardWindow"; ///< 막기 타이밍 창 배율(1 에 더한다)
-    };
-
     /**
      * @class JRPGParty
      * @brief 멤버 최대 4명과 지갑, 인벤토리를 관리합니다. 카탈로그 둘은 빌려 씁니다.

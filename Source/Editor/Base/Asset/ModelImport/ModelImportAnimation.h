@@ -11,6 +11,8 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
+#include "Editor/Base/Asset/ModelImport/ClipTrackContent.h"
+
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 
@@ -42,21 +44,7 @@ namespace sw::editor
             cgltf_interpolation_type _interpolation{ cgltf_interpolation_type_linear };
         };
 
-        /** @brief 한 관절의 이동, 회전, 스케일 채널입니다. 채널이 없으면 비어 있습니다. */
-        struct JointChannels
-        {
-            ChannelData _translation;
-            ChannelData _rotation;
-            ChannelData _scale;
-        };
-
-        /** @brief 부가 데이터(`<y>.clips.json`)에 적힌 클립 하나의 설정입니다. */
-        struct ClipExtra
-        {
-            vector<AnimationNotifyEvent> _listNotify;
-            vector<AnimationClipCurve>   _listCurve;
-            optional<LoopMode>           _loopMode{}; ///< 적지 않았으면 값이 없다(클립 기본을 쓴다). `Once` 또는 `Loop` 다
-        };
+        struct JointChannels;
 
         /** @brief 노드의 로컬 TRS 를 glTF 공간으로 읽습니다. 행렬로 적힌 노드는 분해합니다. */
         static BoneTransform readNodeLocal( const cgltf_node& node );
@@ -102,7 +90,7 @@ namespace sw::editor
          * @details 형식은 `{ "clips": { "<클립>": { "loopMode": "Loop", "notifies": [ { "name", "time", "duration" } ], "curves": { "<곡선>": { "keys": [ { "time", "value" } ] } } } } }` 이다(시각은 초).
          *          형식이 틀린 칸과 순증가하지 않는 곡선 시각도 오류다. 조용히 버리면 적은 알림 · 곡선이 말없이 빠진다.
          */
-        [[nodiscard]] static bool readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipExtra>& outMapExtra );
+        [[nodiscard]] static bool readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipTrackContent>& outMapExtra );
 
         /** @brief 문서 @p document 의 뿌리를 부가 데이터 파일의 클립 표로 만들어 돌려줍니다. 돌려준 객체에 클립 이름으로 줄을 더하고 `writeClipExtra` 로 채웁니다. */
         [[nodiscard]] static JSONValue makeClipTable( JSONDocument& document );
@@ -110,9 +98,8 @@ namespace sw::editor
         /**
          * @brief 클립 하나의 부가 데이터를 객체 @p clip 에 적습니다. `readClipData` 의 짝이라 키 이름을 읽기와 같은 반사 형식에서 얻습니다(칸을 고치면 둘이 함께 따라온다).
          * @details 값이 없는 칸(반복 방식 없음 · 빈 알림 · 빈 곡선 · 0 인 알림 길이)은 적지 않는다. 수는 반올림하지 않는다(`StringUtil::toWrittenDouble`) — 자릿수를 줄이면 서로 다른 두 키의 시각이 파일에서 같아져 읽기의 순증가 검사가 진다.
-         *          인자는 `ClipExtra` 의 세 칸이다. 편집 모델은 같은 칸을 제 형식으로 들어(이 헤더가 cgltf 를 끌어 모델 헤더가 include 하지 않는다) 칸으로 받는다.
          */
-        static void writeClipExtra( const JSONValue& clip, const optional<LoopMode>& loopMode, const vector<AnimationNotifyEvent>& listNotify, const vector<AnimationClipCurve>& listCurve );
+        static void writeClipExtra( const JSONValue& clip, const ClipTrackContent& content );
 
     private:
         friend struct ModelImportAnimationTestAccess; ///< 테스트만 비공개 멤버를 본다

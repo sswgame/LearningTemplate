@@ -46,7 +46,6 @@
 #include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/System/Config/GameSelection.h"
 #include "Engine/System/Launch/Engine.h"
-#include "Engine/System/Launch/HeadlessSubsystem.h"
 #include "Engine/System/Module/IHostModule.h"
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 #include "Engine/UI/Input/UIInputRouter.h"

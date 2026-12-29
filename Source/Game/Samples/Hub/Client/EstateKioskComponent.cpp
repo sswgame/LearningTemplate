@@ -1,16 +1,22 @@
+/**
+ * @file EstateKioskComponent.cpp
+ * @brief 거점 경영 화면입니다. 농부 폰에 붙고, 누른 줄을 거점 디렉터(`EstateGameModeComponent`)의 명령으로 넘깁니다.
+ */
 #include "pch.h"
 
-#include "Game/Samples/Hub/Client/EstateKioskComponent.h"
-
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
-#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
+#include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Kits/Feature/World/Estate/Component/EstateGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -18,10 +24,73 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/Growth/LifeSkillComponent.h"
 
+#include "Foundation/Base/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectTypeName.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /**
+     * @class EstateKioskComponent
+     * @brief 거점 · 일꾼 · 창고 · 작업 · 대화를 줄 목록으로 보이고 고르게 합니다.
+     */
+    REFLECT( Category = "UI", DisplayName = "Estate Counter", Tooltip = "Opens the estate management screen of the farm" )
+    class EstateKioskComponent : public ButtonRowPanelComponent
+    {
+    public:
+        REFLECT_BODY();
+
+        explicit EstateKioskComponent( GameObject& owner );
+        ~EstateKioskComponent() override;
+
+        /** @brief 거점 화면을 엽니다. 이미 열렸거나 거점 디렉터가 없으면 false 입니다. */
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
+        bool openEstate();
+        /** @brief 화면의 줄 @p row 를 누릅니다(개발 명령 · 시나리오도 이 길로 고른다). */
+        [[nodiscard]] FUNCTION( Category = "UI", DevCommand )
+        bool pickEstateRow( int32 row );
+
+        FUNCTION( Watch = "EstateScreen.Open", Tooltip = "Whether the estate screen of the target is open" )
+        bool isScreenOpen() const { return hasOpenScreen(); }
+
+        // 줄 명령이다. 줄(`PanelRow::_command`)이 함수 이름으로 부른다(`RowPanelScreen::runCommand`) — 명령을 더하면 여기 함수 하나를 더하고 줄이 그 이름을 싣는다.
+        // @p id 는 거점 · 일꾼 · 물건 · 작업 · 사람 · 화제 id, @p argument 는 거점 · 고용 번호다. 규칙이 거절하면 false 다.
+        FUNCTION( Category = "Estate Row", Tooltip = "Connect the node id" )
+        bool connectNode( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Disconnect the node id" )
+        bool disconnectNode( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Hire the worker id at the node of index argument" )
+        bool hireWorker( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Feed the food id to the hired worker of index argument" )
+        bool feedWorker( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Dismiss the worker id" )
+        bool dismissWorker( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Sell one of the item id from the town of index argument" )
+        bool sellGoods( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Take all of the item id from the town of index argument" )
+        bool withdrawGoods( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Ship all of the item id between two towns (argument: from * 1000 + to)" )
+        bool shipGoods( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Store the carried item id in the town of index argument" )
+        bool depositGoods( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Run the job id" )
+        bool runJob( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Start talking to the person id" )
+        bool startTalk( const hashed_string& id, int32 argument );
+        FUNCTION( Category = "Estate Row", Tooltip = "Pick the topic id in the talk" )
+        bool pickTopic( const hashed_string& id, int32 argument );
+
+    private:
+        void                     openFromButton() override { (void)openEstate(); }
+        EstateGameModeComponent* findDirector() const;
+        /** @brief 지금 줄 목록을 만듭니다. */
+        void populateRows( vector<PanelRow>& outListRow );
+
+    private:
+        PROPERTY( Category = "Scene", DisplayName = "Game Mode", Tooltip = "Object with the EstateGameModeComponent" )
+        GameObjectHandle _gameMode{};
+    };
+
     namespace
     {
         struct EstateKioskComponentInternal
@@ -46,36 +115,11 @@ namespace sw
     } // namespace
 
     EstateKioskComponent::EstateKioskComponent( GameObject& owner )
-        : Component{ owner }
-        , _screen{}
+        : ButtonRowPanelComponent{ owner }
     {
-        setCanEverTick( true );
     }
 
     EstateKioskComponent::~EstateKioskComponent() = default;
-
-    void EstateKioskComponent::onBeginPlay()
-    {
-        Component::onBeginPlay();
-        setCanEverTick( PawnComponent::findOwnerButton( *this, _openButton ).has_value() );
-    }
-
-    void EstateKioskComponent::onEndPlay()
-    {
-        _screen.reset();
-        Component::onEndPlay();
-    }
-
-    void EstateKioskComponent::onTick( TickContext& context )
-    {
-        Component::onTick( context );
-        const PawnComponent* const pPawn = getOwner().getComponent<PawnComponent>();
-        if ( pPawn == nullptr || pPawn->wasNamedButtonTriggered( _openButton ) == false )
-            return;
-        // 화면을 여는 일은 병렬 틱 밖(틱 뒤)에서 한다.
-        context.deferPostTickOnComponent( *this, []( EstateKioskComponent& component, GameObjectManager& )
-        { (void)component.openEstate(); } );
-    }
 
     bool EstateKioskComponent::openEstate()
     {
@@ -83,8 +127,7 @@ namespace sw
         const bool         bReady = pUI != nullptr && findDirector() != nullptr;
         if ( bReady == false || isScreenOpen() )
             return false;
-        _screen = RowPanelScreen::openOwned<&EstateKioskComponent::populateRows>( *pUI, _panelDocument.path(), *this );
-        return _screen.isHeld();
+        return openPanelScreen<&EstateKioskComponent::populateRows>( *pUI, *this );
     }
 
     void EstateKioskComponent::populateRows( vector<PanelRow>& outListRow )
@@ -123,7 +166,7 @@ namespace sw
         for ( const EstateHiredWorker& hired : state._listHire )
         {
             addRow( SW_LOCALIZED_MESSAGE( "Estate", "Worker" ).addText( "worker", hired._worker.c_str() ).addText( "node", hired._node.c_str() ).addInteger( "stamina", hired._stamina ), nullptr, hired._worker, 0 );
-            for ( const EstateFoodDef& food : pCatalog->getFoods() )
+            for ( const ItemStaminaDef& food : pCatalog->getFoods() )
             {
                 addRow( SW_LOCALIZED_MESSAGE( "Estate", "Feed" ).addText( "food", food._item.c_str() ), SW_FUNCTION_NAME_TEXT( EstateKioskComponent, feedWorker ), food._item.key(), static_cast<int32>( &hired - state._listHire.data() ) );
             }
@@ -283,3 +326,5 @@ namespace sw
         return pObject != nullptr ? pObject->getComponent<EstateGameModeComponent>() : nullptr;
     }
 } // namespace sw
+
+#include "EstateKioskComponent.cpp.gen.inl"

@@ -10,11 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Data/Asset/AssetRef.h"
-#include "Engine/UI/Document/UIDocumentAsset.h"
-#include "Engine/UI/Screen/UIOwnedScreen.h"
-#include "Engine/World/Object/Component/Component.h"
-
+#include "Game/Framework/Client/Panel/RowPanelComponent.h"
 #include "Game/Framework/Client/Panel/RowPanelScreen.h"
 #include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 
@@ -30,7 +26,7 @@ namespace sw
      * @brief 선택지마다 한 줄을 열고, 고른 줄을 러너의 `selectChoice` 로 넘깁니다. 선택이 끝나면(고르기 · 제한 시간 · 대화 중단) 닫습니다.
      */
     REFLECT( Category = "UI", DisplayName = "Dialogue Choice Panel", Tooltip = "Shows the choices of the dialogue runner on this object" )
-    class SW_GAME_API DialogueChoicePanelComponent : public Component
+    class SW_GAME_API DialogueChoicePanelComponent : public RowPanelComponent
     {
     public:
         REFLECT_BODY();
@@ -60,10 +56,6 @@ namespace sw
         void updateScreen();
 
     private:
-        PROPERTY( Category = "UI", DisplayName = "Panel Document", Required )
-        AssetRef<UIDocumentAsset> _panelDocument{};
-        PROPERTY( NoSave )
-        UIOwnedScreen _screen;
         PROPERTY( NoSave )
         Subscription _choices; ///< 러너의 선택지 알림. 걸려 있는 동안 러너는 고를 화면이 있다고 답한다(`hasChoiceView`). 문서를 못 열면 놓고 다시 열지 않는다
         PROPERTY( Interface = ICommandable )

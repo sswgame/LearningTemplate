@@ -72,26 +72,6 @@ namespace sw
         MaterialPropertyParams(); // 텍스처 · 묶음이 완전한 자리(.cpp)에서 짓는다
     };
 
-    /** @brief 순열(`<_permutations quality shaderLOD usage>`)의 칸입니다. 목록은 감싼 자식 원소(`<_alwaysDefines><item>…</item></_alwaysDefines>`)다. */
-    REFLECT()
-    struct SW_API MaterialPermutationParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        MaterialQualityLevel _quality{ MaterialPermutationDef{}._quality };
-        PROPERTY()
-        uint32 _shaderLOD{ MaterialPermutationDef{}._shaderLOD };
-        PROPERTY()
-        MaterialUsageFlags _usage{ MaterialPermutationDef{}._usage };
-        PROPERTY( ChildElement, Name = "_alwaysDefines" )
-        vector<string> _listAlwaysDefine{};
-        PROPERTY( Name = "_staticSwitches" )
-        vector<MaterialStaticSwitch> _listStaticSwitch{};
-        PROPERTY( Name = "_multiCompiles" )
-        vector<MaterialMultiCompile> _listMultiCompile{};
-    };
-
     /**
      * @brief 머티리얼 루트(`<MaterialDef …>`)의 칸입니다. `formatVersion` 은 에셋 형식이, `_base` 는 부모 펼치기(`DataInheritance`)가 읽는다.
      * @details 읽기는 자식 원소(프로퍼티 · 순열 · 블렌드 타깃 목록)까지 이 구조체 하나다(`XMLFields::readProperties`).
@@ -123,7 +103,7 @@ namespace sw
         PROPERTY( Name = "_properties" )
         vector<MaterialPropertyParams> _listProperty{};
         PROPERTY( Name = "_permutations" )
-        MaterialPermutationParams _permutations{};
+        MaterialPermutationDef _permutations{};
         PROPERTY( ItemElement = "BlendTargetState", Name = "_listBlendTarget" )
         vector<BlendTargetState> _listBlendTarget{};
     };
@@ -155,8 +135,8 @@ namespace sw
         /** @brief 렌더 상태 칸 중 적은 것과 `_listBlendTarget` 을 씁니다(`parseRenderProperties` 의 짝). */
         static void appendRenderProperties( XMLNode root, const MaterialDef& desc );
 
-        /** @brief 읽은 순열 칸 @p params(루트의 `MaterialRootParams::_permutations`)를 순열 설정으로 옮깁니다. 선택도 선택지도 없는 멀티 컴파일 줄은 뺀다. */
-        [[nodiscard]] static MaterialPermutationDef makePermutation( const MaterialPermutationParams& params );
+        /** @brief 읽은 순열 @p permutationDesc(루트의 `MaterialRootParams::_permutations`)에서 선택도 선택지도 없는 멀티 컴파일 줄을 뺀 값입니다. */
+        [[nodiscard]] static MaterialPermutationDef makePermutation( MaterialPermutationDef permutationDesc );
 
         static void appendPermutationNode( XMLNode root, const MaterialPermutationDef& permutationDesc );
 

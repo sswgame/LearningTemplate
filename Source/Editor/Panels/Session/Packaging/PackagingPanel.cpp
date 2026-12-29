@@ -36,7 +36,7 @@ namespace sw::editor
     class PackagingPanel : public EditorPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 96.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 96.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
         /** @brief 짧은 이름 콤보(플랫폼 · 타깃)의 폭입니다(DPI 배율 전). */
         static constexpr float32 kShortComboColumns = 17.0f;
         static constexpr float32 kRHIComboColumns   = 21.0f; ///< 가장 긴 백엔드 이름("Vulkan · D3D12" 류)이 들어가는 칸 수

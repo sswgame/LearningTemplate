@@ -20,6 +20,29 @@
 
 namespace sw
 {
+    /**
+     * @class TriggerWeightOverrideComponent
+     * @brief 눌림판이 측정하는 무게입니다. 데이터로 덮어쓸 때 씁니다. 없으면 강체(`RigidBodyComponent`, `RigidBody2DComponent`)의 질량을 쓰고, 그것도 없으면 트리거의 기본 무게를 씁니다.
+     */
+    REFLECT( Category = "Gimmick", DisplayName = "Gimmick Weight", Tooltip = "Weight a pressure plate measures for this object" )
+    class TriggerWeightOverrideComponent : public Component
+    {
+    public:
+        REFLECT_BODY();
+
+        explicit TriggerWeightOverrideComponent( GameObject& owner )
+            : Component{ owner }
+        {
+        }
+        ~TriggerWeightOverrideComponent() override = default;
+
+        float32 getWeight() const { return _weight; }
+
+    private:
+        PROPERTY( Category = "Gimmick", DisplayName = "Weight", Min = 0.0, Units = kg )
+        float32 _weight{ 1.0f };
+    };
+
     namespace
     {
         struct GimmickTriggerComponentInternal
@@ -250,3 +273,5 @@ namespace sw
         Component::onEndPlay();
     }
 } // namespace sw
+
+#include "GimmickTriggerComponent.cpp.gen.inl"

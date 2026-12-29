@@ -29,12 +29,22 @@
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 #include <utility>
 
 namespace sw
 {
+    /** @brief 팁 파일의 `<Tip>` 한 줄입니다. */
+    REFLECT()
+    struct LoadingTipParams
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _text{};
+    };
+
     namespace
     {
         /**
@@ -394,3 +404,5 @@ namespace sw
         _viewModel.setTip( _currentTip );
     }
 } // namespace sw
+
+#include "LoadingScreenSubsystem.cpp.gen.inl"

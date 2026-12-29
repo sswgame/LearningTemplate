@@ -6,7 +6,9 @@
 #include "Core/String/FormatString.h"
 #include "Core/String/StringUtil.h"
 
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
@@ -17,6 +19,121 @@
 
 namespace sw
 {
+    /**
+     * @brief 규칙 조건(`<When …/>`)의 칸입니다. `tag` · `characterTag` · `occupied` · `bodyShape` · `bodyType` 중 정확히 하나를 적는다(읽기가 본다).
+     * @details 몸 모양 · 몸 종류는 이름 목록이다. `target` 은 `tag` 와만 쓴다.
+     */
+    REFLECT()
+    struct AppearanceRuleWhenParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "bodyShape" )
+        vector<hashed_string> _listBodyShape{};
+        PROPERTY( Name = "bodyType" )
+        vector<hashed_string> _listBodyType{};
+        PROPERTY( Name = "not" )
+        bool _bNot{ false };
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        optional<TagID> _tag{};
+        PROPERTY()
+        optional<TagID> _characterTag{};
+        PROPERTY()
+        optional<hashed_string> _occupied{};
+    };
+
+    /** @brief `<Hide>` 의 칸입니다. `target` · `itemTag` · `region` 중 정확히 하나를 적는다(읽기가 본다). */
+    REFLECT()
+    struct AppearanceRuleHideParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _part{};
+        PROPERTY()
+        optional<TagID> _itemTag{};
+        PROPERTY()
+        optional<hashed_string> _region{};
+    };
+
+    /** @brief `<Variant>` 의 칸입니다. */
+    REFLECT()
+    struct AppearanceRuleVariantParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _name{};
+    };
+
+    /** @brief `<SwapMesh>` 의 칸입니다. 메시는 GUID 참조(`AssetRefBase`)로 쓴다. */
+    REFLECT()
+    struct AppearanceRuleSwapMeshParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _part{};
+        PROPERTY()
+        AssetRef<MeshAssetFormat> _mesh;
+    };
+
+    /** @brief `<SwapMaterial>` 의 칸입니다. 머티리얼은 GUID 참조(`AssetRefBase`)로 쓴다. */
+    REFLECT()
+    struct AppearanceRuleSwapMaterialParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _part{};
+        PROPERTY()
+        hashed_string _section{};
+        PROPERTY()
+        AssetRef<Material> _material;
+    };
+
+    /** @brief `<Morph>` 의 칸입니다. */
+    REFLECT()
+    struct AppearanceRuleMorphParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _name{};
+        PROPERTY()
+        float32 _weight{ 1.0f }; ///< 적지 않으면 모프를 다 건다
+    };
+
+    /** @brief `<MaterialValue>` 의 칸입니다. 값의 성분은 1~4 개다(`AppearanceMaterialValueDef::makeValue`). */
+    REFLECT()
+    struct AppearanceRuleMaterialValueParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Name = "value" )
+        vector<float32> _listValue{};
+        PROPERTY()
+        hashed_string _target{};
+        PROPERTY()
+        hashed_string _part{};
+        PROPERTY()
+        hashed_string _section{};
+        PROPERTY()
+        hashed_string _name{};
+    };
+
     namespace
     {
         struct AppearanceRuleCatalogInternal
@@ -322,3 +439,5 @@ namespace sw
         }
     }
 } // namespace sw
+
+#include "AppearanceRuleCatalog.cpp.gen.inl"

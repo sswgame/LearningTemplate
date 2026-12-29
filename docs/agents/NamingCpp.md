@@ -167,7 +167,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 - **이름은 `hashed_string` 이다.** `const hashed_string&` 로 받는다. 리터럴은 암시적으로, `string_view` / `string` 은 명시적으로 바뀐다(`hashed_string( text )`).
 - `hashed_string` 오버로드 옆에 `string_view` 오버로드를 두지 않는다. intern 하면 안 되는 조회는 따로 이름을 준다(`findStringByText`).
-- `hashed_string` 은 `FName` 을 따른다: `==` 는 대소문자를 무시하고 `operator<` 는 없다. 정렬은 `HashedStringLexicalLess`(출력) · `HashedStringFastLess`(조회).
+- `hashed_string` 은 `FName` 을 따른다: `==` 는 대소문자를 무시하고 `operator<` 는 없다. 정렬은 `HashedStringLexicalLess`(출력) · `fastLess`(조회).
 - 빈 이름은 `c_str()` / `view()` 로 빈 글을 준다. 보일 글은 `toString()`(`"None"`)에서 얻는다.
 - 열거자: `EnumInfo::getNameByValue` 는 이름(`hashed_string`)을, `toString` 은 보일 글을 돌려준다. 이름에서 `c_str()` 로 글을 꺼내지 않는다.
 - 문자열 형식은 내용으로 고른다: 프레임마다 쓰는 이름은 `hashed_string` 이나 기존 저장소를 가리키는 `string_view`. `fixed_string<N>` 은 코드가 한도를 정한 글에서 힙을 쓸 수 없을 때(크래시 · 로그 · 시그널 경로)나 고정 버퍼가 필요할 때(ImGui)만. 15 자 이하 `string` 은 힙을 쓰지 않는다(SSO).

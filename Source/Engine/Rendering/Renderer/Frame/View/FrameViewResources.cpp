@@ -454,7 +454,7 @@ namespace sw
             return;
         const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
         // 만들지 못한 크기는 다시 묻지 않는다. 첨부가 새로 생길 때마다 이 함수가 불려 같은 할당 실패와 오류가 되풀이된다.
-        const RenderViewRect depthExtent{ depth._width, depth._height };
+        const RHILogicalExtent depthExtent{ depth._width, depth._height };
         if ( depth._texture == nullptr || view._hzbCreate.canAttempt( depthExtent ) == false )
             return;
         // 피라미드는 풀(텍스처) 크기의 배치로 만든다 — 자동 렌더 배율의 사각형은 그보다 작아 늘 들어간다(`HZBOcclusion::record` 가 확인한다).

@@ -17,6 +17,18 @@
 
 namespace sw
 {
+    /** @brief `<CropCatalog>` 루트의 속성입니다. */
+    REFLECT()
+    struct CropCatalogRootParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "seasons" )
+        vector<hashed_string> _listKnownSeason{}; ///< 작물이 적을 수 있는 계절. 비면 검사하지 않는다
+        PROPERTY( Required )
+        hashed_string _currency{}; ///< 가격이 매겨진 통화
+    };
+
     CropCatalog::CropCatalog()
         : _catalog{}
         , _mapSeedIndex{}
@@ -143,3 +155,5 @@ namespace sw
     /** @brief `CropCatalog` 의 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 어떤 파일을 어떻게 읽는지 압니다). */
     SW_MODULE_SHARED_ASSET_CACHE( Crops, CropCatalog, SW_KIT_API, CropCatalog::kAssetType.withLoader( AssetTypeLoader::of<CropCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "CropCatalog.cpp.gen.inl"

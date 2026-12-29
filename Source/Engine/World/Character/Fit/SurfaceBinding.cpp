@@ -13,7 +13,7 @@ namespace sw
     {
         struct SurfaceBindingInternal
         {
-            static constexpr uint32 kMaxBlendedJoint = CharacterGeometryConstant::kMaxSkinInfluence * 3;
+            static constexpr uint32 kMaxBlendedJoint = MeshSkinVertex::kMaxInfluence * 3;
 
             static float3 computeInterpolatedNormal( const AppearanceGeometry& source, uint32 indexA, uint32 indexB, uint32 indexC, float32 u, float32 v )
             {
@@ -91,7 +91,7 @@ namespace sw
         if ( source.isSkinned() == false )
             return;
         const uint32 targetVertexCount = inoutTarget.getVertexCount();
-        inoutTarget._listSkin.resize( targetVertexCount );
+        inoutTarget._listSkin.resize( targetVertexCount, MeshSkinVertex::makeZeroWeight() );
         for ( uint32 vertex = 0; vertex < targetVertexCount && vertex < listBinding.size(); ++vertex )
         {
             const SurfaceBinding& binding = listBinding[vertex];
@@ -103,8 +103,8 @@ namespace sw
             const float32 arrCornerWeight[3] = { 1.0f - binding._baryU - binding._baryV, binding._baryU, binding._baryV };
             for ( uint32 corner = 0; corner < 3; ++corner )
             {
-                const SkinInfluence& influence = source._listSkin[source.getCornerVertexIndex( binding._triangle, corner )];
-                for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
+                const MeshSkinVertex& influence = source._listSkin[source.getCornerVertexIndex( binding._triangle, corner )];
+                for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
                 {
                     const float32 weight = influence._arrWeight[slot] * arrCornerWeight[corner];
                     if ( weight <= 0.0f )
@@ -128,9 +128,9 @@ namespace sw
                 }
             }
             // 큰 가중치 넷만 남긴다(선택 정렬이며 많아야 열둘이다).
-            SkinInfluence result;
-            float32       total = 0.0f;
-            for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
+            MeshSkinVertex result = MeshSkinVertex::makeZeroWeight();
+            float32        total  = 0.0f;
+            for ( uint32 slot = 0; slot < MeshSkinVertex::kMaxInfluence; ++slot )
             {
                 uint32  bestIndex  = jointCount;
                 float32 bestWeight = 0.0f;

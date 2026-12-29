@@ -29,6 +29,14 @@
 
 namespace sw::editor
 {
+    /** @brief 한 관절의 이동, 회전, 스케일 채널입니다. 채널이 없으면 비어 있습니다. */
+    struct ModelImportAnimation::JointChannels
+    {
+        ChannelData _translation;
+        ChannelData _rotation;
+        ChannelData _scale;
+    };
+
     /** @brief 클립 부가 데이터의 알림 하나입니다. 이름과 시각이 필수라 `AnimationNotifyEvent`(스프라이트 클립은 같은 칸을 생략할 수 있다)와 따로 둔다. */
     REFLECT()
     struct ModelClipDataNotify
@@ -403,7 +411,7 @@ namespace sw::editor
         return true;
     }
 
-    bool ModelImportAnimation::readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipExtra>& outMapExtra )
+    bool ModelImportAnimation::readClipData( const AbsolutePath& sourcePath, unordered_map<string, ClipTrackContent>& outMapExtra )
     {
         outMapExtra.clear();
         const AbsolutePath clipDataPath = ModelImporter::makeClipDataPath( sourcePath );
@@ -416,7 +424,7 @@ namespace sw::editor
             return false;
         for ( const auto& [clipName, clip] : file._mapClip )
         {
-            ClipExtra extra{};
+            ClipTrackContent extra{};
             extra._loopMode = clip._loopMode;
             // 쿠킹된 클립은 반복 여부 한 비트만 담으므로 왕복은 받지 않는다.
             if ( clip._loopMode == LoopMode::PingPong )
@@ -463,13 +471,13 @@ namespace sw::editor
         return clips;
     }
 
-    void ModelImportAnimation::writeClipExtra( const JSONValue& clip, const optional<LoopMode>& loopMode, const vector<AnimationNotifyEvent>& listNotify, const vector<AnimationClipCurve>& listCurve )
+    void ModelImportAnimation::writeClipExtra( const JSONValue& clip, const ClipTrackContent& content )
     {
         // `readClipData` 의 거꾸로다 — 읽는 형식에 옮겨 담고 그 형식이 키 이름과 값 꼴을 쓴다. 비어 있는 칸(반복 · 알림 · 곡선)은 기본값이라 적지 않는다.
         ModelClipDataClip clipData{};
-        clipData._loopMode = loopMode;
-        clipData._listNotify.reserve( listNotify.size() );
-        for ( const AnimationNotifyEvent& event : listNotify )
+        clipData._loopMode = content._loopMode;
+        clipData._listNotify.reserve( content._listNotify.size() );
+        for ( const AnimationNotifyEvent& event : content._listNotify )
         {
             ModelClipDataNotify notify{};
             notify._name     = event._name;
@@ -477,7 +485,7 @@ namespace sw::editor
             notify._duration = event._duration;
             clipData._listNotify.push_back( notify );
         }
-        for ( const AnimationClipCurve& curve : listCurve )
+        for ( const AnimationClipCurve& curve : content._listCurve )
         {
             ModelClipDataCurve curveData{};
             curveData._listKey.reserve( curve._listKey.size() );

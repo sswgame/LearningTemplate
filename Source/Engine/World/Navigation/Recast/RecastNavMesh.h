@@ -74,28 +74,7 @@ namespace sw
     private:
         friend struct RecastNavMeshTestAccess; ///< 테스트만 `_failingTileAddCount` 를 올린다
 
-        /** @brief 질의 객체를 빌리고 범위 끝에서 돌려줍니다(`acquireQuery` · `releaseQuery` 짝 — 조기 반환마다 손으로 풀지 않는다). 객체가 없으면 `get` 이 nullptr 입니다. */
-        class ScopedQuery
-        {
-        public:
-            explicit ScopedQuery( const RecastNavMesh& navMesh )
-                : _navMesh{ navMesh }
-                , _bLocked{ SW_FALSE }
-                , _pQuery{ navMesh.acquireQuery( _bLocked ) }
-            {
-            }
-            ~ScopedQuery() { _navMesh.releaseQuery( _bLocked ); }
-
-            ScopedQuery( const ScopedQuery& )            = delete;
-            ScopedQuery& operator=( const ScopedQuery& ) = delete;
-
-            dtNavMeshQuery* get() const { return _pQuery; }
-
-        private:
-            const RecastNavMesh& _navMesh;
-            uint8                _bLocked;
-            dtNavMeshQuery*      _pQuery;
-        };
+        class ScopedQuery;
 
         /** @brief 이 스레드의 질의 객체입니다(스크래치 슬롯마다 하나이며 처음 쓸 때 만듭니다). 슬롯 밖의 스레드는 잠금 아래 하나를 나눠 씁니다. */
         dtNavMeshQuery* acquireQuery( uint8& outLocked ) const;

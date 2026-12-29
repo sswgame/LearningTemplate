@@ -28,6 +28,16 @@
 
 namespace sw
 {
+    /** @brief `<targets>` 원소입니다. */
+    REFLECT()
+    struct RigTargetListParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( XMLForm = Repeated, Name = "item" )
+        vector<RigTargetParams> _listTarget{};
+    };
+
     namespace
     {
         struct RigAssetInternal
@@ -280,3 +290,5 @@ namespace sw
 
     SW_SHARED_ASSET_CACHE( RigAsset, RigAsset, RigAsset::kAssetType.withLoader( AssetTypeLoader::of<RigAsset>( MemoryTag::Animation ) ) );
 } // namespace sw
+
+#include "RigAsset.cpp.gen.inl"

@@ -462,7 +462,7 @@ namespace sw
 
     /**
      * @brief 여러 머티리얼을 가진 메시의 구간 하나와 그 머티리얼입니다(임포터가 glTF 머티리얼마다 구간을 만든다 — 구간 이름이 머티리얼 이름이다).
-     * @details 메시를 구간마다 그리는 식생(`FoliageMesh`) · 소품 흩뿌리기(`PropScatterModel`)가 함께 쓴다(언리얼 Static Mesh 의 머티리얼 슬롯 덮어쓰기).
+     * @details 메시를 구간마다 그리는 식생 · 소품 흩뿌리기(`FoliageMesh`)가 함께 쓴다(언리얼 Static Mesh 의 머티리얼 슬롯 덮어쓰기).
      */
     REFLECT()
     struct SW_API MeshSectionMaterial

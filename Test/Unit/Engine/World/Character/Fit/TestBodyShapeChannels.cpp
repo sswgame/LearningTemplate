@@ -36,7 +36,7 @@ SW_TEST_CASE( BodyShapeChannelsTest, HeelChannelRotatesAndLifts )
     const sw::BodyShapeValue arrValue[] = {
         { sw::hashed_string( "Heel.Height" ), 0.05f }
     };
-    sw::vector<sw::BodyMorphWeight> listMorph;
+    sw::vector<sw::RigNamedWeight>  listMorph;
     sw::BoneProportion              proportion;
     sw::ValidationContext           issues;
     SW_REQUIRE_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrValue, 1 ), listMorph, proportion, issues ) );
@@ -58,7 +58,7 @@ SW_TEST_CASE( BodyShapeChannelsTest, ResponseCurveShapesWeight )
     const sw::BodyShapeValue arrValue[] = {
         { sw::hashed_string( "Bust.Compression" ), 0.5f }
     };
-    sw::vector<sw::BodyMorphWeight> listMorph;
+    sw::vector<sw::RigNamedWeight>  listMorph;
     sw::BoneProportion              proportion;
     sw::ValidationContext           issues;
     SW_REQUIRE_TRUE( shapes.evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrValue, 1 ), listMorph, proportion, issues ) );
@@ -76,7 +76,7 @@ SW_TEST_CASE( BodyShapeChannelsTest, UnsupportedChannelIsSilentUnknownIsError )
 {
     sw::BodyShapeSet shapes;
     SW_REQUIRE_TRUE( shapes.loadFromDetachedText( kShapeText, "test" ) );
-    sw::vector<sw::BodyMorphWeight> listMorph;
+    sw::vector<sw::RigNamedWeight>  listMorph;
     sw::BoneProportion              proportion;
     const sw::BodyShapeValue        arrDeclared[] = {
         { sw::hashed_string( "Tail.Length" ), 1.0f }
@@ -140,7 +140,7 @@ SW_TEST_CASE( BodyShapeChannelsTest, UbcShoulderWidthSignFollowsTheSliderDirecti
         const sw::BodyShapeValue arrValue[] = {
             { sw::hashed_string( "Shoulder.Width" ), value }
         };
-        sw::vector<sw::BodyMorphWeight> listMorph;
+        sw::vector<sw::RigNamedWeight>  listMorph;
         sw::BoneProportion              proportion;
         sw::ValidationContext           issues;
         (void)pShapes->evaluate( sw::vector_reference<const sw::BodyShapeValue>( arrValue, 1 ), listMorph, proportion, issues );

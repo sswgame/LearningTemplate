@@ -19,6 +19,16 @@
 
 namespace sw
 {
+    /** @brief `/stat` 의 답입니다. */
+    struct FileServeContentSource::RemoteStat
+    {
+        uint64                  _sizeBytes{ 0 };
+        uint64                  _modifiedNanos{ 0 };
+        optional<FileEntryType> _type{ nullopt };
+
+        bool operator==( const RemoteStat& other ) const { return _sizeBytes == other._sizeBytes && _modifiedNanos == other._modifiedNanos && _type == other._type; }
+    };
+
     namespace
     {
         struct FileServeContentSourceInternal

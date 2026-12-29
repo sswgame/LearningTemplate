@@ -2,19 +2,81 @@
 
 #include "Engine/World/Physics/Collision/PhysicsMeshShapeCache.h"
 
+#include "Core/Concurrency/mutex.h"
+#include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Spatial/PositionWelder.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Rendering/Graphics/Mesh/IMeshDerivedCache.h"
 #include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 #include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
 
 namespace sw
 {
+    /**
+     * @class PhysicsMeshShapeCacheSubsystem
+     * @brief 경로 → 메시 셰이프 기하 표와 읽지 못한 경로 기억입니다(서비스 범위의 서브시스템). `PhysicsMeshShapeCache` 창구만 부릅니다.
+     * @details 상한은 두지 않습니다. 표의 크기는 경로 수이고, 경로는 물리 셰이프 서술자가 적은 `.mesh` 에셋 경로뿐이라 콘텐츠에 있는 메시 파일 수가 위쪽 한계입니다
+     *          (런타임에 만들어지는 경로 · 키가 없고, 같은 경로는 한 항목). 씬을 바꿔도 같은 메시를 다시 읽지 않으려고 남깁니다. 비우는 때는 메시가 다시 읽힐 때와
+     *          메시 캐시를 비울 때(`IMeshDerivedCache`)뿐이다. 크기는 `[CacheStats] PhysicsMeshShape` 줄의 항목 수로 본다.
+     *          읽지 못한 경로는 영원히 믿지 않는다. 기억한 때의 `FileUtil::getCreationEpoch` 가 지금과 같은 동안만 믿고, 바뀌었으면 다시 읽어 본다.
+     *          언리얼 `UBodySetup` 의 쿠킹된 충돌 데이터를 물리 쪽이 갖는 자리.
+     */
+    class PhysicsMeshShapeCacheSubsystem final : public Subsystem
+    {
+    public:
+        /** @brief 서브시스템 이름입니다. */
+        SW_SUBSYSTEM_NAME( "PhysicsMeshShapeCacheSubsystem", MemoryTag::Physics );
+
+        ~PhysicsMeshShapeCacheSubsystem() override;
+
+        // Subsystem — 세울 것이 없다(처음 요청한 경로부터 채운다).
+
+        /** @brief 메시 캐시가 찾는 자리(`IMeshDerivedCache`)입니다. 기동이 이 멤버를 그 타입으로 건다(`SubsystemCollection::exposeMember`). */
+        IMeshDerivedCache& getMeshDerivedCache() { return _meshDerivedCache; }
+
+        /** @brief `PhysicsMeshShapeCache::load` 의 본문입니다. */
+        shared_ptr<const PhysicsMeshShapeData> load( string_view path, const hashed_string& section ) SW_EXCLUDES_LOCK( _mutex );
+
+    private:
+        /** @brief 표와 실패 기억을 비웁니다. 다음 요청은 파일을 새로 읽습니다(이미 만든 바디는 옛 기하 그대로). */
+        void clear() SW_EXCLUDES_LOCK( _mutex );
+
+    private:
+        /**
+         * @class MeshDerivedCache
+         * @brief 메시가 다시 읽히거나 비워지면 표와 실패 기억을 비우는 `IMeshDerivedCache` 입니다. 표가 그 인터페이스를 상속하지 않고 이 멤버를 건다(수명은 표와 같다).
+         */
+        class MeshDerivedCache final : public IMeshDerivedCache
+        {
+        public:
+            explicit MeshDerivedCache( PhysicsMeshShapeCacheSubsystem& owner )
+                : _owner{ owner }
+            {
+            }
+
+            void onMeshesInvalidated() override { _owner.clear(); }
+
+        private:
+            PhysicsMeshShapeCacheSubsystem& _owner;
+        };
+
+    private:
+        MeshDerivedCache                                                             _meshDerivedCache{ *this };
+        mutex                                                                        _mutex;
+        unordered_map<string, shared_ptr<const PhysicsMeshShapeData>> _mapPathToData SW_GUARDED_BY( _mutex );
+        unordered_map<string, uint64> _mapFailedPathToEpoch                          SW_GUARDED_BY( _mutex ); ///< 읽지 못한 경로 → 그때의 만든 횟수
+
+        SW_SUBSYSTEM_SLOT( PhysicsMeshShapeCacheSubsystem, Optional, HostOnly );
+    };
+
     namespace
     {
         struct PhysicsMeshShapeCacheInternal

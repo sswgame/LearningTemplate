@@ -53,11 +53,16 @@ namespace sw::test
             policy._minBuffRole            = GuildRole::Officer;
             policy._minWarRole             = GuildRole::Officer;
             policy._listQuest              = { { "donate_weekly", GuildQuestMetric::Donation, 50, 50, 30 }, { "checkin_weekly", GuildQuestMetric::CheckIn, 3, 200, 100 } };
-            policy._listBuff               = { { "xp_boost", GuildEffect::ExperienceBonus, 10, 50, 1, kDay },
-                                               { "funds_boost", GuildEffect::FundsBonus, 10, 100, 2, kDay },
-                                               { "war_banner", GuildEffect::WarScoreBonus, 20, 150, 2, kDay } };
-            policy._listBase               = { { "harbor", GuildEffect::FundsBonus, 10, 50, 1 }, { "quarry", GuildEffect::ExperienceBonus, 10, 200, 2 },
-                                               { "castle", GuildEffect::WarScoreBonus, 20, 50, 1, GuildBaseTier::Castle } };
+            policy._listBuff               = {
+                { { "xp_boost", GuildEffect::ExperienceBonus, 10, 50, 1 }, kDay},
+                {  { "funds_boost", GuildEffect::FundsBonus, 10, 100, 2 }, kDay},
+                {{ "war_banner", GuildEffect::WarScoreBonus, 20, 150, 2 }, kDay}
+            };
+            policy._listBase = {
+                { { "harbor", GuildEffect::FundsBonus, 10, 50, 1 } },
+                { { "quarry", GuildEffect::ExperienceBonus, 10, 200, 2 } },
+                { { "castle", GuildEffect::WarScoreBonus, 20, 50, 1 }, GuildBaseTier::Castle }
+            };
             return policy;
         }
     };

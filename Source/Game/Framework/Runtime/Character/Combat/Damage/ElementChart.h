@@ -39,30 +39,6 @@ namespace sw
         float32 _chance{ 0.0f }; ///< 0..1
     };
 
-    /** @brief 속성 선언(`<Element id/>`)입니다. */
-    REFLECT()
-    struct SW_GAME_API ElementDeclParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _id{};
-    };
-
-    /** @brief 상성 규칙(`<Rule attack defend multiplier/>`)입니다. 규칙 줄은 배율을 적으려고 있는 것이다 — 빠진 배율을 1 로 두지 않는다. */
-    REFLECT()
-    struct SW_GAME_API ElementRuleParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        hashed_string _attack{};
-        PROPERTY( Required )
-        hashed_string _defend{};
-        PROPERTY( Required, Min = 0.0 )
-        float32 _multiplier{ 1.0f };
-    };
-
     /** @brief 원소 반응(`<Reaction aura trigger id multiplier status/>`)입니다. 붙어 있는 속성에 다른 속성이 닿으면 일어납니다(순서를 가린다 — 증발 2 배와 1.5 배). */
     REFLECT()
     struct SW_GAME_API ElementReactionParams

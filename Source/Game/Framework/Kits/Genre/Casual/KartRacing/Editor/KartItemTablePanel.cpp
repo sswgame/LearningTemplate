@@ -33,8 +33,8 @@ namespace sw::editor
     class KartItemTablePanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 110.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns = 28.0f;                                    ///< 순위 구간 목록 폭(글자 칸 수)
+        static constexpr EditorTextExtent kInitialSize = EditorTextExtent::ofText( 110.0f, 34.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns = 28.0f;                                     ///< 순위 구간 목록 폭(글자 칸 수)
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회가 모두 이 상수에서 온다. */

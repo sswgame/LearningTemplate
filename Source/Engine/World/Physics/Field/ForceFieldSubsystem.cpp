@@ -15,6 +15,13 @@
 
 namespace sw
 {
+    /** @brief 이번 프레임 목록의 원천 하나를 가리킵니다. */
+    struct ForceFieldSubsystem::Source
+    {
+        const shadermath::VFXForceField* _pField;
+        float32                          _share; ///< 충격이 이번 프레임에 주는 몫(지역 필드는 1)
+    };
+
     // 단계는 병렬 틱 · 물리 앞이다 — 틱과 다음 물리 프레임이 이번 바람을 읽는다.
     SW_SCENE_SUBSYSTEM( ForceFieldSubsystem, FrameSystems, SceneFrameAccess::make( SceneDataTypeSet{}, SceneDataTypeSet{ SceneDataType::Structure, SceneDataType::Transform }, SceneDataTypeSet{} ) )
 

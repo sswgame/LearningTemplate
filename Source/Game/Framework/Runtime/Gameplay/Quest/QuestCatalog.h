@@ -29,16 +29,6 @@ namespace sw
     class XMLNode;
     struct ItemDef;
 
-    /** @brief 보상의 `<Action>` 속성 스키마입니다. */
-    REFLECT()
-    struct QuestRewardActionRowDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _call{};
-    };
-
     /** @brief 일지가 스스로 세는 목표 종류입니다(`QuestLogComponent`). 데이터 이름은 열거자 이름이고(`QuestObjective::getCountedTypeName`), 대상 꼴은 `isTagTargetType` 의 표가 정한다. */
     ENUM()
     enum class QuestTrackedObjectiveType : uint8

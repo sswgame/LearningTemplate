@@ -20,6 +20,15 @@
 
 namespace sw
 {
+    /** @brief 데이터 원소의 `asset` 속성 글입니다. 원장 자산 id 는 글에서 만드는 검사(`LedgerAssetID::tryParse`)가 있어 카탈로그가 글로 받아 넘깁니다. */
+    REFLECT()
+    struct LedgerAssetAttribute
+    {
+        REFLECT_BODY();
+        PROPERTY()
+        string _asset{};
+    };
+
     namespace
     {
         /** @brief `asset` 을 읽는 둘째 스키마가 넘기는 이름입니다. 모르는 속성은 첫 스키마 읽기가 이미 알린다. */
@@ -352,3 +361,5 @@ namespace sw
     /** 쓰는 쪽은 공유 캐시의 한 벌을 받는다(`SharedAssetCache<OfferCatalog>::load`). */
     SW_MODULE_SHARED_ASSET_CACHE( OfferCatalog, OfferCatalog, SW_KIT_API, OfferCatalog::kAssetType.withSuffixPathRule().withLoader( AssetTypeLoader::of<OfferCatalog>( MemoryTag::Game ) ) );
 } // namespace sw
+
+#include "OfferCatalog.cpp.gen.inl"

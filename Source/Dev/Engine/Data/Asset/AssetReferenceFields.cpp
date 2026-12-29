@@ -37,6 +37,18 @@
 
 namespace sw
 {
+    /** @brief 리플렉션 파서가 낸 경로 칸 표 파일의 스키마입니다. 쓰는 쪽은 `Scripts/generators/build_steps.py` 다. */
+    REFLECT()
+    struct AssetReferenceFieldTable
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Name = "_generated" )
+        string _generated; ///< 이 파일을 낸 생성기
+        PROPERTY( Required )
+        vector<AssetReferenceFieldOwner> _listOwner;
+    };
+
     namespace
     {
         struct AssetReferenceFieldsInternal
@@ -192,26 +204,18 @@ namespace sw
 
     bool AssetReferenceFields::loadFresh( const AbsolutePath& projectRoot )
     {
-        const AbsolutePath         path = projectRoot.join( kConfigFile );
-        AssetReferenceFieldsConfig config;
-        const ReadResult           read = ConfigSubsystem::readConfigFile( config, path );
+        const AbsolutePath path = projectRoot.join( kConfigFile );
+        const ReadResult   read = ConfigSubsystem::readConfigFile( _config, path );
         if ( read == ReadResult::Missing )
             SW_LOG_ERROR_ID( "AssetReferenceFields.ConfigMissing", "Asset reference fields %# are missing", path.str() );
         const bool bValid = AssetIdentityProjectRules::load( projectRoot, _identityRules ) && read == ReadResult::Read; // 틀린 칸은 읽기 · 검사가 이름과 함께 남겼다
         if ( bValid == false )
             return false;
-        _listDomain          = AssetPaths::collectReferenceDomains();
-        _listUncheckedDomain = std::move( config._listUncheckedDomain );
+        _listDomain = AssetPaths::collectReferenceDomains();
         // 작업 도메인은 경로지만 실행마다의 사본이라 있는지 보지 않는다. 이름은 도메인 역할 표가 정한다(파이썬 `asset_reference_scan.load_config` 와 같다).
         const string scratchDomain{ AssetPaths::getDomainName( AssetDomainRole::Scratch ) };
         _listDomain.push_back( scratchDomain );
-        _listUncheckedDomain.push_back( scratchDomain );
-        _listTextExtension = std::move( config._listTextExtension );
-        _listCMakeFile     = std::move( config._listCMakeFile );
-        _listCMakeArgument = std::move( config._listCMakeArgument );
-        _listTagAttribute  = std::move( config._listTagAttribute );
-        _listConfigFile    = std::move( config._listConfigFile );
-        _listConfigPattern = std::move( config._listConfigPattern );
+        _config._listUncheckedDomain.push_back( scratchDomain );
         return loadGeneratedProperties( projectRoot );
     }
 
@@ -261,7 +265,7 @@ namespace sw
     {
         if ( isField( attribute ) )
             return true;
-        return ContainerUtil::containsIf( _listTagAttribute, [tag, attribute]( const string& entry )
+        return ContainerUtil::containsIf( _config._listTagAttribute, [tag, attribute]( const string& entry )
         {
             const string_view text{ entry };
             const size_t      dot = text.find( '.' );
@@ -272,7 +276,7 @@ namespace sw
     bool AssetReferenceFields::isTextAsset( string_view assetID ) const
     {
         const string lowered = PathUtil::normalizePath( assetID ).str();
-        return ContainerUtil::containsIf( _listTextExtension, [&lowered]( const string& extension )
+        return ContainerUtil::containsIf( _config._listTextExtension, [&lowered]( const string& extension )
         { return StringUtil::endsWith( lowered, extension ); } );
     }
 
@@ -300,17 +304,17 @@ namespace sw
 
     bool AssetReferenceFields::isChecked( string_view path ) const
     {
-        return AssetPaths::startsWithDomain( path, _listUncheckedDomain ) == false;
+        return AssetPaths::startsWithDomain( path, _config._listUncheckedDomain ) == false;
     }
 
     bool AssetReferenceFields::isConfigReferrer( string_view projectRelativePath ) const
     {
-        return StringUtil::matchesAnyPathPattern( _listConfigFile, projectRelativePath );
+        return StringUtil::matchesAnyPathPattern( _config._listConfigFile, projectRelativePath );
     }
 
     bool AssetReferenceFields::hasConfigPatterns( string_view projectRelativePath ) const
     {
-        return ContainerUtil::containsIf( _listConfigPattern, [projectRelativePath]( const AssetReferenceConfigPattern& entry )
+        return ContainerUtil::containsIf( _config._listConfigPattern, [projectRelativePath]( const AssetReferenceConfigPattern& entry )
         { return StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ); } );
     }
 
@@ -324,7 +328,7 @@ namespace sw
     {
         vector<AssetPatternMiss>                   listMiss;
         vector<const AssetReferenceConfigPattern*> listEntry;
-        for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
+        for ( const AssetReferenceConfigPattern& entry : _config._listConfigPattern )
         {
             const bool bMustMatch = entry._bMayMatchNothing == false && entry._type != AssetConfigPatternType::FileName;
             if ( bMustMatch && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
@@ -395,7 +399,7 @@ namespace sw
         if ( isConfigReferrer( projectRelativePath ) == false )
             return listValue;
         vector<string_view> listDeclared;
-        for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
+        for ( const AssetReferenceConfigPattern& entry : _config._listConfigPattern )
         {
             if ( StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listDeclared.push_back( entry._keyPath );
@@ -428,7 +432,7 @@ namespace sw
     uint32 AssetReferenceFields::rewriteConfigPatterns( string_view projectRelativePath, string& inoutText, const vector<AssetReferenceRewriteRule>& listRule ) const
     {
         vector<const AssetReferenceConfigPattern*> listEntry;
-        for ( const AssetReferenceConfigPattern& entry : _listConfigPattern )
+        for ( const AssetReferenceConfigPattern& entry : _config._listConfigPattern )
         {
             if ( entry._type == AssetConfigPatternType::AssetID && StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listEntry.push_back( &entry );
@@ -686,7 +690,7 @@ namespace sw
 
     void AssetReferenceFields::extractCMake( string_view text, const vector<size_t>& listLineStart, vector<AssetReference>& outListReference ) const
     {
-        for ( const string& argument : _listCMakeArgument )
+        for ( const string& argument : _config._listCMakeArgument )
         {
             StringBuilder<constant::buffer::kMax128> prefixBuilder;
             prefixBuilder.appendFormat( "%#=", argument );
@@ -829,3 +833,5 @@ namespace sw
         return rewriteCount;
     }
 } // namespace sw
+
+#include "AssetReferenceFields.cpp.gen.inl"

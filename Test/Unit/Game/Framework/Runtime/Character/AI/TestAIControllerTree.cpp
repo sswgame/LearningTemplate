@@ -7,7 +7,6 @@
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeAsset.h"
 #include "Game/Framework/Runtime/Character/AI/Blackboard.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
-#include "Game/Framework/Runtime/Character/Control/Controller/AIControllerGameActions.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"

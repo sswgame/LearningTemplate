@@ -10,32 +10,15 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
-#include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     class ValidationContext;
     class XMLNode;
-
-    /** @struct ModAllowEntryDef @brief `<Mod>` 한 줄의 스키마입니다. */
-    REFLECT()
-    struct SW_KIT_API ModAllowEntryDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _id;
-        PROPERTY( Required )
-        string _version; ///< `major.minor.patch`
-        PROPERTY( Required )
-        string _contentHash; ///< 팩 내용 요약(SHA-256, 16 진수 64 자리)
-    };
 
     /**
      * @struct ModAllowList

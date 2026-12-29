@@ -82,18 +82,6 @@ namespace sw
         int32 _affinity{ 0 };
     };
 
-    /** @brief 일꾼 음식 한 줄입니다(검은사막 맥주). */
-    REFLECT()
-    struct EstateFoodDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        CatalogKey<ItemDef> _item{};
-        PROPERTY( Min = 1 )
-        int32 _stamina{ 1 };
-    };
-
     /** @brief 무역품 한 줄입니다. 생산지에서 먼 마을에 팔수록 비싸고, 같은 마을에 쏟아 내면 값이 떨어졌다가 게임 시간이 지나면 돌아옵니다. */
     REFLECT()
     struct EstateGoodDef
@@ -213,7 +201,7 @@ namespace sw
         const vector<EstateLinkDef>&   getLinks() const { return _listLink; }
         const EstateWorkerDef*         findWorker( const hashed_string& id ) const { return _workerCatalog.find( id ); }
         const vector<EstateWorkerDef>& getWorkers() const { return _workerCatalog.getAll(); }
-        const vector<EstateFoodDef>&   getFoods() const { return _listFood; }
+        const vector<ItemStaminaDef>&  getFoods() const { return _listFood; }
         const vector<EstateGoodDef>&   getGoods() const { return _listGood; }
         const EstateGoodDef*           findGood( const hashed_string& itemID ) const;
         const EstateJobDef*            findJob( const hashed_string& id ) const;
@@ -236,7 +224,7 @@ namespace sw
         GameCatalog<EstateTopicDef>        _topicCatalog{ _elementRows.add<&EstateCatalog::_topicCatalog>( "Topic" ) };
         GameCatalog<EstatePersonDef>       _personCatalog{ _elementRows.add<&EstateCatalog::_personCatalog>( "Person" ) };
         vector<EstateLinkDef>              _listLink{ _elementRows.add<&EstateCatalog::_listLink>( "Link" ) };
-        vector<EstateFoodDef>              _listFood{ _elementRows.add<&EstateCatalog::_listFood>( "Food" ) };
+        vector<ItemStaminaDef>             _listFood{ _elementRows.add<&EstateCatalog::_listFood>( "Food" ) };
         vector<EstateGoodDef>              _listGood{ _elementRows.add<&EstateCatalog::_listGood>( "Good" ) };
         vector<EstateJobDef>               _listJob;
         EstateRootDef                      _rootDef;

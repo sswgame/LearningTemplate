@@ -52,21 +52,21 @@ namespace sw::editor
     class KartTrackPanel final : public CatalogDomainPanel
     {
     private:
-        static constexpr EditorPanelSize kInitialSize    = EditorPanelSize::ofText( 150.0f, 46.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        static constexpr float32         kListColumns    = 28.0f;                                    ///< 트랙 목록 폭(글자 칸 수)
-        static constexpr float32         kLabelColumns   = 12.0f;                                    ///< 시간축의 표지 종류 열 폭(글자 칸 수)
-        static constexpr float32         kMapLines       = 18.0f;                                    ///< 코스 지도 높이(줄 수)
-        static constexpr float32         kMapPadRatio    = 0.5f;                                     ///< 지도 가장자리 여유(조절점 범위의 긴 변 비) — 조절점을 밖으로 끌어 낼 자리
-        static constexpr float32         kMapMinExtent   = 10.0f;                                    ///< 조절점이 한 자리에 모여도 보이는 범위의 최소 폭(m)
-        static constexpr float32         kCenterLineSize = 2.0f;                                     ///< 지도의 중심선 굵기
-        static constexpr float32         kMarkerRadius   = 1.0f;                                     ///< 지도에 그리는 표지 원의 반지름(m)
-        static constexpr float64         kLapSnap        = 0.005;                                    ///< 한 바퀴 시간축의 맞춤 걸음(비율 — 280 m 코스에서 1.4 m)
-        static constexpr float32         kMinSurfaceSpan = 0.005f;                                   ///< 노면 구간의 가장 짧은 길이(비율)
-        static constexpr float32         kNewSurfaceSpan = 0.05f;                                    ///< 노면 행의 빈 자리를 눌러 놓는 새 구간의 길이(비율 — 280 m 코스에서 14 m)
-        static constexpr int32           kLapCellCount   = 10;                                       ///< 시나리오 표시가 한 바퀴를 나누는 칸 수(칸 하나가 0.1)
-        static constexpr float32         kKeyMarkRatio   = 0.25f;                                    ///< 표지 표시의 반 폭(글자 줄 높이 비 — 키 마름모 크기쯤)
-        static constexpr float32         kViewportLift   = 0.1f;                                     ///< 씬 뷰에 겹쳐 그리는 선을 바닥에서 띄우는 높이(m)
-        static constexpr float32         kViewportPost   = 2.0f;                                     ///< 씬 뷰에 조절점을 세워 보이는 기둥 높이(m)
+        static constexpr EditorTextExtent kInitialSize    = EditorTextExtent::ofText( 150.0f, 46.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
+        static constexpr float32          kListColumns    = 28.0f;                                     ///< 트랙 목록 폭(글자 칸 수)
+        static constexpr float32          kLabelColumns   = 12.0f;                                     ///< 시간축의 표지 종류 열 폭(글자 칸 수)
+        static constexpr float32          kMapLines       = 18.0f;                                     ///< 코스 지도 높이(줄 수)
+        static constexpr float32          kMapPadRatio    = 0.5f;                                      ///< 지도 가장자리 여유(조절점 범위의 긴 변 비) — 조절점을 밖으로 끌어 낼 자리
+        static constexpr float32          kMapMinExtent   = 10.0f;                                     ///< 조절점이 한 자리에 모여도 보이는 범위의 최소 폭(m)
+        static constexpr float32          kCenterLineSize = 2.0f;                                      ///< 지도의 중심선 굵기
+        static constexpr float32          kMarkerRadius   = 1.0f;                                      ///< 지도에 그리는 표지 원의 반지름(m)
+        static constexpr float64          kLapSnap        = 0.005;                                     ///< 한 바퀴 시간축의 맞춤 걸음(비율 — 280 m 코스에서 1.4 m)
+        static constexpr float32          kMinSurfaceSpan = 0.005f;                                    ///< 노면 구간의 가장 짧은 길이(비율)
+        static constexpr float32          kNewSurfaceSpan = 0.05f;                                     ///< 노면 행의 빈 자리를 눌러 놓는 새 구간의 길이(비율 — 280 m 코스에서 14 m)
+        static constexpr int32            kLapCellCount   = 10;                                        ///< 시나리오 표시가 한 바퀴를 나누는 칸 수(칸 하나가 0.1)
+        static constexpr float32          kKeyMarkRatio   = 0.25f;                                     ///< 표지 표시의 반 폭(글자 줄 높이 비 — 키 마름모 크기쯤)
+        static constexpr float32          kViewportLift   = 0.1f;                                      ///< 씬 뷰에 겹쳐 그리는 선을 바닥에서 띄우는 높이(m)
+        static constexpr float32          kViewportPost   = 2.0f;                                      ///< 씬 뷰에 조절점을 세워 보이는 기둥 높이(m)
         /** @brief 표지 종류마다 시간축 한 행이고(행 번호 = 열거 값), 그 아래 한 행이 노면 구간입니다. */
         static constexpr int32 kSurfaceRow = static_cast<int32>( kEnumCount<KartMarkerType> );
 

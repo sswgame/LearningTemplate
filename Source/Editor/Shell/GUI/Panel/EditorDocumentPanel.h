@@ -105,7 +105,7 @@ namespace sw::editor
          * @param loadPolicy `OnOpen` 이면 포커스가 없어도 첫 draw 에서 로드를 요청합니다. 기본 문서를 여는 용도입니다.
          * @param initialSize 떠 있는 창으로 처음 열 때의 크기입니다.
          */
-        explicit EditorDocumentPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorPanelSize initialSize = EditorPanelSize{} );
+        explicit EditorDocumentPanel( const EditorAssetType& type, EditorDocumentLoadPolicy loadPolicy, EditorTextExtent initialSize = kDefaultSize );
 
         /** @brief 패널 본문을 그립니다. */
         virtual void drawDocumentContent() = 0;

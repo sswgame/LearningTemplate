@@ -313,48 +313,4 @@ namespace sw
         PROPERTY( NoSave )
         PlayerStats* _pStatsOverride{ nullptr };
     };
-
-    /** @brief `growth.addExperience` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API GrowthExperienceParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 1, Tooltip = "Experience to add" )
-        int32 _amount{ 1 };
-    };
-
-    /** @brief `growth.allocateStat` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API GrowthStatParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Stat id of the growth component" )
-        hashed_string _statID{};
-        PROPERTY( Min = 1, Tooltip = "Points to spend" )
-        int32 _points{ 1 };
-    };
-
-    /** @brief `growth.rankUpSkill` · `growth.rankDownSkill` 의 칸입니다. */
-    REFLECT()
-    struct SW_GAME_API GrowthSkillParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Skill id in the skill tree" )
-        hashed_string _skill{};
-    };
-
-    /** @brief `growth.addAbilityExperience` 의 칸입니다(숙련 아이템). */
-    REFLECT()
-    struct SW_GAME_API GrowthProficiencyParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Tooltip = "Ability id" )
-        hashed_string _ability{};
-        PROPERTY( Required, Min = 1, Tooltip = "Proficiency experience to add" )
-        int32 _amount{ 1 };
-    };
 } // namespace sw

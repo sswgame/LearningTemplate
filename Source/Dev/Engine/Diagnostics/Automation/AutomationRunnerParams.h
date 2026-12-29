@@ -11,8 +11,6 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
-
 #include "Engine/Data/Serialization/Reference/DataPath.h"
 #include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
 
@@ -59,70 +57,6 @@ namespace sw
 
         PROPERTY()
         uint32 _hold{ 1 };
-    };
-
-    /** @brief `MouseDelta` · `Wheel` 의 인자입니다. 없는 축은 0 입니다. */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationAxisPairParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        float32 _x{ 0.0f };
-        PROPERTY()
-        float32 _y{ 0.0f };
-    };
-
-    /** @brief `MousePosition` 의 인자입니다(클라이언트 영역의 비율). */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationMousePositionParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _x{ 0.0f };
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _y{ 0.0f };
-    };
-
-    /** @brief `Touch` 의 인자입니다(클라이언트 영역의 비율 · 닿아 있는 프레임 수). 손가락 0 이 닿았다 뗀다 — 휴대 기기의 탭을 데스크톱 시나리오에서 흉내 낸다. */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationTouchParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _x{ 0.0f };
-        PROPERTY( Required, Min = 0, Max = 1 )
-        float32 _y{ 0.0f };
-        PROPERTY( Name = "frames", Min = 1, Max = 600 )
-        uint32 _holdFrameCount{ 1 };
-    };
-
-    /** @brief `GamepadAxis` 의 인자입니다. */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationGamepadAxisParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        uint32 _axis{ 0 };
-        PROPERTY( Required )
-        float32 _value{ 0.0f };
-        PROPERTY()
-        uint32 _pad{ 0 };
-    };
-
-    /** @brief `Text` 의 인자입니다. `composition="true"` 면 확정 글 대신 IME 조합 글(확정 전 — 한글 조합 중인 음절)로 넣습니다. */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationTextStepParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _value{};
-        PROPERTY( Name = "composition" )
-        bool _bComposition{ false }; ///< 확정 글이 아니라 조합 글로 넣는다
     };
 
     /** @brief `Variable` 의 인자입니다. */
@@ -302,57 +236,5 @@ namespace sw
         bool _bFullResolution{ false }; ///< 줄이지 않고 원본 화소로 견준다 — 고주파 무늬(빗방울 링 · 잔물결)는 골든 크기 상자 평균이 지운다. 같은 실행의 두 장이라 실행 간 잡음이 없다
         PROPERTY()
         RHISurfaceTransform _secondRotation{ RHISurfaceTransform::Identity }; ///< 둘째 장이 이만큼 미리 돌린 스왑체인 이미지(`-gv_screenshotBackBuffer`)면 견주기 전에 되돌린다(`AutomationImage::unrotate`)
-    };
-
-    /** @brief `CloseWindow` 의 인자입니다. */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationCloseWindowParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0, Units = s )
-        Duration _within{ AutomationTimeLimits::kDefaultExitWithin };
-    };
-
-    /**
-     * @brief `ExpectExitWithin` 의 인자입니다.
-     * @details `exitCode` 는 엔진이 스스로 끝낼 때 요청한 종료 코드(`QuitRequestSubsystem`, `Config/Build/ProcessExitCodes.json` 의 수)다 — 장치 분실 정책이 `DeviceLost`(18)로
-     *          끝내는지 같은, "정해진 코드로 끝난다" 를 시나리오가 판정한다. 맞으면 시나리오는 통과(0)로 끝난다. 창 닫기로 끝나는 보통의 경우는 0 이다.
-     */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationExpectExitWithinParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0, Units = s )
-        Duration _within{ AutomationTimeLimits::kDefaultExitWithin }; // `CloseWindow` 와 같은 속성 이름
-        PROPERTY( Min = 0, Max = 255 )
-        int32 _exitCode{ 0 };
-    };
-
-    /** @brief `Fail` · `Skip` 의 인자입니다. */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationEndStepParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY()
-        string _reason{};
-    };
-
-    /**
-     * @brief `SkipUnless` 의 인자입니다. 감시 값(`watch`)이 0 이면 시나리오를 건너뛰고(Skipped), 0 이 아니면 다음 단계로 간다.
-     * @details 장치 능력이 없어 그 그림을 그리지 않는다고 선언된 백엔드(예: `RHI.MaterialTessellation` — 변위 머티리얼)에서 시나리오가 그 능력을 요구할 때 쓴다.
-     *          조용히 통과시키지 않고 보고에 건너뛴 까닭이 남는다. 감시 값을 못 읽으면 실패다.
-     */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AutomationSkipUnlessParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _watch{};
-        PROPERTY( Required )
-        string _reason{};
     };
 } // namespace sw

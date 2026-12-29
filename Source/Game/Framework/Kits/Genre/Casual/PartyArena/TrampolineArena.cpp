@@ -21,6 +21,17 @@ namespace sw
 {
     namespace
     {
+        /** @brief 아레나가 읽는 파티 아이템의 이름입니다 — 효과(`<PartyItem effect>`) 셋과 `Heavy` 가 반드시 적는 능력치(`<Stats>`) 셋. */
+        struct TrampolineItemName
+        {
+            static constexpr utf8 kSuperBounce[]    = "SuperBounce";
+            static constexpr utf8 kHeavy[]          = "Heavy";
+            static constexpr utf8 kShield[]         = "Shield";
+            static constexpr utf8 kDuration[]       = "duration"; ///< 여기부터 셋은 `Heavy` 의 능력치
+            static constexpr utf8 kKnockbackTaken[] = "knockbackTaken";
+            static constexpr utf8 kKnockbackDealt[] = "knockbackDealt";
+        };
+
         struct TrampolineArenaInternal
         {
             static constexpr float32 kItemSpawnRadiusRatio = 0.75f;

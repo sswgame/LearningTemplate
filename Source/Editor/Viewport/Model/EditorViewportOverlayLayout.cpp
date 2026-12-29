@@ -13,6 +13,16 @@
 
 namespace sw::editor
 {
+    /** @brief 오버레이 배치 파일(`State/Editor/ViewportOverlays.json`)의 본문입니다. */
+    REFLECT()
+    struct EditorViewportOverlayFile
+    {
+        REFLECT_BODY();
+
+        PROPERTY()
+        vector<EditorOverlayBarState> _listBar; ///< 저장한 바(등록 순)
+    };
+
     namespace
     {
         struct EditorViewportOverlayLayoutInternal
@@ -134,3 +144,5 @@ namespace sw::editor
         return result;
     }
 } // namespace sw::editor
+
+#include "EditorViewportOverlayLayout.cpp.gen.inl"

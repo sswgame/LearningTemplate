@@ -22,6 +22,14 @@
 
 namespace sw
 {
+    /** @brief 붙은 덩어리의 노드 사이 이웃 관계(인덱스는 `listNode` 안의 위치)와, 쌍마다 연결들 · 지지 세기입니다. */
+    struct DestructionState::OverloadGraph
+    {
+        vector<vector<OverloadNeighbor>> _listNeighbor;
+        vector<vector<uint32>>           _listPairLink;
+        vector<float32>                  _listPairCapacity;
+    };
+
     namespace
     {
         struct DestructionStateInternal

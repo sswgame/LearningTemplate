@@ -120,7 +120,7 @@ namespace sw
                     if ( LightTypeTable::hasFeature( lightType, LightFeatureFlags::LocalShadow ) == false )
                         continue;
                     const float32 priority = pPriorityViewProj != nullptr ? FrameShadowData::computeLocalShadowPriority( inoutListLight[shadowLight._lightIndex], *pPriorityViewProj ) : 0.0f;
-                    listOrder.push_back( LocalShadowAtlas::PriorityEntry{ priority, shadowLight._lightIndex, shadowLight._lightID, shadowLight._lightingChannels } );
+                    listOrder.push_back( LocalShadowAtlas::PriorityEntry{ shadowLight, priority } );
                 }
                 VectorUtil::sort<SortStability::Stable>( listOrder, Internal::isHigherPriority );
 
@@ -129,16 +129,16 @@ namespace sw
                 listRequest.clear();
                 for ( const LocalShadowAtlas::PriorityEntry& entry : listOrder )
                 {
-                    const bool   bPoint  = inoutListLight[entry._lightIndex].getLightType() == shaderslot::kLightTypePoint;
+                    const bool   bPoint  = inoutListLight[entry._light._lightIndex].getLightType() == shaderslot::kLightTypePoint;
                     const uint32 desired = pPriorityViewProj != nullptr ? computeLocalShadowDesiredSize( entry._priority, *pPriorityViewProj, atlasResolution ) : atlasResolution;
-                    listRequest.push_back( LocalShadowRequest{ entry._lightID, bPoint ? shaderslot::kPointShadowFaceCount : 1u, desired } );
+                    listRequest.push_back( LocalShadowRequest{ entry._light._lightID, bPoint ? shaderslot::kPointShadowFaceCount : 1u, desired } );
                 }
                 inoutLocalAtlas.rebuild( atlasResolution, renderConfig._shadowLocalMinTileResolution, listRequest );
 
                 for ( uint32 requestIndex = 0; requestIndex < static_cast<uint32>( listOrder.size() ); ++requestIndex )
                 {
                     const LocalShadowAtlas::PriorityEntry& entry      = listOrder[requestIndex];
-                    const uint32                           lightIndex = entry._lightIndex;
+                    const uint32                           lightIndex = entry._light._lightIndex;
                     GPULight&                              light      = inoutListLight[lightIndex];
                     const bool                             bSpot      = light.getLightType() == shaderslot::kLightTypeSpot;
                     const uint32                           tileCount  = listRequest[requestIndex]._faceCount;
@@ -176,7 +176,7 @@ namespace sw
                         const float32  fieldOfView = 2.0f * MathUtil::atan2( tanHalf, 1.0f );
                         const float4x4 viewProj    = float4x4::makeLookAt( position, position + forward, up ) *
                                                      float4x4::makePerspectiveFieldOfView( fieldOfView, 1.0f, nearPlane, radius );
-                        outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._lightID, faceIndex ), entry._lightingChannels } );
+                        outFrame._listLocalTile.push_back( ShadowTileDraw{ viewProj, cell, LocalShadowAtlas::makeTileKey( entry._light._lightID, faceIndex ), entry._light._lightingChannels } );
 
                         // 셰이딩은 아틀라스 자리를 접은 행렬로 투영한다 — 클립 공간 변환이라 원근 나눗셈 뒤에도 칸 안에 떨어진다.
                         outFrame._listTileElement.push_back( Internal::makeMatrixElement( viewProj * Internal::makeAtlasPlacement( cell, atlasResolution ) ) );

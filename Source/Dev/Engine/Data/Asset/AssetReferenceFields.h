@@ -178,18 +178,6 @@ namespace sw
         vector<string> _listWriteTargetProperty;
     };
 
-    /** @brief 리플렉션 파서가 낸 경로 칸 표 파일의 스키마입니다. 쓰는 쪽은 `Scripts/generators/build_steps.py` 다. */
-    REFLECT()
-    struct SW_DEV_ENGINE_API AssetReferenceFieldTable
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Name = "_generated" )
-        string _generated; ///< 이 파일을 낸 생성기
-        PROPERTY( Required )
-        vector<AssetReferenceFieldOwner> _listOwner;
-    };
-
     /**
      * @class AssetReferenceFields
      * @brief 칸 목록 하나를 읽어 든 값 타입입니다. 상태는 읽은 목록뿐이라 여러 스레드가 함께 읽어도 된다.
@@ -231,11 +219,11 @@ namespace sw
          */
         bool isTextAsset( string_view assetID ) const;
         /** @brief 글 에셋 확장자(`_listTextExtension`, `.xml` 꼴)입니다. 글 에셋을 확장자로 훑는 쪽(셰이더 쿠킹 목록)이 쓴다. */
-        const vector<string>& getTextExtensions() const { return _listTextExtension; }
+        const vector<string>& getTextExtensions() const { return _config._listTextExtension; }
         /** @brief 있는지 검사하는 도메인의 경로면 true 입니다(`scratch/` 같은 실행마다의 사본은 아니다). */
         bool isChecked( string_view path ) const;
         /** @brief 참조를 훑는 CMake 파일(프로젝트 루트 기준)입니다. */
-        const vector<string>& getCMakeFiles() const { return _listCMakeFile; }
+        const vector<string>& getCMakeFiles() const { return _config._listCMakeFile; }
         /** @brief @p projectRelativePath(프로젝트 루트 기준, `/`)가 경로 칸을 훑는 설정 파일(`_listConfigFile`)이면 true 입니다. */
         bool isConfigReferrer( string_view projectRelativePath ) const;
         /**
@@ -293,16 +281,10 @@ namespace sw
         bool hasConfigPatterns( string_view projectRelativePath ) const;
 
     private:
-        vector<string>                      _listDomain;
-        vector<string>                      _listUncheckedDomain;
-        vector<string>                      _listTextExtension;
-        unordered_set<string>               _uniqueField;
-        AssetIdentityRules                  _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_listImportedFolder`)
-        vector<string>                      _listCMakeFile;
-        vector<string>                      _listCMakeArgument;
-        vector<string>                      _listTagAttribute;
-        vector<string>                      _listConfigFile;
-        vector<AssetReferenceConfigPattern> _listConfigPattern;
-        vector<string>                      _listWriteTargetProperty;
+        AssetReferenceFieldsConfig _config; ///< 칸 목록 파일의 값. 검사하지 않는 도메인에는 작업 도메인이 더 든다(`loadFresh`)
+        vector<string>             _listDomain;
+        unordered_set<string>      _uniqueField;
+        AssetIdentityRules         _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_listImportedFolder`)
+        vector<string>             _listWriteTargetProperty;
     };
 } // namespace sw

@@ -30,6 +30,30 @@
 
 namespace sw
 {
+    /**
+     * @struct ScopedIteration
+     * @brief 순회(`visitGameObjects` · `visitComponentsOfType`)가 공유 잠금을 쥔 동안을 표시합니다(스레드별 범위 사슬). 그 안에서 구조를 바꾸는 호출은 Debug 에서 단언합니다.
+     * @details `_mutex` 는 재진입하지 않는다. 순회 콜백이 오브젝트를 만들거나(배타 잠금) 컴포넌트를 붙이면(풀 맵의 배타 잠금) 같은
+     *          스레드가 자기 공유 잠금을 기다리며 멈춘다. 예를 들어 beginPlay → onBeginPlay → addTag → addComponent 경로에서 에디터 Play 가 멈춘다.
+     *          멈추는 대신 단언으로 알린다. 범위 사슬은 엔진 쪽 변수 하나라서 모듈이 순회를 인스턴스화해도 같은 변수를 본다.
+     *          범위가 도는 저장소를 들고 있어서, 콜백 안의 찾기(`findGameObjectByName`, 넘침 맵을 보는 `findGameObjectByID`)는 이미 쥔 공유 잠금을 다시 잡지 않는다.
+     */
+    struct GameObjectRegistry::ScopedIteration
+    {
+        explicit ScopedIteration( const GameObjectRegistry& registry );
+        ~ScopedIteration();
+        ScopedIteration( const ScopedIteration& )            = delete;
+        ScopedIteration& operator=( const ScopedIteration& ) = delete;
+        /** @brief 지금 스레드가 순회 콜백 안에 있으면 true 입니다. */
+        static bool isIterating();
+        /** @brief 지금 스레드가 @p registry 를 도는 중이라 그 `_mutex` 공유 잠금을 이미 쥐었으면 true 입니다. */
+        static bool isIterating( const GameObjectRegistry& registry );
+
+    private:
+        const GameObjectRegistry* _pRegistry;
+        const ScopedIteration*    _pOuter; ///< 이 스레드에서 바깥에 열린 범위(다른 저장소를 도는 콜백 안에서 또 돌 때)
+    };
+
     namespace
     {
         struct GameObjectRegistryInternal

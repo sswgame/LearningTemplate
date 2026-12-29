@@ -23,6 +23,20 @@
 
 namespace sw
 {
+    /** @brief 계획 구간 후보 하나입니다. 루틴이나 행사의 블록입니다. */
+    struct ScheduleSimulation::BlockCandidate
+    {
+        const ScheduleBlockDef* _pBlock{ nullptr };
+        hashed_string           _sourceID{};
+        int32                   _startMinute{ 0 };
+        int32                   _endMinute{ 0 };
+        int32                   _priority{ 0 };
+        int32                   _order{ 0 };
+        int32                   _ownerIndex{ constant::invalid_index::kInt32 };
+        int32                   _blockIndex{ constant::invalid_index::kInt32 };
+        ScheduleSegmentSource   _source{ ScheduleSegmentSource::Routine };
+    };
+
     /**
      * @class ScheduleSubsystem
      * @brief 살아 있는 일정 시스템 목록입니다. 에디터 디버그 창 · 감시 값(`collectLiveSystems`)만 읽습니다.

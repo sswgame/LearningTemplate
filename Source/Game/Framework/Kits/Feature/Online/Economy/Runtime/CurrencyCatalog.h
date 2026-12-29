@@ -26,16 +26,6 @@ namespace sw
 {
     class XMLNode;
 
-    /** @brief `<Funding>` 한 줄의 스키마입니다. 가상 화폐가 차감할 재원 자산입니다. */
-    REFLECT()
-    struct CurrencyFundingDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        string _asset{};
-    };
-
     /** @brief 화폐 하나입니다. */
     REFLECT()
     struct CurrencyDef

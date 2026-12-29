@@ -8,6 +8,7 @@
 
 #include "Dev/Tools/Client/Automation/Scenario/AutomationEnvironmentSteps.h"
 
+#include "Core/Base/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -24,6 +25,18 @@
 
 namespace sw
 {
+    /** @brief `ResizeWindow` 의 인자입니다(픽셀). */
+    REFLECT()
+    struct AutomationResizeWindowParams
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Required, Min = 1, Max = constant::texture::kMaxDimension2D )
+        uint32 _width{ 1 };
+        PROPERTY( Required, Min = 1, Max = constant::texture::kMaxDimension2D )
+        uint32 _height{ 1 };
+    };
+
     namespace
     {
         struct AutomationEnvironmentStepsInternal
@@ -181,3 +194,5 @@ namespace sw
     SW_AUTOMATION_STEP( minimizeWindow, "MinimizeWindow", &AutomationEnvironmentStepsInternal::runMinimize, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( restoreWindow, "RestoreWindow", &AutomationEnvironmentStepsInternal::runRestore, AutomationStepSchema::of<AutomationNoParams>(), AutomationStepDesc{}, Simulation );
 } // namespace sw
+
+#include "AutomationEnvironmentSteps.cpp.gen.inl"

@@ -99,41 +99,6 @@ namespace sw
     };
 
     /**
-     * @brief 피해 이벤트(`NetDestructionEventMessage`) 하나의 값입니다.
-     * @details 실수는 범위만 적고 양자화하지 않는다(비트 그대로) — 같은 이벤트열이 같은 상태를 만들어야 한다(`DestructionState::computeStateHash`).
-     *          범위는 NaN · 무한대를 거절하는 경계다.
-     */
-    REFLECT()
-    struct DestructionEventPayload
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Min = 0, Max = 2 )
-        uint8 _type{ 0 }; ///< `DestructionDamageType`(Point ~ Impact). 끝 값은 cpp 의 static_assert 가 열거와 맞춘다
-
-        PROPERTY()
-        int32 _leafHint{ DestructionDamageEvent::kNoLeafHint };
-
-        PROPERTY()
-        uint32 _groupID{ 0 };
-
-        PROPERTY( Min = -1000000000, Max = 1000000000 )
-        float3 _position{ 0.0f, 0.0f, 0.0f }; ///< 메시 공간
-
-        PROPERTY( Min = -1000000000, Max = 1000000000 )
-        float3 _direction{ 0.0f, 0.0f, 0.0f };
-
-        PROPERTY( Min = -1000000000, Max = 1000000000 )
-        float32 _strain{ 0.0f };
-
-        PROPERTY( Min = -1000000000, Max = 1000000000 )
-        float32 _radius{ 0.0f };
-
-        PROPERTY( Min = -1000000000, Max = 1000000000 )
-        float32 _impulse{ 0.0f };
-    };
-
-    /**
      * @brief 덩어리 자세를 비트 그대로 싣는 바이트입니다 — 멈춤 확정 · 멈춤 반복 자세와 떨어진 덩어리를 맞힌 이벤트의 자세. 범위는 NaN · 무한대를 거절하는 경계다.
      * @details 회전 성분은 정규화한 값이라 ±1 안이지만 반올림으로 1 을 조금 넘을 수 있어 ±2 로 둔다. 단위 회전인지는 받는 쪽이 본다.
      */
@@ -180,7 +145,7 @@ namespace sw
         PROPERTY()
         uint32 _eventIndex{ 0 };
         PROPERTY()
-        DestructionEventPayload _event{};
+        DestructionDamageEvent _event{};
         PROPERTY( MaxCount = 1 )
         vector<DestructionExactPoseNetState> _listGroupPose{}; ///< 떨어진 덩어리를 맞힌 이벤트면 맞기 직전의 그 덩어리 자세 하나
     };

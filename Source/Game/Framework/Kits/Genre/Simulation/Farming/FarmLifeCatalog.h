@@ -134,18 +134,6 @@ namespace sw
         int32 _price{ 0 };
     };
 
-    /** @brief 먹으면 기력이 차는 음식 한 줄입니다. */
-    REFLECT()
-    struct FarmFoodDef
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required )
-        CatalogKey<ItemDef> _item{};
-        PROPERTY( Min = 1 )
-        int32 _stamina{ 1 };
-    };
-
     /** @brief 연애 · 결혼 · 가족 규칙입니다. 호감도 값은 `ReputationCatalog` 의 그 주민 값입니다. */
     REFLECT()
     struct FarmFamilyDef
@@ -258,7 +246,7 @@ namespace sw
         const vector<FarmFishDef>&        getFishes() const { return _listFish; }
         const vector<FarmOreDef>&         getOres() const { return _listOre; }
         const vector<FarmStockDef>&       getStocks() const { return _listStock; }
-        const vector<FarmFoodDef>&        getFoods() const { return _listFood; }
+        const vector<ItemStaminaDef>&     getFoods() const { return _listFood; }
         const vector<FarmAnimalDef>&      getAnimals() const { return _animalCatalog.getAll(); }
         const FarmAnimalDef*              findAnimal( const hashed_string& animalID ) const { return _animalCatalog.find( animalID ); }
         const FarmProjectDef*             findProject( const hashed_string& projectID ) const { return _projectCatalog.find( projectID ); }
@@ -283,7 +271,7 @@ namespace sw
         vector<FarmFishDef>                  _listFish{ _elementRows.add<&FarmLifeCatalog::_listFish>( "Fish" ) };
         vector<FarmOreDef>                   _listOre{ _elementRows.add<&FarmLifeCatalog::_listOre>( "Ore" ) };
         vector<FarmStockDef>                 _listStock{ _elementRows.add<&FarmLifeCatalog::_listStock>( "Stock" ) };
-        vector<FarmFoodDef>                  _listFood{ _elementRows.add<&FarmLifeCatalog::_listFood>( "Food" ) };
+        vector<ItemStaminaDef>               _listFood{ _elementRows.add<&FarmLifeCatalog::_listFood>( "Food" ) };
         GameCatalog<FarmAnimalDef>           _animalCatalog{ _elementRows.add<&FarmLifeCatalog::_animalCatalog>( "Animal" ) };
         GameCatalog<FarmProjectDef>          _projectCatalog;
         FarmMineDef                          _mine;

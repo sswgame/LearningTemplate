@@ -53,7 +53,7 @@ namespace
             morph._name = hashed_string( "m" );
             for ( uint32 vertex = 0; vertex < inoutGeometry.getVertexCount(); ++vertex )
             {
-                SkinInfluence skin;
+                MeshSkinVertex skin;
                 skin._arrJoint[0]  = static_cast<uint16>( vertex );
                 skin._arrWeight[0] = 1.0f;
                 inoutGeometry._listNormal.push_back( float3::UnitZ );

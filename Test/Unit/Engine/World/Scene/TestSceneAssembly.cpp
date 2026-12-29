@@ -1172,7 +1172,7 @@ SW_TEST_CASE( SceneAssemblyTest, RestoredInstanceMembersDoNotRaiseTheNextFileID 
     SW_REQUIRE_NOT_NULL( pLidObject );
     objects.mergePendingAdds();
     scene.rebindRestoredFileIDs( {
-        Scene::SavedFileID{ pLidObject->getObjectID(), lidFileID }
+        SceneDocument::StateReference{ pLidObject->getObjectID(), lidFileID }
     } );
     SW_EXPECT_EQUAL( lidFileID, scene.findFileID( pLidObject->getObjectID() ) );
     GameObject* pSpawned = objects.createGameObject( hashed_string( "Spawned" ) );
@@ -1389,7 +1389,9 @@ SW_TEST_CASE( SceneAssemblyTest, StateHeldOriginalsSurviveGameSaveRestore )
     GameObject* pAlways = objects.createGameObject( hashed_string( "BrokenAlways" ) );
     SW_REQUIRE_NOT_NULL( pAlways );
     objects.mergePendingAdds();
-    scene.rebindRestoredFileIDs( { Scene::SavedFileID{ pAlways->getObjectID(), 1 } } );
+    scene.rebindRestoredFileIDs( {
+        SceneDocument::StateReference{ pAlways->getObjectID(), 1 }
+    } );
     layers.applySaveState( std::move( state ) );
     layers.update( GameSeconds{ 0.0f } );
     SW_REQUIRE_TRUE( objects.findGameObjectByName( hashed_string( "BrokenLayer" ) ) != nullptr );

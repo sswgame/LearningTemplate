@@ -64,19 +64,6 @@ namespace sw
     };
 
     /**
-     * @brief 확률 하나를 받는 조건의 칸입니다(`chance(0.5)`). 0 ~ 1 밖이면 식 컴파일이 실패한다.
-     * @details 백분율로 적은 `chance(50)` 은 늘 참, `chance(-1)` 은 늘 거짓인 조건이 되어 오류 없이 지나갔다(유니티 `Random.value` 비교 · 언리얼 확률 칸의 0..1 메타처럼 범위를 칸에 둔다).
-     */
-    REFLECT()
-    struct SW_API ConditionChanceParams
-    {
-        REFLECT_BODY();
-
-        PROPERTY( Required, Min = 0.0, Max = 1.0 )
-        float32 _value{ 0.0f };
-    };
-
-    /**
      * @brief 식의 그냥 이름(호출도 인자 없는 등록 조건도 아닌 이름)을 어느 조건이 읽는지 정하는 이름 표입니다. 컴파일하는 쪽이 자기 실행기가 아는 이름으로 넘깁니다.
      * @details 표에 없는 이름은 컴파일 오류다. 언리얼 GameplayTag 가 등록 표에 없는 이름을 거절하는 것과 같다.
      *          기본값을 두지 않는다. 모든 이름을 플래그로 넘기면 조건 이름 · 플래그 이름의 오타가 플래그 0 이 되어, 로드 오류 없이 조건이 늘 거짓이 된다.
