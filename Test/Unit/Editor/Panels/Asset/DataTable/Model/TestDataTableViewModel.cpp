@@ -33,11 +33,11 @@ namespace sw::editor
     /** @struct DataTableViewModelTestAccess @brief `DataTableViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DataTableViewModelTestAccess
     {
-        static const string& getGameDataRawText( const DataTableViewModel& self ) { return self._selectedGameDataRawText; }
+        static const string& getGameDataRawText( const DataTableViewModel& self ) { return self._gameData.getRawText(); }
 
         static void replaceGameDataRawText( DataTableViewModel& self, string_view text )
         {
-            self._selectedGameDataRawText = text;
+            self.editGameDataRawText() = text;
             self.commitGameDataRawEdit();
         }
         static void                                         setLocalizationProjects( DataTableViewModel& self, vector<string> listProject ) { self.setLocalizationProjects( std::move( listProject ) ); }

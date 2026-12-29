@@ -93,8 +93,8 @@ namespace sw::editor
         /** @brief 고친 현지화 표를 디스크의 내용으로 되돌리고 그 내용을 @p writer 의 기준으로 삼습니다. 게임 데이터 파일은 패널이 다시 엽니다(`loadDocument`). */
         void revertLocalization( AssetWriter& writer );
         bool isLocalizationDirty() const { return _bLocalizationDirty; }
-        bool isGameDataDirty() const { return _bGameDataDirty; }
-        bool isAnyDirty() const { return _bLocalizationDirty || _bGameDataDirty; }
+        bool isGameDataDirty() const { return _gameData.isDirty(); }
+        bool isAnyDirty() const { return _bLocalizationDirty || _gameData.isDirty(); }
 
         // ------------------------------------------------------------------------------
         // 로컬라이즈
@@ -174,7 +174,7 @@ namespace sw::editor
         /** @brief 목록 항목의 디스크 경로 @p absolutePath 를 문서 열기(워크스페이스 포커스)가 받는 에셋 id 로 바꿉니다. 콘텐츠 트리 밖이면 빈 문자열입니다. */
         static string makeGameDataAssetID( const DiskPath& absolutePath );
         /** @brief 열린 게임 데이터 파일의 디스크 경로입니다. 비면 열린 파일이 없다. */
-        const DiskPath& getGameDataPath() const { return _gameDataPath; }
+        const DiskPath& getGameDataPath() const { return _gameData.getPath(); }
         /**
          * @brief 열린 파일에 원문을 씁니다(Save File 단추 · `saveDocument`). XML 로 읽히지 않는 원문은 쓰지 않습니다 — 게임이 다음에 읽지 못하는 파일을 만들지 않는다. dirty 가 남아 저장 확인이 다시 묻습니다.
          * @return 썼으면 true 입니다. 열린 파일이 없으면 false 입니다.
@@ -183,28 +183,69 @@ namespace sw::editor
         /** @brief 다음 `pollBackgroundJobs` 가 파일 목록을 다시 읽게 합니다(Refresh Files 단추). */
         void reloadGameDataFiles();
         /** @brief 원문 글 상자가 직접 고치는 글입니다(프레임마다 복사하지 않고, 길이 상한이 없다). 고쳤으면 `commitGameDataRawEdit` 을 부릅니다. */
-        string&                editGameDataRawText() { return _selectedGameDataRawText; }
-        const CatalogDocument& getGameDataDocument() const { return _gameDataDocument; }
+        string&                editGameDataRawText() { return _gameData.editRawText(); }
+        const CatalogDocument& getGameDataDocument() const { return _gameData.getTable(); }
         /** @brief 표 편집기가 직접 고치는 문서입니다. 고쳤으면 `commitGameDataTableEdit` 을 부릅니다. */
-        CatalogDocument& editGameDataDocument() { return _gameDataDocument; }
+        CatalogDocument& editGameDataDocument() { return _gameData.editTable(); }
         /** @brief 글 상자가 `editGameDataRawText` 를 고친 뒤 문서를 그 글로 맞추고 dirty 로 만듭니다. */
         void commitGameDataRawEdit();
         /** @brief 표 편집기가 문서를 고친 뒤 원문을 문서 글로 맞추고 dirty 로 만듭니다. */
         void commitGameDataTableEdit();
         /** @brief 열린 게임 데이터 파일의 원문입니다(문서 되돌리기의 글). 열린 파일이 없으면 빈 글입니다. */
-        string captureGameDataText() const { return _gameDataPath.empty() ? string{} : _selectedGameDataRawText; }
+        string captureGameDataText() const { return _gameData.getPath().empty() ? string{} : _gameData.getRawText(); }
         /** @brief 되돌리기가 준 원문 @p text 로 문서를 맞춥니다. dirty 는 저장한 글과 다를 때만이고, 표 편집기 상태는 다시 잡는다(`getGameDataLoadCount` 가 는다). */
         [[nodiscard]] bool applyGameDataText( string_view text );
         /** @brief 게임 데이터 문서를 새로 읽은(또는 되돌린) 횟수입니다. 늘면 패널이 표 편집기 상태를 지운다. */
-        uint32 getGameDataLoadCount() const { return _gameDataLoadCount; }
+        uint32 getGameDataLoadCount() const { return _gameData.getLoadCount(); }
 
     private:
         friend struct DataTableViewModelTestAccess; ///< 테스트만 비공개 멤버를 본다
 
+        /**
+         * @class GameDataFile
+         * @brief 열린 게임 데이터 파일 하나입니다 — 경로 · 원문 · 저장한 원문 · 표 문서가 늘 같은 파일의 것이다.
+         * @details 원문과 표 문서는 같은 글의 두 모습이라 한쪽을 고치면 `sync…` 로 다른 쪽을 맞춘다. 편집 알림은 바깥이 한다.
+         */
+        class GameDataFile
+        {
+        public:
+            GameDataFile();
+            ~GameDataFile();
+            GameDataFile( const GameDataFile& )            = delete; // 표 문서가 이 객체의 기록 · 부모 읽기를 가리킨다
+            GameDataFile& operator=( const GameDataFile& ) = delete;
+
+            const DiskPath&        getPath() const { return _path; }
+            const string&          getRawText() const { return _rawText; }
+            string&                editRawText() { return _rawText; }
+            const CatalogDocument& getTable() const { return _table; }
+            CatalogDocument&       editTable() { return _table; }
+            uint32                 getLoadCount() const { return _loadCount; }
+            bool                   isDirty() const { return _bDirty; }
+
+            /** @brief 읽은 파일 @p file 을 저장된 내용으로 두고 문서를 다시 엽니다(깨진 원문도 글 상자로 고치게 열린다). */
+            void open( DataTableGameDataFile&& file );
+            /** @brief 열린 파일에 원문을 씁니다. 규칙은 `DataTableViewModel::saveGameDataFile` 에 있다. */
+            [[nodiscard]] bool save( AssetWriter& writer );
+            /** @brief 고친 원문으로 표 문서를 맞추고 dirty 로 만듭니다. */
+            void syncTableFromRawText();
+            /** @brief 고친 표 문서로 원문을 맞추고 dirty 로 만듭니다. */
+            void syncRawTextFromTable();
+            /** @brief 되돌리기가 준 원문 @p text 로 맞춥니다. dirty 는 저장한 글과 다를 때만입니다. */
+            void restoreText( string_view text );
+
+        private:
+            DiskPath                   _path; ///< 디스크 경로(문서 패널이 정한 문서를 푼 자리)
+            string                     _rawText;
+            string                     _savedRawText;
+            unique_ptr<CommandStack>   _pDraftStack;       ///< 표 문서의 자체 기록. 되돌리기는 편집 알림(`DocumentEditRecorder`)이 문서 글로 패널 스택에 올리므로 이 기록은 쓰지 않는다(View 가 이 헤더를 보므로 앞 선언만 둔다)
+            DataInheritanceAssetSource _inheritanceSource; ///< 표 행 `_base` 의 부모 파일을 읽는 곳
+            CatalogDocument            _table;
+            uint32                     _loadCount;
+            uint8                      _bDirty : 1;
+        };
+
         expected<ReadResult, string> readDocument( string_view path, DataTableGameDataFile& outStaged, string& outStatus ) const override;
         void                         applyDocument( string_view path, DataTableGameDataFile&& staged, ReadResult result ) noexcept override;
-        /** @brief 원문 @p text 를 열린 파일의 저장된 내용으로 두고 문서를 다시 엽니다(깨진 원문도 글 상자로 고치게 열린다). */
-        void openGameDataText( string&& text );
         /** @brief 프로젝트 목록을 바꿉니다. 고른 번호가 목록 밖이면 0 번으로 돌아갑니다. */
         void setLocalizationProjects( vector<string> listProject );
         /**
@@ -246,21 +287,14 @@ namespace sw::editor
         LocalizationSheet                                                      _localizationSheet;
         vector<string>                                                         _listLocalizationProject;
         vector<GameDataFileEntry>                                              _listGameDataFile;
-        DiskPath                                                               _gameDataPath; ///< 열린 게임 데이터 파일의 디스크 경로(문서 패널이 정한 문서를 푼 자리)
-        string                                                                 _selectedGameDataRawText;
-        string                                                                 _savedGameDataRawText;
-        unique_ptr<CommandStack>                                               _pGameDataDraftStack; ///< 표 문서의 자체 기록. 되돌리기는 편집 알림(`DocumentEditRecorder`)이 문서 글로 패널 스택에 올리므로 이 기록은 쓰지 않는다(View 가 이 헤더를 보므로 앞 선언만 둔다)
-        DataInheritanceAssetSource                                             _inheritanceSource;   ///< 표 행 `_base` 의 부모 파일을 읽는 곳
-        CatalogDocument                                                        _gameDataDocument;
+        GameDataFile                                                           _gameData;        ///< 열린 게임 데이터 파일
         EditorBackgroundJob<string, LocalizationSheet>                         _localizationJob; ///< 프로젝트 읽기(워커, `EditorLocalizationCommands::loadLocalizationJob`)
         EditorBackgroundJob<vector<GameDataFolder>, vector<GameDataFileEntry>> _gameDataJob;     ///< XML 목록 읽기(워커, `EditorLocalizationCommands::collectGameDataJob`)
         ListSelection                                                          _selectedProjectIndex;
         int32                                                                  _requestedProjectIndex; ///< 돌고 있는 읽기를 건 때의 프로젝트 번호(`acceptLoadedSheet`)
-        uint32                                                                 _gameDataLoadCount;
-        uint32                                                                 _sheetRevision; ///< `getSheetRevision`
+        uint32                                                                 _sheetRevision;         ///< `getSheetRevision`
         uint8                                                                  _bLocalizationLoaded : 1;
         uint8                                                                  _bGameDataLoaded     : 1;
         uint8                                                                  _bLocalizationDirty  : 1;
-        uint8                                                                  _bGameDataDirty      : 1;
     };
 } // namespace sw::editor
