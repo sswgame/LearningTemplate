@@ -18,7 +18,7 @@ from common.cpp_text import get_line_of
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
 from common.layer_rules import TARGET_FOLDER_FILE
 from common.project_constants import CPP_PAIR_SUFFIXES, DEV_FOLDERS_FILE, ENGINE_CPP_SUFFIXES, NEXT_DOCUMENT, ONLINE_KIT_ROOT
-from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, UNIT_TEST_ROOT, collect_folders, find_module_path, is_test_path
+from common.project_paths import DEV_FOLDER, SKIP_THIRD_PARTY, SOURCE_ROOT, TEST_ROOT, UNIT_TEST_ROOT, collect_folders, find_module_path, is_test_path
 from common.repo_index import LintScope, expand_facts, fold_facts, get_repo_digest, list_repo_files, list_repo_folders, open_facts, read_staged_renames, read_text
 from lint.lint_rule import Baseline, ExceptionTable, LintRule, SourceFile
 from lint.source_facts import is_cmake_path, split_words
@@ -57,7 +57,7 @@ TRAILING_ALIAS = re.compile(r"\btypedef\b[^;]*?\b(\w+)\s*;")
 CONSTANT_NAMESPACE = re.compile(r"\bnamespace\s+(?:\w+::)*constant\b")
 MEMBER_OWNER = re.compile(r"\b(\w+)::")
 #: (표, 칸, 그 칸이 여는 폴더 이름) — ExcludedSources.cmake 의 `sw_read_source_folder_table`(SourceFolderTable.cmake) 호출과 같은 넷
-SOURCE_FOLDER_SECTIONS = ((DEV_FOLDERS_FILE, "_devFolderAllowed", "Dev"), (TARGET_FOLDER_FILE, "_clientOnlyFolders", "Client"),
+SOURCE_FOLDER_SECTIONS = ((DEV_FOLDERS_FILE, "_devFolderAllowed", DEV_FOLDER), (TARGET_FOLDER_FILE, "_clientOnlyFolders", "Client"),
                           (TARGET_FOLDER_FILE, "_serverOnlyFolders", "Server"), (TARGET_FOLDER_FILE, "_dedicatedServerOnlyFolders", "Headless"))
 ENGINE_FOLDER_SECTION = "_serverExcludedEngineFolders"   # 전용 서버가 통째로 짓지 않는 엔진 폴더(TargetFolders.json)
 PLATFORM_WRAPPER_FOLDER = "Platform"   # 플랫폼 폴더(`<OS>/`)를 한 겹 더 싸던 이름 — 구성은 경로 어디든 `/<OS>/` 로 걸러 깊이가 달라도 지어졌다
@@ -558,7 +558,7 @@ def _get_log_stage(path: str) -> str:
         return "ThirdParty"
     if path.startswith(("cmake/Toolchain/", "cmake/Modules/Environment/")):
         return "Toolchain"
-    if path.startswith("Test/"):
+    if path.startswith(TEST_ROOT):
         return "Test"
     if "Reflection" in name or "ReflectionParser" in path:
         return "Reflection"
@@ -566,7 +566,7 @@ def _get_log_stage(path: str) -> str:
         return "Cook"
     if path.startswith("cmake/Modules/Config/") or path == "CMakeLists.txt":
         return "Config"
-    return "Module" if path.startswith("Source/") else "Build"
+    return "Module" if path.startswith(SOURCE_ROOT) else "Build"
 
 
 class CMakeLogPrefixRule(LintRule):

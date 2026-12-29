@@ -80,7 +80,7 @@ DIR_RUNTIME_SERVER_PRESET = "Config/Server"
 FILE_MODULE_BUILD_MARKER = "ModuleBuild.stamp"
 # 사람이 쓰는 에디터 도구 값 — 기본값과 다른 값이 있을 때만 만든다(없으면 기본값).
 FILE_RUNTIME_EDITOR_TOOL_DEFAULTS = "Config/Editor/EditorToolDefaults.json"
-# 개발 전용 소스 자리(Dev · Editor 종류) 표. CMake(SourceFolderTable.cmake) · 생성기 · 린트 · 층 표가 이 한 파일을 읽는다.
+# 개발 전용 소스 자리(Dev · Editor 종류)와 뿌리 · 폴더 이름(`_folderNames`) 표. CMake(SourceFolderTable.cmake) · 파이썬(project_paths) · 생성기 · 린트 · 층 표가 이 한 파일을 읽는다.
 DEV_FOLDERS_FILE = "Config/Build/DevFolders.json"
 # 콘텐츠 배치(`_typeFolders` · `_domains`)와 id 도메인 역할(`_domainRoles`) 표 — `common.content_layout` 가 읽는다.
 CONTENT_FOLDERS_FILE = "Config/Build/ContentFolders.json"

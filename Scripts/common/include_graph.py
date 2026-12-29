@@ -22,6 +22,7 @@ from common.git import find_merge_base, list_changed_files, run_git
 from common.host_platform import is_windows_host, list_platform_folders
 from common.project_constants import DIR_BUILD, DIR_CACHE, PUSHED_BASE
 from common.file_store import file_sha256, make_path_alternative, replace_text_atomically, to_cache_key
+from common.project_paths import SOURCE_ROOT
 
 
 # ------------------------------------------------------------------------------
@@ -106,7 +107,7 @@ def find_missing_forced_headers(list_command: list[str], main_root: Path, tree_r
             continue
         for include in QUOTED_INCLUDE.findall(path.read_text(encoding="utf-8", errors="replace")):
             if include.split("/", 1)[0] in set_top and not (source_dir / include).is_file() and not (path.parent / include).is_file():
-                set_missing.add(f"Source/{include}")
+                set_missing.add(f"{SOURCE_ROOT}{include}")
     return sorted(set_missing)
 
 

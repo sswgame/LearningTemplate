@@ -76,7 +76,7 @@ CMake(`cmake/` — 폴더 하나에 파일 종류 하나): `Modules/<Build·Envi
 
 - C++ 테스트는 `Source/` 밖 맨 위 `Test/` 에 둔다(`Source/` 안에 있으면 배포에 든 것처럼 보인다). 단위 테스트는 `Test/Unit/<Source 와 같은 경로>/`(개발 구성에서 그 경로의 모듈 타깃이 함께 짓는다), 테스트 틀은 `Test/Framework/`(include 는 `Framework/X.h`, 도우미 헤더는 `Unit/<모듈 경로>/X.h`), 실행 파일을 띄워 보는 CTest 항목의 등록 · 드라이버 · 픽스처는 `Test/Integration/<영역>/`. 테스트 틀 자신의 테스트는 `Test/Unit/Core/TestFramework/` 다(틀을 개발 구성의 Core 가 지어 `Source/` 에 짝 폴더가 없다).
 - 배포 구성은 `Test/` 를 글롭하지도 include 경로에 두지도 않는다.
-- 테스트 경로 판정은 셋이고 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `SourcePathUtil::isTestSourcePath`(Core/Base/SourcePathUtil.h), 파이썬 `is_test_path`(Scripts/common/project_paths.py).
+- 테스트 경로는 `Test/` 아래 전부다. 판정은 셋이고 같은 자리를 본다: CMake `SW_TEST_SOURCE_REGEX`(SourceTree.cmake), C++ `SourcePathUtil::isTestSourcePath`(Core/Base/SourcePathUtil.h), 파이썬 `is_test_path`(Scripts/common/project_paths.py). 뿌리 · 폴더 이름(`Source` · `Test` 와 그 아래 폴더 · `Dev` · `Editor`)은 셋 다 `Config/Build/DevFolders.json` 의 `_folderNames` 에서 읽는다. `Test/` 바로 아래에 폴더를 더하면 그 표에 적는다(안 적으면 configure 가 멈춘다).
 - `Source/` 안 `Tests/` 폴더는 테스트로 읽지 않는다. 생기면 `py -3 -m Scripts move-source --base . Source/<경로>/Tests=Test/Unit/<경로>` 로 옮긴다.
 - 시나리오 골든(`.ppm` · `.golden.json`)과 시나리오가 읽는 테스트 입력 파일은 `Test/Integration/Scenario/Fixtures/` 에 둔다(골든은 `golden/<시나리오의 에셋 id 폴더>/`). `Content/` 에는 게임이 읽는 에셋만 둔다. 실행은 소스 트리에서만 이 폴더를 도메인 역할 `fixture` 로 붙이고 팩에 굽지 않는다.
 - 시연 모드는 시나리오 · 테스트 자료라 `Test/Mods/` 에 두고 맨 위 `Mods/` 는 만들지 않는다. 패키지의 모드 설치 폴더는 실행 파일 옆 `Mods/`(`ModSession::getInstallFolder`, 테스트 `ModSessionTest.InstallFolder*`).

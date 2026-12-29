@@ -30,7 +30,7 @@ from generators.config_headers import (CONFIG_RELATIVE, EDITOR_INPUT_ACTIONS_HEA
                                        make_content_roots_header, make_dev_source_folders_header, make_editor_checked_names_headers, make_editor_input_actions_header,
                                        make_exit_codes_cmake_text, make_exit_codes_header, make_input_action_names_header, make_input_action_names_headers,
                                        make_keys_header_text, make_members_header_text, make_report_keys_header, make_time_limits_header, platform_override_lines,
-                                       read_command_input_actions, read_icon_names, read_input_map_names, read_theme_keys, require_script_limits,
+                                       read_command_input_actions, read_icon_names, read_input_map_names, read_theme_keys, require_script_limits, require_test_folders,
                                        to_time_limit_constant_name)  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
 
@@ -163,6 +163,23 @@ class DevSourceFoldersTest(unittest.TestCase):
         tables = self._load(GOOD)
         self.assertEqual(["Game/Samples/"], tables["_devFolderAllowed"])
         self.assertIn('inline constexpr const char* kArrDevModuleRoot[] = { "Dev/Tools/" };', make_dev_source_folders_header(tables))
+
+    def test_header_carries_folder_names(self) -> None:
+        text = make_dev_source_folders_header(self._load(GOOD))
+        for line in ('inline constexpr const char* kSourceFolderName = "Source";', 'inline constexpr const char* kUnitTestFolderName = "Unit";',
+                     'inline constexpr const char* kArrTestFolderName[] = { "Unit", "Framework", "Integration", "Mods" };'):
+            self.assertIn(line, text)
+
+    def test_test_folders_match_the_table(self) -> None:
+        require_test_folders(get_project_root())
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            for name in ("Unit", "Framework", "Integration", "Mods"):
+                (root / "Test" / name).mkdir(parents=True)
+            require_test_folders(root)
+            (root / "Test/Golden").mkdir()   # 표에 없는 폴더는 C++ 판정이 테스트로 읽지 못한다
+            with self.assertRaises(GeneratorError):
+                require_test_folders(root)
 
     def test_bad_rows_are_errors(self) -> None:
         for section, prefix in (("_devModuleRoots", "Source/Missing/"), ("_devModuleRoots", "Engine/"), ("_devFolderAllowed", "Source/Game/Samples"), ("_editorFolderAllowed", "Source\\Games/")):

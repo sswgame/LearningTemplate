@@ -1,6 +1,6 @@
 # ==============================================================================
 # @file cmake/Modules/Build/SourceFolderTable.cmake
-# @brief 자리 표(JSON 칸: `Source/` 폴더 → 까닭)를 폴더 경로 정규식으로 읽기 — 구성의 짓지 않는 소스 표와 배포 링크 검사가 함께 쓴다
+# @brief 뿌리 · 폴더 이름(`SW_*_FOLDER_NAME`)과, 자리 표(JSON 칸: `Source/` 폴더 → 까닭)를 폴더 경로 정규식으로 읽기 — 소스 목록 · 짓지 않는 소스 표 · 배포 링크 검사가 함께 쓴다
 # @details `cmake -P` 로도 부를 수 있게 함수만 둔다(Scripts/Test/environment_setup/test_cmake_build_rules.py). 표를 configure 의존에 올리는 일은
 #          부르는 쪽이 한다(스크립트 모드에는 디렉터리 속성이 없다).
 # ==============================================================================
@@ -9,6 +9,18 @@ include_guard(GLOBAL)
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/Log.cmake")
 
 include("${CMAKE_CURRENT_LIST_DIR}/../Config/JsonValue.cmake")
+
+# 소스 · 테스트 뿌리와 `Dev` · `Editor` 폴더 이름(`DevFolders.json` 의 `_folderNames` — 파이썬 `common.project_paths` · C++ 생성 헤더가 읽는 같은 칸).
+# include 때 읽는다. 처음 include 하는 곳(루트 CMakeLists 의 SourceTree.cmake · `cmake -P` 의 스크립트 최상위) 아래 모든 폴더가 본다.
+foreach(name_pair IN ITEMS SOURCE=_source TEST=_test UNIT_TEST=_unitTest TEST_FRAMEWORK=_testFramework DEV=_dev EDITOR=_editor)
+	string(REPLACE "=" ";" name_pair "${name_pair}")
+	list(GET name_pair 0 folder_role)
+	list(GET name_pair 1 folder_key)
+	sw_require_json_value(SW_${folder_role}_FOLDER_NAME "${CMAKE_CURRENT_LIST_DIR}/../../../Config/Build/DevFolders.json" _folderNames ${folder_key})
+endforeach()
+unset(name_pair)
+unset(folder_role)
+unset(folder_key)
 
 # ------------------------------------------------------------------------------
 # sw_read_source_folder_table — TABLE 의 KEY 칸을 읽어 이름이 FOLDER_NAME 인 폴더의 경로 정규식을 OUT_VAR 에 돌려준다.
@@ -27,8 +39,8 @@ function(sw_read_source_folder_table TABLE KEY FOLDER_NAME ANCHOR OUT_VAR)
 	math(EXPR entry_last "${entry_count} - 1")
 	foreach(entry_index RANGE ${entry_last})
 		sw_require_json_value(folder_prefix "${TABLE}" MEMBER ${KEY} ${entry_index})
-		if(NOT folder_prefix MATCHES "^Source/[A-Za-z0-9_/]+/$")
-			sw_log(Build FATAL_ERROR "${TABLE}: ${KEY} 의 '${folder_prefix}' 는 `Source/` 폴더(끝에 /)가 아니다")
+		if(NOT folder_prefix MATCHES "^${SW_SOURCE_FOLDER_NAME}/[A-Za-z0-9_/]+/$")
+			sw_log(Build FATAL_ERROR "${TABLE}: ${KEY} 의 '${folder_prefix}' 는 `${SW_SOURCE_FOLDER_NAME}/` 폴더(끝에 /)가 아니다")
 		endif()
 		if(FOLDER_NAME STREQUAL "" OR folder_prefix MATCHES "/${FOLDER_NAME}/$")
 			list(APPEND list_pattern "${ANCHOR}${folder_prefix}")

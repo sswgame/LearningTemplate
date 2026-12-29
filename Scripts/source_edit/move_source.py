@@ -14,6 +14,7 @@ from typing import Callable
 
 from common.git import list_tracked_files, move_tracked_file
 from common.project_constants import CMAKE_PRESETS_FILE, CPP_TEXT_SUFFIXES, SHADER_SOURCE_EXTENSIONS
+from common.project_paths import SOURCE_ROOT, TEST_ROOT
 from common.run_process import ExitCode
 from common.script_command import Command, ScriptContext
 from lint.lint_rule import BANNED_NAMES_END_KEY, BANNED_NAMES_END_TEXT, get_table_path
@@ -136,7 +137,7 @@ def expand_moves(source: Path, list_pair: list[str]) -> dict[str, str]:
 
 
 # include 뿌리(빌드의 include 경로, 루트 CMakeLists.txt 의 sw_public_source_includes). 헤더의 include 글은 뿌리 뒤 경로다.
-INCLUDE_ROOTS = ("Source/", "Test/")
+INCLUDE_ROOTS = (SOURCE_ROOT, TEST_ROOT)
 HEADER_SUFFIX = (".h", ".hpp", ".inl", ".xxx")   # `.xxx` 는 X 매크로 표 — include 로만 읽힌다
 
 

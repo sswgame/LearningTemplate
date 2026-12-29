@@ -14,7 +14,7 @@ from typing import Any, Iterable, Mapping, NamedTuple, Sequence
 
 from common.cpp_text import CPP_IDENTIFIER, match_brace, strip_code, strip_comments_and_strings
 from common.project_constants import ENGINE_CPP_SUFFIXES, SHADER_SOURCE_EXTENSIONS
-from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
+from common.project_paths import CODE_ROOTS, DEV_FOLDER, EDITOR_FOLDER, SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, is_under, list_files_with_text, list_repo_files, open_facts, read_parent_texts, read_staged_renames, read_text
 from lint.lint_rule import BANNED_NAMES_END_KEY, Baseline, ExceptionTable, LintRule, SourceFile, get_banned_new_name, get_table_path
 from lint.source_facts import (CMAKE_FUNCTION_SHAPE, FunctionDeclaration, PYTHON_SHAPES, collect_container_declarations, collect_declarations,
@@ -61,7 +61,7 @@ TIMING_ACCESSOR = re.compile(r"(?<![\w.>:])(get[A-Z]\w*(?:Nanoseconds|Microsecon
 PYTHON_CLASS_HEAD = re.compile(r"^[ \t]*class[ \t]+([A-Za-z_]\w*)[ \t]*\(([^)]*)\)", re.M)
 CMAKE_FUNCTION_BODY = re.compile(r"^[ \t]*function\s*\(\s*(sw_[a-z0-9_]+)(.*?)^[ \t]*endfunction\s*\(", re.M | re.S | re.I)
 SHIPPING_HEADER_ROOTS = ("Source/Core/", "Source/Foundation/", "Source/Engine/", "Source/Game/Framework/")
-SHIPPING_HEADER_SKIP_PARTS = ("/Editor/", "/Dev/")   # 배포에서 빠지는 모듈 · 폴더(`SW_DEV_ONLY_SOURCE_PATTERNS`). 테스트는 `is_test_path`
+SHIPPING_HEADER_SKIP_PARTS = (f"/{EDITOR_FOLDER}/", f"/{DEV_FOLDER}/")   # 배포에서 빠지는 모듈 · 폴더(`SW_DEV_ONLY_SOURCE_PATTERNS`). 테스트는 `is_test_path`
 COMPONENT_SUFFIX = "Component"
 VARIABLE_TYPES = ("member", "constant", "variable")
 _NAME_HEAD = r"(?:s_|t_|_)?"                                # 범위 접두어
@@ -647,7 +647,7 @@ def _compare_rows(rows: Sequence[Row], baseline: Baseline, list_path: Iterable[s
 
 
 def _is_shader(path: str) -> bool:
-    return path.startswith(("Content/", "Source/")) and path.endswith(tuple(SHADER_SOURCE_EXTENSIONS))
+    return path.startswith(("Content/", SOURCE_ROOT)) and path.endswith(tuple(SHADER_SOURCE_EXTENSIONS))
 
 
 class NamingWordsRule(LintRule):

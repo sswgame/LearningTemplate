@@ -25,7 +25,7 @@ set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEP
 #
 # `Dev/` 는 아무 폴더에나 붙는 패턴이 아니라 표(`Config/Build/DevFolders.json`)에 적은 자리만이다 — 예전 `/Dev/` 한 줄은 어디든 `Dev/` 를 만들면 배포에서 빠지는
 # 편의라 개발 기능이 DevTools 대신 엔진 곳곳에 쌓였다. 표 밖 `Source/` 의 `Dev/` 폴더는 린트 `folder-layout` 이 멈춘다. 언리얼이 개발 코드를 Developer 모듈 단위로만 빼는 자리다.
-sw_read_source_folder_table("${SW_DEV_FOLDER_TABLE}" _devFolderAllowed Dev "/" dev_folder_patterns)
+sw_read_source_folder_table("${SW_DEV_FOLDER_TABLE}" _devFolderAllowed ${SW_DEV_FOLDER_NAME} "/" dev_folder_patterns)
 set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
 
 # 전용 서버가 짓지 않는 클라이언트 전용 소스와 클라이언트 구성이 짓지 않는 서버 전용 소스 — 자리는 표(`SW_TARGET_FOLDER_TABLE`)에 적는다.
@@ -95,7 +95,7 @@ sw_escape_regex(source_root_regex "${CMAKE_SOURCE_DIR}")
 set(SW_EXCLUDED_SOURCE_PATTERNS "")
 foreach(pattern IN LISTS list_excluded_pattern)
 	# `Source/` 에 묶인 자리는 그 단위 테스트를 비춘 `Test/Unit/` 짝에도 맞는다(개발 구성의 모듈 글롭이 짝을 함께 고른다, SourceTree.cmake).
-	string(REGEX REPLACE "^/Source/" "/(Source|Test/Unit)/" pattern "${pattern}")
+	string(REGEX REPLACE "^/${SW_SOURCE_FOLDER_NAME}/" "/${SW_SOURCE_OR_UNIT_TEST_REGEX}/" pattern "${pattern}")
 	list(APPEND SW_EXCLUDED_SOURCE_PATTERNS "^${source_root_regex}(/.*)?${pattern}")
 endforeach()
 
@@ -168,12 +168,12 @@ function(sw_require_built_sources)
 	endforeach()
 	list(REMOVE_DUPLICATES list_all)
 	sw_escape_regex(root_regex "${CMAKE_SOURCE_DIR}")
-	list(FILTER list_all INCLUDE REGEX "^${root_regex}/(Source|Test)/")
+	list(FILTER list_all INCLUDE REGEX "^${root_regex}/${SW_SOURCE_OR_TEST_REGEX}/")
 
 	set(list_violation "")
 	if(SW_SHIPPING_BUILD)
 		set(list_match ${list_all})
-		list(FILTER list_match INCLUDE REGEX "^${root_regex}/Test/")
+		list(FILTER list_match INCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
 		sw_append_violations_internal("the shipping configuration builds nothing under Test/" ${list_match})
 	endif()
 	# 적어 둔 것과의 교집합 = 전체 - (전체 - 적어 둔 것)

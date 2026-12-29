@@ -15,7 +15,7 @@ from typing import Callable, Mapping
 from common.cpp_text import NAMESPACE_OPEN, find_gap_list, find_param_list_end, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code, strip_comments_and_strings
 from common.include_graph import QUOTED_INCLUDE
 from common.project_constants import ONLINE_KIT_ROOT
-from common.project_paths import SOURCE_ROOT, is_test_path, to_source_form
+from common.project_paths import SOURCE_ROOT, TEST_FRAMEWORK_ROOT, is_test_path, to_source_form
 from common.repo_index import LintScope, get_repo_digest, list_repo_files, open_facts
 from lint.source_facts import collect_classes, open_include_facts, resolve_edges
 from lint.lint_rule import ExceptionTable, LintRule, SourceFile
@@ -633,7 +633,7 @@ def _get_internal_name(path: str) -> str:
     stem = path.rsplit("/", 1)[-1].split(".")[0]
     if stem.endswith("Internal"):   # 파일 이름이 이미 `…Internal` 이면 주 형식 이름(folder-layout)과 같다
         return stem
-    if not is_test_path(path) or path.startswith("Test/Framework/") or not stem.startswith("Test"):
+    if not is_test_path(path) or path.startswith(TEST_FRAMEWORK_ROOT) or not stem.startswith("Test"):
         return stem + "Internal"
     subject = stem[len("Test"):]
     return (subject if subject.endswith("Bench") else subject + "Test") + "Internal"

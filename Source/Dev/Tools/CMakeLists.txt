@@ -30,7 +30,7 @@ sw_filter_configuration_sources(list_dev_tools_source)
 # 에디터 호스트 모듈(`Host/Client/` — 에디터 모듈은 DLL 뿐이다)을 짓지 않는다. 그 창구(`IDevToolsModule` 의 리로드 함수 · `createEditorHostModule`)는 그 구성에서
 # 리로드가 없다고 답하고 `-EnableEditor` 를 이유와 함께 거절한다(`Host/DevToolsModule.cpp`). 자동화 실행기 · 콘솔 · 설정 리로드는 남는다.
 if(SW_STATIC_MODULES)
-	sw_remove_excluded_sources(list_dev_tools_source "/(Source|Test/Unit)/Dev/Tools/Module/HotReload/" "/(Source|Test/Unit)/Dev/Tools/Host/Client/")
+	sw_remove_excluded_sources(list_dev_tools_source "/${SW_SOURCE_OR_UNIT_TEST_REGEX}/Dev/Tools/Module/HotReload/" "/${SW_SOURCE_OR_UNIT_TEST_REGEX}/Dev/Tools/Host/Client/")
 endif()
 
 sw_add_engine_library(DevTools

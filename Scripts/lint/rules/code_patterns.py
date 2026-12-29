@@ -16,7 +16,7 @@ from common.content_layout import AUTOMATION, AUTOSAVE, load_domain_roles
 from common.cpp_text import CPP_COMMENT, CPP_TOKEN, find_function_spans, get_line_of, is_our_cpp, match_body_open, match_brace, strip_code
 from common.host_platform import PLATFORM_FOLDER_RULE, list_platform_folders
 from common.project_constants import CONTENT_FOLDERS_FILE, CPP_PAIR_SUFFIXES, ENGINE_CPP_SUFFIXES
-from common.project_paths import CODE_ROOTS, SKIP_THIRD_PARTY, SOURCE_ROOT, get_project_root, is_test_path
+from common.project_paths import CODE_ROOTS, EDITOR_FOLDER, SKIP_THIRD_PARTY, SOURCE_ROOT, get_project_root, is_test_path
 from common.repo_index import LintScope
 from lint.lint_rule import ExceptionTable, LintRule, RulePart, SourceFile
 
@@ -272,7 +272,7 @@ def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
         list_violation.append(("engineChildCommand", path, "ProcessCommand::at 손 명령 — 엔진 자식은 ProcessCommand::forEngineChild"))
     if DPI_SCALE_PATTERN.search(code):
         list_violation.append(("dpiScale", path, "위젯 밖 DPI 배율 곱 — 크기는 EditorPx · EditorWidth · EditorHeight · EditorSize 로 넘긴다"))
-    if "/Editor/" in path and not path.startswith(IMGUI_SIZE_OWNERS):
+    if f"/{EDITOR_FOLDER}/" in path and not path.startswith(IMGUI_SIZE_OWNERS):
         for function in sorted(set(IMGUI_SIZE_PATTERN.findall(code))):
             list_violation.append(("imguiSize", f"{path}|{function}", f"위젯 밖 ImGui::{function} — 크기는 EditorWidth::applyToNextItem · EditorWidgets 의 EditorSize 판으로 넘긴다"))
     if path.startswith(IMGUI_SIZE_OWNERS) and path.endswith(".h"):
@@ -280,7 +280,7 @@ def _collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
             list_violation.append(("widgetFloatSize", f"{path}|{name}", f"위젯 공개 헤더의 맨 float 크기({name}) — EditorPx · EditorWidth · EditorHeight · EditorSize 로 받는다"))
     if NAME_HASH_KEY_PATTERN.search(code):
         list_violation.append(("nameHashKey", path, "getHash() 를 손으로 키로 쓴다 — 저장 · 조회 키는 NameHashIndex(같은 해시의 다른 이름을 거절)"))
-    if "/Editor/" in path:
+    if f"/{EDITOR_FOLDER}/" in path:
         for argument in sorted(set(_get_scan_key(match) for match in EDITOR_SCAN_PATTERN.finditer(code))):
             list_violation.append(("editorContentScan", f"{path}|{argument}", f"FileUtil 손 훑기({argument}) — 콘텐츠 트리는 EditorContentScan"))
     if is_our_cpp(path) and path != STATE_ENTRY_FILE:
@@ -521,7 +521,7 @@ class ImGuiCallsPart(RulePart):
     skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[str]:
-        return _find_imgui_call_problems(file.path, file.text) if "/Editor/" in file.path else []
+        return _find_imgui_call_problems(file.path, file.text) if f"/{EDITOR_FOLDER}/" in file.path else []
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[str]]) -> list[str]:
         missing = [f"{owner}: 없는 파일 — IMGUI_CALL_OWNERS 를 고친다" for owners in IMGUI_CALL_OWNERS.values() for owner in owners if not (self.root / owner).is_file()]
@@ -1596,7 +1596,7 @@ class DomainNamesPart(RulePart):
     key = "domainNames"
 
     def selects(self, path: str) -> bool:
-        in_cpp = path.startswith("Source/") and path.endswith(CPP_PAIR_SUFFIXES)
+        in_cpp = path.startswith(SOURCE_ROOT) and path.endswith(CPP_PAIR_SUFFIXES)
         in_python = path.startswith("Scripts/") and path.endswith(".py")
         return (in_cpp or in_python) and not is_test_path(path)
 

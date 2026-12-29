@@ -67,7 +67,7 @@ foreach(layer_number IN LISTS SW_EDITOR_LAYER_LIST)
 			# 뷰 층 안의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는 ImGui 를 모르는 헤드리스 파일이라 같은 층의 모델 부분이 짓는다.
 			set(layer_model_source ${editor_layer_${layer_key}Source})
 			set(layer_view_source ${editor_layer_${layer_key}Source})
-			set(layer_model_regex "/(Source|Test/Unit)/Editor/${layer}/([^/]+/)*Model/") # 짝 `Test/Unit/` 의 테스트도 같은 부분으로
+			set(layer_model_regex "/${SW_SOURCE_OR_UNIT_TEST_REGEX}/Editor/${layer}/([^/]+/)*Model/") # 짝 `Test/Unit/` 의 테스트도 같은 부분으로
 			if(NOT layer IN_LIST SW_EDITOR_GROUP_FOLDERS)   # 묶음 폴더 층은 바로 아래 파일만 가져(하위 폴더는 제 층이다) 여기 Model 폴더가 없다
 				list(APPEND list_editor_view_model_regex "${layer_model_regex}")
 			endif()
@@ -134,7 +134,7 @@ set(list_editor_source ${list_editor_root_source})
 # EditorCore 에 속한 폴더의 정규식(후보 헤더의 절대 경로에 맞춘다). `SW_EDITOR_MODEL_LAYERS` 의 폴더만 만든다(층 표의 나머지는 코어 밖이다).
 set(list_editor_core_regex "")
 foreach(layer IN LISTS SW_EDITOR_MODEL_LAYERS)
-	list(APPEND list_editor_core_regex "/(Source|Test/Unit)/Editor/${layer}/")
+	list(APPEND list_editor_core_regex "/${SW_SOURCE_OR_UNIT_TEST_REGEX}/Editor/${layer}/")
 endforeach()
 list(JOIN list_editor_core_regex "|" editor_core_regex)
 list(JOIN list_editor_view_model_regex "|" editor_view_model_regex)

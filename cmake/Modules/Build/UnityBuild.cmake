@@ -168,7 +168,7 @@ function(sw_skip_unity_for_x11_sources_internal TARGET_NAME)
 	# 저장소 소스(`Source/` · `Test/`)만 본다 — 줄 판정 표(SourceLineMatches.cmake)가 있는 파일이라 읽지 않고 거른다. 생성 파일은 configure 때 아직 없고 X11 을 include 하지도 않는다.
 	sw_get_target_compiled_sources(list_source ${TARGET_NAME})
 	sw_escape_regex(source_regex "${CMAKE_SOURCE_DIR}")
-	list(FILTER list_source INCLUDE REGEX "^${source_regex}/(Source|Test)/")
+	list(FILTER list_source INCLUDE REGEX "^${source_regex}/${SW_SOURCE_OR_TEST_REGEX}/")
 	sw_filter_files_with_line(list_x11_source X11_INCLUDE_LINE_PATTERN ${list_source})
 	sw_exclude_sources_from_unity(${TARGET_NAME} ${list_x11_source})
 endfunction()

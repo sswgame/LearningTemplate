@@ -32,6 +32,7 @@ from pathlib import Path
 import re
 from typing import Callable, Iterable, Sequence
 
+from common.project_paths import EDITOR_FOLDER, SOURCE_ROOT, TEST_ROOT, UNIT_TEST_ROOT
 from common.script_command import Command, CommandError, ScriptContext
 from common.run_process import ExitCode, ProcessResult, run_process
 from common.git import run_git, run_git_or_raise, list_changed_files
@@ -149,8 +150,8 @@ class NextDoneCommand(Command):
 # merge-branch — 갈래를 하나씩 합치고 닿는 테스트를 돈다
 # ------------------------------------------------------------------------------
 SUITE = re.compile(r"SW_TEST_CASE(?:_F)?\(\s*(\w+)\s*,")
-BUILD_INPUT_PREFIXES = ("Source/", "Test/", "cmake/", "CMakeLists")
-EDITOR_PREFIXES = ("Test/Unit/Editor/", "Source/Editor/")   # 에디터 케이스는 `--test` 에 없어 `--test-editor` 가 통째로 돈다
+BUILD_INPUT_PREFIXES = (SOURCE_ROOT, TEST_ROOT, "cmake/", "CMakeLists")
+EDITOR_PREFIXES = (f"{UNIT_TEST_ROOT}{EDITOR_FOLDER}/", f"{SOURCE_ROOT}{EDITOR_FOLDER}/")   # 에디터 케이스는 `--test` 에 없어 `--test-editor` 가 통째로 돈다
 
 
 def select_suite_list(list_changed: Sequence[str], tree_root: Path, index: IncludeIndex, limit: int = DEPENDENT_TEST_LIMIT) -> tuple[DependentSelection, bool]:
@@ -162,7 +163,7 @@ def select_suite_list(list_changed: Sequence[str], tree_root: Path, index: Inclu
         return SUITE.findall(path.read_text(encoding="utf-8", errors="replace"))
 
     map_reach = find_dependent_tests(list_changed, index, tree_root)
-    list_changed_suite = [suite for name in list_changed if name.startswith("Test/") and Path(name).suffix in (".cpp", ".h") for suite in read_suite_list(name)]
+    list_changed_suite = [suite for name in list_changed if name.startswith(TEST_ROOT) and Path(name).suffix in (".cpp", ".h") for suite in read_suite_list(name)]
     map_rank: dict[str, tuple[bool, int]] = {}
     for unit, reach in map_reach.items():
         for suite in read_suite_list(unit):

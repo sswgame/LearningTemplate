@@ -37,7 +37,7 @@ endif()
 file(RELATIVE_PATH memory_backend_relative "${CMAKE_CURRENT_SOURCE_DIR}" "${memory_backend_source}")
 # 단위 테스트 틀(`Test/Framework/`)은 개발 구성의 Core 가 함께 짓는다. 배포 구성은 `Test/` 뿌리가 없어 글롭하지 않는다(SourceTree.cmake) — 배포본의 테스트 코드는 0 이다.
 if(NOT SW_SHIPPING_BUILD)
-	sw_glob_source_tree(list_test_framework_source RECURSE "${SW_TEST_ROOT}/Framework/*.cpp")
+	sw_glob_source_tree(list_test_framework_source RECURSE "${SW_TEST_ROOT}/${SW_TEST_FRAMEWORK_FOLDER_NAME}/*.cpp")
 	list(APPEND list_core_source ${list_test_framework_source})
 endif()
 

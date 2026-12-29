@@ -18,8 +18,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake")
 # ------------------------------------------------------------------------------
 function(sw_get_dev_type_folder_regex_internal TABLE OUT_VAR)
 	sw_read_source_folder_table("${TABLE}" _devModuleRoots "" "^" list_module_root)
-	sw_read_source_folder_table("${TABLE}" _devFolderAllowed Dev "^" list_dev_folder)
-	sw_read_source_folder_table("${TABLE}" _editorFolderAllowed Editor "^" list_editor_folder)
+	sw_read_source_folder_table("${TABLE}" _devFolderAllowed ${SW_DEV_FOLDER_NAME} "^" list_dev_folder)
+	sw_read_source_folder_table("${TABLE}" _editorFolderAllowed ${SW_EDITOR_FOLDER_NAME} "^" list_editor_folder)
 	set(${OUT_VAR} ${list_module_root} ${list_dev_folder} ${list_editor_folder} PARENT_SCOPE)
 endfunction()
 

@@ -1,7 +1,8 @@
 /**
  * @file SourcePathUtil.h
  * @brief 소스 파일 경로가 개발 전용 소스(배포 구성이 짓지 않는 자리)인지 컴파일 시간에 가립니다(`SourcePathUtil::isDevelopmentSourcePath`).
- * @details 자리 표는 `Config/Build/DevFolders.json` 하나다(생성 헤더 `sw/config/DevSourceFolders.gen.h`). 배포에서 `Dev/` 를 빼는 CMake 도 같은 표를 읽는다.
+ * @details 자리 표와 뿌리 · 폴더 이름은 `Config/Build/DevFolders.json` 하나다(생성 헤더 `sw/config/DevSourceFolders.gen.h`). CMake 와 파이썬도 같은 표를 읽는다.
+ *          판정 사례는 `Test/Unit/Core/Base/TestSourcePathUtil.cpp` 의 static_assert 다.
  *          개발 등록 매크로(개발 명령 · 감시 값 · 시나리오 단계 · 디버그 HUD)와 테스트 전역 변수가 제 파일 경로(`source_location`)로 부른다 — 개발 구성에서도 그 밖 파일에 두면 컴파일되지 않는다.
  *          같은 DLL 안의 폴더라 include 게이트로는 가르지 못하고, 유니티 빌드는 파일마다 정의를 달리할 수 없어 경로를 상수로 본다.
  */
@@ -29,8 +30,9 @@ namespace sw
         }
 
         /**
-         * @brief @p pPath 가 테스트 소스(테스트 뿌리 `Test/Unit/` · `Test/Framework/` · `Test/Integration/` 아래)면 true 입니다.
-         * @details 테스트 경로 판정은 여기 하나다(CMake 는 `SW_TEST_SOURCE_REGEX`, 파이썬은 `Scripts/common/project_paths.py` 의 `is_test_path` 가 같은 자리를 본다). 구분자는 `/` · `\` 둘 다 받는다.
+         * @brief @p pPath 가 테스트 소스(`Test/` 아래 폴더)면 true 입니다. 구분자는 `/` · `\` 둘 다 받는다.
+         * @details CMake `SW_TEST_SOURCE_REGEX` · 파이썬 `is_test_path` 는 저장소의 `Test/` 아래 전부다. 여기는 저장소 뿌리를 몰라 `Test/<아래 폴더>/` 로 뿌리를 찾는다
+         *          (소스 폴더 안의 `Test` 폴더를 뿌리로 읽지 않는다). 아래 폴더 목록(`kArrTestFolderName`)이 디스크와 다르면 생성기가 configure 를 멈춘다.
          */
         static constexpr bool isTestSourcePath( const char* pPath )
         {
@@ -46,7 +48,7 @@ namespace sw
             const SourceRoot root = findSourceRoot( pPath );
             if ( root._pRelative == nullptr || root._bTest == false )
                 return root._pRelative;
-            return matchPrefix( root._pRelative, "Unit/" );
+            return matchFolder( root._pRelative, kUnitTestFolderName );
         }
 
         /**
@@ -63,7 +65,7 @@ namespace sw
                 const char* pRest = matchPrefix( root._pRelative, pPrefix );
                 if ( pRest == nullptr )
                     continue;
-                if ( isSingleDevFolder( pPrefix ) || hasFolder( pRest, "Dev" ) )
+                if ( endsWithFolder( pPrefix, kDevFolderName ) || hasFolder( pRest, kDevFolderName ) )
                     return true;
             }
             return false;
@@ -92,7 +94,7 @@ namespace sw
             for ( const char* pPrefix : kArrEditorFolderPrefix )
             {
                 const char* pRest = matchPrefix( pRelative, pPrefix );
-                if ( pRest != nullptr && hasFolder( pRest, "Editor" ) )
+                if ( pRest != nullptr && hasFolder( pRest, kEditorFolderName ) )
                     return true;
             }
             return false;
@@ -108,6 +110,29 @@ namespace sw
                     return false;
             }
             return *pName == '\0';
+        }
+
+        /** @brief @p pPath 가 폴더 @p pName 으로 시작하면 구분자 뒤를, 아니면 nullptr 을 돌려줍니다. */
+        static constexpr const char* matchFolder( const char* pPath, const char* pName )
+        {
+            const char* pRest = matchPrefix( pPath, pName );
+            return pRest != nullptr && CharUtil::isPathSeparator( *pRest ) ? pRest + 1 : nullptr;
+        }
+
+        /** @brief `/` 로 끝나는 @p pPrefix 의 마지막 폴더가 @p pName 이면 true 입니다(`Dev/` · `…/Dev/`). */
+        static constexpr bool endsWithFolder( const char* pPrefix, const char* pName )
+        {
+            bool        bLastMatches = false;
+            const char* pSegment     = pPrefix;
+            for ( const char* pCursor = pPrefix; *pCursor != '\0'; ++pCursor )
+            {
+                if ( CharUtil::isPathSeparator( *pCursor ) )
+                {
+                    bLastMatches = equalsSegment( pSegment, pCursor, pName );
+                    pSegment     = pCursor + 1;
+                }
+            }
+            return bLastMatches;
         }
 
         /** @brief @p pPath 의 폴더(마지막 조각인 파일 이름은 빼고) 가운데 이름이 @p pName 인 것이 있으면 true 입니다. */
@@ -129,18 +154,23 @@ namespace sw
         /** @brief 소스 뿌리 아래를 가리키는 자리와 그 뿌리가 테스트 뿌리(`Test/`)인지입니다. */
         struct SourceRoot
         {
-            const char* _pRelative{ nullptr }; ///< 뿌리 바로 아래(`Source/` 면 모듈 경로, `Test/` 면 `Unit/` · `Framework/` · `Integration/` 부터)
+            const char* _pRelative{ nullptr }; ///< 뿌리 바로 아래(`Source/` 면 모듈 경로, `Test/` 면 아래 폴더(`Unit/` …)부터)
             bool        _bTest{ false };
         };
 
-        /** @brief @p pPath 가 테스트 뿌리 아래 폴더(`Unit/` · `Framework/` · `Integration/`)로 시작하면 true 입니다. */
+        /** @brief @p pPath 가 테스트 뿌리 아래 폴더(`kArrTestFolderName`)로 시작하면 true 입니다. */
         static constexpr bool startsWithTestFolder( const char* pPath )
         {
-            return matchPrefix( pPath, "Unit/" ) != nullptr || matchPrefix( pPath, "Framework/" ) != nullptr || matchPrefix( pPath, "Integration/" ) != nullptr;
+            for ( const char* pName : kArrTestFolderName )
+            {
+                if ( matchFolder( pPath, pName ) != nullptr )
+                    return true;
+            }
+            return false;
         }
 
         /**
-         * @brief 마지막 `Source/` 와 마지막 `Test/{Unit,Framework,Integration}/` 가운데 뒤에 나온 뿌리를 찾습니다(체크아웃 경로에 든 같은 이름은 세지 않는다).
+         * @brief 마지막 `Source/` 와 마지막 `Test/<아래 폴더>/` 가운데 뒤에 나온 뿌리를 찾습니다(체크아웃 경로에 든 같은 이름은 세지 않는다).
          * @details `Test` 는 뒤 폴더까지 맞아야 뿌리다. 소스 폴더 안에 `Test` 라는 폴더가 생겨도 테스트로 읽지 않는다.
          */
         static constexpr SourceRoot findSourceRoot( const char* pPath )
@@ -151,76 +181,19 @@ namespace sw
             {
                 if ( CharUtil::isPathSeparator( *pCursor ) == false )
                     continue;
-                if ( equalsSegment( pSegment, pCursor, "Source" ) )
+                if ( equalsSegment( pSegment, pCursor, kSourceFolderName ) )
                     root = SourceRoot{ pCursor + 1, false };
-                else if ( equalsSegment( pSegment, pCursor, "Test" ) && startsWithTestFolder( pCursor + 1 ) )
+                else if ( equalsSegment( pSegment, pCursor, kTestFolderName ) && startsWithTestFolder( pCursor + 1 ) )
                     root = SourceRoot{ pCursor + 1, true };
                 pSegment = pCursor + 1;
             }
             return root;
         }
-
-        /** @brief 접두어가 `Dev/` 폴더 하나를 가리키면(`Dev/` · `…/Dev/`) true 입니다. */
-        static constexpr bool isSingleDevFolder( const char* pPrefix )
-        {
-            const char* pEnd = pPrefix;
-            while ( *pEnd != '\0' )
-            {
-                ++pEnd;
-            }
-            if ( pEnd - pPrefix == 4 )
-                return matchPrefix( pPrefix, "Dev/" ) == pEnd;
-            return pEnd - pPrefix >= 5 && matchPrefix( pEnd - 5, "/Dev/" ) == pEnd;
-        }
     };
-
-    // 빌드가 주는 경로 꼴은 저장소 루트 기준 상대 경로다(Windows 는 `\`). 절대 경로 사례는 뿌리를 어디서 찾는지 보는 것이다.
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "Source\\Editor\\SelfTest\\EditorWatchUtil.h" ) );
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
-    static_assert( SourcePathUtil::isTestSourcePath( "Test\\Unit\\Engine\\Audio\\TestMixer.cpp" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "Source/Engine/Audio/AudioEngine.cpp" ) == false );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Tools/Network/NetEmulationSubsystem.cpp" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:\\Repo\\Source\\Editor\\SelfTest\\EditorWatchUtil.h" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubDevCommands.cpp" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Game/GameSettingsLaunchOverride.cpp" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Features/ClassicJRPG/JRPGDevTools.cpp" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/RPG/ClassicJRPG/Dev/X.cpp" ) == false ); // 키트의 개발 몫은 개발 기능 DLL(`Dev/Features/<키트>/`)
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Editor/X.cpp" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Dev/Engine/Network/HTTP/FileserveClient.cpp" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Runtime/Developer/X.cpp" ) == false );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Game/Samples/Hub/DevilComponent.cpp" ) == false );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Engine/Animation/Dev/X.cpp" ) == false ); // 표 밖 Dev/ — CMake 도 configure 를 멈춘다
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Game/Framework/Runtime/Editor/X.cpp" ) == false );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Engine/Tests.cpp" ) == false );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Source/Engine/System/Config/Tests/X.cpp" ) == false ); // 테스트 자리는 `Test/` 뿌리뿐이다
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:/Repo/Test/Unit/Engine/System/Config/TestGlobalVariableMacro.cpp" ) );
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "D:\\Repo\\Test\\Framework\\TestRunner.cpp" ) );
-    // 소스 뿌리(`Source/` · `Test/{Unit,Framework,Integration}/`)가 경로에 없으면 폴백 없이 거짓이다 — 뿌리 없는 `Dev/` · `Unit/` 를 개발 · 테스트 소스로 읽지 않는다.
-    static_assert( SourcePathUtil::isDevelopmentSourcePath( "Dev/Tools/Network/NetEmulationSubsystem.cpp" ) == false );
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) == false );
-    static_assert( SourcePathUtil::isTestSourcePath( "Unit/Engine/Audio/TestMixer.cpp" ) == false );
-    static_assert( SourcePathUtil::isTestSourcePath( "D:\\Repo\\Test\\Integration\\Fuzz\\FuzzEngineScope.cpp" ) );
-
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Source/Dev/Tools/DebugDraw/VisualLoggerSubsystem.cpp" ) );
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:\\Repo\\Source\\Dev\\Engine\\System\\Console\\X.cpp" ) );
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "/home/u/Repo/Source/Game/Samples/Hub/Dev/HubDevCommands.cpp" ) );
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Source/Editor/Panels/Config/GlobalVariables/X.cpp" ) == false ); // 에디터 설정은 일반 변수다(전역 변수 창에 나온다)
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Test/Unit/Dev/Tools/X.cpp" ) == false );                         // 테스트는 일반 매크로 자체를 시험한다
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Dev/Repo/Source/Engine/Audio/AudioEngine.cpp" ) == false );
-    static_assert( SourcePathUtil::isDevFolderSourcePath( "D:/Repo/Source/Game/Samples/Hub/DevilComponent.cpp" ) == false );
-
-    static_assert( SourcePathUtil::isTestSourcePath( "D:/Repo/Test/Unit/Engine/Audio/TestMixer.cpp" ) );
-    static_assert( SourcePathUtil::isTestSourcePath( "/home/u/Repo/Test/Integration/Fuzz/FuzzEngineScope.cpp" ) );
-    static_assert( SourcePathUtil::isTestSourcePath( "D:/Test/Unit/Repo/Source/Engine/Audio/Mixer.cpp" ) == false ); // 체크아웃 경로의 같은 이름은 세지 않는다
-    static_assert( SourcePathUtil::isTestSourcePath( "D:/Repo/Source/Engine/Test/Mixer.cpp" ) == false );            // 뿌리는 `Test/Unit` · `Test/Framework` · `Test/Integration` 뿐
-    static_assert( SourcePathUtil::isTestSourcePath( "D:/Repo/Source/Dev/Tools/Network/NetEmulationSubsystem.cpp" ) == false );
-    static_assert( SourcePathUtil::matchPrefix( SourcePathUtil::findModuleRelativePath( "D:/Repo/Test/Unit/Editor/Panels/TestX.cpp" ), "Editor/Panels/" ) != nullptr );
-    static_assert( SourcePathUtil::findModuleRelativePath( "D:/Repo/Test/Framework/TestRunner.cpp" ) == nullptr );
 } // namespace sw
 
 /**
  * @brief 개발 등록 매크로(`pMacroName`)를 쓴 파일이 개발 전용 소스인지 컴파일에서 봅니다. 등록 매크로의 개발 구성 정의가 맨 앞에 둔다.
  * @details 배포 구성은 그 매크로 자체가 오류다(배포는 개발 전용 소스를 짓지 않는다). 개발 구성도 이 검사로 같은 자리를 지킨다 — 개발 빌드에서 바로 드러난다.
  */
-#define SW_DEV_REGISTRATION_PATH_CHECK( pMacroName ) static_assert( ::sw::SourcePathUtil::isDevelopmentSourcePath( ::sw::source_location::current().file_name() ), pMacroName " belongs in a development-only source (a folder of Config/Build/DevFolders.json or Test/)" )
+#define SW_DEV_REGISTRATION_PATH_CHECK( pMacroName ) static_assert( ::sw::SourcePathUtil::isDevelopmentSourcePath( ::sw::source_location::current().file_name() ), pMacroName " belongs in a development-only source (a folder of Config/Build/DevFolders.json, or the test root)" )
