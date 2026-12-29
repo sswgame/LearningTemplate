@@ -49,7 +49,7 @@ namespace sw
 
         /**
          * @brief @p type 의 코덱을 찾습니다. @p pRegistry 가 없으면 활성 레지스트리(`bindActive`)를 봅니다. 둘 다 없으면 오류를 남기고 nullptr, 레지스트리에 없는 종류도 nullptr 입니다.
-         * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 내장 코덱(None · RLE)과 라이브러리 코덱(LZ4 · Zstd · Zlib)은 레지스트리의 생성자가 넣는다. 레지스트리 없이 내장 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
+         * @details 스트림 · 팩 · 망 봉투 · 세이브 봉투가 부른다. 엔진의 코덱(`CompressionCodecInfo::makeCodecs`)은 레지스트리의 생성자가 넣는다. 레지스트리 없이 다른 코덱으로 대신하면 서비스 배선이 빠진 실행을 가린다.
          *          없는 코덱을 Null 로 대신하지 않는다. 그러면 헤더에는 Zstd 라 적고 압축하지 않은 페이로드를 쓰거나, 모르는 코덱 표식을 "해제" 해 체크섬에서야 걸린다.
          */
         [[nodiscard]] static shared_ptr<ICompressionCodec> findCodec( CompressionCodecType type, const CompressionCodecRegistrySubsystem* pRegistry = nullptr );

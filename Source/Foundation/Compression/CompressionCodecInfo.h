@@ -1,6 +1,6 @@
 /**
  * @file CompressionCodecInfo.h
- * @brief 외부 라이브러리(LZ4 · Zstd · zlib)로 구현한 압축 코덱들과 그 목록을 한곳에 둡니다.
+ * @brief 엔진이 가진 압축 코덱(무압축 · RLE · LZ4 · Zstd · zlib)과 그 목록을 한곳에 둡니다. 코덱을 더할 때 고치는 곳은 이 헤더와 .cpp 한 쌍이다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -13,14 +13,68 @@ namespace sw
 {
     /**
      * @struct CompressionCodecInfo
-     * @brief 바깥 압축 라이브러리를 쓰는 코덱의 목록입니다. `CompressionCodecRegistrySubsystem` 의 생성자가 넣습니다.
+     * @brief 엔진이 가진 코덱의 목록입니다. `CompressionCodecRegistrySubsystem` 의 생성자가 넣습니다.
      * @details Core 는 압축 라이브러리에 의존하지 않으므로(`ReflectionParser` 가 Core 를 링크합니다) LZ4 · Zstd · Zlib 은
      *          Foundation 에 둡니다. 호스트가 따로 붙이지 않으므로, 클래스와 열거값은 있는데 어떤 레지스트리에는 없는 코덱이 생기지 않습니다.
      */
     struct SW_API CompressionCodecInfo
     {
-        /** @brief 라이브러리 코덱(LZ4 · Zstd · Zlib)을 하나씩 만듭니다. */
+        /** @brief 모든 코덱(무압축 · RLE · LZ4 · Zstd · Zlib)을 하나씩 만듭니다. */
         [[nodiscard]] static vector<shared_ptr<ICompressionCodec>> makeCodecs();
+    };
+
+    /**
+     * @class NullCompressionCodec
+     * @brief 무압축 코덱입니다.
+     * @details 데이터를 바꾸지 않고 그대로 복사합니다. 디버깅용이나, 압축을 쓰지 않을 때의 폴백으로 씁니다.
+     */
+    class SW_API NullCompressionCodec final : public ICompressionCodec
+    {
+    public:
+        CompressionCodecType getCodecType() const override;
+        const utf8*          getCodecName() const override;
+        size_t               compressBound( size_t uncompressedSize ) const override;
+        size_t               decompressBound( size_t compressedSize ) const override;
+
+        bool compress( const void* pSource,
+                       size_t      sourceSize,
+                       void*       pDestination,
+                       size_t      destinationCapacity,
+                       size_t&     outCompressedSize,
+                       int32       compressionLevel ) override;
+
+        bool decompress( const void* pSource,
+                         size_t      sourceSize,
+                         void*       pDestination,
+                         size_t      destinationCapacity,
+                         size_t&     outUncompressedSize ) override;
+    };
+
+    /**
+     * @class RLECompressionCodec
+     * @brief 엔진에 내장된 빠른 RLE(Run-Length Encoding) 코덱입니다.
+     * @details 외부 라이브러리 없이 동작하는 가벼운 바이트 단위 RLE 입니다. 제어 바이트의 최상위 비트로 반복 런과 리터럴 런을 구분합니다.
+     */
+    class SW_API RLECompressionCodec final : public ICompressionCodec
+    {
+    public:
+        CompressionCodecType getCodecType() const override;
+        const utf8*          getCodecName() const override;
+        size_t               compressBound( size_t uncompressedSize ) const override;
+        size_t               decompressBound( size_t compressedSize ) const override;
+
+        bool compress( const void* pSource,
+                       size_t      sourceSize,
+                       void*       pDestination,
+                       size_t      destinationCapacity,
+                       size_t&     outCompressedSize,
+                       int32       compressionLevel ) override;
+
+        bool decompress( const void* pSource,
+                         size_t      sourceSize,
+                         void*       pDestination,
+                         size_t      destinationCapacity,
+                         size_t&     outUncompressedSize ) override;
     };
 
     /**

@@ -17,7 +17,7 @@
 
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
-#include "Foundation/Compression/RLECompressionCodec.h"
+#include "Foundation/Compression/CompressionCodecInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Serialization/ByteWriterTestAccess.h"
 
