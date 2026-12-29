@@ -258,7 +258,7 @@ namespace sw
     {
         if ( TDimension::supportsJoint( _type ) == false )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone or Pulley joint)", static_cast<uint32>( _type ) );
+            SW_LOG_ERROR_ID( "PhysicsScene.CreateJointUnsupportedType", "createJoint: this dimension cannot make joint type %# (2D has no Cone joint)", static_cast<uint32>( _type ) );
             return false;
         }
         using Internal         = PhysicsBodyDescInternal;

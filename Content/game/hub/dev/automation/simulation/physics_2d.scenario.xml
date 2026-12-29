@@ -23,6 +23,9 @@
 	<AdvanceSimulation frames="60"/> <!-- 판이 1 초 매달려도 축 아래 반 길이를 넘지 않는다(시간이 내용) -->
 	<Expect watch="Object.Y" target="Plank" atLeast="2.3"/>
 	<Expect watch="Object.X" target="Plank" atLeast="-1.6"/>
+	<!-- 도르래(Joint2D): 무거운 짐(20)이 땅까지 내려가며 땅에 있던 가벼운 짐(5)을 올려 든다. 로프는 늘어나지 않는다 -->
+	<WaitUntil watch="Object.Y" target="LoadHeavy2D" atMost="0.6" timeoutFrames="120"/>
+	<Expect watch="Object.Y" target="LoadLight2D" atLeast="2.5"/>
 	<!-- 폭탄: 시작 1.5 초에 터져 상자를 깬다 -->
 	<WaitUntil watch="Fracture.Fractured" target="Crate" equals="1" timeoutFrames="240"/>
 	<WaitUntil watch="Fracture.DynamicBodies" target="Crate" atLeast="1" timeoutFrames="30"/>

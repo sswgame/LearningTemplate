@@ -50,8 +50,8 @@ namespace sw
         /** @brief Box2D v3 에는 월드 상태를 뜨는 API 가 없어 2D 씬은 접촉 캐시를 리플레이 키에 싣지 못합니다. */
         static constexpr bool kSupportsSimulationState = false;
 
-        /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 평면에는 스윙이 없어 Cone 을, Box2D 3 에는 도르래 관절이 없어 Pulley 를 만들지 않습니다. */
-        static constexpr bool supportsJoint( PhysicsJointType type ) { return type != PhysicsJointType::Cone && type != PhysicsJointType::Pulley; }
+        /** @brief 이 차원이 만들 수 있는 관절 종류인지 봅니다. 평면에는 스윙이 없어 Cone 을 만들지 않습니다. */
+        static constexpr bool supportsJoint( PhysicsJointType type ) { return type != PhysicsJointType::Cone; }
     };
 
     /**

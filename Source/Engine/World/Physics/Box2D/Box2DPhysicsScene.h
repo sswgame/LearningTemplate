@@ -147,7 +147,14 @@ namespace sw
             b2JointId         _jointID{};
             PhysicsBodyHandle _bodyA{};
             PhysicsBodyHandle _bodyB{};
+            b2Vec2            _wheelA{}; ///< Pulley 의 A 쪽 바퀴 점이다(지면 바디의 지역 자리 — 원점을 옮기면 지면 바디와 함께 간다). 아래 셋과 함께 짐이 둘인 도르래만 쓴다.
+            b2Vec2            _wheelB{};
+            float32           _minRopeLength{ 0.0f };
+            float32           _maxRopeLength{ 0.0f };
             PhysicsJointType  _type{ PhysicsJointType::Fixed };
+
+            /** @brief 짐이 둘인 도르래입니다(제약을 `applyPulleyForces` 가 푼다). 짐이 하나면 바퀴 점까지의 거리 관절이라 Box2D 가 푼다. */
+            bool isTwoLoadPulley() const { return _type == PhysicsJointType::Pulley && _bodyB.isValid(); }
         };
 
         struct CharacterRecord
@@ -181,6 +188,24 @@ namespace sw
             float32     _gravityScale{ 1.0f };
             bool        _bAwake{ false };
         };
+        /** @brief 도르래 로프의 한쪽입니다 — 짐에 묶인 점, 바퀴에서 그 점으로 가는 방향(길이의 기울기), 길이. */
+        struct RopeSide
+        {
+            b2Vec2  _anchor{};
+            b2Vec2  _direction{};
+            float32 _length{ 0.0f };
+        };
+        /** @brief 짐이 둘인 도르래 @p record 의 A · B 쪽 로프를 지금 자세에서 셉니다. */
+        void computeRopeSides( const JointRecord& record, RopeSide& outSideA, RopeSide& outSideB ) const;
+        /** @brief 짐이 둘인 도르래 @p record 의 두 로프의 합입니다. */
+        float32 computeRopeLength( const JointRecord& record ) const;
+        /**
+         * @brief 짐이 둘인 도르래마다 두 로프의 합을 한계 안에 두는 장력을 이번 스텝의 힘으로 겁니다. `b2World_Step` 바로 앞에서 부른다.
+         * @details Box2D 3.2 에는 도르래 관절이 없다(2.x 의 `b2PulleyJoint` 는 3.0 에서 빠졌다). 스텝 끝의 속도(중력 · 감쇠 포함)를 내다보고 순차 충격량으로 풀어,
+         *          충격량이 아니라 힘으로 건다 — 서브 스텝마다 중력과 함께 적분돼 매달린 짐이 스텝 안에서 출렁이지 않는다.
+         * @see https://github.com/erincatto/box2d/blob/v3.2.0/src/solver.c (`b2IntegrateVelocitiesTask` — 힘은 서브 스텝마다 h 만큼 더한다)
+         */
+        void applyPulleyForces( float32 fixedDeltaTime );
         /** @brief 일부만 흐르는 걸음에서 두 바디의 유지가 나는가입니다. 온전한 걸음이면 늘 참입니다. */
         bool isContactStepped( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const;
         /** @brief 셰이프 하나를 바디에 붙입니다. 셰이프 id(체인이면 선분들)를 기록에 더합니다. */

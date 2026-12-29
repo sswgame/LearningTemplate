@@ -240,5 +240,64 @@
 				</_listComponent>
 			</GameObject>
 		</node>
+		<!-- 도르래(짐 둘) — 화면 왼쪽 밖이다. 무거운 짐이 내려가며 가벼운 짐을 올린다. -->
+		<node id="12" name="Pulley2D">
+			<GameObject _schemaVersion="0" _name="Pulley2D" _bActive="true">
+				<_listComponent>
+					<Joint2DComponent _localID="5299188361001153383" _localPosition="-24,5,0"
+					                  _localRotation="0,0,0"
+					                  _localScale="1,1,1"
+					                  _attachOwner="None"
+					                  _attachComponent="None"
+					                  _jointType="Pulley"
+					                  _pulleyPointA="-1.5,0"
+					                  _pulleyPointB="1.5,0" />
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="13" name="LoadHeavy2D">
+			<GameObject _schemaVersion="0" _name="LoadHeavy2D" _bActive="true">
+				<_listComponent>
+					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="-1.5,-2,0"
+					                      _localRotation="0,0,0"
+					                      _localScale="1,1,1"
+					                      _attachOwner="Pulley2D"
+					                      _attachOwnerID="12"
+					                      _attachComponent="#498a7fbcef5bb367"
+					                      _bodyType="Dynamic"
+					                      _layer="Default"
+					                      _material="None"
+					                      _mass="20">
+						<_listShape>
+							<PhysicsShapeDesc2D _type="Box" _halfExtents="0.5,0.5" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
+								<_listPoint />
+							</PhysicsShapeDesc2D>
+						</_listShape>
+					</RigidBody2DComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
+		<node id="14" name="LoadLight2D">
+			<GameObject _schemaVersion="0" _name="LoadLight2D" _bActive="true">
+				<_listComponent>
+					<RigidBody2DComponent _localID="16928963239031648910" _localPosition="1.5,-4.5,0"
+					                      _localRotation="0,0,0"
+					                      _localScale="1,1,1"
+					                      _attachOwner="Pulley2D"
+					                      _attachOwnerID="12"
+					                      _attachComponent="#498a7fbcef5bb367"
+					                      _bodyType="Dynamic"
+					                      _layer="Default"
+					                      _material="None"
+					                      _mass="5">
+						<_listShape>
+							<PhysicsShapeDesc2D _type="Box" _halfExtents="0.5,0.5" _localPosition="0,0" _localAngle="0" _material="None" _bLoop="false">
+								<_listPoint />
+							</PhysicsShapeDesc2D>
+						</_listShape>
+					</RigidBody2DComponent>
+				</_listComponent>
+			</GameObject>
+		</node>
 	</gameObjects>
 </Scene>

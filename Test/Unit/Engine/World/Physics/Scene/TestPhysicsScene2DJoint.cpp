@@ -143,6 +143,116 @@ SW_TEST_CASE( PhysicsScene2DJointTest, JointDescIsValidatedBeforeBox2D )
     SW_EXPECT_FALSE( pScene->createJoint( distance ).isValid() );
 }
 
+/** @brief [PhysicsScene2DJointTest] 도르래: 무거운 짐이 가벼운 짐을 올리고 로프의 합은 지을 때 길이를 넘지 않는다. 원점을 옮겨도 바퀴 점이 함께 가 당기지 않는다 */
+SW_TEST_CASE( PhysicsScene2DJointTest, PulleyLiftsTheLighterLoad )
+{
+    constexpr float32                 kStep   = 1.0f / 60.0f;
+    constexpr float32                 kLength = 10.0f; // 두 로프가 5 m 씩
+    const unique_ptr<IPhysicsScene2D> pScene  = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc2D box;
+    box._type        = PhysicsShapeType2D::Box;
+    box._halfExtents = float2{ 0.5f, 0.5f };
+    PhysicsBodyDesc2D load;
+    load._listShape.push_back( box );
+    load._type                    = PhysicsBodyType::Dynamic;
+    load._position                = float2{ -2.0f, 0.0f };
+    load._mass                    = 20.0f;
+    const PhysicsBodyHandle heavy = pScene->createBody( load );
+    load._position                = float2{ 2.0f, 0.0f };
+    load._mass                    = 10.0f;
+    const PhysicsBodyHandle light = pScene->createBody( load );
+
+    PhysicsJointDesc2D pulley;
+    pulley._type                    = PhysicsJointType::Pulley;
+    pulley._bodyA                   = heavy;
+    pulley._bodyB                   = light;
+    pulley._anchor                  = float2{ -2.0f, 0.0f };
+    pulley._anchorB                 = float2{ 2.0f, 0.0f };
+    pulley._fixedPointA             = float2{ -2.0f, 5.0f };
+    pulley._fixedPointB             = float2{ 2.0f, 5.0f };
+    const PhysicsJointHandle joint = pScene->createJoint( pulley );
+    SW_REQUIRE_TRUE( joint.isValid() );
+    SW_EXPECT_NEAR( kLength, pScene->getJointPosition( joint ), 1.0e-3f );
+
+    for ( uint32 frame = 0; frame < 30; ++frame )
+    {
+        pScene->step( kStep );
+        SW_EXPECT_TRUE( pScene->getJointPosition( joint ) < kLength + 0.02f );
+    }
+    float2  heavyPosition{};
+    float2  lightPosition{};
+    float32 rotation = 0.0f;
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( heavy, heavyPosition, rotation ) );
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( light, lightPosition, rotation ) );
+    // 애트우드 기계: 가속도 = 중력 × (20 - 10) / (20 + 10), 0.5 초면 약 0.41 m
+    SW_EXPECT_NEAR( 0.41f, lightPosition._y, 0.05f );
+    SW_EXPECT_NEAR( -lightPosition._y, heavyPosition._y, 0.02f );
+
+    const float2 offset{ 1000.0f, -500.0f };
+    pScene->applyWorldOffset( offset );
+    SW_EXPECT_NEAR( kLength, pScene->getJointPosition( joint ), 0.02f );
+    pScene->step( kStep );
+    float2 shiftedPosition{};
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( light, shiftedPosition, rotation ) );
+    SW_EXPECT_NEAR( offset._x + lightPosition._x, shiftedPosition._x, 0.01f );
+}
+
+/** @brief [PhysicsScene2DJointTest] 도르래: 두 도르래가 한 판을 나눠 들면 판이 떨지 않고 서고, 짐이 하나인 도르래(윈치)는 저작한 길이에서 멈춘다 */
+SW_TEST_CASE( PhysicsScene2DJointTest, PulleysShareOneLoadAndWinchHoldsItsLength )
+{
+    constexpr float32                 kStep  = 1.0f / 60.0f;
+    const unique_ptr<IPhysicsScene2D> pScene = engine::EngineScopeUtil::getSubsystem<PhysicsSubsystem>().createScene2D();
+    SW_REQUIRE_NOT_NULL( pScene.get() );
+    PhysicsShapeDesc2D box;
+    box._type        = PhysicsShapeType2D::Box;
+    box._halfExtents = float2{ 1.0f, 0.25f };
+    PhysicsBodyDesc2D load;
+    load._listShape.push_back( box );
+    load._type                       = PhysicsBodyType::Dynamic;
+    load._mass                       = 20.0f;
+    const PhysicsBodyHandle platform = pScene->createBody( load );
+    load._mass                       = 10.0f; // 추 둘의 합이 판과 같다
+    for ( const float32 side : { -1.0f, 1.0f } )
+    {
+        load._position                       = float2{ side * 6.0f, 0.0f };
+        const PhysicsBodyHandle counterWeight = pScene->createBody( load );
+        PhysicsJointDesc2D      pulley;
+        pulley._type        = PhysicsJointType::Pulley;
+        pulley._bodyA       = platform;
+        pulley._bodyB       = counterWeight;
+        pulley._anchor      = float2{ side, 0.0f };
+        pulley._anchorB     = load._position;
+        pulley._fixedPointA = float2{ side, 5.0f };
+        pulley._fixedPointB = float2{ side * 6.0f, 5.0f };
+        SW_REQUIRE_TRUE( pScene->createJoint( pulley ).isValid() );
+    }
+    load._position                  = float2{ 20.0f, 0.0f };
+    const PhysicsBodyHandle hanging = pScene->createBody( load );
+    PhysicsJointDesc2D      winch;
+    winch._type                          = PhysicsJointType::Pulley;
+    winch._bodyA                         = hanging;
+    winch._anchor                        = load._position;
+    winch._fixedPointA                   = float2{ 20.0f, 3.0f };
+    winch._fixedPointB                   = winch._fixedPointA;
+    winch._anchorB                       = winch._fixedPointA;
+    winch._bLimitsEnabled                = true;
+    winch._maxLimit                      = 4.0f;
+    const PhysicsJointHandle winchJoint = pScene->createJoint( winch );
+    SW_REQUIRE_TRUE( winchJoint.isValid() );
+
+    for ( uint32 frame = 0; frame < 120; ++frame )
+    {
+        pScene->step( kStep );
+    }
+    float2  position{};
+    float32 rotation = 0.0f;
+    SW_REQUIRE_TRUE( pScene->tryGetBodyTransform( platform, position, rotation ) );
+    SW_EXPECT_NEAR( 0.0f, position._y, 0.02f );
+    SW_EXPECT_NEAR( 0.0f, rotation, 0.01f );
+    SW_EXPECT_NEAR( 4.0f, pScene->getJointPosition( winchJoint ), 0.05f );
+}
+
 /**
  * @brief [PhysicsScene2DJointTest] 범위 밖 레이어 · NaN 자세 · 음수 질량인 바디, 음수 크기 셰이프, NaN 반지름 · 범위 밖 레이어인 캐릭터는 짓지 않고 오류를 낸다
  * @details 레이어 번호는 Box2D 필터의 비트 자리(1 << 레이어)라 범위 밖이면 다른 레이어와 부딪친다. NaN 은 `<= 0` 비교를 통과해 백엔드까지 갔다.
