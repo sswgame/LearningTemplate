@@ -356,26 +356,27 @@ namespace sw
         const EvolutionDef*            pChoice  = nullptr;
         if ( pSpecies != nullptr && _pCatalog->findSpecies( targetID ) != nullptr )
             pChoice = EvolutionDef::findChoice( pSpecies->_listEvolution, makeEvolutionContext( monster, itemID, bTrade ), targetID, nullptr );
-        _pendingEvolution.cancel();
+        _pendingEvolution.cancel(); // 분기 목록을 비운다 — 그 원소일 수 있는 targetID 를 더 쓰지 않는다
         if ( pChoice == nullptr || monster._evolution.commit( *pChoice, monster._speciesID, nullptr, false ) == false )
             return false;
-        if ( evolveMember( _evolutionMember, targetID ) == false )
+        const hashed_string& evolvedID = pChoice->_targetID;
+        if ( evolveMember( _evolutionMember, evolvedID ) == false )
             return false;
         monster._evolution.decline( monster._level ); // 같은 레벨에서 잇따라 진화하지 않는다
-        requireRun()._storage.markCaught( targetID );
+        requireRun()._storage.markCaught( evolvedID );
         getSoundQueue().queueEvent( _evolvedSound );
         if ( itemID.empty() == false )
         {
             --_remainingStoneCount;
-            SW_LOG_INFO_ID( "MonsterCollector.StoneEvolved", "[MonsterCollector] the lead evolved into '%#' with the stone '%#' (%# stones left)", targetID.c_str(), itemID.c_str(), _remainingStoneCount );
+            SW_LOG_INFO_ID( "MonsterCollector.StoneEvolved", "[MonsterCollector] the lead evolved into '%#' with the stone '%#' (%# stones left)", evolvedID.c_str(), itemID.c_str(), _remainingStoneCount );
         }
         else if ( bTrade )
         {
-            SW_LOG_INFO_ID( "MonsterCollector.TradeEvolved", "[MonsterCollector] the traded monster evolved into '%#'", targetID.c_str() );
+            SW_LOG_INFO_ID( "MonsterCollector.TradeEvolved", "[MonsterCollector] the traded monster evolved into '%#'", evolvedID.c_str() );
         }
         else
         {
-            SW_LOG_INFO_ID( "MonsterCollector.Evolved", "[MonsterCollector] a party monster evolved into '%#'", targetID.c_str() );
+            SW_LOG_INFO_ID( "MonsterCollector.Evolved", "[MonsterCollector] a party monster evolved into '%#'", evolvedID.c_str() );
             evolveParty(); // 다음 개체
         }
         return true;

@@ -141,13 +141,14 @@ namespace sw
             pProgress->_checkpointStageID = hashed_string{};
         pProgress->_status = QuestStatus::Active;
         pushEvent( QuestEvent::Type::Started, *pProgress );
-        enterStage( questID, *pQuest, firstStage, 0 );
+        enterStage( *pQuest, firstStage, 0 );
         return QuestStartResult::Ok;
     }
 
-    void QuestLog::enterStage( const hashed_string& questID, const QuestDef& quest, const hashed_string& stageID, int32 depth )
+    void QuestLog::enterStage( const QuestDef& quest, const hashed_string& stageID, int32 depth )
     {
-        QuestProgress* pEntered = findProgressMutable( questID );
+        const hashed_string& questID  = quest._id;
+        QuestProgress*       pEntered = findProgressMutable( questID );
         if ( pEntered == nullptr )
             return;
         const QuestStep* pStage = quest.findStage( stageID );
@@ -207,7 +208,7 @@ namespace sw
         const hashed_string stageID = pProgress->_stageID;
         pushEvent( QuestEvent::Type::Failed, *pProgress );
         if ( pQuest != nullptr )
-            invokeActions( pQuest->_failure, questID, stageID ); // 여기서 진행 목록이 커질 수 있다 — pProgress 를 더 쓰지 않는다
+            invokeActions( pQuest->_failure, pQuest->_id, stageID ); // 여기서 진행 목록이 커질 수 있다 — pProgress 와, 진행의 id 를 가리킬 수 있는 questID 를 더 쓰지 않는다
     }
 
     void QuestLog::reconcileWithDefinition( QuestProgress& inoutProgress, const QuestDef& quest )
@@ -253,7 +254,7 @@ namespace sw
             return;
         }
         if ( pStage->_nextStage.empty() == false )
-            enterStage( progress._questID, *pQuest, pStage->_nextStage, depth );
+            enterStage( *pQuest, pStage->_nextStage, depth );
     }
 
     int32 QuestLog::applyNotify( const hashed_string& questID, const hashed_string& type, const hashed_string& target, const TagID tag, int32 value, bool bAbsolute )
@@ -330,7 +331,7 @@ namespace sw
         const QuestBranch* pBranch = VectorUtil::findBy<&QuestBranch::_choice>( pStage->_listBranch, choice );
         if ( pBranch == nullptr )
             return false;
-        enterStage( questID, *pQuest, pBranch->_nextStage, 0 );
+        enterStage( *pQuest, pBranch->_nextStage, 0 );
         return true;
     }
 
