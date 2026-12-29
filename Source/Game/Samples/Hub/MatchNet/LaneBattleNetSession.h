@@ -49,6 +49,7 @@ namespace sw
         [[nodiscard]] static bool tryFromBody( const LaneBattleCatalog& catalog, const LaneCommandBody& body, LaneCommand& outCommand );
         static int32              findSeat( const LaneBattleCatalog& catalog, int32 order );
         static int32              countSlots( const LaneBattleCatalog& catalog );
+        static int32              getSlot( const LaneCommand& command ) { return command._champion; }
         static void               setSlot( LaneCommand& command, int32 champion ) { command._champion = champion; }
         static bool               isBotCommand( const LaneCommand& command ) { return command._type == LaneCommandType::SetBot; }
         /** @brief 화면이 후보를 차례로 내고 첫 true 에서 멈추는 명령(챔피언 고르기 · 아이템 사기)입니다. */
@@ -56,7 +57,6 @@ namespace sw
         static bool        isBot( const LaneBattleMatch& match, int32 champion );
         static LaneCommand makeBotCommand( int32 champion, bool bBot );
         static bool        isEnded( const LaneBattleMatch& match ) { return match.getPhase() == LanePhase::Ended; }
-        static void        reportHandlerTaken();
         static void        reportSeated( int32 connectionID, int32 champion );
         static void        reportPeerLeft( int32 connectionID );
         static void        reportDesync( uint32 step );

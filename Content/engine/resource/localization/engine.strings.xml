@@ -443,7 +443,7 @@
 		</entry>
 		<entry key="CardRun.Enemy" source="ENEMY {health}">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleViewComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="CardRun.Heal" source="Heal">
@@ -488,12 +488,12 @@
 		</entry>
 		<entry key="CardRun.Run" source="RUN {run}">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleViewComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="CardRun.Status" source="HP {health}  DECK {deck}">
 			<origins>
-				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardRunViewComponent.cpp</item>
+				<item>Source/Game/Framework/Kits/Genre/Casual/CardGame/Client/CardBattleViewComponent.cpp</item>
 			</origins>
 		</entry>
 		<entry key="Close" source="Close" context="TextWidget._text">

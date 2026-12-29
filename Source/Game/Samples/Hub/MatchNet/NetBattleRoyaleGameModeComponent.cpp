@@ -45,7 +45,7 @@ namespace sw
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two zone states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 250 ) };
         PROPERTY( NoSave )
-        HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        HubMatchNetSession<BattleRoyaleZoneState> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
     };
 
     NetBattleRoyaleGameModeComponent::NetBattleRoyaleGameModeComponent( GameObject& owner )
@@ -64,23 +64,20 @@ namespace sw
 
     bool NetBattleRoyaleGameModeComponent::startGame()
     {
-        if ( BattleRoyaleGameModeComponent::startGame() == false || _session.open() == false )
-            return false;
-        _session.seedZone( getMatch().getZone() ); // 클라이언트가 받은 원 상태를 읽을 본(설정 · 시드는 양쪽 씬이 같다)
-        return true;
+        return BattleRoyaleGameModeComponent::startGame() && _session.open();
     }
 
     void NetBattleRoyaleGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         BattleRoyaleGameModeComponent::updateMatch( frameTime );
         if ( _session.consumeSendTurn( frameTime.count(), _netSendInterval, isMatchEnded() ) )
-            _session.sendZone( getMatch().getZone(), isMatchEnded() );
+            _session.send( getMatch().getZone().getState(), isMatchEnded() );
     }
 
     optional<float32> NetBattleRoyaleGameModeComponent::findNetZoneRadius() const
     {
-        const BattleRoyaleZone* const pZone = _session.findRemoteZone();
-        return pZone != nullptr ? optional<float32>( pZone->getRadius() ) : nullopt;
+        const BattleRoyaleZoneState* const pState = _session.findRemote();
+        return pState != nullptr ? optional<float32>( pState->_radius ) : nullopt;
     }
 } // namespace sw
 

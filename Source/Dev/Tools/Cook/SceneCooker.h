@@ -17,10 +17,11 @@
 
 namespace sw
 {
+    struct CookStageContext;
+    struct CookStageResult;
     struct SceneDocument;
     struct SceneEngineSubsystems;
 
-    class CookCache;
     class GameObjectManager;
     class TypeRegistry;
 
@@ -117,24 +118,16 @@ namespace sw
         static void collectRenderFeatures( const GameObjectManager& manager, vector<RenderPipelineFeature>& outList );
 
         /**
-         * @brief @p sourceRoot 아래의 모든 `*.scene.xml` 을 `<cookedDir>/<상대경로>/<이름>.scene.bin` 으로 쿠킹합니다(이름은 `AssetCookPath`).
-         * @param sourceRoot 콘텐츠 루트(절대 경로)입니다. 쿠킹본의 상대 경로가 여기서 정해집니다.
-         * @param cookedDir 산출물 스테이징 디렉터리(절대 경로). 비어 있으면 아무것도 하지 않고 실패 하나로 셉니다. 모든 타입 공급자가 등록을 끝내기
-         *                  전(`TypeRegistry::isEveryModuleTypeRegistered` — 기동 단계 `ModuleLoadStage` 전)에 불러도 그렇습니다.
-         * @param outFailedCount 읽거나 쓰지 못한 씬 수입니다. 모르는 타입의 컴포넌트가 든 씬도 쓰지 않고 셉니다. 하나라도 있으면 배포본에 그 씬이 없다 —
-         *                       쿠킹은 실패다.
-         * @return 기록한 씬 파일 수입니다. 씬마다 옆에 프리로드 목록(`<씬>.preload.json`)과 합친 HLOD 메시(`<씬>.hlod.mesh`)도 굽지만 이 수에는 세지 않는다.
-         *
-         * @param cookCache 기록과 DDC 입니다. 씬마다 작업(`CookJob`) 하나로 베이크하고, 기록이 새것이면 DDC 의 출력을 다시 씁니다(`CookCache::cookFile`).
-         * @param reflectionDigest 쿠킹에 한 번 구한 리플렉션 지문(`CookReflectionDigest::compute`)입니다. 다른 쿠커도 같은 값을 받습니다.
-         * @param featureCheck 렌더 기능 대조(세션 밖에서 한 번 구한 자리 · 팩 도달 범위)입니다. 프리팹 쿠킹과 같은 값이다.
+         * @brief 쿠킹 단계(`CookStage`)입니다. 콘텐츠 루트 아래의 모든 `*.scene.xml` 을 `<스테이징>/<상대경로>/<이름>.scene.bin` 으로 쿠킹합니다(이름은 `AssetCookPath`).
+         * @return 기록한 씬 파일 수와 읽거나 쓰지 못한 씬 수입니다. 모르는 타입의 컴포넌트가 든 씬도 쓰지 않고 실패로 셉니다. 씬마다 옆에 프리로드 목록(`<씬>.preload.json`)과
+         *         합친 HLOD 메시(`<씬>.hlod.mesh`)도 굽지만 쓴 수에는 세지 않는다. 스테이징 폴더가 비었거나, 모든 타입 공급자가 등록을 끝내기
+         *         전(`TypeRegistry::isEveryModuleTypeRegistered` — 기동 단계 `ModuleLoadStage` 전)에 부르면 아무것도 하지 않고 실패 하나로 센다.
          * @details 산출물을 소스 옆에 두지 않습니다 — 소스 실행은 쿠킹본을 읽지 않지만(`ContentSource::Source`), 소스 트리에 낡은 `.bin` 을 남기지 않는다.
          *          프리팹은 같은 실행에서 `PrefabCooker::cookAll` 가 쿠킹합니다. 실패를 세지 않으면 배포본(또는 `-cooked-content`)이 그 씬을 열 때에야
          *          "Cooked content requires the cooked scene" 으로 멈춘다.
          *          씬 작업의 입력은 씬이 지어지며 읽은 모든 것(씬, 프리팹, 그 프리팹의 중첩 원본 …)이다. 프리팹 하나를 고치면 그것을 쓰는 씬만 다시 베이크한다.
          */
-        static uint32 cookAllScenes( const SceneEngineSubsystems& services, const AbsolutePath& sourceRoot, const AbsolutePath& cookedDir, const CookCache& cookCache,
-                                     uint64 reflectionDigest, const ShippedRenderFeatureCheck& featureCheck, uint32& outFailedCount );
+        static CookStageResult cookAllScenes( const CookStageContext& context );
     };
 
 } // namespace sw

@@ -5,10 +5,10 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 
+#include "Foundation/Compression/CompressionCodecInfo.h"
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"
 #include "Foundation/Compression/CompressionStream.h"
 #include "Foundation/Compression/ICompressionCodec.h"
-#include "Foundation/Compression/RLECompressionCodec.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Compression/CompressionCodecRegistrySubsystemTestAccess.h"
 #include "Unit/Foundation/Compression/ScopedActiveCodecRegistry.h"

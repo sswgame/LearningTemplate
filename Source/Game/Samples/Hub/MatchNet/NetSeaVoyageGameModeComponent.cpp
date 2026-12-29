@@ -55,9 +55,9 @@ namespace sw
         PROPERTY( Category = "Net", DisplayName = "Send Interval", Tooltip = "Seconds between two ship states the host sends", Min = 0.02, Units = s )
         Duration _netSendInterval{ Duration::fromMilliseconds( 100 ) };
         PROPERTY( NoSave )
-        HubMatchNetSession _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
+        HubMatchNetSession<SeaVoyageSnapshot, SeaCrewInput> _session; ///< 넷 세션이 열렸을 때의 처리기. 판 상태가 아니라 세이브에 싣지 않는다
         PROPERTY( NoSave )
-        vector<HubSeaCrewInput> _listCrewInput; ///< 서버: 이번 걸음에 꺼낸 선원 조작
+        vector<HubReceivedInput<SeaCrewInput>> _listCrewInput; ///< 서버: 이번 걸음에 꺼낸 선원 조작
         PROPERTY( NoSave )
         vector<int32> _listConnection; ///< 서버: 이번 상태를 받을 연결
         PROPERTY( NoSave )
@@ -98,15 +98,15 @@ namespace sw
     void NetSeaVoyageGameModeComponent::updateMatch( GameSeconds frameTime )
     {
         // 호스트의 상태가 있으면 이쪽 규칙을 돌리지 않는다. 판이 맞지 않는 상태(카탈로그가 다른 빌드)는 메시지 판이 이미 끊는다.
-        const SeaVoyageSnapshot* const pRemote = _session.findRemoteSea();
+        const SeaVoyageSnapshot* const pRemote = _session.findRemote();
         if ( pRemote != nullptr && applyHostSnapshot( *pRemote, _netSendInterval ) )
         {
             sendInput( frameTime );
             predictPlayer( frameTime, _sentInput ); // 보낸 값으로 걷는다 — 아직 보내지 않은 조작으로 앞서 가면 호스트와 어긋난다
             return;
         }
-        _session.takeSeaInputs( _listCrewInput );
-        for ( const HubSeaCrewInput& remote : _listCrewInput )
+        _session.takeInputs( _listCrewInput );
+        for ( const HubReceivedInput<SeaCrewInput>& remote : _listCrewInput )
         {
             if ( remote._bLeft == SW_TRUE )
                 releaseCrew( remote._connection );
@@ -124,7 +124,7 @@ namespace sw
         for ( const int32 connectionID : _listConnection )
         {
             writeCrewReply( connectionID, snapshot );
-            _session.sendSea( connectionID, snapshot, isMatchEnded() );
+            _session.sendTo( connectionID, snapshot, isMatchEnded() );
         }
     }
 
@@ -136,7 +136,7 @@ namespace sw
         const bool         bNew  = input.hasCommand() || input.hasDifferentStick( _sentInput );
         if ( _session.isClient() == false || _inputPacer.isDue( bNew ) == false )
             return;
-        if ( _session.sendSeaInput( input ) == false )
+        if ( _session.sendInput( input ) == false )
             return; // 신뢰 창이 찼다 — 요청을 든 채 다음 걸음에 다시 올린다
         clearCrewRequests();
         _sentInput = input;
@@ -145,7 +145,7 @@ namespace sw
 
     optional<int32> NetSeaVoyageGameModeComponent::findNetSnapshotTick() const
     {
-        const SeaVoyageSnapshot* const pSnapshot = _session.findRemoteSea();
+        const SeaVoyageSnapshot* const pSnapshot = _session.findRemote();
         return pSnapshot != nullptr ? optional<int32>( static_cast<int32>( pSnapshot->_tick ) ) : nullopt;
     }
 } // namespace sw

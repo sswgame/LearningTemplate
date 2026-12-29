@@ -25,6 +25,7 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevContext.h"
+#include "Game/Samples/Hub/Online/HubGuildModel.h"
 
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Reflection/EnumNameCache.h"

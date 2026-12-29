@@ -124,7 +124,6 @@ namespace sw
         void               requestRefresh( EconomyClient& economy ) const;
         void               previewOffer( const OfferDef& offer );
         void               endPreview();
-        string             getTypedText() const; ///< 열린 화면의 글 칸. 화면이 없으면 빈 글
         [[nodiscard]] bool isMarket() const;
         /** @brief 입어 보기를 입힐 외형입니다(`_previewObject`). 없으면 nullptr 입니다. */
         CharacterAppearanceComponent* findPreviewAppearance() const;
@@ -304,27 +303,12 @@ namespace sw
 
     bool HubCashShopComponent::typeText( const string& text )
     {
-        RowPanelScreen* const pScreen = findPanelScreen();
-        return pScreen != nullptr && pScreen->setInputText( text );
-    }
-
-    string HubCashShopComponent::getTypedText() const
-    {
-        RowPanelScreen* const pScreen = findPanelScreen();
-        return pScreen != nullptr ? pScreen->getInputText() : string{};
+        return RowPanelScreen::setInputText( _screen, text );
     }
 
     bool HubCashShopComponent::pickAction( const string& action, int32 nth )
     {
-        if ( action.empty() )
-            return false;
-        vector<PanelRow> listRow;
-        populateRows( listRow );
-        const optional<int32> row = RowPanelScreen::findNthRow( listRow, hashed_string( action.c_str() ), nth );
-        if ( row.has_value() == false )
-            return false;
-        handleRow( *row );
-        return true;
+        return RowPanelScreen::pressNthRow<&HubCashShopComponent::populateRows, &HubCashShopComponent::handleRow>( *this, hashed_string( action.c_str() ), nth );
     }
 
     uint64 HubCashShopComponent::computeRevision() const
@@ -540,7 +524,7 @@ namespace sw
             return false;
         EconomyGiftRequest request;
         request._offerID       = findShownID( argument );
-        request._recipientName = getTypedText();
+        request._recipientName = RowPanelScreen::getInputText( _screen );
         if ( request._recipientName.empty() )
         {
             _notification = SW_LOCKEY( "HubShop", "NeedName" );
@@ -578,7 +562,7 @@ namespace sw
         EconomyClient* const pEconomy = HubCashShopComponentInternal::findEconomy();
         if ( pEconomy == nullptr )
             return false;
-        const string text   = getTypedText();
+        const string text   = RowPanelScreen::getInputText( _screen );
         int64        price  = 0;
         const bool   bPrice = StringUtil::parseInt64( text, price ) && price > 0;
         if ( bPrice == false )

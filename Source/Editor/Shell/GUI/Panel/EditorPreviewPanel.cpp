@@ -62,6 +62,8 @@ namespace sw::editor
             static constexpr const utf8* kArrSpeedLabel[]   = { "0.1x", "0.25x", "0.5x", "1x", "2x" };
             /// @brief 뷰포트 최소 높이(96 DPI 픽셀) - 창이 낮아도 미리보기가 이 높이 아래로 줄지 않는다. 패널마다 160 · 200 · 220 으로 따로 두던 값을 하나로 합쳤다.
             static constexpr EditorPx kMinViewportHeight{ 200.0f };
+            /// @brief 뷰포트 옆 편집 칸의 폭(글자 수)입니다.
+            static constexpr float32 kEditorColumns = 48.0f;
 
             static constexpr uint32  kDefaultSpeedIndex = 3;
             static constexpr float32 kPausedTimeScale   = 0.0f; ///< 멈춘 미리보기 씬의 시간 배율
@@ -125,6 +127,26 @@ namespace sw::editor
         const bool    bScrollbar = ImGui::GetScrollMaxY() > 0.0f; // 이 창에 지금 세로 스크롤바가 있다 — 그 폭은 이미 빠졌다
         const float32 width      = available.x - ( bScrollbar ? 0.0f : ImGui::GetStyle().ScrollbarSize );
         return float2{ width > 1.0f ? width : 1.0f, available.y > minHeight ? available.y : minHeight };
+    }
+
+    EditorPreviewPanel::EditorSplit EditorPreviewPanel::drawPreviewViewportBesideEditor( bool bOrbitBlocked )
+    {
+        float2        viewSize    = computeViewportFillSize();
+        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( EditorPreviewPanelInternal::kEditorColumns, 0.0f ) ).x;
+        const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
+        if ( bSideBySide )
+            viewSize._x -= editWidth + ImGui::GetStyle().ItemSpacing.x;
+        else
+            viewSize._y *= 0.5f;
+        drawPreviewViewport( viewSize, bOrbitBlocked );
+        return EditorSplit{ viewSize, bSideBySide ? SW_TRUE : SW_FALSE };
+    }
+
+    ScopedEditorChild EditorPreviewPanel::beginPreviewEditor( const EditorSplit& split, const utf8* pID )
+    {
+        if ( split._bSideBySide != SW_FALSE )
+            ImGui::SameLine();
+        return EditorWidgets::beginChild( pID, EditorSize{ EditorWidth::inherit(), EditorHeight::measured( split._viewSize._y ) }, ImGuiChildFlags_Borders );
     }
 
     void EditorPreviewPanel::drawPreviewViewport( const float2& size, bool bOrbitBlocked )

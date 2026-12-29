@@ -34,13 +34,11 @@ namespace sw::editor
      * @details 고른 방출기의 칸을 편집 사본(`ReflectedXMLDocument`)으로 고치고 저장한다. 사본을 열지 못한 효과는 저장하지 않는다(`canSaveDocument`).
      *          카탈로그 편집기(또는 바깥)에서 저장하면 파일 감시가 알리고 내용 해시가 바뀐 것을 본 이 창이 스스로 다시 읽어 다시 건다(`VFXPreviewViewModel::pollFileChanged`). Reload 는 손으로 다시 읽기다. Data 종류 중 `*.vfx.xml` 만 문서로 받는다(`canAcceptDocumentPath`).
      */
-    class VFXPreviewPanel : public EditorPreviewPanel
+    class VFXPreviewPanel : public EditorModelDocumentPanel<VFXPreviewViewModel, EditorPreviewPanel>
     {
     private:
         /// @brief 화면에 담을 반지름(미터)입니다 — 효과는 원점에 서고, 표본 효과의 불꽃이 1 m 남짓 솟는다.
         static constexpr float32 kFrameRadius = 1.5f;
-        /// @brief 방출기 편집 칸의 폭(글자 수)입니다. 창 폭이 이 두 배보다 좁으면 편집 칸이 뷰포트 아래로 내려간다.
-        static constexpr float32 kEditorColumns = 48.0f;
 
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -75,10 +73,8 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
         /** @brief 읽기가 지지 않았고 편집 사본이 열렸을 때만 저장할 수 있습니다. 사본이 없으면 원문이 빈 글이라 저장하면 효과 파일이 비워진다. */
-        bool               canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
-        bool               canAcceptDocumentPath( string_view assetPath ) const override;
-        string             captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
+        bool canSaveDocument() const override { return EditorPreviewPanel::canSaveDocument() && _model.isEditable(); }
+        bool canAcceptDocumentPath( string_view assetPath ) const override;
 
         /** @brief 미리보기 씬에 효과 오브젝트 하나(`PreviewSubject`)를 스폰합니다. */
         void populatePreviewScene( Scene& scene ) override;
@@ -87,14 +83,12 @@ namespace sw::editor
         bool tryGetPreviewFrameSphere( float3& outCenter, float32& outRadius ) const override;
 
     private:
-        ReadResult loadDocument( string_view path ) override;
         /** @brief 방출기 편집 칸(고른 방출기의 프로퍼티 · 복사 · 빼기)을 그립니다. 고칠 수 없는 효과면 까닭을 보인다. */
         void drawEmitterEditor();
 
     private:
-        VFXPreviewViewModel _model;
-        EditorPropertyGrid  _grid;
-        uint32              _autoReloadCount; ///< 파일이 바뀌어 다시 읽은 횟수
+        EditorPropertyGrid _grid;
+        uint32             _autoReloadCount; ///< 파일이 바뀌어 다시 읽은 횟수
     };
 
     SW_EDITOR_PANEL( VFXPreviewPanel, VFXPreviewPanel::kPanelID, EditorPanelCategory::Tool, VFXPreview );
@@ -117,12 +111,10 @@ namespace sw::editor
                                VFXPreviewPanel, &VFXPreviewPanel::hasPreviewTarget, Simulation );
 
     VFXPreviewPanel::VFXPreviewPanel()
-        : EditorPreviewPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _grid{}
         , _autoReloadCount{ 0 }
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() );
     }
 
     bool VFXPreviewPanel::saveDocument( AssetWriter& writer )
@@ -248,20 +240,10 @@ namespace sw::editor
             _model.syncEffect( getPreviewScene(), getLoadedAssetPath(), EditorWidgets::getEditInteraction(), isDocumentDirty() );
             _model.syncPlayback( getPreviewScene(), ImGui::GetIO().DeltaTime );
         }
-        // 왼쪽은 미리보기, 오른쪽은 고른 방출기의 편집 칸 — 좁은 창에서는 편집 칸이 뷰포트 아래로 내려간다.
-        float2        viewSize    = computeViewportFillSize();
-        const float32 editWidth   = EditorChrome::measureTextExtent( EditorTextExtent::ofText( kEditorColumns, 0.0f ) ).x;
-        const bool    bSideBySide = viewSize._x > editWidth * 2.0f;
-        if ( bSideBySide )
-            viewSize._x -= editWidth + ImGui::GetStyle().ItemSpacing.x;
-        else
-            viewSize._y *= 0.5f;
-        drawPreviewViewport( viewSize, false ); // 기즈모가 없다
+        const EditorSplit split = drawPreviewViewportBesideEditor( false ); // 기즈모가 없다
         EditorAutomationTags::record( "vfx.previewScene" );
-        if ( bSideBySide )
-            ImGui::SameLine();
         {
-            const ScopedEditorChild childScope = EditorWidgets::beginChild( "##vfxEmitterEditor", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( viewSize._y ) }, ImGuiChildFlags_Borders );
+            const ScopedEditorChild childScope = beginPreviewEditor( split, "##vfxEmitterEditor" );
             drawEmitterEditor();
         }
         EditorWidgets::drawPanelStatus( _model.getStatus().c_str() );
@@ -288,11 +270,6 @@ namespace sw::editor
     bool VFXPreviewPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         return AssetRefBase::isPathOfTarget( assetPath, VFXEffectDef::kAssetType );
-    }
-
-    ReadResult VFXPreviewPanel::loadDocument( string_view path )
-    {
-        return loadModelDocument( _model, path );
     }
 
     void VFXPreviewPanel::populatePreviewScene( Scene& scene )

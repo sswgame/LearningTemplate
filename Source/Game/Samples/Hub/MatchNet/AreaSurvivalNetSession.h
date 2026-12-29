@@ -49,6 +49,7 @@ namespace sw
         [[nodiscard]] static bool tryFromBody( const AreaSurvivalCatalog& catalog, const SurvivalCommandBody& body, SurvivalCommand& outCommand );
         static int32              findSeat( const AreaSurvivalCatalog& catalog, int32 order );
         static int32              countSlots( const AreaSurvivalCatalog& catalog );
+        static int32              getSlot( const SurvivalCommand& command ) { return command._survivor; }
         static void               setSlot( SurvivalCommand& command, int32 survivor ) { command._survivor = survivor; }
         static bool               isBotCommand( const SurvivalCommand& command ) { return command._type == SurvivalCommandType::SetBot; }
         static bool               isBot( const AreaSurvivalMatch& match, int32 survivor );
@@ -60,7 +61,6 @@ namespace sw
         }
         static SurvivalCommand makeBotCommand( int32 survivor, bool bBot );
         static bool            isEnded( const AreaSurvivalMatch& match ) { return match.isEnded(); }
-        static void            reportHandlerTaken();
         static void            reportSeated( int32 connectionID, int32 survivor );
         static void            reportPeerLeft( int32 connectionID );
         static void            reportDesync( uint32 step );

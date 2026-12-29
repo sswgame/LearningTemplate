@@ -8,19 +8,15 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
-#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/Cook/CookCache.h"
 #include "Dev/Tools/Cook/CookReflectionDigest.h"
+#include "Dev/Tools/Cook/CookStage.h"
 #include "Dev/Tools/Cook/IShaderCookProvider.h"
-#include "Dev/Tools/Cook/LocalizationCooker.h"
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackPatchBuilder.h"
-#include "Dev/Tools/Cook/PrefabCooker.h"
 #include "Dev/Tools/Cook/SceneCooker.h"
-#include "Dev/Tools/Cook/SceneNavigationCooker.h"
-#include "Dev/Tools/Cook/VertexAnimationCooker.h"
 #include "Dev/Tools/DevToolsArguments.h"
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
@@ -55,7 +51,7 @@ namespace sw
         struct CookCommandletsInternal
         {
             /**
-             * @brief 씬 · 프리팹 · VAT · 내비메시 · 이진 번역 표를 @p cookedDir 에 베이크합니다. 하나라도 실패하면 false 입니다. 모두 성공하면 이번 쿠킹이 요청하지 않은 옛 출력(사라진 소스의 것)을 스테이징에서 지웁니다.
+             * @brief 등록된 쿠킹 단계(`CookStage` — 씬 · 프리팹 · VAT · 내비메시 · 이진 번역 표)를 모두 @p cookedDir 에 베이크합니다. 하나라도 실패하면 false 입니다. 모두 성공하면 이번 쿠킹이 요청하지 않은 옛 출력(사라진 소스의 것)을 스테이징에서 지웁니다.
              * @details 씬 오브젝트 상태를 바이너리로 구우려면 리플렉션이 필요하고, 그것은 엔진 안에만 있다. 형식과 규칙을 쓰는 곳이 엔진 하나다.
              *          @p bCrowdSettingsLoaded 가 거짓이면 코드 기본 프레임율로 베이크하지 않고 VAT 베이크를 실패로 센다(군중 표는 쿠킹 세션 전에 읽는다 — 작업 키의 설정이다).
              *          @p featureCheck 는 세션 밖에서 한 번 구한 렌더 기능 대조다(팩을 구우면 팩이 담는 원본으로 좁힌다). 씬 · 프리팹 쿠킹이 같은 값을 쓴다.
@@ -63,45 +59,15 @@ namespace sw
             [[nodiscard]] static bool cookScenes( const AbsolutePath& cookedDir, const CookCache& cookStore, const uint64 reflectionDigest, const AnimationCrowdSettings& crowdSettings,
                                                   bool bCrowdSettingsLoaded, const ShippedRenderFeatureCheck& featureCheck )
             {
-                const AbsolutePath contentRoot      = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
-                uint32             sceneFailedCount = 0;
+                const AbsolutePath contentRoot = engine::EngineScopeUtil::getSubsystem<AssetPaths>().getRootFolderPath();
                 // 쿠킹용 씬도 런타임 씬과 같은 엔진 서비스 묶음(씬 매니저의 것 — 의존 칸에 있다)으로 짓는다.
                 const SceneEngineSubsystems& sceneServices = engine::EngineScopeUtil::getSubsystem<SceneSubsystem>().getSceneEngineSubsystems();
-                // 쿠커별 시간(`Headless.CookStageTimes`) — 씬 쿠킹 병렬화가 빌드 시간을 줄일 수 있는지의 근거다.
-                Stopwatch    stageStopwatch;
-                const uint32 sceneCount        = SceneCooker::cookAllScenes( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, featureCheck, sceneFailedCount );
-                const int64  sceneMs           = stageStopwatch.getElapsed().toMilliseconds();
-                uint32       prefabFailedCount = 0;
-                stageStopwatch.restart();
-                const uint32 prefabCount                = PrefabCooker::cookAll( contentRoot, cookedDir, cookStore, reflectionDigest, featureCheck, prefabFailedCount );
-                const int64  prefabMs                   = stageStopwatch.getElapsed().toMilliseconds();
-                uint32       vertexAnimationFailedCount = bCrowdSettingsLoaded ? 0u : 1u;
-                stageStopwatch.restart();
-                const uint32 vertexAnimationCount =
-                    bCrowdSettingsLoaded
-                        ? VertexAnimationCooker::cookAll( contentRoot, cookedDir, crowdSettings._vertexAnimationFramesPerSecond, cookStore, vertexAnimationFailedCount )
-                        : 0u;
-                const int64 vertexAnimationMs = stageStopwatch.getElapsed().toMilliseconds();
-                // 내비메시 — 표면이 놓인 씬마다 런타임 베이크와 같은 함수로 `<씬>.navmesh` 를 쓴다.
-                uint32 navMeshFailedCount = 0;
-                stageStopwatch.restart();
-                const uint32 navMeshCount = SceneNavigationCooker::cookAll( sceneServices, contentRoot, cookedDir, cookStore, reflectionDigest, navMeshFailedCount );
-                const int64  navMeshMs    = stageStopwatch.getElapsed().toMilliseconds();
-                // 이진 번역 표 — 배포본은 저작 XML 대신 조회 사슬의 표만 읽는다(감사 A-16).
-                uint32 localizationFailedCount = 0;
-                stageStopwatch.restart();
-                const uint32 localizationCount = LocalizationCooker::cookAll( contentRoot, cookedDir, cookStore, localizationFailedCount );
-                SW_LOG_INFO_ID( "Headless.CookStageTimes", "Cook stage times: scenes %# ms, prefabs %# ms, vertex animations %# ms, navmeshes %# ms, localization tables %# ms", sceneMs,
-                                prefabMs, vertexAnimationMs, navMeshMs, stageStopwatch.getElapsed().toMilliseconds() );
-                SW_LOG_INFO_ID( "Headless.CookedScenesFailuresPrefabs", "Cooked %# scenes (%# failures), %# prefabs (%# failures), %# vertex animations (%# failures), "
-                                                                        "%# navmeshes (%# failures), %# localization tables (%# failures).",
-                                sceneCount, sceneFailedCount, prefabCount, prefabFailedCount, vertexAnimationCount,
-                                vertexAnimationFailedCount, navMeshCount, navMeshFailedCount, localizationCount, localizationFailedCount );
-                const bool bFailed = sceneCount == 0 || sceneFailedCount > 0 || prefabFailedCount > 0 || vertexAnimationFailedCount > 0 ||
-                                     navMeshFailedCount > 0 || localizationFailedCount > 0;
-                if ( bFailed )
+                CookStageContext             stageContext{ contentRoot, cookedDir, cookStore, sceneServices, featureCheck, reflectionDigest };
+                if ( bCrowdSettingsLoaded )
+                    stageContext._vertexAnimationFramesPerSecond = crowdSettings._vertexAnimationFramesPerSecond;
+                if ( CookStage::runAll( stageContext ) == false )
                     return false;
-                // 사라진 소스의 옛 쿠킹본이 스테이징에 남으면 팩에 실린다 — 다섯 쿠커가 모두 성공한 뒤에만(돌지 않은 쿠커의 출력을 지우지 않게) 요청에 없는 출력을 치운다.
+                // 사라진 소스의 옛 쿠킹본이 스테이징에 남으면 팩에 실린다 — 모든 단계가 성공한 뒤에만(돌지 않은 쿠커의 출력을 지우지 않게) 요청에 없는 출력을 치운다.
                 uint32       removeFailedCount = 0;
                 const uint32 removedCount      = cookStore.removeUnrequestedOutputs( cookedDir, removeFailedCount );
                 SW_LOG_INFO_ID( "Headless.RemovedUnrequestedOutputs", "Removed %# unrequested cooked outputs (%# failures).", removedCount, removeFailedCount );

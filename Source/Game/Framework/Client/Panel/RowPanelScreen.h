@@ -118,10 +118,27 @@ namespace sw
             return pressRow( owner, listRow, row );
         }
 
-        /** @brief 문서의 글 칸 `Input`(`TextInputWidget`) 글입니다. 글 칸이 없는 문서면 빈 글입니다. */
-        string getInputText() const;
-        /** @brief 글 칸에 @p text 를 넣습니다(사람이 친 것과 같은 자리 — 자동화가 씁니다). 글 칸이 없으면 false 입니다. */
-        [[nodiscard]] bool setInputText( string_view text );
+        /**
+         * @brief @p owner 의 @p kFillRows 로 지금 줄을 다시 만들어, 명령이 @p command 인 @p nth 번째(0 부터) 줄의 자리를 @p kRowClicked 에 넘깁니다.
+         * @details 누름을 따로 받는 화면(`openOwned<채우기, 누름>`)을 자동화가 누르는 자리다. 줄의 켜짐은 보지 않는다 — 받은 쪽이 거절한다.
+         * @return 그런 줄이 없으면 false 입니다.
+         */
+        template <auto kFillRows, auto kRowClicked, typename TOwner>
+        [[nodiscard]] static bool pressNthRow( TOwner& owner, const hashed_string& command, int32 nth )
+        {
+            vector<PanelRow> listRow;
+            ( owner.*kFillRows )( listRow );
+            const optional<int32> row = findNthRow( listRow, command, nth );
+            if ( row.has_value() == false )
+                return false;
+            ( owner.*kRowClicked )( *row );
+            return true;
+        }
+
+        /** @brief 연 화면 @p screen 의 글 칸 `Input`(`TextInputWidget`) 글입니다. 화면이 닫혔거나 글 칸이 없는 문서면 빈 글입니다. */
+        static string getInputText( const UIOwnedScreen& screen );
+        /** @brief 연 화면 @p screen 의 글 칸에 @p text 를 넣습니다(사람이 친 것과 같은 자리 — 자동화가 씁니다). 화면이 닫혔거나 글 칸이 없으면 false 입니다. */
+        [[nodiscard]] static bool setInputText( const UIOwnedScreen& screen, string_view text );
 
     private:
         /** @brief 화면을 엽니다. 열지 못하면 무효 핸들입니다. */

@@ -30,7 +30,7 @@
 namespace sw::editor
 {
     /** @class CollisionResponsePanel @brief 파일 머리말 참고. */
-    class CollisionResponsePanel : public EditorDocumentPanel
+    class CollisionResponsePanel : public EditorModelDocumentPanel<CollisionResponseEditModel>
     {
     private:
         static constexpr int32 kMaxTableColumn  = 64; ///< ImGui 표 열의 상한 — 채널 · 프로필은 32 이하라 넘지 않는다
@@ -48,44 +48,32 @@ namespace sw::editor
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
         bool               canAcceptDocumentPath( string_view assetPath ) const override;
-        string             captureDocumentText() const override { return _model.captureText(); }
-        [[nodiscard]] bool applyDocumentText( string_view text ) override { return _model.applyText( text ); }
 
     private:
-        ReadResult loadDocument( string_view path ) override;
-
         /** @brief 프로필 × 채널 격자입니다. 칸을 누르면 다음 응답으로 돌린다. 채널 기본을 쓰는 칸은 흐리게 보인다. */
         void drawResponseGrid();
         /** @brief 프로필 쌍의 결과 응답(약한 쪽)입니다 — 읽기만 한다. */
         void drawPairTable();
 
     private:
-        CollisionResponseEditModel _model;
-        vector<EditorTableColumn>  _listTableColumn;    ///< 격자 · 쌍 표의 열 머리글. 프레임마다 지우고 다시 채워 저장 공간을 다시 쓴다
-        uint8                      _bOpenRequested : 1; ///< 연 문서가 없어 프로젝트 물리 설정을 한 번 열었다
-        [[maybe_unused]] uint8     _reserved       : 7;
+        vector<EditorTableColumn> _listTableColumn;    ///< 격자 · 쌍 표의 열 머리글. 프레임마다 지우고 다시 채워 저장 공간을 다시 쓴다
+        uint8                     _bOpenRequested : 1; ///< 연 문서가 없어 프로젝트 물리 설정을 한 번 열었다
+        [[maybe_unused]] uint8    _reserved       : 7;
     };
 
     SW_EDITOR_PANEL( CollisionResponsePanel, CollisionResponsePanel::kPanelID, EditorPanelCategory::Tool, CollisionResponse );
 
     CollisionResponsePanel::CollisionResponsePanel()
-        : EditorDocumentPanel( EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus )
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ EditorAssetTypeIDs::kData }, EditorDocumentLoadPolicy::OnFocus }
         , _listTableColumn{}
         , _bOpenRequested{ SW_FALSE }
         , _reserved{ 0 }
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다
     }
 
     bool CollisionResponsePanel::canAcceptDocumentPath( string_view assetPath ) const
     {
         return AssetRefBase::isPathOfTarget( assetPath, PhysicsSettings::kAssetType );
-    }
-
-    ReadResult CollisionResponsePanel::loadDocument( string_view path )
-    {
-        return loadModelDocument( _model, path );
     }
 
     bool CollisionResponsePanel::saveDocument( AssetWriter& writer )

@@ -54,6 +54,14 @@ namespace sw::editor
      */
     class SW_EDITOR_API EditorPreviewPanel : public EditorDocumentPanel
     {
+    protected:
+        /** @brief 뷰포트와 편집 칸을 나눈 자리입니다(`drawPreviewViewportBesideEditor` 가 정하고 `beginPreviewEditor` 가 쓴다). */
+        struct EditorSplit
+        {
+            float2 _viewSize{};              ///< 그린 뷰포트의 크기(이번 프레임에 잰 화면 px). 편집 칸은 높이가 같다
+            uint8  _bSideBySide{ SW_FALSE }; ///< 편집 칸이 뷰포트 오른쪽이다. 아니면 아래다
+        };
+
     public:
         ~EditorPreviewPanel() override;
 
@@ -109,6 +117,13 @@ namespace sw::editor
          *          오가며 렌더 타깃을 다시 만들었다). 미리보기 패널마다 같은 세 줄을 따로 적던 것을 이 한 곳으로 모았다.
          */
         float2 computeViewportFillSize() const;
+        /**
+         * @brief 남은 공간을 뷰포트와 고른 항목의 편집 칸으로 나누고 뷰포트를 그립니다. 창 폭이 편집 칸의 두 배보다 좁으면 편집 칸은 뷰포트 아래로 내려갑니다.
+         * @details 뷰포트 위에 겹쳐 그릴 것과 자동화 표식은 이 호출과 `beginPreviewEditor` 사이에 둡니다. @p bOrbitBlocked 는 `drawPreviewViewport` 와 같습니다.
+         */
+        [[nodiscard]] EditorSplit drawPreviewViewportBesideEditor( bool bOrbitBlocked );
+        /** @brief 나눈 자리 @p split 에 편집 칸(자식 창 @p pID)을 엽니다. 범위 끝에서 닫힙니다. */
+        [[nodiscard]] static ScopedEditorChild beginPreviewEditor( const EditorSplit& split, const utf8* pID );
         /** @brief 모듈 리로드로 맡아 둔 미리보기 상태가 남아 있으면 저장 앞에 되돌립니다 — 컴포넌트가 빠진 씬을 저장하지 않는다. */
         [[nodiscard]] bool prepareDocumentForSave() override;
 

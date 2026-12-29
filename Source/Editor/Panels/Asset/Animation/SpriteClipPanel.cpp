@@ -47,7 +47,7 @@ namespace sw::editor
      * @details 문서는 런타임 타입 `SpriteClipAsset` 하나입니다 — 게임이 읽는 것과 같은 파서 · 같은 구조체를 편집합니다.
      *          문서 상태와 명령은 `SpriteClipViewModel`(Model/, ImGui 없음)이 들고, 이 창은 그리기 · 아틀라스 썸네일 · 문서 dirty · 되돌리기 기록만 맡는다.
      */
-    class SpriteClipPanel : public EditorDocumentPanel
+    class SpriteClipPanel : public EditorModelDocumentPanel<SpriteClipViewModel>
     {
     public:
         /** @brief 패널 id 입니다. 등록(`SW_EDITOR_PANEL`)과 조회(`EditorPanelCollectionSubsystem::findPanel<…>` · `setPanelOpen<…>`)가 모두 이 상수에서 온다. */
@@ -77,9 +77,7 @@ namespace sw::editor
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
         /** @brief 포커스한 이미지가 아니라 곁 클립 파일(`SpriteClipViewModel::computeClipPath`)에 쓴다. 이미지로 연 클립의 저장은 다른 이름 저장이다. */
-        string             getSaveAssetPath() const override { return SpriteClipViewModel::computeClipPath( getLoadedAssetPath() ); }
-        string             captureDocumentText() const override;
-        [[nodiscard]] bool applyDocumentText( string_view text ) override;
+        string getSaveAssetPath() const override { return SpriteClipViewModel::computeClipPath( getLoadedAssetPath() ); }
 
     private:
         /** @brief 아틀라스 경로 입력, 불러오기 · 저장 단추입니다. */
@@ -109,11 +107,10 @@ namespace sw::editor
         /** @brief 고른 프레임 가장자리의 화면 자리(자동화 표시 `spriteClip.frameEdge.<left|top|right|bottom>`)를 적고, @p mouse 가 가까운 가장자리를 돌려줍니다. 없으면 비어 있습니다. */
         optional<SpriteFrameEdge> findFrameEdgeNear( const float2& imageMin, float32 side, const float2& mouse ) const;
 
-        /** @brief 문서를 읽어 내용을 채웁니다. 읽음 표시는 기반이 결과로 합니다(`EditorDocumentPanel::reloadDocument`). */
+        /** @brief 문서를 읽어 내용을 채웁니다. 빈 경로도 모델에 넘긴다 — 연 문서가 없으면 기본 아틀라스의 새 클립으로 시작한다. */
         ReadResult loadDocument( string_view path ) override;
 
     private:
-        SpriteClipViewModel       _model;
         EditorThumbnailCache      _atlasThumbnail;
         float2                    _dragStartUV;     ///< 아틀라스 끌기를 시작한 uv
         optional<SpriteFrameEdge> _dragEdge;        ///< 끄는 가장자리. 비어 있으면 사각형 끌기거나 끌지 않는다
@@ -168,15 +165,13 @@ namespace sw::editor
     }
 
     SpriteClipPanel::SpriteClipPanel()
-        : EditorDocumentPanel{ EditorAssetType{ SpriteClipAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
-        , _model{}
+        : EditorModelDocumentPanel{ EditorAssetType{ SpriteClipAsset::kAssetType }, EditorDocumentLoadPolicy::OnFocus }
         , _atlasThumbnail{}
         , _dragStartUV{}
         , _dragEdge{}
         , _bAtlasPress{ SW_FALSE }
         , _bEdgeMoved{ SW_FALSE }
     {
-        _model.setDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
     }
 
     void SpriteClipPanel::drawDocumentContent()
@@ -571,15 +566,5 @@ namespace sw::editor
         // 포커스한 이미지로 연 클립은 이미지 옆의 새 클립 파일로 저장한다 - 이미지를 덮어쓰면 안 된다. 이미지 옆에 이미 클립이 있으면 기반이 거절하고(빈 새 클립이 그 파일을 지운다),
         // 쓰고 나면 그 파일이 열린 문서다(`getSaveAssetPath`).
         return _model.saveDocument( writer, getSaveAssetPath() );
-    }
-
-    string SpriteClipPanel::captureDocumentText() const
-    {
-        return _model.captureText();
-    }
-
-    bool SpriteClipPanel::applyDocumentText( string_view text )
-    {
-        return _model.applyText( text );
     }
 } // namespace sw::editor

@@ -1,21 +1,23 @@
 /**
  * @file HubMatchNetSession.h
- * @brief 허브 미니게임 넷(배틀로얄 · 메카 아레나 · 비대칭 호러 · 항해 · 레이드)의 호스트 권위 상태를 같은 세션의 클라이언트에 알리는 넷 메시지 표와 처리기입니다.
+ * @brief 허브 미니게임(배틀로얄 · 메카 아레나 · 비대칭 호러 · 항해 · 레이드)의 호스트 권위 상태를 같은 세션의 클라이언트에 알리는 넷 메시지 표와 처리기입니다.
  * @details 서버(리슨 호스트)의 판이 상태를 주기로 보내고, 붙은 클라이언트는 마지막 값을 들고 있다. 클라이언트가 올리는 것은 항해 선원 · 레이드 공격대원의 조작뿐이고 요청 상한(`NetRequestLimit`)과 대기 상한을 건다.
- *          - 레이드의 판(`BossRaidSnapshot`)은 연결마다 그 연결이 맡은 공격대원 번호와 함께 보낸다. 조작이 어느 공격대원의 것인지는 보낸 연결이 정한다(메시지의 값을 믿지 않는다).
- *          - 배틀로얄 자기장은 원 상태(`BattleRoyaleZoneState`)만 싣는다. 설정과 시드는 양쪽이 같다고 보므로 클라이언트가 자기 판의 자기장을 본으로 삼아 덮는다.
+ *          - **판을 더할 때 고치는 곳은 표(`HubMatchNetMessage::Table`)의 줄 하나다.** 판의 디렉터가 `HubMatchNetSession<상태, 조작>` 을 들고, 보내기 · 받기 · 들고 있기는 이 템플릿 하나가 한다.
+ *          - 표는 게임마다 나누지 않는다. 라우터는 표의 판이 다른 상대를 바로 끊으므로, 씬마다 다른 표를 달면 다음 판으로 옮기는 동안 두 쪽이 다른 표를 든 순간에 끊긴다.
+ *          - 배틀로얄 자기장은 원 상태(`BattleRoyaleZoneState`)만 싣는다(설정과 시드는 양쪽이 같다).
  *          - 메카 · 호러 스냅샷은 `makeSnapshot` 결과(`REFLECT` 레이아웃)를 그대로 싣는다. 화면용으로 양자화한 값이라 판 상태로 복원하지 않는다(`MechArenaSnapshot` 설명).
- *          - 항해 상태(`SeaVoyageSnapshot`)는 연결마다 그 선원의 조작을 어디까지 치렀는지와 함께 보내고, 클라이언트가 자기 판에 덮는다(`SeaVoyageSimulation::applySnapshot`).
+ *          - 항해 상태(`SeaVoyageSnapshot`)와 레이드 판(`BossRaidSnapshot`)은 연결마다 다른 칸(조작을 어디까지 치렀는지 · 맡은 자리)이 있어 디렉터가 연결마다 채워 보낸다(`sendTo`).
  *          - 월드 범위 표(`NetWorldMessageTable`)라 서버가 씬을 바꾸면 앞 월드의 메시지는 라우터가 버린다. 영역 자리는 `HubNetMessageRange` 가 정한다.
  *          - 판마다 한 처리기만 단다. 혼자 하는 판(넷 세션 없음)이면 아무것도 하지 않는다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
-#include "Core/Delegate/Subscription.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
@@ -25,45 +27,80 @@
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSnapshot.h"
 #include "Game/Framework/Kits/Genre/Action/SeaVoyage/SeaVoyageSnapshot.h"
 #include "Game/Framework/Kits/Genre/Horror/AsymmetricHorror/AsymmetricHorrorSnapshot.h"
+#include "Game/Framework/Runtime/Base/Network/NetMatchLink.h"
 #include "Game/Samples/Hub/Network/HubNetMessageRange.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/Message/NetMessageWriter.h"
 #include "Foundation/Network/NetProtocol.h"
 
+#include <type_traits>
+
 namespace sw
 {
-    class NetSessionSubsystem;
-
     /**
-     * @brief 허브 판 상태 메시지의 표입니다. 상태는 서버 → 클라이언트, 항해 선원의 조작(`SeaInput`)과 레이드 공격대원의 조작(`RaidInput`)만 클라이언트 → 서버입니다. 스냅샷은 신뢰 순서 채널이라(255 개 목록이 한 패킷을 넘을 수 있다) 보내는 간격을 판 디렉터가 늦춘다.
+     * @brief 허브 판 상태 메시지의 표입니다. 본문 형식이 곧 이름표입니다. 상태는 서버 → 클라이언트, 조작은 클라이언트 → 서버입니다. 스냅샷은 신뢰 순서 채널이라(255 개 목록이 한 패킷을 넘을 수 있다) 보내는 간격을 판 디렉터가 늦춘다.
      */
     struct HubMatchNetMessage
     {
+        template <typename TState, uint8 kOffset>
+        using StateRow = NetMessageBodyDesc<TState, kOffset, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, TState>;
+        template <typename TInput, uint8 kOffset>
+        using InputRow = NetLimitedMessageDesc<NetMessageBodyDesc<TInput, kOffset, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, TInput>, NetRequestLimit::kCommand>;
+
         using Table = NetWorldMessageTable<HubNetMessageRange::kMatch,
-                                           NetMessageBodyDesc<struct HubMatchNetZoneMessage, 0, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, BattleRoyaleZoneState>,
-                                           NetMessageBodyDesc<struct HubMatchNetMechMessage, 1, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, MechArenaSnapshot>,
-                                           NetMessageBodyDesc<struct HubMatchNetHorrorMessage, 2, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, AsymmetricHorrorSnapshot>,
-                                           NetMessageBodyDesc<struct HubMatchNetSeaMessage, 3, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, SeaVoyageSnapshot>,
-                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct HubMatchNetSeaInputMessage, 4, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, SeaCrewInput>, NetRequestLimit::kCommand>,
-                                           NetMessageBodyDesc<struct HubMatchNetRaidMessage, 5, NetMessageDirection::ToClient, NetChannelType::ReliableOrdered, BossRaidSnapshot>,
-                                           NetLimitedMessageDesc<NetMessageBodyDesc<struct HubMatchNetRaidInputMessage, 6, NetMessageDirection::ToServer, NetChannelType::ReliableOrdered, BossRaidMemberInput>, NetRequestLimit::kCommand>>;
+                                           StateRow<BattleRoyaleZoneState, 0>,
+                                           StateRow<MechArenaSnapshot, 1>,
+                                           StateRow<AsymmetricHorrorSnapshot, 2>,
+                                           StateRow<SeaVoyageSnapshot, 3>,
+                                           InputRow<SeaCrewInput, 4>,
+                                           StateRow<BossRaidSnapshot, 5>,
+                                           InputRow<BossRaidMemberInput, 6>>;
+
+        /** @brief 클라이언트가 판의 월드를 떠났다고 로그 하나를 남깁니다. 두 프로세스 시나리오가 호스트를 끝내는 신호다. */
+        static void reportPeerLeft( int32 connectionID );
     };
 
-    /** @brief 서버가 받은 레이드 공격대원의 조작 하나입니다. 공격대원 번호는 보낸 연결의 자리다(메시지에 실리지 않는다). */
-    struct HubRaidMemberInput
+    /** @brief 클라이언트가 조작을 올리지 않는 판의 자리입니다(`HubMatchNetSession` 의 둘째 인자). */
+    struct HubMatchNoInput
     {
-        BossRaidMemberInput _input{};
-        int32               _member{ 0 };
     };
 
-    /** @brief 서버가 받은 항해 선원의 조작 하나이거나, 그 선원이 떠났다는 알림입니다. */
-    struct HubSeaCrewInput
+    /** @brief 서버가 받은 조작 하나이거나, 그 연결이 떠났다는 알림입니다. */
+    template <typename TInput>
+    struct HubReceivedInput
     {
-        SeaCrewInput _input{};
-        int32        _connection{ 0 };
-        uint8        _bLeft{ SW_FALSE }; ///< 떠났다 — `_input` 은 비어 있다
+        TInput _input{};
+        int32  _connection{ 0 };
+        uint8  _bLeft{ SW_FALSE }; ///< 떠났다 — `_input` 은 비어 있다
+    };
+
+    /**
+     * @class HubRemoteSeatTable
+     * @brief 서버가 원격 연결에 맡긴 자리입니다. 0 번은 호스트이고 원격은 온 차례대로 빈 번호 가운데 가장 앞을 맡습니다.
+     */
+    class HubRemoteSeatTable
+    {
+    public:
+        /** @brief @p connectionID 의 자리입니다. 없으면 @p seatCount 안의 빈 번호를 맡깁니다. 자리가 다 찼으면 `constant::invalid_index::kInt32` 입니다. */
+        int32 assign( int32 connectionID, int32 seatCount );
+        /** @brief @p connectionID 의 자리입니다. 맡은 적이 없으면 `constant::invalid_index::kInt32` 입니다. */
+        int32 getSeat( int32 connectionID ) const;
+        bool  isSeated( int32 seat ) const { return VectorUtil::containsBy<&RemoteSeat::_seat>( _listSeat, seat ); }
+        void  release( int32 connectionID ) { (void)VectorUtil::removeSingleBy<&RemoteSeat::_connection>( _listSeat, connectionID ); }
+        void  clear() { _listSeat.clear(); }
+
+    private:
+        struct RemoteSeat
+        {
+            int32 _connection{ 0 };
+            int32 _seat{ 0 };
+        };
+
+    private:
+        vector<RemoteSeat> _listSeat{};
     };
 
     /**
@@ -105,106 +142,138 @@ namespace sw
     /**
      * @class HubMatchNetSession
      * @brief 넷 세션에 처리기를 달고(`open`), 서버면 상태를 보내고 클라이언트면 받은 마지막 값을 듭니다. 게임 스레드에서 씁니다.
+     * @tparam TState 서버가 보내는 판 상태(표의 `StateRow`)
+     * @tparam TInput 클라이언트가 올리는 조작(표의 `InputRow`). 올리지 않는 판은 비운다
      */
+    template <typename TState, typename TInput = HubMatchNoInput>
     class HubMatchNetSession
-        : public NetTableHandler<HubMatchNetSession, HubMatchNetMessage::Table, NetMessageDirection::Both>
+        : public NetTableHandler<HubMatchNetSession<TState, TInput>, HubMatchNetMessage::Table, NetMessageDirection::Both>
     {
     public:
-        HubMatchNetSession();
-        ~HubMatchNetSession() override;
+        using ReceivedInput = HubReceivedInput<TInput>;
+
+        static constexpr int32 kMaxPendingInput = 64; ///< 판이 꺼내지 않은 조작의 상한. 연결마다 센다 — 자리 없는 연결이 남의 조작을 밀어내지 않는다
+
+        HubMatchNetSession()           = default;
+        ~HubMatchNetSession() override = default;
 
         // 구독이 이 객체의 주소를 든다 — 옮기면 옛 주소를 가리킨다.
         HubMatchNetSession( const HubMatchNetSession& )            = delete;
         HubMatchNetSession& operator=( const HubMatchNetSession& ) = delete;
 
-        /**
-         * @brief 넷 세션이 열려 있으면 처리기를 답니다. 넷 세션이 없으면 혼자 하는 판이라 아무것도 하지 않고 true 입니다.
-         * @return 넷 세션은 열렸는데 이 영역을 다른 처리기가 쥐었으면 오류를 남기고 false 입니다(판을 열지 않는다).
-         */
-        [[nodiscard]] bool open();
-        void               close();
+        /** @brief 앞 판의 값을 잊고, 넷 세션이 열려 있으면 처리기를 답니다. 반환값은 `NetMatchLink::attach` 와 같습니다. */
+        [[nodiscard]] bool open()
+        {
+            close();
+            return _link.attach( *this );
+        }
+        void close()
+        {
+            _link.close();
+            _sinceSend = 0.0f;
+            reset();
+        }
+
+        /** @brief 서버가 아닌 쪽(붙은 클라이언트)이면 true 입니다. */
+        bool isClient() const { return _link.isClient(); }
 
         /**
          * @brief 보낼 차례이면 true 이고 간격을 다시 셉니다. 보낼 수 있고(`canSend`) 마지막으로 보낸 뒤 @p interval 이 지났거나 @p bFinal(판의 마지막 상태)일 때입니다.
          * @details 상태 간격은 판 디렉터의 칸이다. 받을 쪽이 없는 동안에도 시간은 쌓으므로, 그렇게 간격이 지난 뒤 클라이언트가 붙으면 첫 걸음에 바로 보낸다.
          */
-        [[nodiscard]] bool consumeSendTurn( float32 deltaSeconds, Duration interval, bool bFinal );
+        [[nodiscard]] bool consumeSendTurn( float32 deltaSeconds, Duration interval, bool bFinal )
+        {
+            _sinceSend += deltaSeconds;
+            if ( canSend() == false )
+                return false;
+            if ( _sinceSend < interval.toSecondsFloat32() && bFinal == false )
+                return false;
+            _sinceSend = 0.0f;
+            return true;
+        }
 
-        /** @brief 배틀로얄: 클라이언트가 읽을 자기장의 본(설정 · 시드가 같은 자기 판의 자기장)을 정합니다. 받은 상태가 이 위에 덮인다. */
-        void seedZone( const BattleRoyaleZone& local ) { _remoteZone = local; }
-
-        // 판 상태를 보냅니다. @p bFinal 은 판의 마지막 상태입니다 — 뒤이을 상태가 없으므로 신뢰 창이 차도 조용히 버리지 않는다.
-        void sendZone( const BattleRoyaleZone& zone, bool bFinal );
-        void sendMech( const MechArenaSnapshot& snapshot, bool bFinal );
-        void sendHorror( const AsymmetricHorrorSnapshot& snapshot, bool bFinal );
-        /** @brief 항해의 상태는 받는 선원마다 다른 칸(`_inputAck` · `_bOtherWalking`)이 있어 연결 하나(@p connectionID)에 보냅니다. 받을 연결은 `collectInWorld` 가 준다. */
-        void sendSea( int32 connectionID, const SeaVoyageSnapshot& snapshot, bool bFinal );
+        /** @brief 서버: 판 상태를 월드에 든 연결 모두에 보냅니다. @p bFinal 은 판의 마지막 상태입니다 — 뒤이을 상태가 없으므로 신뢰 창이 차도 조용히 버리지 않는다. */
+        void send( const TState& state, bool bFinal ) { sendState( NetSendTarget::all(), state, bFinal ); }
+        /** @brief 서버: 받는 연결마다 다른 칸이 있는 상태를 연결 하나에 보냅니다. 받을 연결은 `collectInWorld` 가 준다. */
+        void sendTo( int32 connectionID, const TState& state, bool bFinal ) { sendState( NetSendTarget::connection( connectionID ), state, bFinal ); }
         /** @brief 서버: 월드에 든 연결을 @p outListConnection 에 모읍니다. 보낼 수 없으면 비웁니다. */
-        void collectInWorld( vector<int32>& outListConnection ) const;
-        /** @brief 서버가 아닌 쪽(붙은 클라이언트)이면 true 입니다. */
-        bool isClient() const;
-        /** @brief 클라이언트: 선원의 조작을 서버에 보냅니다. 신뢰 창이 차 넣지 못했거나 서버 · 세션 없음이면 false 이고, 부른 쪽이 한 번짜리 요청을 들고 있다가 다시 보냅니다. */
-        [[nodiscard]] bool sendSeaInput( const SeaCrewInput& input );
-        /** @brief 서버: 지난 번 뒤에 받은 선원의 조작과 떠났다는 알림을 온 차례대로 @p outListInput 에 옮깁니다. */
-        void takeSeaInputs( vector<HubSeaCrewInput>& outListInput );
+        void collectInWorld( vector<int32>& outListConnection ) const
+        {
+            outListConnection.clear();
+            if ( canSend() )
+                _link.getPeers().collectInWorld( outListConnection );
+        }
+        /** @brief 클라이언트: 서버가 보낸 마지막 상태입니다. 받은 적이 없으면(서버이거나 혼자 하는 판 포함) nullptr 입니다. */
+        const TState* findRemote() const { return _remote.findValue(); }
 
-        /**
-         * @brief 서버: 레이드의 판 @p snapshot 을 월드에 든 연결마다 보냅니다. 연결마다 빈 공격대원(1 부터, 0 은 호스트)을 온 차례대로 맡기고 그 번호와 확인 틱을 함께 싣습니다.
-         * @param listInputAck 공격대원마다의 확인 틱(`BossRaidGameModeComponent::makeInputAcks`)입니다. 길이가 공격대원 수입니다.
-         * @details 자리가 다 찼으면 `BossRaidSnapshot::kNoMember` 를 실어 구경만 하게 한다. 떠난 연결의 자리는 `onPeerLeftWorld` 가 비운다.
-         */
-        void sendRaid( BossRaidSnapshot snapshot, const vector<uint32>& listInputAck, bool bFinal );
-        /** @brief 서버: 공격대원 @p member 를 원격 연결이 맡고 있으면 true 입니다. */
-        bool isRaidMemberSeated( int32 member ) const;
-        /** @brief 클라이언트: 공격대원의 조작을 서버에 보냅니다. false 의 뜻은 `sendSeaInput` 과 같습니다. */
-        [[nodiscard]] bool sendRaidInput( const BossRaidMemberInput& input );
-        /** @brief 서버: 지난 번 뒤에 받은 공격대원의 조작을 온 차례대로 @p outListInput 에 옮깁니다. */
-        void takeRaidInputs( vector<HubRaidMemberInput>& outListInput );
+        /** @brief 클라이언트: 조작을 서버에 보냅니다. 신뢰 창이 차 넣지 못했거나 서버 · 세션 없음이면 false 이고, 부른 쪽이 한 번짜리 요청을 들고 있다가 다시 보냅니다. */
+        [[nodiscard]] bool sendInput( const TInput& input )
+        {
+            return isClient() && _writer.template writeMessage<HubMatchNetMessage::Table, TInput>( input ) &&
+                   _writer.send( _link.getPeers(), NetSendTarget::connection( 0 ), NetSendMode::failOnFull() ) > 0;
+        }
+        /** @brief 서버: 지난 번 뒤에 받은 조작과 떠났다는 알림을 온 차례대로 @p outListInput 에 옮깁니다. */
+        void takeInputs( vector<ReceivedInput>& outListInput )
+        {
+            outListInput.clear();
+            outListInput.swap( _listInput );
+        }
 
-        /** @brief 서버가 보낸 마지막 값입니다. 받은 적이 없으면(서버이거나 혼자 하는 판 포함) nullptr 입니다. */
-        const BattleRoyaleZone*         findRemoteZone() const { return _bZoneReceived == SW_TRUE ? &*_remoteZone : nullptr; }
-        const MechArenaSnapshot*        findRemoteMech() const { return _remoteMech.findValue(); }
-        const AsymmetricHorrorSnapshot* findRemoteHorror() const { return _remoteHorror.findValue(); }
-        const SeaVoyageSnapshot*        findRemoteSea() const { return _remoteSea.findValue(); }
-        const BossRaidSnapshot*         findRemoteRaid() const { return _remoteRaid.findValue(); }
-
-        NetHandleResult receive( NetMessageKey<HubMatchNetZoneMessage>, const NetMessageContext& context, const BattleRoyaleZoneState& body );
-        NetHandleResult receive( NetMessageKey<HubMatchNetMechMessage>, const NetMessageContext& context, const MechArenaSnapshot& body );
-        NetHandleResult receive( NetMessageKey<HubMatchNetHorrorMessage>, const NetMessageContext& context, const AsymmetricHorrorSnapshot& body );
-        NetHandleResult receive( NetMessageKey<HubMatchNetSeaMessage>, const NetMessageContext& context, const SeaVoyageSnapshot& body );
-        NetHandleResult receive( NetMessageKey<HubMatchNetSeaInputMessage>, const NetMessageContext& context, const SeaCrewInput& body );
-        NetHandleResult receive( NetMessageKey<HubMatchNetRaidMessage>, const NetMessageContext& context, const BossRaidSnapshot& body );
-        NetHandleResult receive( NetMessageKey<HubMatchNetRaidInputMessage>, const NetMessageContext& context, const BossRaidMemberInput& body );
+        /** @brief 이 판의 상태는 마지막 값으로 들고 조작은 줄에 세웁니다. 표를 함께 쓰는 다른 판의 것은 버립니다. */
+        template <typename TBody>
+        NetHandleResult receive( NetMessageKey<TBody>, [[maybe_unused]] const NetMessageContext& context, [[maybe_unused]] const TBody& body )
+        {
+            if constexpr ( std::is_same_v<TBody, TState> )
+            {
+                _remote = body;
+            }
+            else if constexpr ( std::is_same_v<TBody, TInput> )
+            {
+                // 판이 꺼내지 않는 동안 쌓이지 않게 상한을 넘는 것은 버린다(다음 조작이 지금 값을 다시 싣는다)
+                if ( VectorUtil::countBy<&ReceivedInput::_connection>( _listInput, context._connectionID ) < kMaxPendingInput )
+                    _listInput.push_back( ReceivedInput{ body, context._connectionID, SW_FALSE } );
+            }
+            return NetHandleResult::Handled;
+        }
         /** @brief 새 월드입니다 — 앞 월드의 값을 잊습니다. */
-        void onWorldOpened( uint32 generation ) override;
-        /** @brief 서버 — 클라이언트가 이 월드를 떠났습니다(로그 하나를 남긴다. 두 프로세스 시나리오가 호스트를 끝내는 신호다). */
-        void onPeerLeftWorld( int32 connectionID ) override;
+        void onWorldOpened( uint32 /*generation*/ ) override { reset(); }
+        /** @brief 서버: 클라이언트가 이 월드를 떠났습니다. 아직 꺼내지 않은 그 연결의 조작은 떠났다는 알림으로 바뀝니다. */
+        void onPeerLeftWorld( int32 connectionID ) override
+        {
+            HubMatchNetMessage::reportPeerLeft( connectionID );
+            if constexpr ( std::is_same_v<TInput, HubMatchNoInput> == false )
+            {
+                // 이 알림은 상한과 무관하게 싣는다 — 버리면 판이 떠난 사람의 조작으로 계속 돈다
+                (void)VectorUtil::removeIf( _listInput, [connectionID]( const ReceivedInput& received )
+                { return received._connection == connectionID; } );
+                _listInput.push_back( ReceivedInput{ TInput{}, connectionID, SW_TRUE } );
+            }
+        }
 
     private:
         /** @brief 서버이고 월드에 들어온 클라이언트가 있으면 true 입니다(받을 쪽이 없는 메시지는 보내지 않는다). */
-        bool canSend() const;
-
-    private:
-        /** @brief 서버가 보는 원격 공격대원 하나입니다. */
-        struct RaidSeat
+        bool canSend() const { return _link.isServer() && _link.getPeers().getInWorldCount() > 0; }
+        /**
+         * @brief 상태 하나를 @p target 에 보냅니다. 도는 판은 다음 상태가 앞 것을 대신하므로 뒤처진 클라이언트의 창이 차도 연결을 닫지 않는다.
+         * @details 마지막 상태(@p bFinal)는 대신할 다음 것이 없어 신뢰 창 전체를 쓴다. 그것도 차면 연결을 닫는다 — 결과를 못 받은 채 끝나지 않는 판을 보고 있게 두지 않는다.
+         */
+        void sendState( NetSendTarget target, const TState& state, bool bFinal )
         {
-            int32 _connection{ 0 };
-            int32 _member{ 0 };
-        };
+            // 범위 밖 값이면 코덱이 오류를 남기고 false 다(보내지 않는다)
+            if ( canSend() && _writer.template writeMessage<HubMatchNetMessage::Table, TState>( state ) )
+                (void)_writer.send( _link.getPeers(), target, bFinal ? NetSendMode{} : NetSendMode::failOnFull() );
+        }
+        void reset()
+        {
+            _remote.reset();
+            _listInput.clear();
+        }
 
     private:
-        Subscription                       _handlerSubscription;
-        NetSessionSubsystem*               _pNetSession;
-        NetMessageWriter                   _writer;
-        optional<BattleRoyaleZone>         _remoteZone;
-        optional<MechArenaSnapshot>        _remoteMech;
-        optional<AsymmetricHorrorSnapshot> _remoteHorror;
-        optional<SeaVoyageSnapshot>        _remoteSea;
-        optional<BossRaidSnapshot>         _remoteRaid;
-        vector<HubSeaCrewInput>            _listSeaInput;  ///< 서버가 아직 꺼내지 않은 선원 조작
-        vector<HubRaidMemberInput>         _listRaidInput; ///< 서버가 아직 꺼내지 않은 공격대원 조작
-        vector<RaidSeat>                   _listRaidSeat;  ///< 서버: 원격 연결이 맡은 공격대원
-        float32                            _sinceSend;
-        uint8                              _bZoneReceived;
+        NetMatchLink          _link{};
+        NetMessageWriter      _writer{};
+        optional<TState>      _remote{};
+        vector<ReceivedInput> _listInput{}; ///< 서버가 아직 꺼내지 않은 조작
+        float32               _sinceSend{ 0.0f };
     };
 } // namespace sw

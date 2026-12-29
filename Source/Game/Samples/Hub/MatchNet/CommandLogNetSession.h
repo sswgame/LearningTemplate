@@ -16,12 +16,10 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Delegate/Subscription.h"
 
 #include "Engine/Network/Session/NetMessageBodyCodec.h"
-#include "Engine/Network/Session/NetSessionSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Network/NetMatchLink.h"
 #include "Game/Samples/Hub/Network/HubNetMessageRange.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
@@ -100,38 +98,36 @@ namespace sw
         [[nodiscard]] bool open( const Catalog& catalog )
         {
             close();
-            _pCatalog                              = &catalog;
-            NetSessionSubsystem* const pNetSession = GameInstanceSubsystem::findSubsystem<NetSessionSubsystem>();
-            if ( pNetSession == nullptr || pNetSession->isActive() == false )
-                return true; // 혼자 하는 판이다
-            _handlerSubscription = pNetSession->getRouter().registerHandler( this );
-            if ( _handlerSubscription.isActive() == false )
-            {
-                TTraits::reportHandlerTaken();
-                return false;
-            }
-            _pNetSession = pNetSession;
-            return true;
+            _pCatalog = &catalog;
+            return _link.attach( *this );
         }
         void close()
         {
-            _handlerSubscription.reset();
-            _pNetSession = nullptr;
+            _link.close();
             reset();
         }
 
-        bool isServer() const { return _pNetSession != nullptr && _pNetSession->getPeers().isServer(); }
-        bool isClient() const { return _pNetSession != nullptr && _pNetSession->getPeers().isServer() == false; }
-        /** @brief 클라이언트 — 서버가 정한 내 자리입니다. 아직 못 받았으면 `constant::invalid_index::kInt32` 입니다. */
-        int32 getSeatSlot() const { return _seatSlot; }
+        bool isClient() const { return _link.isClient(); }
+        /** @brief 클라이언트 — 화면이 볼 자리입니다. 자리를 받기 전에는 첫 원격 자리입니다(명령은 `sendCommand` 가 막는다). */
+        int32 getLocalSlot() const { return isSeatKnown() ? _seatSlot : TTraits::findSeat( *_pCatalog, 0 ); }
+        /** @brief 원격 플레이어의 명령이 판에 들어간 수입니다(서버 · 클라이언트 같다). 자리 0 은 호스트이고 봇은 명령을 내지 않으므로 나머지가 원격의 것이다. */
+        static int32 countRemoteCommands( const Match& match )
+        {
+            int32 count = 0;
+            for ( const Command& command : match.getCommandLog() )
+            {
+                count += TTraits::getSlot( command ) != 0 && TTraits::isBotCommand( command ) == false ? 1 : 0;
+            }
+            return count;
+        }
 
         /**
-         * @brief 클라이언트 — 명령을 서버에 보냅니다. 보내지 못하면 false 입니다.
+         * @brief 클라이언트 — 명령을 서버에 보냅니다. 아직 자리가 없거나 보내지 못하면 false 입니다.
          * @details 후보를 차례로 내고 첫 true 에서 멈추는 명령(`TTraits::isCandidateCommand`)은 @p match 의 사본이 받아들일 때만 보낸다.
          */
         [[nodiscard]] bool sendCommand( const Match& match, Command command )
         {
-            if ( isClient() == false )
+            if ( isClient() == false || isSeatKnown() == false )
                 return false;
             if ( TTraits::isCandidateCommand( command ) )
             {
@@ -142,12 +138,14 @@ namespace sw
                     return false;
             }
             return _writer.template writeMessage<typename Message::Table, CommandLogNetCommandMessage>( TTraits::makeBody( *_pCatalog, command ) ) &&
-                   _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( kServerAddress ) ) != 0;
+                   _writer.send( _link.getPeers(), NetSendTarget::connection( kServerAddress ) ) != 0;
         }
 
-        /** @brief 서버 — 빈 원격 자리를 봇에 맡기고(자리 0 은 호스트다) 원격의 요청을 판에 넣습니다. */
+        /** @brief 서버 — 빈 원격 자리를 봇에 맡기고(자리 0 은 호스트다) 원격의 요청을 판에 넣습니다. 혼자 하는 판이면 아무것도 하지 않습니다. */
         void applyRequests( Match& match )
         {
+            if ( _link.isServer() == false )
+                return;
             for ( int32 slot = 1; slot < TTraits::countSlots( *_pCatalog ); ++slot )
             {
                 const bool bBot = isSeated( slot ) == false;
@@ -160,11 +158,13 @@ namespace sw
             }
             _listReceived.clear();
         }
-        /** @brief 서버 — 아직 안 보낸 명령 기록과 걸음 수를 원격 연결에 보냅니다. */
-        void sendProgress( const vector<Command>& listLog, uint32 stepCount )
+        /** @brief 서버 — 아직 안 보낸 명령 기록과 걸음 수를 원격 연결에 보냅니다. 혼자 하는 판이면 아무것도 하지 않습니다. */
+        void sendProgress( const Match& match )
         {
-            if ( isServer() == false )
+            if ( _link.isServer() == false )
                 return;
+            const vector<Command>& listLog   = match.getCommandLog();
+            const uint32           stepCount = match.getStepCount();
             for ( RemoteSeat& seat : _listSeat )
             {
                 const NetSendTarget target = NetSendTarget::connection( seat._connection );
@@ -187,9 +187,14 @@ namespace sw
                     seat._sentStep = stepCount;
             }
         }
-        /** @brief 클라이언트 — 첫 걸음을 받을 때까지 1 초마다 `CommandLogNetJoinMessage` 를 보내고, 받은 기록을 그 걸음에 넣으며 서버의 걸음까지 흘립니다. */
-        void advanceClient( Match& match, float32 deltaSeconds )
+        /**
+         * @brief 클라이언트 — 첫 걸음을 받을 때까지 1 초마다 `CommandLogNetJoinMessage` 를 보내고, 받은 기록을 그 걸음에 넣으며 서버의 걸음까지 흘립니다.
+         * @return 클라이언트가 아니면 아무것도 하지 않고 false 입니다(판은 디렉터가 흘린다).
+         */
+        [[nodiscard]] bool advanceClient( Match& match, float32 deltaSeconds )
         {
+            if ( isClient() == false )
+                return false;
             requestJoin( deltaSeconds );
             for ( const Command& command : _listReceived )
             {
@@ -205,15 +210,13 @@ namespace sw
             {
                 match.step();
             }
+            return true;
         }
 
         NetHandleResult receive( NetMessageKey<CommandLogNetJoinMessage>, const NetMessageContext& context, const CommandLogJoinBody& /*body*/ )
         {
-            for ( const RemoteSeat& seat : _listSeat )
-            {
-                if ( seat._connection == context._connectionID )
-                    return NetHandleResult::Handled; // 다시 온 요청이다
-            }
+            if ( VectorUtil::containsBy<&RemoteSeat::_connection>( _listSeat, context._connectionID ) )
+                return NetHandleResult::Handled; // 다시 온 요청이다
             for ( int32 order = 0; TTraits::findSeat( *_pCatalog, order ) != constant::invalid_index::kInt32; ++order )
             {
                 const int32 slot = TTraits::findSeat( *_pCatalog, order );
@@ -279,18 +282,6 @@ namespace sw
         }
 
     private:
-        /** @brief 서버 — 자리 @p slot 에 원격 연결이 앉아 있으면 true 입니다. */
-        bool isSeated( int32 slot ) const
-        {
-            for ( const RemoteSeat& seat : _listSeat )
-            {
-                if ( seat._slot == slot )
-                    return true;
-            }
-            return false;
-        }
-
-    private:
         static constexpr Duration kJoinInterval  = Duration::fromMilliseconds( 1000 );
         static constexpr uint32   kNoStepSent    = 0xFFFFFFFFu;
         static constexpr int32    kServerAddress = 0; ///< 클라이언트가 보는 서버의 연결 번호
@@ -305,11 +296,15 @@ namespace sw
             uint8  _bAnnounced{ 0 };
         };
 
+        /** @brief 클라이언트 — 서버가 정한 내 자리를 받았으면 true 입니다. */
+        bool isSeatKnown() const { return _seatSlot != constant::invalid_index::kInt32; }
+        /** @brief 서버 — 자리 @p slot 에 원격 연결이 앉아 있으면 true 입니다. */
+        bool isSeated( int32 slot ) const { return VectorUtil::containsBy<&RemoteSeat::_slot>( _listSeat, slot ); }
         /** @brief 서버 — 메시지 하나를 보냅니다. 신뢰 창이 차거나 쓸 수 없는 값이면 false 이고 다음 갱신에 다시 보냅니다. */
         template <typename TKey>
         [[nodiscard]] bool trySend( const NetSendTarget& target, const typename Message::Table::template MessageOf<TKey>::Body& body )
         {
-            return _writer.template writeMessage<typename Message::Table, TKey>( body ) && _writer.send( _pNetSession->getPeers(), target, NetSendMode::failOnFull() ) != 0;
+            return _writer.template writeMessage<typename Message::Table, TKey>( body ) && _writer.send( _link.getPeers(), target, NetSendMode::failOnFull() ) != 0;
         }
         void reset()
         {
@@ -322,26 +317,25 @@ namespace sw
         }
         void requestJoin( float32 deltaSeconds )
         {
-            if ( isClient() == false || _bStepReceived == SW_TRUE )
+            if ( _bStepReceived == SW_TRUE )
                 return;
             _sinceJoin += deltaSeconds;
             if ( _sinceJoin < kJoinInterval.toSecondsFloat32() )
                 return;
             const bool bWritten = _writer.template writeMessage<typename Message::Table, CommandLogNetJoinMessage>( CommandLogJoinBody{} );
-            if ( bWritten && _writer.send( _pNetSession->getPeers(), NetSendTarget::connection( kServerAddress ) ) != 0 )
+            if ( bWritten && _writer.send( _link.getPeers(), NetSendTarget::connection( kServerAddress ) ) != 0 )
                 _sinceJoin = 0.0f;
         }
 
     private:
-        Subscription         _handlerSubscription{};
-        NetSessionSubsystem* _pNetSession{ nullptr };
-        const Catalog*       _pCatalog{ nullptr };
-        NetMessageWriter     _writer{};
-        vector<Command>      _listReceived{}; ///< 서버는 원격의 요청, 클라이언트는 서버가 받아들인 명령
-        vector<RemoteSeat>   _listSeat{};
-        uint32               _serverStep{ 0 };
-        int32                _seatSlot{ constant::invalid_index::kInt32 };
-        float32              _sinceJoin{ kJoinInterval.toSecondsFloat32() };
-        uint8                _bStepReceived{ SW_FALSE };
+        NetMatchLink       _link{};
+        const Catalog*     _pCatalog{ nullptr };
+        NetMessageWriter   _writer{};
+        vector<Command>    _listReceived{}; ///< 서버는 원격의 요청, 클라이언트는 서버가 받아들인 명령
+        vector<RemoteSeat> _listSeat{};
+        uint32             _serverStep{ 0 };
+        int32              _seatSlot{ constant::invalid_index::kInt32 }; ///< 클라이언트 — 서버가 정한 내 자리
+        float32            _sinceJoin{ kJoinInterval.toSecondsFloat32() };
+        uint8              _bStepReceived{ SW_FALSE };
     };
 } // namespace sw

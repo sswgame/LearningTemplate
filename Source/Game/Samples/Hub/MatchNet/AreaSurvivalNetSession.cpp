@@ -98,11 +98,6 @@ namespace sw
         return command;
     }
 
-    void AreaSurvivalNetTraits::reportHandlerTaken()
-    {
-        SW_LOG_ERROR_ID( "AreaSurvivalNet.HandlerTaken", "[AreaSurvivalNet] the command log message range is taken by another handler - the network match cannot start" );
-    }
-
     void AreaSurvivalNetTraits::reportSeated( int32 connectionID, int32 survivor )
     {
         SW_LOG_INFO_ID( "AreaSurvivalNet.PeerJoined", "[AreaSurvivalNet] connection %# took the remote seat of survivor %#", connectionID, survivor );
