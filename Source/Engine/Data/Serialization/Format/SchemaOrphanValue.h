@@ -18,7 +18,6 @@
 namespace sw
 {
     enum class FieldReadResult : uint8;
-    enum class CompressionCodecType : uint8; // 정의는 Foundation/Compression/CompressionCodecType.h — 이 헤더의 포함 상한 때문에 앞선언만 둔다
 
     struct PropertyInfo;
     struct TypeInfo;
@@ -80,7 +79,7 @@ namespace sw
      * @brief 리플렉션 쓰기(`BinarySerializer` · `JSONSerializer` · `XMLSerializer` 의 `serialize`)의 모드입니다. 기본값은 머리 없는 본문입니다.
      * @details 세 형식이 이 옵션 하나를 쓴다. 언리얼 `FArchive` 의 깃발, 유니티 `JsonUtility.ToJson( obj, prettyPrint )` 처럼 모드를 이름 대신 인자로 받는다.
      *          버전 머리는 바이너리에서 본문 앞 uint32, JSON 에서 첫 키 `_schemaVersion`, XML 에서 루트 속성 `_schemaVersion` 이다.
-     *          모르는 칸 다시 싣기 · 압축은 바이너리만, 들여쓰기는 JSON 만, 기본값 빼기는 XML 만 본다(형식마다 정말 다른 칸). 텍스트 쓰기에 모르는 칸 · 압축을 주면 쓰지 않고 오류다.
+     *          모르는 칸 다시 싣기는 바이너리만, 들여쓰기는 JSON 만, 기본값 빼기는 XML 만 본다(형식마다 정말 다른 칸). 텍스트 쓰기에 모르는 칸을 주면 쓰지 않고 오류다.
      */
     class SW_API SerializeWriteParams
     {
@@ -136,15 +135,11 @@ namespace sw
         [[nodiscard]] constexpr uint32                           getVersion() const { return _version; }
         [[nodiscard]] constexpr const vector<SchemaOrphanValue>* getUnknown() const { return _pListUnknown; }
         [[nodiscard]] constexpr uint8                            getIndentSpaces() const { return _indentSpaces; }
-        [[nodiscard]] constexpr CompressionCodecType             getCompression() const { return _compression; }
 
     private:
-        friend struct SerializeWriteParamsTestAccess; ///< 테스트만 비공개 멤버를 본다
-
         const vector<SchemaOrphanValue>* _pListUnknown{ nullptr };
         uint32                           _version{ 0 };
         uint8                            _indentSpaces{ 0 };
-        CompressionCodecType             _compression{}; ///< 0 = `CompressionCodecType::None`(앞선언이라 열거자 이름을 쓸 수 없다)
         uint8                            _bVersionHeader : 1;
         uint8                            _bOmitDefaults  : 1;
     };
@@ -313,7 +308,11 @@ namespace sw
          */
         static hashed_string findWireTypeName( uint32 wireTypeHash );
 
-        /** @brief `SchemaReadUtil::parseTextValueCoerced` 의 묶음 판입니다 — @p pBinding 은 @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)이고 nullptr 이면 이름으로 찾습니다. */
+        /**
+         * @brief 텍스트 토큰을 대상 타입으로 파싱합니다(따옴표 제거, 숫자와 문자열 사이의 강제 변환).
+         * @details 쓰는 곳은 값 하나 자체의 주소입니다(`MutableValueAddress`). 프로퍼티 값에 쓰려면 `SchemaReadUtil::applyPropertyTextCoerced` 를 씁니다(비트필드는 값 주소가 없습니다).
+         * @param pBinding @p typeName 에 묶은 사실(프로퍼티 · 컨테이너 원소 · 키)입니다. nullptr 이면 이름으로 찾습니다.
+         */
         [[nodiscard]] static bool parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, const ReflectValueBinding* pBinding, string_view valueString,
                                                          const SerializeContext& context );
 
@@ -399,12 +398,5 @@ namespace sw
                                                                      const SerializeContext& context,
                                                                      const hashed_string&    wireTypeName,
                                                                      BinaryWireVersion       wireVersion = kCurrentBinaryWireVersion );
-
-        /**
-         * @brief 텍스트 토큰을 대상 타입으로 파싱합니다(따옴표 제거, 숫자와 문자열 사이의 강제 변환).
-         * @details 쓰는 곳은 값 하나 자체의 주소입니다(`MutableValueAddress`). 프로퍼티 값에 쓰려면 `SchemaReadUtil::applyPropertyTextCoerced` 를 씁니다(비트필드는 값 주소가 없습니다).
-         */
-        [[nodiscard]] static bool parseTextValueCoerced( MutableValueAddress value, const hashed_string& typeName, string_view valueString,
-                                                         const SerializeContext& context );
     };
 } // namespace sw

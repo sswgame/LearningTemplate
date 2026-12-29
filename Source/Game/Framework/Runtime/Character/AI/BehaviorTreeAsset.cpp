@@ -368,7 +368,7 @@ namespace sw
         // 손 읽기: 트리는 원소 이름이 노드 종류인 재귀 구조라 원소 표로 적을 수 없다 — 루트 아래 노드 하나를 읽기 도구(`BehaviorTreeReader`)에 넘긴다.
         // 루트 모양 판정은 문맥에 적고 노드 읽기 앞에서 낸다.
         const XMLNode& rootNode = root.getRawNode();
-        bool           bValid   = rootNode.reportUnknownAttributes( nullptr, 0, context );
+        bool           bValid   = rootNode.reportUnknownAttributes( {}, context );
         const XMLNode  first    = rootNode.findChild();
         if ( first.isValid() == false )
         {

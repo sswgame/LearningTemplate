@@ -235,7 +235,7 @@ namespace sw
         string inputID;
         if ( CookJobInternal::tryMakeInputID( id, inputID ) == false )
             return false;
-        CookJobInternal::recordContentInput( *pJob, CookInputType::Asset, std::move( inputID ), ContentHash::computeBytesHash( pData, size ) );
+        CookJobInternal::recordContentInput( *pJob, CookInputType::Asset, std::move( inputID ), ContentHash::computeBytesHash( { pData, size } ) );
         return true;
     }
 
@@ -244,7 +244,7 @@ namespace sw
         CookJob* pJob = CookJobInternal::t_pCurrent;
         if ( pJob == nullptr )
             return CookJobInternal::allowReadOutsideJob( diskPath.str() );
-        return pJob->recordDiskInput( diskPath, ContentHash::computeBytesHash( pData, size ) );
+        return pJob->recordDiskInput( diskPath, ContentHash::computeBytesHash( { pData, size } ) );
     }
 
     bool CookJob::needsCallingThreadRead()

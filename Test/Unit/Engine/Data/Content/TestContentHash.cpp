@@ -72,7 +72,6 @@ SW_TEST_CASE( ContentHashTest, BinaryWithMovedCRHashesDifferently )
     const vector<uint8> first{ 0x01, 0x0D, 0x02, 0x03 };
     const vector<uint8> second{ 0x01, 0x02, 0x0D, 0x03 };
     SW_EXPECT_NOT_EQUAL( ContentHash::computeBytesHash( first ), ContentHash::computeBytesHash( second ) );
-    SW_EXPECT_EQUAL( ContentHash::computeBytesHash( first ), ContentHash::computeBytesHash( first.data(), first.size() ) );
 }
 
 /** @brief [ContentHashCacheTest] 앞 프로세스가 저장한 캐시를 실은 뒤 프로세스는 도장이 같은 파일을 한 바이트도 읽지 않는다. */

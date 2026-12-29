@@ -24,7 +24,7 @@ namespace sw
      *          스트림은 프로퍼티마다 이름 해시와 기록 타입을 싣는 자기 기술형이라 스키마가 바뀐 뒤에도 읽습니다.
      *          쿠킹 상태(`SerializeContext::setSchemaLayout`)만 태그를 뺀 배치 스트림입니다 — 머리에 배치 해시(`TypeInfo::getSchemaLayoutHash`)를 싣고 프로퍼티 차례로
      *          크기와 값만 잇습니다. 해시가 다르면 읽지 않고 오류입니다(다시 쿠킹한다). 읽기는 배치를 켠 문맥(쿠킹 상태를 읽는 오브젝트 상태)에서만 머리로 두 꼴을 가리고,
-     *          중첩 객체는 자기 머리를 가집니다. 같은 빌드끼리 주고받는 짧은 바이트는 스키마 결합형(`LayoutSerializer`)을 씁니다. 압축은 아카이브 섹션(`Archive::serializeObject` + `SerializeWriteParams::withCompression`)이 맡습니다.
+     *          중첩 객체는 자기 머리를 가집니다. 같은 빌드끼리 주고받는 짧은 바이트는 스키마 결합형(`LayoutSerializer`)을 씁니다.
      *          빌드가 섞인 서버끼리의 메시지와 캐시도 이 형식이므로, 인코딩 버전(`kCurrentBinaryWireVersion`)을 올릴 때는
      *          한 배포 동안 옛 버전도 읽어야 합니다. 이 빌드는 지금 버전 하나만 읽으므로 그냥 올리면 섞인 동안 모든 버스 메시지와 캐시 레코드를 읽지 못합니다.
      */
@@ -51,14 +51,9 @@ namespace sw
         static constexpr size_t kMaxSecretObjectSize = size_t{ 64 } * 1024;
 
         /**
-         * @brief 아카이브 @p target 에 실을 객체 바이트를 씁니다. 비밀 아카이브면 `serializeSecret`(상한 `kMaxSecretObjectSize`)으로 @p outSecret 에, 아니면 @p outPlain 에 쓰고 쓴 쪽을 돌려줍니다.
-         * @details 아카이브의 객체 쓰기는 실패한 쓰기가 반쯤 쓴 바이트를 남기지 않게 임시 버퍼를 거친다. 판 올림 단계가 새 본문(비밀 아카이브)에 객체를 쓸 때 그 버퍼에 비밀 칸 사본이 남지 않게 한다.
-         * @return 쓰지 못하면 nullptr 입니다.
+         * @brief Archive 끝에 씁니다. 실패하면 아무것도 싣지 않고 @p outArchive 를 오류 상태로 두며 false 입니다.
+         * @details 실패한 쓰기가 반쯤 쓴 바이트를 남기지 않게 임시 버퍼를 거친다. 비밀 아카이브(`Archive::makeSecret`)면 그 버퍼가 지우는 블록이다(`serializeSecret`, 상한 `kMaxSecretObjectSize`).
          */
-        [[nodiscard]] static const vector<uint8>* serializeForArchive( const Archive& target, const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outPlain,
-                                                                       SecretBytes& outSecret, const SerializeWriteParams& params, const SerializeContext& context );
-
-        /** @brief Archive 끝에 씁니다. 실패하면 아무것도 싣지 않고 @p outArchive 를 오류 상태로 두며 false 입니다. */
         [[nodiscard]] static bool serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteParams& params = {},
                                              const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
 

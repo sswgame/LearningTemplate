@@ -44,7 +44,7 @@ namespace sw
     {
         // 표의 `GameCatalog` 칸 읽기는 키가 `_id` 인 정의만 받는다. 미니게임의 키는 `name` 이다.
         const PropertyReadResult<MinigameDef> read     = GameDataXML::readDef<MinigameDef>( node, context );
-        const bool                            bNoChild = node.reportUnknownChildren( nullptr, 0, context ); // 자식 원소는 없다 — 적힌 것은 모두 오타로 알린다
+        const bool                            bNoChild = node.reportUnknownChildren( {}, context ); // 자식 원소는 없다 — 적힌 것은 모두 오타로 알린다
         return bNoChild && read._bValid && GameDataXML::addUnique( read._value, context, _catalog );
     }
 

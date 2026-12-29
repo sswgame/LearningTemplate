@@ -234,7 +234,7 @@ namespace sw::editor
         // 적용한 인스턴스는 이제 쓴 판과 같은 내용이다. 쓴 글을 다시 읽지 못했으면 옛 판으로 남아 다음 적용이 거절하고 묻는다.
         const bool   bInstanceOfPrefab = PathUtil::isSameAssetID( workspace.findPrefabPath( pObject ), prefabPath );
         const uint64 appliedSourceHash = EditorWorkspaceSubsystem::findPrefabSourceHash( *pObject );
-        const uint64 newSourceHash     = bCanRedo ? ContentHash::computeBytesHash( reinterpret_cast<const uint8*>( newFileText.data() ), newFileText.size() ) : 0;
+        const uint64 newSourceHash     = bCanRedo ? ContentHash::computeBytesHash( { reinterpret_cast<const uint8*>( newFileText.data() ), newFileText.size() } ) : 0;
         const bool   bAdvanceApplied   = bInstanceOfPrefab && bCanRedo;
         if ( bAdvanceApplied )
             EditorWorkspaceSubsystem::setPrefabSourceHash( *pObject, newSourceHash );

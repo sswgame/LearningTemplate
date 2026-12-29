@@ -1,5 +1,5 @@
-// Archive — 바이너리 스트림: 원시 · 수학 타입 왕복, 파일 저장 · 읽기, CRC32 체크섬과 변조 감지, 범위 밖 읽기 · 오류 표시, 섹션 · 서브 아카이브, VarInt · ZigZag 경계(nogpu).
-// TLV · 문자열 풀 · 압축 · JSON/XML 임베딩 · 세이브 · 씬 문서 케이스는 손으로 만든 TypeInfo · GameFramework 타입 · 옛 임시 에셋 id 에 기대 아직 옮기지 않았다.
+// Archive — 바이너리 스트림: 원시 · 수학 타입 왕복, 파일 저장 · 읽기, CRC32 체크섬과 변조 감지, 범위 밖 읽기 · 오류 표시, 섹션 · 서브 아카이브(nogpu).
+// TLV · 문자열 풀 · 세이브 · 씬 문서 케이스는 손으로 만든 TypeInfo · GameFramework 타입 · 옛 임시 에셋 id 에 기대 아직 옮기지 않았다.
 #include "pch.h"
 
 #include "Core/File/FileUtil.h"
@@ -8,7 +8,6 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Serialization/VarIntUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -16,7 +15,6 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Data/Serialization/Serializer/ArchiveTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestArchive )
 
@@ -78,7 +76,7 @@ SW_TEST_CASE( ArchiveTest, TruncatedValueReadsLeaveTargetsUntouched )
         sw::Archive reader( writer.getData(), writer.getSize() );
         SW_EXPECT_TRUE( reader.readString().empty() );
         SW_EXPECT_TRUE( reader.isError() );
-        SW_EXPECT_EQUAL( 0ull, sw::ArchiveTestAccess::readVarUint( reader ) ); // 실패 뒤의 읽기도 0 이다
+        SW_EXPECT_EQUAL( 0u, reader.readCount( 1 ) ); // 실패 뒤의 읽기도 0 이다
         SW_EXPECT_TRUE( reader.isError() );
     }
     {
@@ -466,7 +464,7 @@ SW_TEST_CASE( ArchiveTest, MoveAndReadViewReadOwnBytes )
 }
 
 /**
- * @brief [ArchiveTest] 비밀 아카이브(`makeSecret`)는 버퍼를 직접 늘리므로, 같은 쓰기가 보통 아카이브와 같은 바이트를 내는지 본다(가변 정수로 여러 번 늘기 · 이동 대입 · 다시 쓰기)
+ * @brief [ArchiveTest] 비밀 아카이브(`makeSecret`)는 버퍼를 직접 늘리므로, 같은 쓰기가 보통 아카이브와 같은 바이트를 내는지 본다(여러 번 늘기 · 이동 대입 · 다시 쓰기)
  * @details 놓은 블록이 지워졌는지는 해제된 메모리를 읽어야 해 테스트하지 않는다.
  */
 SW_TEST_CASE( ArchiveTest, SecretArchiveWritesSameBytes )
@@ -476,9 +474,9 @@ SW_TEST_CASE( ArchiveTest, SecretArchiveWritesSameBytes )
         arch << uint32{ 7 } << sw::string_view( "password-hash" );
         for ( uint64 value = 0; value < 200; ++value )
         {
-            sw::ArchiveTestAccess::writeVarUint( arch, value * 1000003u ); // 여러 번 늘게 한다
+            arch << value * 1000003u; // 여러 번 늘게 한다
         }
-        sw::ArchiveTestAccess::writeVarInt( arch, -5 );
+        arch << int64{ -5 };
     };
     sw::Archive plain;
     writeSample( plain );
@@ -500,118 +498,6 @@ SW_TEST_CASE( ArchiveTest, SecretArchiveWritesSameBytes )
     uint32      value{ 0 };
     reader >> value;
     SW_EXPECT_EQUAL( 9u, value );
-}
-
-/**
- * @brief [ArchiveTest] 가변 길이 정수(VarInt / ZigZag) 경계값 및 압축율 전수 검증
- */
-SW_TEST_CASE( ArchiveTest, VarIntAndZigZagBoundaryEncoding )
-{
-    sw::Archive writeArch;
-
-    // 1) VarUInt 경계값
-    const uint64 u0       = 0;
-    const uint64 u1       = 1;
-    const uint64 u127     = 127;
-    const uint64 u128     = 128;
-    const uint64 u16383   = 16383;
-    const uint64 u16384   = 16384;
-    const uint64 u32Max   = 0xFFFFFFFFull;
-    const uint64 u64Large = 0x123456789ABCDEFull;
-    const uint64 u64Max   = 0xFFFFFFFFFFFFFFFFull;
-
-    sw::ArchiveTestAccess::writeVarUint( writeArch, u0 );
-    sw::ArchiveTestAccess::writeVarUint( writeArch, u1 );
-    sw::ArchiveTestAccess::writeVarUint( writeArch, u127 );
-    sw::ArchiveTestAccess::writeVarUint( writeArch, u128 );
-    sw::ArchiveTestAccess::writeVarUint( writeArch, u16383 );
-    sw::ArchiveTestAccess::writeVarUint( writeArch, u16384 );
-    sw::ArchiveTestAccess::writeVarUint( writeArch, u32Max );
-    sw::ArchiveTestAccess::writeVarUint( writeArch, u64Large );
-    sw::ArchiveTestAccess::writeVarUint( writeArch, u64Max );
-
-    // 2) VarInt (ZigZag) 경계값 (음수 포함)
-    const int64 i0           = 0;
-    const int64 iNeg1        = -1;
-    const int64 iNeg2        = -2;
-    const int64 i63          = 63;
-    const int64 iNeg64       = -64;
-    const int64 iNeg128      = -128;
-    const int64 iNeg32768    = -32768;
-    const int64 iNeg2Billion = -2147483648ll;
-    const int64 iNegLarge    = -9223372036854775807ll;
-
-    sw::ArchiveTestAccess::writeVarInt( writeArch, i0 );
-    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg1 );
-    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg2 );
-    sw::ArchiveTestAccess::writeVarInt( writeArch, i63 );
-    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg64 );
-    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg128 );
-    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg32768 );
-    sw::ArchiveTestAccess::writeVarInt( writeArch, iNeg2Billion );
-    sw::ArchiveTestAccess::writeVarInt( writeArch, iNegLarge );
-
-    // 3) 개별 바이트 수 검증
-    sw::vector<uint8> testBuffer;
-    testBuffer.clear();
-    SW_EXPECT_EQUAL( 1ULL, sw::VarIntUtil::encodeVarUint64( 0, testBuffer ) );
-    testBuffer.clear();
-    SW_EXPECT_EQUAL( 1ULL, sw::VarIntUtil::encodeVarUint64( 127, testBuffer ) );
-    testBuffer.clear();
-    SW_EXPECT_EQUAL( 2ULL, sw::VarIntUtil::encodeVarUint64( 128, testBuffer ) );
-    testBuffer.clear();
-    SW_EXPECT_EQUAL( 2ULL, sw::VarIntUtil::encodeVarUint64( 16383, testBuffer ) );
-    testBuffer.clear();
-    SW_EXPECT_EQUAL( 3ULL, sw::VarIntUtil::encodeVarUint64( 16384, testBuffer ) );
-    testBuffer.clear();
-    SW_EXPECT_EQUAL( 1ULL, sw::VarIntUtil::encodeVarInt64( -1, testBuffer ) ); // ZigZag(-1) = 1 (1 byte!)
-
-    // 4) 스트림 역직렬화 전수 일치 검증
-    sw::Archive readArch( writeArch.getData(), writeArch.getSize() );
-
-    uint64 outU0 = 99, outU1 = 99, outU127 = 99, outU128 = 99, outU16383 = 99, outU16384 = 99, outU32Max = 99, outU64Large = 99, outU64Max = 99;
-    outU0       = sw::ArchiveTestAccess::readVarUint( readArch );
-    outU1       = sw::ArchiveTestAccess::readVarUint( readArch );
-    outU127     = sw::ArchiveTestAccess::readVarUint( readArch );
-    outU128     = sw::ArchiveTestAccess::readVarUint( readArch );
-    outU16383   = sw::ArchiveTestAccess::readVarUint( readArch );
-    outU16384   = sw::ArchiveTestAccess::readVarUint( readArch );
-    outU32Max   = sw::ArchiveTestAccess::readVarUint( readArch );
-    outU64Large = sw::ArchiveTestAccess::readVarUint( readArch );
-    outU64Max   = sw::ArchiveTestAccess::readVarUint( readArch );
-    SW_EXPECT_FALSE( readArch.isError() );
-
-    SW_EXPECT_EQUAL( u0, outU0 );
-    SW_EXPECT_EQUAL( u1, outU1 );
-    SW_EXPECT_EQUAL( u127, outU127 );
-    SW_EXPECT_EQUAL( u128, outU128 );
-    SW_EXPECT_EQUAL( u16383, outU16383 );
-    SW_EXPECT_EQUAL( u16384, outU16384 );
-    SW_EXPECT_EQUAL( u32Max, outU32Max );
-    SW_EXPECT_EQUAL( u64Large, outU64Large );
-    SW_EXPECT_EQUAL( u64Max, outU64Max );
-
-    int64 outI0 = 99, outINeg1 = 99, outINeg2 = 99, outI63 = 99, outINeg64 = 99, outINeg128 = 99, outINeg32768 = 99, outINeg2Billion = 99, outINegLarge = 99;
-    outI0           = sw::ArchiveTestAccess::readVarInt( readArch );
-    outINeg1        = sw::ArchiveTestAccess::readVarInt( readArch );
-    outINeg2        = sw::ArchiveTestAccess::readVarInt( readArch );
-    outI63          = sw::ArchiveTestAccess::readVarInt( readArch );
-    outINeg64       = sw::ArchiveTestAccess::readVarInt( readArch );
-    outINeg128      = sw::ArchiveTestAccess::readVarInt( readArch );
-    outINeg32768    = sw::ArchiveTestAccess::readVarInt( readArch );
-    outINeg2Billion = sw::ArchiveTestAccess::readVarInt( readArch );
-    outINegLarge    = sw::ArchiveTestAccess::readVarInt( readArch );
-    SW_EXPECT_FALSE( readArch.isError() );
-
-    SW_EXPECT_EQUAL( i0, outI0 );
-    SW_EXPECT_EQUAL( iNeg1, outINeg1 );
-    SW_EXPECT_EQUAL( iNeg2, outINeg2 );
-    SW_EXPECT_EQUAL( i63, outI63 );
-    SW_EXPECT_EQUAL( iNeg64, outINeg64 );
-    SW_EXPECT_EQUAL( iNeg128, outINeg128 );
-    SW_EXPECT_EQUAL( iNeg32768, outINeg32768 );
-    SW_EXPECT_EQUAL( iNeg2Billion, outINeg2Billion );
-    SW_EXPECT_EQUAL( iNegLarge, outINegLarge );
 }
 
 // 결함: 세이브 · 스냅숏의 NaN · 무한대를 그대로 읽어 키트마다 손으로 검사했고 빠뜨린 칸이 남았다 - 읽기 입구가 거절한다.
@@ -670,7 +556,7 @@ SW_TEST_CASE( ArchiveTest, ResetForWriteMatchesFreshArchive )
     const auto writeSample = []( sw::Archive& arch )
     {
         arch << uint32{ 7 } << sw::string_view( "knight" );
-        sw::ArchiveTestAccess::writeVarUint( arch, uint64{ 300 } );
+        arch << uint64{ 300 };
     };
     sw::Archive fresh;
     writeSample( fresh );

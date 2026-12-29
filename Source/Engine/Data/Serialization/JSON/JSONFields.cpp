@@ -222,27 +222,21 @@ namespace sw
         }
     }
 
-    bool JSONFields::readProperties( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName )
-    {
-        SW_ASSERT( pDefaults != nullptr && "JSONFields::readProperties: the defaults instance is missing - use overlayProperties to keep unwritten fields" );
-        return readKeys( object, pInstance, pDefaults, typeInfo, sourceName, {} );
-    }
-
     bool JSONFields::overlayProperties( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName, XMLFields::AcceptAttributeFunction pfnOtherSchema )
     {
-        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {}, nullptr, pfnOtherSchema );
+        return readKeys( object, pInstance, typeInfo, sourceName, {}, nullptr, pfnOtherSchema );
     }
 
     bool JSONFields::readTextKeys( string_view jsonText, string_view sourceName, void* pInstance, const TypeInfo& typeInfo, vector<string>* pOutListIgnoredKey )
     {
         JSONDocument document;
-        return document.parse( jsonText, sourceName ) && readKeys( document.getRoot(), pInstance, nullptr, typeInfo, sourceName, {}, pOutListIgnoredKey );
+        return document.parse( jsonText, sourceName ) && readKeys( document.getRoot(), pInstance, typeInfo, sourceName, {}, pOutListIgnoredKey );
     }
 
     bool JSONFields::readAssetKeys( const AssetID& assetID, void* pInstance, const TypeInfo& typeInfo )
     {
         JSONDocument document;
-        return document.loadAsset( assetID ) && readKeys( document.getRoot(), pInstance, nullptr, typeInfo, assetID.view(), {} );
+        return document.loadAsset( assetID ) && readKeys( document.getRoot(), pInstance, typeInfo, assetID.view(), {} );
     }
 
     bool JSONFields::readListTextRows( string_view jsonText, string_view sourceName, const TypeInfo& rowType, void* pList, AppendRowFunction pfnAppendRow, vector<string>* pOutListIgnoredKey )
@@ -261,7 +255,7 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax256> rowName;
             rowName.appendFormat( "%#[%#]", sourceName, index );
-            bOk = readKeys( root.at( index ), pfnAppendRow( pList ), nullptr, rowType, rowName.view(), {}, pOutListIgnoredKey ) && bOk;
+            bOk = readKeys( root.at( index ), pfnAppendRow( pList ), rowType, rowName.view(), {}, pOutListIgnoredKey ) && bOk;
         }
         return bOk;
     }
@@ -277,10 +271,10 @@ namespace sw
             SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' 의 값이 JSON 원문이 아니다", sourceName, entry._name );
             return false;
         }
-        return readKeys( object, pInstance, nullptr, typeInfo, sourceName, {} );
+        return readKeys( object, pInstance, typeInfo, sourceName, {} );
     }
 
-    bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const void* pDefaults, const TypeInfo& typeInfo, string_view sourceName,
+    bool JSONFields::readKeys( const JSONValue& object, void* pInstance, const TypeInfo& typeInfo, string_view sourceName,
                                std::initializer_list<string_view> listOwnerReadKey, vector<string>* pOutListIgnoredKey, XMLFields::AcceptAttributeFunction pfnOtherSchema )
     {
         if ( object.isObject() == false )
@@ -309,8 +303,7 @@ namespace sw
         const bool bExtraRaw = extraProperty.has_value() && JSONFieldsInternal::hasRawValue( listProperty[*extraProperty], context );
 
         // 1) 적힌 키마다 칸을 찾아 읽는다. 모르는 이름은 오타다 — 조용히 넘기면 그 칸은 기본값으로 남는다.
-        bool          bOk = true;
-        vector<uint8> listWritten( listProperty.size(), uint8{ 0 } );
+        bool bOk = true;
         for ( const string& key : object.getMemberNames() )
         {
             if ( ContainerUtil::containsIf( listOwnerReadKey, [&object, &key]( string_view ownerKey )
@@ -339,7 +332,6 @@ namespace sw
                 if ( XMLFields::appendExtraAttribute( listProperty[*extraProperty], pInstance, extraCount, key, extraText ) )
                 {
                     ++extraCount;
-                    listWritten[*extraProperty] = 1;
                     continue;
                 }
                 SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: '%#' cannot be read as an entry of %#", sourceName, key, listProperty[*extraProperty]._typeName.c_str() );
@@ -363,7 +355,6 @@ namespace sw
             }
             const PropertyInfo& prop  = listProperty[propIndex];
             const JSONValue     field = object.get( key );
-            listWritten[propIndex]    = 1;
             // 비밀 칸은 DOM 의 글을 지우는 형식으로 바로 옮긴다. 오류 글에 값을 실으면 로그에 비밀이 남는다.
             const optional<bool> secretRead = field.readSecretField( prop._typeName, prop.getRawPointer( pInstance ) );
             if ( secretRead.has_value() )
@@ -375,14 +366,13 @@ namespace sw
                 }
                 continue;
             }
-            // 구조체 칸은 같은 규칙(키 이름 · 기본값 읽기와 덮어쓰기의 구별)으로 들어간다.
+            // 구조체 칸은 같은 규칙으로 들어간다.
             const TypeInfo* const pNested = prop._bIsContainer == SW_TRUE ? nullptr : ValueSerializer::findNestedObjectType( prop._typeName, prop.findValueBinding(), context );
             if ( pNested != nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
                 textBuilder.appendFormat( "%#.%#", sourceName, key );
-                const void* const pNestedDefaults = pDefaults != nullptr ? prop.getRawPointer( pDefaults ) : nullptr;
-                bOk                               = readKeys( field, prop.getRawPointer( pInstance ), pNestedDefaults, *pNested, textBuilder.view(), {}, pOutListIgnoredKey ) && bOk;
+                bOk = readKeys( field, prop.getRawPointer( pInstance ), *pNested, textBuilder.view(), {}, pOutListIgnoredKey ) && bOk;
                 continue;
             }
             // 위 둘 밖의 비밀(컨테이너 원소 · 키, `SecretBytes` · `Secret32` 칸)은 글 처리기가 늘 읽기에 실패한다. 아래 오류 글이 값을 싣지 않게 꼴째 거절한다.
@@ -411,11 +401,9 @@ namespace sw
                 // 원소의 오류는 안에서 원소 이름과 함께 남는다.
                 StringBuilder<constant::buffer::kMax256> fieldName;
                 fieldName.appendFormat( "%#.%#", sourceName, key );
-                void* const pContainer = prop.getRawPointer( pInstance );
-                if ( pDefaults != nullptr )
-                    prop._container._pWrapper->clear( pContainer ); // 새로 읽는 칸이다. 옛 optional 값 위에 겹치지 않는다
-                const bool bElementsRead = pSequence != nullptr ? readStructSequence( field, *pElementType, *pSequence, pContainer, fieldName.view(), pOutListIgnoredKey )
-                                                                : readStructMap( field, *pElementType, prop, pContainer, fieldName.view(), pOutListIgnoredKey );
+                void* const pContainer    = prop.getRawPointer( pInstance );
+                const bool  bElementsRead = pSequence != nullptr ? readStructSequence( field, *pElementType, *pSequence, pContainer, fieldName.view(), pOutListIgnoredKey )
+                                                                 : readStructMap( field, *pElementType, prop, pContainer, fieldName.view(), pOutListIgnoredKey );
                 if ( bElementsRead == false )
                 {
                     bOk = false;
@@ -453,22 +441,7 @@ namespace sw
             }
         }
 
-        // 2) 적지 않은 칸은 형식의 기본값으로 되돌린다(`XMLFields::readProperties` 와 같은 규칙). 부르는 쪽이 읽는 키(@p listOwnerReadKey)는 부르는 쪽 몫이다.
-        for ( size_t propIndex = 0; pDefaults != nullptr && propIndex < listProperty.size(); ++propIndex )
-        {
-            const string& keyName   = listKeyName[propIndex];
-            const bool    bOwnerKey = ContainerUtil::containsIf( listOwnerReadKey, [&keyName]( string_view ownerKey )
-            { return hashed_string::matchesWrittenName( keyName, ownerKey ); } );
-            if ( listWritten[propIndex] != 0 || bOwnerKey )
-                continue;
-            if ( PropertySerializer::restorePropertyValue( listProperty[propIndex], ObjectAddress{ pDefaults }, MutableObjectAddress{ pInstance }, context ) == false )
-            {
-                SW_LOG_ERROR_ID( "JSONFields.DefaultUnrestored", "%#: '%#' could not return to its default (%#)", sourceName, keyName, typeInfo._name.c_str() );
-                bOk = false;
-            }
-        }
-
-        // 3) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 판정은 XML 속성 읽기와 한 함수다.
+        // 2) 필수 칸이 빠졌는지 본다. 초기값은 형식일 뿐이라 대신 쓰지 않는다. 판정은 XML 속성 읽기와 한 함수다.
         PropertyConstraints::forEachMissingRequired( listProperty, [&object, &listKeyName, &listProperty]( const size_t propIndex, string& outText, bool& outbText )
         {
             const JSONValue field = object.get( listKeyName[propIndex] );
@@ -483,7 +456,7 @@ namespace sw
             bOk = false;
         } );
 
-        // 4) 읽기 검사(`REFLECT( ReadValidate )`)는 XML 속성 읽기와 같이 여기서도 돈다. 빠뜨리면 JSON 으로 읽는 형식에 검사를 달았을 때 조용히 건너뛴다.
+        // 3) 읽기 검사(`REFLECT( ReadValidate )`)는 XML 속성 읽기와 같이 여기서도 돈다. 빠뜨리면 JSON 으로 읽는 형식에 검사를 달았을 때 조용히 건너뛴다.
         const ValidationContext readCheck = ReflectionValidation::validateRead( typeInfo, pInstance, context.getTypeRegistry() );
         for ( const ValidationIssue& issue : readCheck.getIssues() )
         {
@@ -505,7 +478,7 @@ namespace sw
             }
             // 덮어쓰기 읽기는 이미 있는 값 위에 얹는다(값이 있으면 `addDefaultElement` 가 그대로 둔다).
             sequence.addDefaultElement( pContainer );
-            return readKeys( field, sequence.getElement( pContainer, 0 ), nullptr, elementType, fieldName, {}, pOutListIgnoredKey );
+            return readKeys( field, sequence.getElement( pContainer, 0 ), elementType, fieldName, {}, pOutListIgnoredKey );
         }
         sequence.clear( pContainer );
         if ( field.isArray() == false )
@@ -519,7 +492,7 @@ namespace sw
             sequence.addDefaultElement( pContainer );
             StringBuilder<constant::buffer::kMax256> elementName;
             elementName.appendFormat( "%#[%#]", fieldName, index );
-            bOk = readKeys( field.at( index ), sequence.getElement( pContainer, index ), nullptr, elementType, elementName.view(), {}, pOutListIgnoredKey ) && bOk;
+            bOk = readKeys( field.at( index ), sequence.getElement( pContainer, index ), elementType, elementName.view(), {}, pOutListIgnoredKey ) && bOk;
         }
         return bOk;
     }
@@ -545,7 +518,7 @@ namespace sw
             if ( bKeyRead == false )
                 SW_LOG_ERROR_ID( "JSONFields.ValueUnreadable", "%#: the key cannot be read as %#", valueName.view(), keyTypeName.c_str() );
             // 키가 틀려도 값의 오류를 함께 알린다.
-            const bool bValueRead = readKeys( field.get( key ), entry.getValue(), nullptr, valueType, valueName.view(), {}, pOutListIgnoredKey );
+            const bool bValueRead = readKeys( field.get( key ), entry.getValue(), valueType, valueName.view(), {}, pOutListIgnoredKey );
             if ( bKeyRead && bValueRead )
                 map.insertKeyValue( pContainer, entry.getKey(), entry.getValue() );
             else

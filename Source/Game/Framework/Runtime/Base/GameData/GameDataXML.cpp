@@ -48,7 +48,7 @@ namespace sw
     void GameDataXML::reportRootAttributes( const XMLNode& root, const XMLSourceText& source, ValidationContext& context )
     {
         (void)relayIssues( source, root, context, [&root]( ValidationContext& issues )
-        { return root.reportUnknownAttributes( nullptr, 0, issues ); } ); // 오류는 문맥에 남아 로드가 진다
+        { return root.reportUnknownAttributes( {}, issues ); } ); // 오류는 문맥에 남아 로드가 진다
     }
 
     void GameDataXML::reportEntryAddFailed( const XMLSourceText& source, const XMLNode& node, ValidationContext& context, const string_view key, const string_view ownerID )
@@ -77,7 +77,7 @@ namespace sw
     {
         outCurve._listKey.clear();
         // 키는 자식 `<Key>` 뿐이다 — 옛 꼴 `<Curve time scale/>` 를 말없이 버리면 곡선 없는 표가 된다
-        bool bValid = curveNode.reportUnknownAttributes( nullptr, 0, context );
+        bool bValid = curveNode.reportUnknownAttributes( {}, context );
         bValid      = curveNode.reportUnknownChildren( GameDataXMLInternal::kArrCurveChild, context ) && bValid;
         for ( const XMLNode keyNode : curveNode.children( "Key" ) )
         {

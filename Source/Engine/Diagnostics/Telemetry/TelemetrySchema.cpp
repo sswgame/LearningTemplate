@@ -72,7 +72,7 @@ namespace sw
         for ( const XMLNode node : root.children( "Pipeline" ) )
         {
             // 앞 파일 · 앞 `<Pipeline>` 이 정한 칸을 잇는다(덮어쓰기 읽기).
-            bValid = XMLFields::overlayProperties( node, settings, context ) && node.reportUnknownChildren( nullptr, 0, context ) && bValid;
+            bValid = XMLFields::overlayProperties( node, settings, context ) && node.reportUnknownChildren( {}, context ) && bValid;
         }
         for ( const XMLNode node : root.children( "Event" ) )
         {

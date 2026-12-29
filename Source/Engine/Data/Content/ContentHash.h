@@ -13,6 +13,7 @@
 #include "Core/Base/atomic.h"
 #include "Core/Base/expected.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/span.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -41,7 +42,7 @@ namespace sw
          * @details 예전에는 CR 을 건너뛰어 바이너리에서 그 자리만 다른 두 파일이 같은 해시였다(결함). 줄 끝은 `.gitattributes`(`* text=auto eol=lf`)가 맞추므로
          *          무엇이 텍스트인지를 해시가 따로 알지 않는다.
          */
-        static uint64 computeBytesHash( const uint8* pData, size_t size );
+        static uint64 computeBytesHash( span<const uint8> bytes );
         /** @brief 조각으로 세는 내용 해시의 첫 상태입니다. `appendBytes( kInitialState, …)` 를 이어 부른 값이 이어 붙인 바이트의 `computeBytesHash` 와 같다(팩 스트림 쓰기). */
         static constexpr uint64 kInitialState = Hash::kSeed64;
         /** @brief 상태 @p state 에 @p size 바이트를 더한 내용 해시 상태입니다. */
@@ -53,8 +54,6 @@ namespace sw
         [[nodiscard]] static expected<uint64> computeFileStream( const DiskPath& absPath, uint64* pOutByteCount = nullptr );
         /** @brief `computeFileStream` 이 한 번에 읽는 바이트입니다. */
         static constexpr uint64 kStreamChunkBytes = 4 * constant::memory::kBytesPerMegabyte;
-        /** @brief 바이트의 내용 해시입니다. */
-        static uint64 computeBytesHash( const vector<uint8>& bytes ) { return computeBytesHash( bytes.data(), bytes.size() ); }
         /**
          * @brief 파일의 내용 해시입니다. 크기와 쓰기 시각이 지난번과 같으면 파일을 열지 않습니다(`ContentHashCacheSubsystem`). 없거나 읽지 못하면 오류입니다. 엔진 서비스가 없으면 멈춘다.
          * @details "파일이 바뀌었나" 를 묻는 쪽(핫 리로드의 자기 저장 거르기 · 미리보기 자동 갱신)은 도장이 아니라 이 값을 비교한다 — 같은 틱 · 같은 크기의 다시 쓰기도 놓치지 않는다.

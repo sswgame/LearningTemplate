@@ -24,7 +24,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
-#include "Unit/Engine/Data/Serialization/JSON/JSONFieldsTestAccess.h"
 #include "Unit/Foundation/Reflection/ValidationContextTestAccess.h"
 
 // 접근자 프로퍼티 샘플의 바깥 저장소(헤더의 inline 정의는 모듈마다 사본이 생긴다 — 정의는 여기 한 곳). `sw` 의 정의라 감싸개 밖이다.
@@ -1492,7 +1491,7 @@ SW_TEST_CASE( ReflectionContainersTest, RawJSONKeepsTheWrittenValue )
 
 /**
  * @brief [ReflectionContainersTest] 구조체를 담은 맵 · optional 칸의 값도 같은 키 규칙으로 읽는다 — 멤버 이름이 키(열거자 · 글)이고, 틀린 키 · 모르는 칸 · 빠진 필수 칸은 오류다
- * @details null 은 값 없음이고, 덮어쓰기 읽기는 이미 있는 optional 값 위에 적은 칸만 얹는다. 새로 읽으면 옛 값이 남지 않는다.
+ * @details null 은 값 없음이고, 덮어쓰기 읽기는 이미 있는 optional 값 위에 적은 칸만 얹는다. 새로 읽으면 적지 않은 칸은 기본값이다.
  */
 SW_TEST_CASE( ReflectionContainersTest, JSONStructMapAndOptionalFollowTheKeyRules )
 {
@@ -1521,9 +1520,8 @@ SW_TEST_CASE( ReflectionContainersTest, JSONStructMapAndOptionalFollowTheKeyRule
     SW_EXPECT_EQUAL( 5, overlay._choice->_count );
     SW_EXPECT_EQUAL( sw::string( "x" ), overlay._choice->_label );
     SW_EXPECT_EQUAL( size_t{ 2 }, overlay._mapState.size() );
-    const sw::StructMapSubject defaults{};
-    sw::StructMapSubject       replaced = read;
-    SW_REQUIRE_TRUE( sw::JSONFieldsTestAccess::readProperties( document.getRoot(), &replaced, &defaults, *sw::StructMapSubject::StaticType(), "Row" ) );
+    const auto [replaced, bReplaced] = sw::JSONFields::readProperties<sw::StructMapSubject>( document.getRoot(), "Row" );
+    SW_REQUIRE_TRUE( bReplaced );
     SW_REQUIRE_TRUE( replaced._choice.has_value() );
     SW_EXPECT_EQUAL( sw::string( "none" ), replaced._choice->_label );
     SW_EXPECT_TRUE( replaced._mapState.empty() );
@@ -1662,9 +1660,9 @@ SW_TEST_CASE( ReflectionContainersTest, JSONWriteRoundTripsThroughTheKeyRules )
 }
 
 /**
- * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값으로 돌아가고, 덮어쓰기 읽기만 지금 값을 둔다
+ * @brief [ReflectionContainersTest] JSON 키 읽기도 XML 과 같은 규칙이다. 적지 않은 칸은 기본값이고, 덮어쓰기 읽기만 지금 값을 둔다
  */
-SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOverlayKeepsThem )
+SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadDefaultsUnwrittenValuesAndOverlayKeepsThem )
 {
     sw::JSONDocument document;
     SW_REQUIRE_TRUE( document.parse( R"({ "pick": "Beta" })" ) );
@@ -1679,17 +1677,10 @@ SW_TEST_CASE( ReflectionContainersTest, JSONKeyReadRestoresUnwrittenValuesAndOve
         return dirty;
     };
 
-    const sw::OptionalFieldSubject defaults{};
-    const sw::TypeInfo&            typeInfo = *sw::OptionalFieldSubject::StaticType();
-    sw::OptionalFieldSubject       reread   = makeDirty();
-    SW_REQUIRE_TRUE( sw::JSONFieldsTestAccess::readProperties( root, &reread, &defaults, typeInfo, "Row" ) );
-    SW_EXPECT_TRUE( reread._pick == sw::TestTrailingCountEnum::Beta );
-    SW_EXPECT_FALSE( reread._delay.has_value() );
-    SW_EXPECT_EQUAL( 0, reread._after );
-
     auto [fresh, bFreshRead] = sw::JSONFields::readProperties<sw::OptionalFieldSubject>( root, "Row" );
     SW_REQUIRE_TRUE( bFreshRead );
     SW_EXPECT_TRUE( fresh._pick == sw::TestTrailingCountEnum::Beta );
+    SW_EXPECT_FALSE( fresh._delay.has_value() );
     SW_EXPECT_EQUAL( 0, fresh._after );
 
     sw::OptionalFieldSubject overlay = makeDirty();

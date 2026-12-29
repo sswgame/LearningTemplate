@@ -146,9 +146,8 @@ namespace sw
         {
             const JSONValue         outRoot  = outDocument.makeObject();
             const ReflectedInstance instance = ReflectedInstance::create( typeInfo );
-            const ReflectedInstance defaults = ReflectedInstance::create( typeInfo );
-            SW_REQUIRE_TRUE_MSG( instance.isValid() && defaults.isValid(), typeInfo._name.c_str() );
-            SW_EXPECT_TRUE_MSG( sw::JSONFieldsTestAccess::readProperties( object, instance.get(), defaults.get(), typeInfo, typeInfo._name.view() ), typeInfo._name.c_str() );
+            SW_REQUIRE_TRUE_MSG( instance.isValid(), typeInfo._name.c_str() );
+            SW_EXPECT_TRUE_MSG( sw::JSONFieldsTestAccess::overlayProperties( object, instance.get(), typeInfo, typeInfo._name.view() ), typeInfo._name.c_str() );
             const expected<string> text = JSONSerializer::serialize( instance.get(), typeInfo );
             SW_REQUIRE_TRUE_MSG( text.has_value(), typeInfo._name.c_str() );
             JSONDocument serialized;

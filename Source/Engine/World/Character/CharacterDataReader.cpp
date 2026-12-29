@@ -76,7 +76,7 @@ namespace sw
     void CharacterDataReader::reportUnexpectedAttributes( const XMLNode& node )
     {
         vector<const utf8*> listUnknown;
-        (void)node.collectUnknownAttributes( nullptr, 0, listUnknown ); // 수는 목록이 말한다
+        (void)node.collectUnknownAttributes( {}, listUnknown ); // 수는 목록이 말한다
         for ( const utf8* pName : listUnknown )
         {
             addError( "Character.UnknownAttribute", node, "has unknown attribute '%#'", pName );

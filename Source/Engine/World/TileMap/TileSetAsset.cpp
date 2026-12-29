@@ -206,7 +206,7 @@ namespace sw
                 brush._bOutsideIsSame = StringUtil::equals( outside, "same" ) ? SW_TRUE : SW_FALSE;
 
                 if ( bRuleTile == false )
-                    return node.reportUnknownChildren( nullptr, 0, context ); // `<Tile>` 은 자식이 없다
+                    return node.reportUnknownChildren( {}, context ); // `<Tile>` 은 자식이 없다
                 using Row                      = XMLElementRow<TileBrush>;
                 static constexpr Row kArrRow[] = { Row::of<&readRule>( "Rule" ) };
                 if ( XMLElementReadResult::readChildren( brush, node, context, kArrRow, source ).isClean() == false )

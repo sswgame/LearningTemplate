@@ -12,11 +12,7 @@
 #include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
-#include "Foundation/Compression/CompressionCodecType.h"
-
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Data/Serialization/Format/SerializeWriteParamsTestAccess.h"
-#include "Unit/Engine/Data/Serialization/Serializer/ArchiveTestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/Secret32TestAccess.h"
 #include "Unit/Engine/Data/Serialization/Serializer/SerializerSample.h"
 
@@ -178,24 +174,19 @@ SW_TEST_CASE( SecretValueTest, BinaryFormatsRoundTrip )
 }
 
 /**
- * @brief [SecretValueTest] 비밀 아카이브(판 올림 단계의 새 본문)의 객체 쓰기는 값을 그대로 싣고 되읽으며, 압축은 거절한다
- * @details 변이: 비밀 아카이브도 압축 섹션을 받으면 지우지 않는 압축 버퍼에 비밀이 남는다.
+ * @brief [SecretValueTest] 비밀 아카이브(판 올림 단계의 새 본문)의 객체 쓰기는 값을 그대로 싣고 되읽는다
  */
-SW_TEST_CASE( SecretValueTest, SecretArchiveWritesObjectsUncompressed )
+SW_TEST_CASE( SecretValueTest, SecretArchiveObjectsRoundTrip )
 {
     const SecretValueSample sample  = makeSample();
     const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
     Archive                 archive = Archive::makeSecret();
-    SW_REQUIRE_TRUE( ArchiveTestAccess::serializeObject( archive, sample, SerializeFormat::Binary, SerializeWriteParams{}, context ) );
+    SW_REQUIRE_TRUE( BinarySerializer::serialize( &sample, *SecretValueSample::StaticType(), archive, SerializeWriteParams{}, context ) );
     Archive           reader( archive.getData(), archive.getSize() );
     SecretValueSample read;
-    SW_REQUIRE_TRUE( ArchiveTestAccess::deserializeObject( reader, read, SerializeFormat::Binary, SerializeReadParams{}, context ) );
+    SW_REQUIRE_TRUE( BinarySerializer::deserialize( &read, *SecretValueSample::StaticType(), reader, SerializeReadParams{}, context ).isRead() );
     SW_EXPECT_TRUE( read._password.reveal() == "hunter2-plain" );
     SW_EXPECT_TRUE( Secret32TestAccess::isEqual( read._digest, sample._digest ) );
-
-    Archive compressed = Archive::makeSecret();
-    SW_EXPECT_LOG( "Archive.SecretCompression" );
-    SW_EXPECT_FALSE( ArchiveTestAccess::serializeObject( compressed, sample, SerializeFormat::Binary, SerializeWriteParamsTestAccess::withCompression( SerializeWriteParams{}, CompressionCodecType::LZ4 ), context ) );
 }
 
 /** @brief [SecretValueTest] 지우면 값이 없고, 짧은 글로 덮어도 앞 글을 잇지 않으며, 한 바이트만 달라도 같지 않다 */

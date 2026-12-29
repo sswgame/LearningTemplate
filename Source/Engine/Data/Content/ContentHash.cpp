@@ -63,9 +63,9 @@ namespace sw
         return nowFileTimeMs - writeTimeMs > ContentHashInternal::kRacyWindowMs;
     }
 
-    uint64 ContentHash::computeBytesHash( const uint8* pData, size_t size )
+    uint64 ContentHash::computeBytesHash( span<const uint8> bytes )
     {
-        return appendBytes( kInitialState, pData, size );
+        return appendBytes( kInitialState, bytes.data(), bytes.size() );
     }
 
     uint64 ContentHash::appendBytes( uint64 state, const uint8* pData, size_t size )

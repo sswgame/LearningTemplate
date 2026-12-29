@@ -626,21 +626,18 @@ namespace sw
         return false;
     }
 
-    const vector<uint8>* BinarySerializer::serializeForArchive( const Archive& target, const void* pInstance, const TypeInfo& typeInfo, vector<uint8>& outPlain,
-                                                                SecretBytes& outSecret, const SerializeWriteParams& params, const SerializeContext& context )
-    {
-        if ( target.isSecret() )
-            return serializeSecret( pInstance, typeInfo, kMaxSecretObjectSize, outSecret, params, context ) ? &outSecret.reveal() : nullptr;
-        return serialize( pInstance, typeInfo, outPlain, params, context ) ? &outPlain : nullptr;
-    }
-
     bool BinarySerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, Archive& outArchive, const SerializeWriteParams& params,
                                       const SerializeContext& context )
     {
-        vector<uint8>              plain;
-        SecretBytes                secret;
-        const vector<uint8>* const pWritten = serializeForArchive( outArchive, pInstance, typeInfo, plain, secret, params, context );
-        return BinarySerializerInternal::writeBufferToArchive( pWritten != nullptr, pWritten != nullptr ? *pWritten : plain, outArchive );
+        if ( outArchive.isSecret() )
+        {
+            SecretBytes secret;
+            const bool  bWritten = serializeSecret( pInstance, typeInfo, kMaxSecretObjectSize, secret, params, context );
+            return BinarySerializerInternal::writeBufferToArchive( bWritten, secret.reveal(), outArchive );
+        }
+        vector<uint8> plain;
+        const bool    bWritten = serialize( pInstance, typeInfo, plain, params, context );
+        return BinarySerializerInternal::writeBufferToArchive( bWritten, plain, outArchive );
     }
 
     SerializeRead BinarySerializer::deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadParams& params,

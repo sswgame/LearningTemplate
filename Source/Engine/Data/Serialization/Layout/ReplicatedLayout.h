@@ -91,11 +91,6 @@ namespace sw
          * @param pOutChanged 있으면 `readFull` 과 같이 바뀐 칸 비트를 줍니다.
          */
         template <typename T>
-        [[nodiscard]] static LayoutReadResult readFullNotify( BitReader& reader, T& inoutObject, DynamicBitset* pOutChanged )
-        {
-            return readFullNotify( requireSchema<T>(), reader, inoutObject, pOutChanged );
-        }
-        template <typename T>
         [[nodiscard]] static LayoutReadResult readFullNotify( const LayoutSchema& schema, BitReader& reader, T& inoutObject, DynamicBitset* pOutChanged )
         {
             const TypeInfo* pType = T::StaticType();

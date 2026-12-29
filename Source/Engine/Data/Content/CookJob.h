@@ -253,8 +253,6 @@ namespace sw
 
         const CookJobDesc&       getDesc() const { return _desc; }
         const vector<CookInput>& getInputs() const { return _listInput; }
-        /** @brief 지금까지 기록한 입력으로 작업 키를 구합니다. */
-        uint64 computeKey() const { return computeKey( _desc, _listInput ); }
 
         /** @brief 작업 키입니다. `makeKeyDescription` 의 글을 해시합니다. */
         static uint64 computeKey( const CookJobDesc& desc, const vector<CookInput>& listInput );

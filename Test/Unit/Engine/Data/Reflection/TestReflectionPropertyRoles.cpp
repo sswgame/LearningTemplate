@@ -8,6 +8,7 @@
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Data/Serialization/Format/SchemaOrphanValue.h"
 #include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Data/Serialization/Serializer/SerializeContext.h"
 
@@ -22,7 +23,6 @@
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Data/Reflection/TypeInfoTestAccess.h"
 #include "Unit/Engine/Data/Reflection/TypeRegistryTestAccess.h"
-#include "Unit/Engine/Data/Serialization/Serializer/ArchiveTestAccess.h"
 
 #include <limits>
 
@@ -153,12 +153,12 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
     saved._sessionScore = 99;
 
     sw::Archive writer;
-    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::serializeObject( writer, saved, sw::SerializeFormat::Binary, sw::SerializeWriteParams{}, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &saved, *pType, writer, sw::SerializeWriteParams{}, makeSaveContext() ) );
 
     sw::PropertyRoleSubject loaded;
     loaded._sessionScore = 5;
     sw::Archive reader( writer.getData(), writer.getSize() );
-    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::deserializeObject( reader, loaded, sw::SerializeFormat::Binary, sw::SerializeReadParams{}, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::deserialize( &loaded, *pType, reader, sw::SerializeReadParams{}, makeSaveContext() ).isRead() );
     SW_EXPECT_EQUAL( 50, loaded._gold );
     SW_EXPECT_EQUAL( sw::string( "Aria" ), loaded._heroName );
     SW_EXPECT_EQUAL( 100, loaded._health );     // 쓰지 않았다
@@ -167,10 +167,10 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, SaveGameOptInWritesOnlyFlaggedProperti
     // 스냅샷 문맥은 전부 쓴다
     const sw::SerializeContext& snapshotContext = sw::SerializeContext::getDefault( sw::SerializePurpose::Snapshot );
     sw::Archive                 fullWriter;
-    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::serializeObject( fullWriter, saved, sw::SerializeFormat::Binary, sw::SerializeWriteParams{}, snapshotContext ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &saved, *pType, fullWriter, sw::SerializeWriteParams{}, snapshotContext ) );
     sw::PropertyRoleSubject fullLoaded;
     sw::Archive             fullReader( fullWriter.getData(), fullWriter.getSize() );
-    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::deserializeObject( fullReader, fullLoaded, sw::SerializeFormat::Binary, sw::SerializeReadParams{}, snapshotContext ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::deserialize( &fullLoaded, *pType, fullReader, sw::SerializeReadParams{}, snapshotContext ).isRead() );
     SW_EXPECT_EQUAL( 10, fullLoaded._health );
     SW_EXPECT_EQUAL( 99, fullLoaded._sessionScore );
     SW_EXPECT_TRUE( fullWriter.getSize() > writer.getSize() );
@@ -232,10 +232,10 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, TypeWithoutSaveGameSavesEverything )
     saved._hp   = 7;
     saved._name = "Saved";
     sw::Archive writer;
-    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::serializeObject( writer, saved, sw::SerializeFormat::Binary, sw::SerializeWriteParams{}, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &saved, *pType, writer, sw::SerializeWriteParams{}, makeSaveContext() ) );
     sw::SampleTestSubject loaded;
     sw::Archive           reader( writer.getData(), writer.getSize() );
-    SW_REQUIRE_TRUE( sw::ArchiveTestAccess::deserializeObject( reader, loaded, sw::SerializeFormat::Binary, sw::SerializeReadParams{}, makeSaveContext() ) );
+    SW_REQUIRE_TRUE( sw::BinarySerializer::deserialize( &loaded, *pType, reader, sw::SerializeReadParams{}, makeSaveContext() ).isRead() );
     SW_EXPECT_EQUAL( 7, loaded._hp );
     SW_EXPECT_EQUAL( sw::string( "Saved" ), loaded._name );
 }

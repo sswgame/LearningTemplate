@@ -18,7 +18,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 #include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
-#include "Unit/Engine/Data/Serialization/JSON/JSONFieldsTestAccess.h"
 
 // ReflectionValidationTest — 검증 함수. 데이터 검증 등록(`DataValidator`) · `REFLECT( ReadValidate = fn )` 를 돌려 결과를 모으는 길.
 
@@ -177,7 +176,7 @@ SW_TEST_CASE( ReflectionValidationTest, FieldReadersRunReadValidator )
     sw::JSONDocument json;
     SW_REQUIRE_TRUE( json.parse( R"({ "count": 9 })" ) );
     sw::ValidatedRecordChild jsonRead;
-    SW_EXPECT_FALSE( sw::JSONFieldsTestAccess::overlayProperties( json.getRoot(), &jsonRead, *pType, "Record" ) );
+    SW_EXPECT_FALSE( sw::JSONFields::overlayProperties( json.getRoot(), jsonRead, "Record" ) );
     SW_EXPECT_EQUAL( 9, jsonRead._count );
 }
 

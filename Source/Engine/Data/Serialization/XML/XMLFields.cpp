@@ -336,7 +336,7 @@ namespace sw
                 if ( bList )
                 {
                     const utf8* const pRowName = getRowName( prop );
-                    const bool        bKnown   = child.reportUnknownChildren( &pRowName, 1, context );
+                    const bool        bKnown   = child.reportUnknownChildren( { &pRowName, 1 }, context );
                     return readElementRows( child, pRowName, prop, *pSequence, pInstance, serializeContext, context ) && bKnown;
                 }
                 outbWritten = isFilledElement( child );
