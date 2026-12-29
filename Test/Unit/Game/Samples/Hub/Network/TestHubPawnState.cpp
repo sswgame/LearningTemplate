@@ -177,19 +177,17 @@ SW_TEST_CASE( HubPickupStateTest, OutOfRangePositionClampsAndBrokenStatesAreRefu
     SW_EXPECT_FALSE( ReplicatedLayout::writeFullBytes( longName, bytes ) );
 }
 
-/** @brief [HubTameableStateTest] 길든 상태 · 주인 · 큰 누적 경험치가 왕복하고 복제 객체 하나에 든다. 종 id 와 레벨은 싣지 않는다 */
+/** @brief [HubTameableStateTest] 길든 상태 · 주인 · 큰 누적 경험치가 왕복하고 복제 객체 하나에 든다 */
 SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
 {
     HubTameableState sent;
     sent._position             = float3{ -9.0f, 0.1f, 5.5f };
     sent._yaw                  = -3.1f;
-    sent._record._speciesID    = hashed_string( "plains_wolf" );
-    sent._record._healthRatio  = 0.42f;
-    sent._record._experience   = int64{ 1 } << 40;
-    sent._record._affinity     = 100;
-    sent._record._loyalty      = 60;
-    sent._record._order        = PartyOrder::Wait;
-    sent._record._level        = 7;
+    sent._tamed._healthRatio  = 0.42f;
+    sent._tamed._experience   = int64{ 1 } << 40;
+    sent._tamed._affinity     = 100;
+    sent._tamed._loyalty      = 60;
+    sent._tamed._order        = PartyOrder::Wait;
     sent._ownerAvatarID        = 99999;
     sent._teleportCount        = 255;
     vector<uint8> bytes;
@@ -199,15 +197,13 @@ SW_TEST_CASE( HubTameableStateTest, TamedStateRoundTrips )
     SW_REQUIRE_TRUE( ReplicatedLayout::readFullBytes( bytes, received ) );
     SW_EXPECT_TRUE( float3::getDistance( received._position, sent._position ) < 0.02f );
     SW_EXPECT_NEAR( sent._yaw, received._yaw, 0.002f );
-    SW_EXPECT_NEAR( sent._record._healthRatio, received._record._healthRatio, 0.01f );
-    SW_EXPECT_TRUE( received._record._experience == sent._record._experience );
-    SW_EXPECT_EQUAL( 100, received._record._affinity );
-    SW_EXPECT_EQUAL( 60, received._record._loyalty );
-    SW_EXPECT_TRUE( received._record._order == PartyOrder::Wait );
+    SW_EXPECT_NEAR( sent._tamed._healthRatio, received._tamed._healthRatio, 0.01f );
+    SW_EXPECT_TRUE( received._tamed._experience == sent._tamed._experience );
+    SW_EXPECT_EQUAL( 100, received._tamed._affinity );
+    SW_EXPECT_EQUAL( 60, received._tamed._loyalty );
+    SW_EXPECT_TRUE( received._tamed._order == PartyOrder::Wait );
     SW_EXPECT_EQUAL( uint32{ 99999 }, received._ownerAvatarID );
     SW_EXPECT_EQUAL( uint8{ 255 }, received._teleportCount );
-    SW_EXPECT_TRUE( received._record._speciesID.empty() );
-    SW_EXPECT_EQUAL( 0, received._record._level );
 }
 
 SW_TEST_FILE_END()
