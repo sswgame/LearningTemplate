@@ -41,7 +41,6 @@
     "Source/Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.cpp": {"k-shipping": 1},
     "Source/Engine/Rendering/Renderer/Frame/Execute/FrameRecorder.cpp": {"dev-only-function": 1},
     "Source/Engine/Rendering/Renderer/Frame/FrameRenderer.cpp": {"if-shipping": 3},
-    "Source/Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.cpp": {"k-shipping": 1},
     "Source/Engine/System/Config/ConfigSubsystem.h": {"dev-only-function": 1},
     "Source/Engine/System/Subsystem/DiagnosticsSubsystem.cpp": {"k-shipping": 1},
     "Source/Engine/Text/Localization/LocalizationSubsystem.cpp": {"k-shipping": 1},

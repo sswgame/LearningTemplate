@@ -11,6 +11,7 @@
  *          같은 개발 스위치(`DeterministicRunSwitchSubsystem`)가 기동 때 옮긴다.
  */
 #pragma once
+#include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
@@ -81,12 +82,12 @@ namespace sw
     private:
         friend class DeterministicRunSubsystem; ///< 엔진 시계(`startFixedStepClock` · `advanceFrameClock`)
 
-        uint8          _bFinishAssetJobsEachFrame : 1;
-        uint8          _bWaitForAnimationClips    : 1;
-        uint8          _bFreezeEnvironmentTime    : 1;
-        uint8          _bSkipLoadingScreenMinimum : 1;
-        Duration       _fixedFrameDelta;
-        IFrameBarrier* _pFrameBarrier;
+        uint8                               _bFinishAssetJobsEachFrame : 1;
+        uint8                               _bWaitForAnimationClips    : 1;
+        uint8                               _bFreezeEnvironmentTime    : 1;
+        uint8                               _bSkipLoadingScreenMinimum : 1;
+        Duration                            _fixedFrameDelta;
+        build::PresentInDev<IFrameBarrier*> _pFrameBarrier; ///< 거는 쪽은 개발 도구뿐이라 배포는 컴파일 때 nullptr 이다
         /// 시계를 빌려주지 않은 정책이 내주는 운영 시계(상태가 없다). 빌리는 쪽은 정책의 주인(엔진 서브시스템)만큼 산다
         SystemMonotonicClock _systemClock;
         /// 게임 · 키트의 시한(준비 · 재연결 · 턴 릴레이)이 읽는 시계. nullptr 은 운영 시계(`_systemClock`)이고 기본값이다

@@ -13,7 +13,7 @@ namespace sw
         struct ObjectValidationInternal
         {
             /** @brief 오브젝트 검증 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
-            static SW_DEFINE_REGISTRATION_SLOT( getValidatorSlot, const IObjectValidator, "ObjectValidator" )
+            static SW_DEFINE_REGISTRATION_SLOT( getValidatorSlot, build::PresentInDev<const IObjectValidator>, "ObjectValidator" )
         };
     } // namespace
 

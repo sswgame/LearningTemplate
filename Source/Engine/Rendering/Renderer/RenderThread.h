@@ -39,11 +39,11 @@ namespace sw
     /** @brief 렌더 스레드에서 실행할 일 하나입니다(`RenderThread::executeAndWait`). 디바이스는 그 스레드가 컨텍스트를 잡은 것입니다. */
     SW_DECLARE_DELEGATE( void, RenderCommandDelegate, IRHIDevice& );
     /** @brief 렌더 스레드가 프레젠트 직전과 직후에 부릅니다(`RenderThread::setPresentHook` · `setPostPresentHook`). 에디터 오버레이가 여기에 연결됩니다. */
-    SW_DECLARE_DELEGATE( void, PresentHookDelegate, IRHIDevice&, RenderFramePacket& );
+    using PresentHookDelegate = Delegate<build::PresentInDev<void( IRHIDevice&, RenderFramePacket& )>>;
     /** @brief 렌더 스레드가 씬 렌더 뒤, 백버퍼 패스를 열기 전에 부릅니다(`RenderThread::setPrepareHook`). 그래프 기록 밖이라 업로드 토큰을 받는다(에디터 UI 의 그리기 목록). */
-    SW_DECLARE_DELEGATE( void, PrepareHookDelegate, const RHIUploadPhase&, RenderFramePacket& );
+    using PrepareHookDelegate = Delegate<build::PresentInDev<void( const RHIUploadPhase&, RenderFramePacket& )>>;
     /** @brief 렌더 스레드가 프레임의 `beginFrame`(펜스 대기 자리) 바로 앞에서 부릅니다(`RenderThread::setBeginFrameHook`). 장치 손실 흉내 같은 개발 도구가 여기에 연결됩니다. */
-    SW_DECLARE_DELEGATE( void, BeginFrameHookDelegate, IRHIDevice& );
+    using BeginFrameHookDelegate = Delegate<build::PresentInDev<void( IRHIDevice& )>>;
 
     /**
      * @class RenderThread

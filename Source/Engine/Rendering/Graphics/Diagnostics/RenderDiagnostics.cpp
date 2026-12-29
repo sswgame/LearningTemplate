@@ -13,7 +13,7 @@ namespace sw
     namespace
     {
         /** @brief 붙은 채우는 함수입니다(이미지에 하나 — 둘째는 거절). 걸기 · 떼기는 정적 초기화 · 종료 때, 부르기는 게임 스레드(`publish`)만. Engine 이미지의 함수 정적이라 등록한 이미지(개발 도구)보다 오래 산다. */
-        SW_DEFINE_REGISTRATION_SLOT( getProviderSlot, void( RenderDiagnosticsPolicy& ), "RenderDiagnosticsProvider" )
+        SW_DEFINE_REGISTRATION_SLOT( getProviderSlot, build::PresentInDev<void( RenderDiagnosticsPolicy& )>, "RenderDiagnosticsProvider" )
 
         using PublishedPolicy = SeqlockCell<RenderDiagnosticsPolicy, SeqlockWriters::Multiple>;
 

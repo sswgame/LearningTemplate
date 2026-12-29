@@ -50,7 +50,7 @@ namespace sw
         /** @brief 활성 출력입니다. 없으면 nullptr 입니다. 어느 스레드에서나 부를 수 있습니다. */
         static IProfilerBackend* getActiveBackend();
         /** @brief 활성 출력을 잠깐 떼어 두는 범위입니다. 범위가 끝날 때 칸이 비어 있어야 한다. */
-        using ActiveBackendSuspension = ObserverSlot<IProfilerBackend>::Suspension;
+        using ActiveBackendSuspension = ObserverSlot<build::PresentInDev<IProfilerBackend>>::Suspension;
 
         /**
          * @brief 계측 지점 하나를 등록하고 프로세스 수명 주소를 돌려줍니다. 같은 (이름 · 파일 · 줄)이면 같은 주소입니다.
