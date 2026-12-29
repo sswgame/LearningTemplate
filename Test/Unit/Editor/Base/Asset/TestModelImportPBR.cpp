@@ -65,7 +65,7 @@ namespace
  */
 SW_TEST_CASE( ModelImportPBRTest, ReadsFirstTexturedMaterialWithResolvedImagePaths )
 {
-    const AbsolutePath root = test::makeScratchPath( "ModelImportPbr" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "ModelImportPbr" );
     ParsedGltf         parsed;
     AbsolutePath       sourcePath;
     SW_REQUIRE_TRUE( parseScanLikeGltf( root, false, parsed, sourcePath ) );
@@ -97,7 +97,7 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsFirstTexturedMaterialWithResolvedImagePat
  */
 SW_TEST_CASE( ModelImportPBRTest, OcclusionPackedInORMKeepsStrength )
 {
-    const AbsolutePath root = test::makeScratchPath( "ModelImportPbrAO" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "ModelImportPbrAO" );
     ParsedGltf         parsed;
     AbsolutePath       sourcePath;
     SW_REQUIRE_TRUE( parseScanLikeGltf( root, true, parsed, sourcePath ) );
@@ -114,7 +114,7 @@ SW_TEST_CASE( ModelImportPBRTest, OcclusionPackedInORMKeepsStrength )
  */
 SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
 {
-    const AbsolutePath root = test::makeScratchPath( "ModelImportPbrURI" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "ModelImportPbrURI" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Content/engine/raw/models" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/models/my tex.png" ), "png" ).has_value() );
     const string_view  json       = R"({ "asset": { "version": "2.0" },
@@ -140,7 +140,7 @@ SW_TEST_CASE( ModelImportPBRTest, ReadsEmbeddedAndPercentEncodedImages )
  */
 SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
 {
-    const AbsolutePath root = test::makeScratchPath( "ModelImportPbrHash" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "ModelImportPbrHash" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "Content/engine/raw/models" ) ).has_value() && FileUtil::ensureFolderExists( root.join( "Content/engine/raw/textures" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/models/side tex.png" ), "one" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/shared.png" ), "one" ).has_value() );
@@ -163,7 +163,7 @@ SW_TEST_CASE( ModelImportPBRTest, SourceHashFollowsExternalImages )
  */
 SW_TEST_CASE( ModelImportPBRTest, MissingImageFileFails )
 {
-    const AbsolutePath root = test::makeScratchPath( "ModelImportPbrMissing" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "ModelImportPbrMissing" );
     ParsedGltf         parsed;
     AbsolutePath       sourcePath;
     SW_REQUIRE_TRUE( parseScanLikeGltf( root, false, parsed, sourcePath ) );

@@ -404,7 +404,7 @@ SW_TEST_CHILD_ROLE( FrameClockTest, ZeroPolicyChild )
 /** @brief [FrameClockTest] 0 이하 시간 정책은 모든 구성에서 까닭을 남기고 프로세스를 멈춘다(0 이 아닌 종료 코드) */
 SW_TEST_CASE( FrameClockTest, ZeroPolicyStopsTheProcess, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
-    const test::ChildRunResult child = test::runChildRole( "FrameClockTest.ZeroPolicyChild", {}, Duration::fromSeconds( 120 ) );
+    const test::ChildRunResult child = test::ChildRunResult::runChildRole( "FrameClockTest.ZeroPolicyChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "FrameClock needs positive time policy values" ), child.getOutputTail() );
 }

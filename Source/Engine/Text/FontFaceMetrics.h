@@ -70,12 +70,6 @@ namespace sw
         MSDF,
     };
 
-    /** @brief 거리장 한 종류의 텍셀당 바이트 수입니다(`Sdf` 1, `MSDF` 4). */
-    constexpr uint32 getFieldBytesPerTexel( GlyphFieldType type )
-    {
-        return type == GlyphFieldType::MSDF ? 4u : 1u;
-    }
-
     /** @brief SDF 래스터화 인자입니다. */
     struct SDFRasterParams
     {
@@ -94,5 +88,11 @@ namespace sw
         float32       _advancePx{ 0.0f }; ///< 래스터 픽셀 단위 전진입니다.
         uint32        _width{ 0 };
         uint32        _height{ 0 };
+
+        /** @brief 거리장 한 종류의 텍셀당 바이트 수입니다(`Sdf` 1, `MSDF` 4). */
+        static constexpr uint32 getFieldBytesPerTexel( GlyphFieldType type )
+        {
+            return type == GlyphFieldType::MSDF ? 4u : 1u;
+        }
     };
 } // namespace sw

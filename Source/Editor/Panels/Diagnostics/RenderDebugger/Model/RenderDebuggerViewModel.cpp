@@ -88,7 +88,7 @@ namespace sw::editor
             row._previous  = std::move( record._previous );
             row._current   = std::move( record._current );
             row._caller    = history.findCaller( record._stack );
-            row._pTypeName = getEnumName( record._type );
+            row._pTypeName = EnumNameCache::getEnumName( record._type );
             row._count     = record._count;
             _state._materialChanges.push_back( std::move( row ) );
         }
@@ -316,7 +316,7 @@ namespace sw::editor
             const RenderGraphSnapshotPass& pass = snapshot._passes[passIndex];
             for ( const RenderGraphSnapshotAccess& access : pass._accesses )
             {
-                const bool bRead        = isRenderGraphWriteAccess( access._access ) == false || access._access == RenderGraphAccess::UnorderedAccess;
+                const bool bRead        = RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) == false || access._access == RenderGraphAccess::UnorderedAccess;
                 const bool bWriterKnown = access._resource < lastWriters.size() && lastWriters[access._resource].has_value();
                 if ( bRead == false || bWriterKnown == false )
                     continue;
@@ -330,7 +330,7 @@ namespace sw::editor
             }
             for ( const RenderGraphSnapshotAccess& access : pass._accesses )
             {
-                if ( isRenderGraphWriteAccess( access._access ) && access._resource < lastWriters.size() )
+                if ( RenderGraphResourceAccess::isRenderGraphWriteAccess( access._access ) && access._resource < lastWriters.size() )
                     lastWriters[access._resource] = passIndex;
             }
         }

@@ -1,6 +1,6 @@
 /**
  * @file MemoryDiffStatus.h
- * @brief 두 스냅숏 비교 줄의 상태입니다. 이름(표 · CSV 의 글)은 리플렉션(`ENUM`)이 낸다(`getEnumName`).
+ * @brief 두 스냅숏 비교 줄의 상태입니다. 이름(표 · CSV 의 글)은 리플렉션(`ENUM`)이 낸다(`EnumNameCache::getEnumName`).
  * @details `MemorySnapshot.h` 는 불투명 선언만 든다 — 리플렉션 매크로 헤더를 스냅숏의 모든 사용자에게 끌어오지 않으려고 열거자를 쓰는 단위만 이 헤더를 넣는다.
  */
 #pragma once

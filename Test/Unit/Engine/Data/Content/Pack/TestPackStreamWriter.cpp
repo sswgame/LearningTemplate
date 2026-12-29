@@ -59,7 +59,7 @@ namespace
 
 SW_TEST_CASE( PackWriterTest, StreamedPackReadsBackEveryEntry )
 {
-    const AbsolutePath                             packPath  = test::makeScratchPath( "SwPackWriterTest.pack" );
+    const AbsolutePath                             packPath  = test::TestRunner::makeScratchPath( "SwPackWriterTest.pack" );
     const vector<pair<string, vector<uint8>>> entries = Util::makeEntries();
     SW_REQUIRE_TRUE( PackTestUtil::writePack( packPath, PackTestUtil::makeDesc( "game/test", CompressionCodecType::Zlib ), entries ) );
 
@@ -81,7 +81,7 @@ SW_TEST_CASE( PackWriterTest, StreamedPackReadsBackEveryEntry )
 // 저장 바이트가 같은 항목은 한 자리를 함께 쓴다 — 같은 내용을 여럿 담아도 팩이 그만큼 커지지 않고, 읽으면 저마다 제 내용이다.
 SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
 {
-    const AbsolutePath packPath = test::makeScratchPath( "SwPackWriterShared.pack" );
+    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "SwPackWriterShared.pack" );
     vector<uint8>      shared( PackTestUtil::kBlockSize + 100 );
     for ( size_t index = 0; index < shared.size(); ++index )
     {
@@ -126,7 +126,7 @@ SW_TEST_CASE( PackWriterTest, EqualPayloadsShareOnePlace )
 // 순서가 틀리거나 같은 경로(대소문자 무시 해시)를 두 번 담으면 오류이고, 그 쓰기는 끝난다 — 대상 파일은 생기지 않는다.
 SW_TEST_CASE( PackWriterTest, OutOfOrderAppendIsAnError )
 {
-    const AbsolutePath packPath = test::makeScratchPath( "SwPackWriterOrder.pack" );
+    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "SwPackWriterOrder.pack" );
     string             first    = "a.txt";
     string             second   = "b.txt";
     if ( PackStreamWriter::makePathHash( first ) < PackStreamWriter::makePathHash( second ) )
@@ -161,7 +161,7 @@ SW_TEST_CASE( PackWriterTest, OutOfOrderAppendIsAnError )
 // 쓰는 동안 센 내용 해시가 쓴 파일을 읽어 센 해시와 같다 — 쿠킹 기록이 출력을 다시 읽지 않는 근거다.
 SW_TEST_CASE( PackWriterTest, WriteResultHashEqualsHashOfTheFile )
 {
-    const AbsolutePath                       packPath  = test::makeScratchPath( "SwPackWriterHash.pack" );
+    const AbsolutePath                       packPath  = test::TestRunner::makeScratchPath( "SwPackWriterHash.pack" );
     vector<pair<string, vector<uint8>>> entries = Util::makeEntries();
     VectorUtil::sort( entries, []( const pair<string, vector<uint8>>& left, const pair<string, vector<uint8>>& right )
     { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
@@ -186,7 +186,7 @@ SW_TEST_CASE( PackWriterTest, WriteResultHashEqualsHashOfTheFile )
 // 슬롯 배치는 앞 빌드의 자리를 지키고, 이번 빌드의 빈 자리가 한도를 넘으면 그 빌드에서 바로 촘촘히 다시 놓는다(한 빌드 늦게 걸러지지 않는다).
 SW_TEST_CASE( PackWriterTest, SlotLayoutRepacksWhenThisBuildLeavesTooManyHoles )
 {
-    const AbsolutePath packPath   = test::makeScratchPath( "SwPackWriterSlot.pack" );
+    const AbsolutePath packPath   = test::TestRunner::makeScratchPath( "SwPackWriterSlot.pack" );
     const string       keptPath   = "data/kept.xml";
     const auto         writeSlots = [&packPath]( const vector<string>& paths, uint8 fill ) -> optional<PackWriteResult>
     {

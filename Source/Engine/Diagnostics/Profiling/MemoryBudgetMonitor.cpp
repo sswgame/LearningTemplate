@@ -45,7 +45,7 @@ namespace sw
         for ( const auto& entry : budget._budgetMap )
         {
             MemoryTag tag{ MemoryTag::Unknown };
-            if ( tryGetMemoryTagByName( entry.first, tag ) )
+            if ( Memory::tryGetMemoryTagByName( entry.first, tag ) )
                 budgetBytes[static_cast<uint32>( tag )] = static_cast<uint64>( entry.second._megabytes * static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
         }
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
@@ -96,7 +96,7 @@ namespace sw
             if ( _tagCounterSlots[tagIndex] == FrameProfilerSubsystem::kInvalidSlot )
             {
                 StringBuilder<constant::buffer::kMax64> scopeName;
-                scopeName.appendFormat( "Mem.%#KB", getMemoryTagName( tag ) );
+                scopeName.appendFormat( "Mem.%#KB", Memory::getMemoryTagName( tag ) );
                 _tagCounterSlots[tagIndex] = frameProfiler.registerScope( scopeName.c_str() );
             }
             frameProfiler.addCount( _tagCounterSlots[tagIndex], profiler.getStats( tag )._currentAllocatedBytes / constant::memory::kBytesPerKilobyte );
@@ -120,11 +120,11 @@ namespace sw
                 continue;
             if ( budget == 0 )
             {
-                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %.1f KB  %.1f%%  %# blocks | peak %.1f KB  %# blocks", getMemoryTagName( tag ), toKilobytes( bytes ), toPercent( bytes, liveBytes ),
+                SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB", "[Memory]   %#  %.1f KB  %.1f%%  %# blocks | peak %.1f KB  %# blocks", Memory::getMemoryTagName( tag ), toKilobytes( bytes ), toPercent( bytes, liveBytes ),
                                 stats._currentAllocationCount, toKilobytes( stats._peakAllocatedBytes ), stats._peakAllocationCount );
                 continue;
             }
-            SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB2", "[Memory]   %#  %.1f KB  %.1f%%  %# blocks | peak %.1f KB  %# blocks | budget %# KB  %.1f%%%#", getMemoryTagName( tag ), toKilobytes( bytes ),
+            SW_LOG_INFO_ID( "MemoryBudget.KBBlocksPeakKB2", "[Memory]   %#  %.1f KB  %.1f%%  %# blocks | peak %.1f KB  %# blocks | budget %# KB  %.1f%%%#", Memory::getMemoryTagName( tag ), toKilobytes( bytes ),
                             toPercent( bytes, liveBytes ), stats._currentAllocationCount, toKilobytes( stats._peakAllocatedBytes ), stats._peakAllocationCount, budget / constant::memory::kBytesPerKilobyte,
                             toPercent( bytes, budget ), bytes > budget ? "  OVER" : "" );
         }

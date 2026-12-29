@@ -653,7 +653,7 @@ namespace sw::editor
         for ( const TagID tag : pFound->getTags().getTags() )
         {
             fixed_string<constant::buffer::kMax128> label;
-            formatTruncated( label, "Tag %#", tag.getString() );
+            formatstring( label, "Tag %#", tag.getString() );
             outMenu._items.push_back( HierarchySelectSameItem{ label.toString(), hashed_string{}, tag } );
         }
     }

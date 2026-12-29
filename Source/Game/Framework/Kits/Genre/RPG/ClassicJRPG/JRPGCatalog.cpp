@@ -21,7 +21,7 @@ namespace sw
         struct JRPGCatalogInternal
         {
             /** @brief 능력치 속성 이름이면 true 입니다(`JRPGStat` 의 글). */
-            [[nodiscard]] static bool isStatName( const utf8* pName ) { return tryParseEnumText<JRPGStat>( pName ).has_value(); }
+            [[nodiscard]] static bool isStatName( const utf8* pName ) { return EnumNameCache::tryParseEnumText<JRPGStat>( pName ).has_value(); }
 
             /** @brief @p node 의 능력치 속성을 읽습니다. 적지 않은 칸은 0 이고, 깨진 값 · 음수 · 모르는 이름은 오류다. @p pfnOtherSchema 는 같은 원소를 읽는 Def 의 칸이다. */
             [[nodiscard]] static bool readStats( const XMLNode& node, JRPGStats& outStats, ValidationContext& context, XMLFields::AcceptAttributeFunction pfnOtherSchema = nullptr )
@@ -29,7 +29,7 @@ namespace sw
                 auto [attributes, bValid] = XMLFields::readProperties<JRPGStatAttributes>( node, context, pfnOtherSchema );
                 for ( const JRPGStatEntry& entry : attributes._entries )
                 {
-                    const optional<JRPGStat> stat = tryParseEnumText<JRPGStat>( entry._name );
+                    const optional<JRPGStat> stat = EnumNameCache::tryParseEnumText<JRPGStat>( entry._name );
                     if ( stat.has_value() )
                     {
                         outStats[*stat] = entry._value;

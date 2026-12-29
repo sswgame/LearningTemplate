@@ -336,7 +336,7 @@ SW_TEST_CASE( CultureDataTest, NewLanguageIsOneDataSheet )
                                                                                          "hi.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
-        formatTruncated( loadError, "%#", loaded.error() );
+        formatstring( loadError, "%#", loaded.error() );
     SW_REQUIRE_TRUE_MSG( loaded.has_value(), loadError );
     const sw::CultureInfo* pHindi = table.findCulture( "hi" );
     SW_REQUIRE_NOT_NULL( pHindi );
@@ -357,7 +357,7 @@ SW_TEST_CASE( CultureDataTest, MalformedDataIsALoadError )
         SW_EXPECT_FALSE( loaded );
         sw::fixed_string<sw::constant::buffer::kMax512> error;
         if ( loaded.has_value() == false )
-            formatTruncated( error, "%#", loaded.error() );
+            formatstring( error, "%#", loaded.error() );
         SW_EXPECT_TRUE_MSG( error.view().find( expectedWord ) != sw::string_view::npos, error.c_str() );
         SW_EXPECT_EQUAL( size_t( 0 ), LocalizationFormatsTestInternal::countCultures( table ) );
     };
@@ -821,7 +821,7 @@ SW_TEST_CASE( CultureInfoTest, ChildOverridesOnlyWhatItWrites )
     const sw::expected<void>                        loaded = table.loadFromDetachedText( kInheritanceTableXML, "inherit.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
-        formatTruncated( loadError, "%#", loaded.error() );
+        formatstring( loadError, "%#", loaded.error() );
     SW_REQUIRE_TRUE_MSG( loaded.has_value(), loadError );
     const sw::CultureInfo* pRoot  = table.findCulture( "xx" );
     const sw::CultureInfo* pChild = table.findCulture( "xx_yy" );
@@ -854,7 +854,7 @@ SW_TEST_CASE( CultureInfoTest, RootWithoutPluralRulesIsAnError )
     const sw::expected<void> rootLoaded = rootTable.loadFromDetachedText( rootXML.view(), "root.cultures.xml" );
     SW_REQUIRE_FALSE( rootLoaded.has_value() );
     sw::fixed_string<sw::constant::buffer::kMax512> error;
-    formatTruncated( error, "%#", rootLoaded.error() );
+    formatstring( error, "%#", rootLoaded.error() );
     SW_EXPECT_TRUE_MSG( error.view().find( "pluralRules" ) != sw::string_view::npos, error.c_str() );
     SW_EXPECT_EQUAL( size_t( 0 ), LocalizationFormatsTestInternal::countCultures( rootTable ) );
 
@@ -908,7 +908,7 @@ SW_TEST_CASE( CultureInfoTest, BaseChainReadsTheReflectedElements )
     const sw::expected<void>                        loaded = table.loadFromDetachedText( kTableXML, "base.cultures.xml" );
     sw::fixed_string<sw::constant::buffer::kMax512> loadError;
     if ( loaded.has_value() == false )
-        formatTruncated( loadError, "%#", loaded.error() );
+        formatstring( loadError, "%#", loaded.error() );
     SW_REQUIRE_TRUE_MSG( loaded.has_value(), loadError );
     const sw::CultureInfo* pChild = table.findCulture( "xx_yy" );
     SW_REQUIRE_NOT_NULL( pChild );

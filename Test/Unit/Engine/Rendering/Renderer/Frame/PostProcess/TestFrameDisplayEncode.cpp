@@ -26,7 +26,7 @@ using namespace sw;
 SW_TEST_CASE( FrameDisplayEncodeTest, StaleTargetsAreInactiveAfterBackBufferTurnsSDR )
 {
     test::FakeRHIDevice device;
-    device._displayOutputSupport = static_cast<uint8>( makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
+    device._displayOutputSupport = static_cast<uint8>( RHICapabilities::makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | RHICapabilities::makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
     IRHIDevice*         pDevice  = &device;
     RenderPipelineAsset pipeline;
     GPUScene            gpuScene;
@@ -52,7 +52,7 @@ namespace
     /** @brief HDR10 을 받는 모니터의 가짜 장치를 PSO 앞단까지 묶습니다(셰이더는 `test::ScopedFakeShaderBytecode` 의 SPIR-V 머리). */
     void bindHDRCapableDevice( test::FakeRHIDevice& device )
     {
-        device._displayOutputSupport = static_cast<uint8>( makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
+        device._displayOutputSupport = static_cast<uint8>( RHICapabilities::makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | RHICapabilities::makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
         RHICapabilities startup      = device.getCapabilities();
         startup._bGeometryStage      = SW_TRUE; // 표의 선택 스테이지 패스가 앞단에서 거절되지 않게(그리지 않는 장치다)
         startup._bTessellationStages = SW_TRUE;

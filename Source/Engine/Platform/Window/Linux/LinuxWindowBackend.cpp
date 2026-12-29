@@ -5,9 +5,11 @@
 #include "Core/Container/string.h"
 #include "Core/Process/Process.h"
 
+#include "Engine/Platform/Window/GenericWindow.h"
+
 namespace sw
 {
-    bool tryReadLinuxWindowBackend( LinuxWindowBackend& outBackend )
+    bool GenericWindow::tryReadLinuxWindowBackend( LinuxWindowBackend& outBackend )
     {
         string backend;
         if ( Process::tryReadEnvironment( "SW_WINDOW_BACKEND", backend ) == false || backend == "x11" )

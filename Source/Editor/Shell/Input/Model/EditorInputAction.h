@@ -16,7 +16,7 @@
 
 namespace sw::editor
 {
-    /** @brief 코드가 읽는 에디터 입력 액션입니다. 이름은 `editorinput::getActionName` 입니다. */
+    /** @brief 코드가 읽는 에디터 입력 액션입니다. 이름은 `EditorShortcutMap::getActionName` 입니다. */
     ENUM()
     enum class EditorInputAction : uint8
     {
@@ -45,19 +45,4 @@ namespace sw::editor::editorinput
     static_assert( static_cast<uint32>( EditorInputAction::ViewportSetBookmark9 ) - static_cast<uint32>( EditorInputAction::ViewportSetBookmark1 ) + 1 == kViewportBookmarkCount,
                    "set-bookmark actions are contiguous" );
 
-    /** @brief @p action 의 데이터 이름입니다. */
-    constexpr const utf8* getActionName( EditorInputAction action )
-    {
-        return kActionNames[static_cast<uint32>( action )];
-    }
-    /** @brief 북마크 칸 @p slot(0 부터)으로 가는 액션입니다. */
-    constexpr EditorInputAction getViewportBookmarkAction( uint32 slot )
-    {
-        return static_cast<EditorInputAction>( static_cast<uint32>( EditorInputAction::ViewportBookmark1 ) + slot );
-    }
-    /** @brief 북마크 칸 @p slot(0 부터)에 저장하는 액션입니다. */
-    constexpr EditorInputAction getViewportSetBookmarkAction( uint32 slot )
-    {
-        return static_cast<EditorInputAction>( static_cast<uint32>( EditorInputAction::ViewportSetBookmark1 ) + slot );
-    }
 } // namespace sw::editor::editorinput

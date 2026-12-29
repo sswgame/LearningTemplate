@@ -100,23 +100,23 @@ namespace sw::editor
             }
             case GameObjectResolveResult::SceneNotLoaded:
             {
-                formatTruncated( preview, "(scene not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                formatstring( preview, "(scene not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case GameObjectResolveResult::ObjectMissing:
             {
-                formatTruncated( preview, "(missing) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                formatstring( preview, "(missing) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case GameObjectResolveResult::ObjectNotLoaded:
             {
-                formatTruncated( preview, "(not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
+                formatstring( preview, "(not loaded) %# #%#", pValue->_targetScene.path(), pValue->_fileID );
                 break;
             }
             case GameObjectResolveResult::Resolved:
             {
                 const GameObject* pObject = editor::EditorSceneUtil::findObjectInScene( Internal::findTargetScene( sceneManager, *pValue ), resolvedID );
-                formatTruncated( preview, "%# / %#", PathUtil::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
+                formatstring( preview, "%# / %#", PathUtil::getFileNamePart( pValue->_targetScene.path() ), pObject != nullptr ? pObject->getName().c_str() : "?" );
                 break;
             }
         }

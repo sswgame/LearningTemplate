@@ -129,7 +129,7 @@ namespace sw
         , _bInitialized{ SW_FALSE }
     {
         if ( _rasterizer == nullptr )
-            reportFatalError( "the font service could not create its rasterizer - no text can be drawn" );
+            FatalFormat::reportFatalError( "the font service could not create its rasterizer - no text can be drawn" );
     }
 
     FontSubsystem::~FontSubsystem()

@@ -62,7 +62,7 @@ namespace
         /** @brief 고른 밉을 다 풀 때까지 @p outState 를 다시 모읍니다. 에디터 테스트에는 작업 시스템이 있어 밉은 워커가 푼다. */
         static bool gatherDecoded( TexturePreviewViewModel& model, TexturePreviewViewState& outState )
         {
-            return test::waitUntil( [&model, &outState]()
+            return test::TestRunner::waitUntil( [&model, &outState]()
             {
                 model.gather( outState );
                 return outState._imageWidth != 0;

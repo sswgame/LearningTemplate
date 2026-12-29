@@ -56,7 +56,7 @@ namespace sw
                     const GameObject&                        owner = pInteractable->getOwner();
                     const InteractionDef* const              pDef  = pInteractable->getDefinition();
                     StringBuilder<constant::buffer::kMax256> value;
-                    value.append( pOwner != nullptr ? getEnumName( pInteractable->findBlockReason( *pOwner ) ) : "-" );
+                    value.append( pOwner != nullptr ? EnumNameCache::getEnumName( pInteractable->findBlockReason( *pOwner ) ) : "-" );
                     if ( pInteractable->getCooldownRemaining() > 0.0f )
                         value.appendFormat( " %#s", pInteractable->getCooldownRemaining() );
                     if ( pOwner != nullptr && pDef != nullptr )
@@ -66,16 +66,16 @@ namespace sw
                     }
                     fixed_string<constant::buffer::kMax256> label;
                     if ( pDef != nullptr )
-                        formatTruncated( label, "use %# (%#)", owner.getName().c_str(), pDef->_id.c_str() );
+                        formatstring( label, "use %# (%#)", owner.getName().c_str(), pDef->_id.c_str() );
                     else
-                        formatTruncated( label, "use %#", owner.getName().c_str() );
+                        formatstring( label, "use %#", owner.getName().c_str() );
                     writer.addLine( label.view(), value.view() );
                 }
                 for ( const ZoneVolumeComponent* pVolume : registry.getAll<ZoneVolumeComponent>() )
                 {
                     const GameObject&                       ownerObject = pVolume->getOwner();
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "volume %#", ownerObject.getName().c_str() );
+                    formatstring( label, "volume %#", ownerObject.getName().c_str() );
                     writer.addLineFormat( label.view(), "%# inside", static_cast<uint64>( pVolume->getTracker().getOccupants().size() ) );
                 }
             }

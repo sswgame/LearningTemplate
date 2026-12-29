@@ -64,7 +64,7 @@ namespace
     /** @brief `kDuelXML` 을 읽습니다. 보스의 플래그 칸이 읽는 플래그를 먼저 선언한다. */
     bool loadDuelCatalog( sw::MetroidvaniaCatalog& catalog, const utf8* pSourceName )
     {
-        sw::test::declareTestFlags( { "boss.hornet" } );
+        sw::test::TestRunner::declareTestFlags( { "boss.hornet" } );
         return catalog.loadFromDetachedText( kDuelXML, pSourceName );
     }
 
@@ -365,9 +365,9 @@ SW_TEST_CASE( MetroidvaniaDeathRestTest, KillsRewardOncePerSpawn )
     SW_EXPECT_EQUAL( 0, fixture.kill( sw::hashed_string( "spawnC" ), sw::hashed_string( "poor" ) ) );
     SW_EXPECT_FALSE( fixture._state->isSpawnAlive( sw::hashed_string( "spawnC" ) ) );
 
-    SW_EXPECT_FALSE( fixture._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
+    SW_EXPECT_FALSE( fixture._flags.hasFlag( sw::test::TestRunner::declareTestFlag( "boss.hornet" ) ) );
     SW_EXPECT_EQUAL( 300, fixture.kill( kSpawnB, kHornet ) );
-    SW_EXPECT_TRUE( fixture._flags.hasFlag( sw::test::declareTestFlag( "boss.hornet" ) ) );
+    SW_EXPECT_TRUE( fixture._flags.hasFlag( sw::test::TestRunner::declareTestFlag( "boss.hornet" ) ) );
     SW_EXPECT_EQUAL( 1, fixture.countEvents( sw::MetroidvaniaDeathRestEventType::BossDefeated ) );
 }
 

@@ -48,7 +48,7 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, EqualReflectionsAreWrittenOnce )
     entryMap.emplace( "b_ps.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
     entryMap.emplace( "a_vs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
     entryMap.emplace( "c_cs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "Other" ) ) );
-    const AbsolutePath folder = test::makeScratchPath( "reflection_manifest" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "reflection_manifest" );
     SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( entryMap, folder ) );
     const AbsolutePath path = folder.join( ShaderReflectionLibrary::getManifestFileName() );
     vector<uint8>      firstBytes;
@@ -81,7 +81,7 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, TruncatedManifestIsRejected )
     using Util = ShaderReflectionLibraryTestUtil;
     ShaderReflectionLibrary::EntryMap entryMap;
     entryMap.emplace( "a_vs.dxil", sw::make_shared<const ShaderReflectionData>( Util::makeReflection( "PassCB" ) ) );
-    const AbsolutePath folder = test::makeScratchPath( "reflection_manifest" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "reflection_manifest" );
     SW_REQUIRE_TRUE( ShaderReflectionLibrary::save( entryMap, folder ) );
     const AbsolutePath path = folder.join( ShaderReflectionLibrary::getManifestFileName() );
     vector<uint8>      bytes;
@@ -101,7 +101,7 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, FilteredManifestEqualsTheManifestOfTh
     using Util = ShaderReflectionLibraryTestUtil;
     const auto saveAndRead = []( const ShaderReflectionLibrary::EntryMap& entryMap, const utf8* pFolderName, vector<uint8>& outBytes )
     {
-        const AbsolutePath folder = test::makeScratchPath( pFolderName );
+        const AbsolutePath folder = test::TestRunner::makeScratchPath( pFolderName );
         return ShaderReflectionLibrary::save( entryMap, folder ) && FileUtil::readFile( folder.join( ShaderReflectionLibrary::getManifestFileName() ), outBytes ).has_value();
     };
     ShaderReflectionLibrary::EntryMap baseMap;

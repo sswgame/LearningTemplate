@@ -55,7 +55,7 @@ SW_TEST_CASE( CommandLineTest, ParseWidthArgument )
         const_cast<utf8*>( "TestApp.exe" ),
         const_cast<utf8*>( "W=1920" ),
     };
-    commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     int32 width{ 0 };
     bool  bHasWidth = commandManager.tryGetArgument( sw::CommandLineArgument::WIDTH, width );
@@ -77,7 +77,7 @@ SW_TEST_CASE( CommandLineTest, NarrowIntegerOutOfRangeIsRefused )
         const_cast<utf8*>( "W=300" ),
         const_cast<utf8*>( "-layer-test-offset=-1" ),
     };
-    commandManager.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 3, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     uint8 narrowWidth{ 7 };
@@ -106,7 +106,7 @@ SW_TEST_CASE( CommandLineTest, RangeRowRefusesValueOutsideMinMax )
         sw::CommandLine commandManager;
         commandManager.initialize();
         utf8* argv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( pRefused ) };
-        commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+        commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
         SW_EXPECT_EQUAL( size_t( 1 ), commandManager.getParseErrors().size() );
         SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::WORKERS ) );
     }
@@ -114,7 +114,7 @@ SW_TEST_CASE( CommandLineTest, RangeRowRefusesValueOutsideMinMax )
     sw::CommandLine commandManager;
     commandManager.initialize();
     utf8* argv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-workers=64" ) };
-    commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
     int32 workerCount{ 0 };
     SW_EXPECT_TRUE( commandManager.tryGetArgument( sw::CommandLineArgument::WORKERS, workerCount ) );
@@ -140,7 +140,7 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
         const_cast<utf8*>( "-LAYER_TEST_FLAG" ),
         const_cast<utf8*>( "-LayerTestFlag" ),
     };
-    commandManager.parse( 7, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 7, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_EQUAL( size_t( 6 ), commandManager.getParseErrors().size() ); // 프로그램 이름 밖의 여섯 모두 모르는 이름이다
 
     SW_EXPECT_FALSE( commandManager.isArgumentProvided( sw::CommandLineArgument::WIDTH ) );
@@ -156,7 +156,7 @@ SW_TEST_CASE( CommandLineTest, EnumeratorNameIsNotACommandLineKey )
         const_cast<utf8*>( "-layer-test-flag" ),
         const_cast<utf8*>( "--layer-test-check" ),
     };
-    commandManager.parse( 6, spellingArgv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 6, spellingArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     int32 width{ 0 };
     SW_EXPECT_TRUE( commandManager.tryGetArgument( sw::CommandLineArgument::WIDTH, width ) );
@@ -175,7 +175,7 @@ SW_TEST_CASE( CommandLineTest, EmptyTextCountsAsNotGiven )
     sw::CommandLine commandManager;
     commandManager.initialize();
     utf8* argv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-lang=" ) };
-    commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     sw::string language;
@@ -184,7 +184,7 @@ SW_TEST_CASE( CommandLineTest, EmptyTextCountsAsNotGiven )
     SW_EXPECT_FALSE( commandManager.isTextGiven( sw::CommandLineArgument::LANGUAGE ) );
 
     utf8* givenArgv[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-lang=ko_kr" ) };
-    commandManager.parse( 2, givenArgv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 2, givenArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_TRUE( commandManager.readText( sw::CommandLineArgument::LANGUAGE, language ) );
     SW_EXPECT_EQUAL( sw::string( "ko_kr" ), language );
     SW_EXPECT_TRUE( commandManager.isTextGiven( sw::CommandLineArgument::LANGUAGE ) );
@@ -219,7 +219,7 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
         const_cast<utf8*>( "-IP=127.0.0.1" ),
         const_cast<utf8*>( "-PORT=7777" ),
     };
-    commandManager.parse( 6, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 6, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_EQUAL( size_t( 5 ), commandManager.getParseErrors().size() );
 
     SW_EXPECT_FALSE( commandManager.isArgumentProvided( kLayerFlag ) );
@@ -234,7 +234,7 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
         const_cast<utf8*>( "--layer-test-dir=out" ),
         const_cast<utf8*>( "--layer-test-check" ),
     };
-    commandManager.parse( 4, hyphenArgv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 4, hyphenArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     bool bFlag{ false };
     SW_EXPECT_TRUE( commandManager.tryGetArgument( kLayerFlag, bFlag ) );
@@ -242,7 +242,7 @@ SW_TEST_CASE( CommandLineTest, MultiWordArgumentAcceptsOnlyHyphenatedSpelling )
     sw::string cookedDir;
     SW_EXPECT_TRUE( commandManager.tryGetArgument( kLayerPath, cookedDir ) );
     // 디스크 경로 인자는 받을 때 기준 폴더 아래 절대 경로로 푼다.
-    const sw::optional<sw::AbsolutePath> expectedCookedDir = sw::AbsolutePath::tryResolve( "out", sw::test::makeScratchPath( "base" ) );
+    const sw::optional<sw::AbsolutePath> expectedCookedDir = sw::AbsolutePath::tryResolve( "out", sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( expectedCookedDir.has_value() );
     SW_EXPECT_EQUAL( expectedCookedDir->str(), cookedDir );
     SW_EXPECT_TRUE( commandManager.isArgumentProvided( kLayerCheck ) );
@@ -260,7 +260,7 @@ SW_TEST_CASE( CommandLineTest, StringKeyAndUTF16Parse )
         const_cast<utf16*>( L"TestApp.exe" ),
         const_cast<utf16*>( L"W=2560" ),
     };
-    commandManager.parse( 2, wargv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 2, wargv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     int32 width{ 0 };
     bool  bHasWidth = commandManager.tryGetArgument( sw::string_view( "W" ), width );
@@ -280,7 +280,7 @@ SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "vk" ),
         };
-        commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+        commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
         bool bVk{ false };
         SW_EXPECT_TRUE( commandManager.tryGetArgument( sw::CommandLineArgument::VULKAN, bVk ) );
@@ -294,7 +294,7 @@ SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "vulkan" ),
         };
-        commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+        commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
         SW_EXPECT_EQUAL( size_t( 1 ), commandManager.getParseErrors().size() );
 
         bool       bVk{ false };
@@ -309,7 +309,7 @@ SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "dx11" ),
         };
-        commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+        commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
         bool bDx11{ false };
         SW_EXPECT_TRUE( commandManager.tryGetArgument( sw::CommandLineArgument::DIRECTX_11, bDx11 ) );
@@ -323,7 +323,7 @@ SW_TEST_CASE( CommandLineTest, RHIBackendCommandLineFlags )
             const_cast<utf8*>( "TestApp.exe" ),
             const_cast<utf8*>( "gl" ),
         };
-        commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+        commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
         bool bGl{ false };
         SW_EXPECT_TRUE( commandManager.tryGetArgument( sw::CommandLineArgument::OPENGL, bGl ) );
@@ -349,7 +349,7 @@ SW_TEST_CASE( CommandLineTest, ComplexPrefixAndCustomArguments )
         const_cast<utf8*>( "custom_level=DesertStage" ),
         const_cast<utf8*>( "enable_profiler" ),
     };
-    commandManager.parse( 4, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 4, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     int32 height{ 0 };
     SW_EXPECT_TRUE( commandManager.tryGetArgument( sw::CommandLineArgument::HEIGHT, height ) );
@@ -377,7 +377,7 @@ SW_TEST_CASE( CommandLineTest, UnprovidedFlagIsNotReadable )
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "dx12" ),
     };
-    commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     bool bFlag{ true };
     SW_EXPECT_FALSE( commandManager.tryGetArgument( sw::CommandLineArgument::DIRECTX_11, bFlag ) );
@@ -408,7 +408,7 @@ SW_TEST_CASE( CommandLineTest, IsFlagGivenNeedsAnEnabledBooleanArgument )
         const_cast<utf8*>( "-vsync=false" ),
         const_cast<utf8*>( "-W=640" ),
     };
-    commandManager.parse( 4, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 4, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     SW_EXPECT_TRUE( commandManager.isFlagGiven( sw::CommandLineArgument::DIRECTX_12 ) );
@@ -435,7 +435,7 @@ SW_TEST_CASE( CommandLineTest, ProvidedIsNotTheSameAsReadable )
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "given_value=3" ),
     };
-    commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     // 적은 것만 읽히고, 안 적은 것은 값을 건드리지 않는다.
     int32 given{ 0 };
@@ -467,7 +467,7 @@ SW_TEST_CASE( CommandLineTest, EnumLookupMatchesStringLookup )
         const_cast<utf8*>( "-H=1440" ),
         const_cast<utf8*>( "-lang=ko" ),
     };
-    commandManager.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 3, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     int32 heightByEnum{ 0 };
     int32 heightByName{ 0 };
@@ -512,7 +512,7 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
         const_cast<utf8*>( "-gv_startupScene" ), //
         const_cast<utf8*>( "-gv_lightRadius" ),  //
     };
-    commandManager.parse( 4, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 4, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_EQUAL( size_t( 3 ), commandManager.getParseErrors().size() ); // 값 없는 비-bool 인자는 거절 이유를 남기고 무시한다
 
     // 값이 없었으므로 적히지 않은 것으로 남는다 — 표에는 기본값이 없고(기본값은 설정이 가진다, 셋째 칸은 형식 견본) 읽기는 false 이며 값을 건드리지 않는다.
@@ -539,7 +539,7 @@ SW_TEST_CASE( CommandLineTest, ValuelessNonBooleanArgumentKeepsItsType )
         const_cast<utf8*>( "App.exe" ),
         const_cast<utf8*>( "-gv_benchMeshes=512" ),
     };
-    withValue.parse( 2, argvWithValue, sw::test::makeScratchPath( "base" ) );
+    withValue.parse( 2, argvWithValue, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     int32 givenCount{ 0 };
     SW_EXPECT_TRUE( withValue.tryGetArgument( sw::string_view( "gv_benchMeshes" ), givenCount ) );
@@ -562,7 +562,7 @@ SW_TEST_CASE( CommandLineTest, BooleanArgumentAcceptsBothForms )
         const_cast<utf8*>( "-layer-test-flag" ), // 단독 플래그
         const_cast<utf8*>( "-vsync=0" ),         // 명시적 false
     };
-    commandManager.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 3, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     bool bLayerFlag{ false };
     SW_EXPECT_TRUE( commandManager.tryGetArgument( kLayerFlag, bLayerFlag ) );
@@ -606,7 +606,7 @@ SW_TEST_CASE( CommandLineTest, InitializeIsNotShiftedByEarlierArguments )
         const_cast<utf8*>( "-W=1920" ),
         const_cast<utf8*>( "-dx12" ),
     };
-    commandManager.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 3, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
 
     SW_EXPECT_TRUE( commandManager.tryGetArgument( sw::CommandLineArgument::WIDTH, width ) );
     SW_EXPECT_EQUAL( 1920, width );
@@ -691,7 +691,7 @@ SW_TEST_CASE( CommandLineTest, InitializeClearsPendingAndStageGlobals )
         const_cast<utf8*>( "Tool.exe" ),
         const_cast<utf8*>( "-gv_notDeclaredYet=3" ),
     };
-    commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     commandManager.setStageGlobalVariables( { "gv_displayOutput" } );
     sw::string pendingValue;
     SW_REQUIRE_TRUE( commandManager.tryGetPendingGlobalValue( "gv_notDeclaredYet", pendingValue ) );
@@ -721,7 +721,7 @@ SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
         const_cast<utf8*>( "--module=First" ),
         const_cast<utf8*>( "--module=Second" ),
     };
-    commandManager.parse( 7, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 7, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     sw::vector<sw::string> defines;
@@ -733,7 +733,7 @@ SW_TEST_CASE( CommandLineTest, ListArgumentCollectsRepeatedValues )
     sw::vector<sw::AbsolutePath> inputs;
     SW_REQUIRE_TRUE( commandManager.tryGetArgument( "input", inputs ) );
     SW_REQUIRE_TRUE( inputs.size() == 2 );
-    const sw::optional<sw::AbsolutePath> expectedSecond = sw::AbsolutePath::tryResolve( "sub/b.h", sw::test::makeScratchPath( "base" ) );
+    const sw::optional<sw::AbsolutePath> expectedSecond = sw::AbsolutePath::tryResolve( "sub/b.h", sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( expectedSecond.has_value() );
     SW_EXPECT_EQUAL( expectedSecond->str(), inputs[1].str() );
 
@@ -765,7 +765,7 @@ SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
         const_cast<utf8*>( "Game" ),
         const_cast<utf8*>( "--target-arg=--target=x86_64" ),
     };
-    commandManager.parse( 7, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 7, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     sw::vector<sw::string> targetArguments;
@@ -788,7 +788,7 @@ SW_TEST_CASE( CommandLineTest, SeparateValueTakesNextArgument )
         const_cast<utf8*>( "value" ),
         const_cast<utf8*>( "--module" ),
     };
-    strict.parse( 4, strictArgv, sw::test::makeScratchPath( "base" ) );
+    strict.parse( 4, strictArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_EQUAL( size_t( 3 ), strict.getParseErrors().size() );
     SW_EXPECT_FALSE( strict.isArgumentProvided( "joined" ) );
     SW_EXPECT_FALSE( strict.isArgumentProvided( "module" ) );
@@ -828,7 +828,7 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
         const_cast<utf8*>( responseArgument.c_str() ),
         const_cast<utf8*>( "Game" ),
     };
-    commandManager.parse( 3, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 3, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     sw::vector<sw::string> includes;
@@ -851,12 +851,12 @@ SW_TEST_CASE( CommandLineTest, ResponseFileExpandsOneArgumentPerLine )
     // 읽는 함수가 없거나 못 읽은 응답 파일은 오류다.
     sw::CommandLine withoutReader;
     utf8*           missingArgv[] = { const_cast<utf8*>( "Tool.exe" ), const_cast<utf8*>( "@args.rsp" ) };
-    withoutReader.parse( 2, missingArgv, sw::test::makeScratchPath( "base" ) );
+    withoutReader.parse( 2, missingArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_EQUAL( size_t( 1 ), withoutReader.getParseErrors().size() );
     sw::CommandLine unreadable;
     unreadable.setResponseFileReader( readResponseFile );
     utf8* unreadableArgv[] = { const_cast<utf8*>( "Tool.exe" ), const_cast<utf8*>( "@other.rsp" ) };
-    unreadable.parse( 2, unreadableArgv, sw::test::makeScratchPath( "base" ) );
+    unreadable.parse( 2, unreadableArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_EQUAL( size_t( 1 ), unreadable.getParseErrors().size() );
 }
 
@@ -879,7 +879,7 @@ SW_TEST_CASE( CommandLineTest, LayerOptionIsReadByHandle )
         const_cast<utf8*>( "-layer-test-dir=out" ),
         const_cast<utf8*>( "-layer-test-run=a.xml" ),
     };
-    commandManager.parse( 4, argv, sw::test::makeScratchPath( "base" ) );
+    commandManager.parse( 4, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( commandManager.getParseErrors().empty() );
 
     SW_EXPECT_TRUE( commandManager.isFlagGiven( kLayerFlag ) );
@@ -888,7 +888,7 @@ SW_TEST_CASE( CommandLineTest, LayerOptionIsReadByHandle )
 
     sw::AbsolutePath outPath;
     SW_EXPECT_TRUE( commandManager.tryGetArgument( kLayerPath, outPath ) );
-    const sw::optional<sw::AbsolutePath> expectedPath = sw::AbsolutePath::tryResolve( "out", sw::test::makeScratchPath( "base" ) );
+    const sw::optional<sw::AbsolutePath> expectedPath = sw::AbsolutePath::tryResolve( "out", sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_REQUIRE_TRUE( expectedPath.has_value() );
     SW_EXPECT_EQUAL( expectedPath->str(), outPath.str() );
 
@@ -906,7 +906,7 @@ SW_TEST_CASE( CommandLineTest, LayerOptionRangeRefusesValueOutsideMinMax )
         sw::CommandLine commandManager;
         commandManager.initialize();
         utf8* argv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( pRefused ) };
-        commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+        commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
         SW_EXPECT_EQUAL( size_t( 1 ), commandManager.getParseErrors().size() );
         SW_EXPECT_FALSE( commandManager.isArgumentProvided( kLayerOffset ) );
     }
@@ -916,7 +916,7 @@ SW_TEST_CASE( CommandLineTest, LayerOptionRangeRefusesValueOutsideMinMax )
         sw::CommandLine commandManager;
         commandManager.initialize();
         utf8* argv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( pAccepted ) };
-        commandManager.parse( 2, argv, sw::test::makeScratchPath( "base" ) );
+        commandManager.parse( 2, argv, sw::test::TestRunner::makeScratchPath( "base" ) );
         SW_EXPECT_TRUE( commandManager.getParseErrors().empty() );
         SW_EXPECT_TRUE( commandManager.isArgumentProvided( kLayerOffset ) );
     }
@@ -931,14 +931,14 @@ SW_TEST_CASE( CommandLineTest, NonEmptyTextRefusesAnEmptyValue )
     sw::CommandLine refused;
     refused.initialize();
     utf8* refusedArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-scope=" ) };
-    refused.parse( 2, refusedArgv, sw::test::makeScratchPath( "base" ) );
+    refused.parse( 2, refusedArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_EQUAL( size_t( 1 ), refused.getParseErrors().size() );
     SW_EXPECT_FALSE( refused.isArgumentProvided( kLayerScope ) );
 
     sw::CommandLine accepted;
     accepted.initialize();
     utf8* acceptedArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-scope=a" ), const_cast<utf8*>( "-layer-test-run=" ) };
-    accepted.parse( 3, acceptedArgv, sw::test::makeScratchPath( "base" ) );
+    accepted.parse( 3, acceptedArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_TRUE( accepted.getParseErrors().empty() );
     sw::string scope;
     SW_EXPECT_TRUE( accepted.readText( kLayerScope, scope ) );
@@ -954,19 +954,19 @@ SW_TEST_CASE( CommandLineTest, UnattendedRunModeMakesAutomatedRun )
     sw::CommandLine plain;
     plain.initialize();
     utf8* plainArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-flag" ) };
-    plain.parse( 2, plainArgv, sw::test::makeScratchPath( "base" ) );
+    plain.parse( 2, plainArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_FALSE( plain.isAutomatedRun() );
 
     sw::CommandLine typeRun;
     typeRun.initialize();
     utf8* typeRunArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-layer-test-run=a.xml" ) };
-    typeRun.parse( 2, typeRunArgv, sw::test::makeScratchPath( "base" ) );
+    typeRun.parse( 2, typeRunArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_TRUE( typeRun.isAutomatedRun() );
 
     sw::CommandLine unattended;
     unattended.initialize();
     utf8* unattendedArgv[] = { const_cast<utf8*>( "App.exe" ), const_cast<utf8*>( "-unattended" ) };
-    unattended.parse( 2, unattendedArgv, sw::test::makeScratchPath( "base" ) );
+    unattended.parse( 2, unattendedArgv, sw::test::TestRunner::makeScratchPath( "base" ) );
     SW_EXPECT_TRUE( unattended.isAutomatedRun() );
 }
 
@@ -1008,8 +1008,8 @@ SW_TEST_CASE( CommandLineTest, UsageTextBeforeInitializeHasNoArgumentLines )
  */
 SW_TEST_CASE( CommandLineTest, BareOutputNameGoesUnderSaved )
 {
-    const sw::AbsolutePath base  = sw::test::makeScratchPath( "cwd" );
-    const sw::AbsolutePath saved = sw::test::makeScratchPath( "Output" );
+    const sw::AbsolutePath base  = sw::test::TestRunner::makeScratchPath( "cwd" );
+    const sw::AbsolutePath saved = sw::test::TestRunner::makeScratchPath( "Output" );
 
     sw::CommandLine commandManager;
     commandManager.addArgument( { "out-bare" }, sw::CommandLineDiskPath::makeOutput( "Logs" ) );

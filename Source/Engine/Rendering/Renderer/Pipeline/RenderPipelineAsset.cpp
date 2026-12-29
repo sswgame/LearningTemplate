@@ -130,7 +130,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RenderPipelineAsset.PipelineIssueNotLoaded", "'%#' has %# pipeline issue(s) - not loaded", sourcePath, issueCount );
             return false;
         }
-        SW_LOG_INFO_ID( "RenderPipelineAsset.LoadedModelAttachmentsPasses", "Loaded '%#' (model=%#, attachments=%#, passes=%#)", _desc._name, getEnumName( _desc._shadingModel ), _desc._attachments.size(),
+        SW_LOG_INFO_ID( "RenderPipelineAsset.LoadedModelAttachmentsPasses", "Loaded '%#' (model=%#, attachments=%#, passes=%#)", _desc._name, EnumNameCache::getEnumName( _desc._shadingModel ), _desc._attachments.size(),
                         _desc._passes.size() );
         return true;
     }
@@ -242,7 +242,7 @@ namespace sw
                     return 0; // 모르는 역할은 위에서 알렸다
                 for ( const EngineTextureRole role : kEngineNamedRoles )
                 {
-                    const utf8* const pRoleName = getEngineTextureRoleName( role );
+                    const utf8* const pRoleName = RenderPassInputSignature::getEngineTextureRoleName( role );
                     const bool        bNamed    = attachment._name == hashed_string( pRoleName );
                     if ( bNamed == ( attachment._resolvedRole == role && attachment.isMultisample() == false ) )
                         continue;
@@ -261,10 +261,10 @@ namespace sw
                 {
                     RenderPassAttachment& attachment = desc._attachments[attachmentIndex];
                     // 역할은 선언한 글만 받는다. 이름 · 포맷으로 짐작하면 첨부 이름을 바꿀 때 입력 계약이 말없이 깨진다.
-                    if ( tryParseAttachmentRole( attachment._role, attachment._resolvedRole ) == false )
+                    if ( RenderPassInputSignature::tryParseAttachmentRole( attachment._role, attachment._resolvedRole ) == false )
                     {
                         attachment._resolvedRole  = EngineTextureRole::Invalid;
-                        const string listRoleName = joinNames<EngineTextureRole>( static_cast<uint32>( EngineTextureRole::Count ), &isAttachmentRole, &getEngineTextureRoleName );
+                        const string listRoleName = joinNames<EngineTextureRole>( static_cast<uint32>( EngineTextureRole::Count ), &RenderPassInputSignature::isAttachmentRole, &RenderPassInputSignature::getEngineTextureRoleName );
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentUnknownRoleMust", "[%#] attachment '%#': unknown role '%#' - must be one of %#", sourcePath, attachment._name, attachment._role,
                                          listRoleName );
                         ++issueCount;
@@ -273,7 +273,7 @@ namespace sw
                     if ( RHIFormatInfo::isRenderable( attachment._format ) == false )
                     {
                         // 이름은 맞지만 첨부가 될 수 없는 포맷(Unknown · 블록 압축 · R32G32B32_FLOAT) — 트랜지언트를 만들 때 백엔드가 실패한다.
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentFormatCannotRender", "[%#] attachment '%#': format '%#' cannot be a render target", sourcePath, attachment._name, getEnumName( attachment._format ) );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.AttachmentFormatCannotRender", "[%#] attachment '%#': format '%#' cannot be a render target", sourcePath, attachment._name, EnumNameCache::getEnumName( attachment._format ) );
                         ++issueCount;
                     }
                     if ( isRepeatedBy<&RenderPassAttachment::_name>( desc._attachments, attachmentIndex ) )
@@ -328,7 +328,7 @@ namespace sw
                 if ( bForwardWithGBuffer || bDeferredIncomplete )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.ShadingModelPassMismatch", "[%#] _shadingModel '%#' does not match its passes - Deferred needs GBuffer and Lighting passes, Forward has no GBuffer pass", sourcePath,
-                                     getEnumName( desc._shadingModel ) );
+                                     EnumNameCache::getEnumName( desc._shadingModel ) );
                     return 1;
                 }
                 return 0;
@@ -626,13 +626,13 @@ namespace sw
                     issueCount += resolvePassRenderState( pass, sourcePath );
                     if ( info.usesBoxVolume() && pass._cullMode != CullMode::Front )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBoxVolumeCull", "[%#] pass '%#' draws box volumes - _cullMode must be Front (back faces only), not '%#'", sourcePath, pass._name, getEnumName( pass._cullMode ) );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBoxVolumeCull", "[%#] pass '%#' draws box volumes - _cullMode must be Front (back faces only), not '%#'", sourcePath, pass._name, EnumNameCache::getEnumName( pass._cullMode ) );
                         ++issueCount;
                     }
                     const bool bFullscreenDraw = info.shouldDrawSceneMeshes() == false && info.usesBoxVolume() == false;
                     if ( bFullscreenDraw && pass._cullMode != CullMode::None )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFullscreenCull", "[%#] pass '%#' draws a fullscreen triangle - _cullMode must be None, not '%#'", sourcePath, pass._name, getEnumName( pass._cullMode ) );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassFullscreenCull", "[%#] pass '%#' draws a fullscreen triangle - _cullMode must be None, not '%#'", sourcePath, pass._name, EnumNameCache::getEnumName( pass._cullMode ) );
                         ++issueCount;
                     }
                     const bool bNoDepthBinding = bDepth == false || info.usesDepthTest() == false;
@@ -976,7 +976,7 @@ namespace sw
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassCapabilityNotDeclared",
                                          "[%#] pass '%#' needs the device capability %# - write it in _requiredCapabilities (backends without it do not take this pipeline)", sourcePath, pass._name,
-                                         getEnumName( static_cast<RenderPassCapability>( bit ) ) );
+                                         EnumNameCache::getEnumName( static_cast<RenderPassCapability>( bit ) ) );
                         ++issueCount;
                     }
                 }
@@ -986,7 +986,7 @@ namespace sw
                     if ( ( declaredBits & ~requiredBits & bit ) == 0 )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.CapabilityDeclaredButUnused", "[%#] _requiredCapabilities has %# but no pass needs it - remove it (backends without it would refuse this pipeline)",
-                                     sourcePath, getEnumName( static_cast<RenderPassCapability>( bit ) ) );
+                                     sourcePath, EnumNameCache::getEnumName( static_cast<RenderPassCapability>( bit ) ) );
                     ++issueCount;
                 }
                 return issueCount;
@@ -1037,7 +1037,7 @@ namespace sw
                     if ( historyRole != EngineTextureRole::Invalid && pass.findInputByRole( historyRole ) != nullptr )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassHistoryRoleIsInput", "[%#] pass '%#': history role %# is also an input role - the history would replace that input",
-                                         sourcePath, pass._name, getEngineTextureRoleName( historyRole ) );
+                                         sourcePath, pass._name, RenderPassInputSignature::getEngineTextureRoleName( historyRole ) );
                         ++issueCount;
                     }
                     if ( RenderPassTypeInfo::find( pass._type ).hasRule( RenderPassRule::TemporalJitter ) && pass._bTemporalJitter == SW_FALSE )
@@ -1233,7 +1233,7 @@ namespace sw
                     resolved._declaredIndex = desc.findAttachmentIndex( attachmentName );
                     // 패스가 적은 역할이 첨부 선언을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validatePassInputRoles`)이 알린다.
                     if ( passRole.empty() == false )
-                        (void)tryParseAttachmentRole( passRole, resolved._role ); // 실패하면 쓰지 않는다
+                        (void)RenderPassInputSignature::tryParseAttachmentRole( passRole, resolved._role ); // 실패하면 쓰지 않는다
                     else if ( pAttachment != nullptr )
                         resolved._role = pAttachment->_resolvedRole;
                     if ( pAttachment != nullptr && pAttachment->hasHistory() )
@@ -1277,7 +1277,7 @@ namespace sw
                 }
                 // 기록 칸은 서술이 적은 역할이 표의 기본값을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validateAttachmentHistories`)이 알린다.
                 EngineTextureRole historyRole = RenderPassTypeInfo::find( pass._type ).getDefaultHistoryRole();
-                if ( pass._historyRole.empty() == false && tryParseAttachmentRole( pass._historyRole, historyRole ) == false )
+                if ( pass._historyRole.empty() == false && RenderPassInputSignature::tryParseAttachmentRole( pass._historyRole, historyRole ) == false )
                     historyRole = EngineTextureRole::Invalid;
                 pass._resolvedHistoryRole = historyRole;
             }
@@ -1305,7 +1305,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNotInput", "[%#] pass '%#': _inputRoles names '%#', which is not in _inputs", sourcePath, pass._name, entry._input );
                         ++issueCount;
                     }
-                    if ( tryParseAttachmentRole( entry._role, role ) == false )
+                    if ( RenderPassInputSignature::tryParseAttachmentRole( entry._role, role ) == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleUnknown", "[%#] pass '%#': input '%#' has unknown _role '%#' - write an input role name (SourceColor, BloomBright, ...)",
                                          sourcePath, pass._name, entry._input, entry._role );
@@ -1345,7 +1345,7 @@ namespace sw
                 if ( bPostMaterialPass != ( pass._blendableLocation != PostProcessBlendableLocation::None ) )
                 {
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassBlendableLocation", "[%#] pass '%#' (%#): _blendableLocation %# - PostProcessMaterial passes name one location, other passes leave it None", sourcePath,
-                                     pass._name, pass._type, getEnumName( pass._blendableLocation ) );
+                                     pass._name, pass._type, EnumNameCache::getEnumName( pass._blendableLocation ) );
                     ++issueCount;
                 }
                 if ( bPostMaterialPass && pass._shaderPath.empty() == false )
@@ -1420,7 +1420,7 @@ namespace sw
                     else if ( isDepthAttachment( pDepthAttachment ) == false )
                     {
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDepthAttachmentFormat", "[%#] pass '%#': depth attachment '%#' has format '%#' - it must be a depth format",
-                                         sourcePath, pass._name, pass._depthAttachment, getEnumName( pDepthAttachment->_format ) );
+                                         sourcePath, pass._name, pass._depthAttachment, EnumNameCache::getEnumName( pDepthAttachment->_format ) );
                         ++issueCount;
                     }
                     return issueCount;
@@ -1523,7 +1523,7 @@ namespace sw
                         if ( attachment._resolutionSpace != pFirst->_resolutionSpace )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputsResolutionSpace", "[%#] pass '%#': outputs '%#' (%#) and '%#' (%#) are in different resolution spaces - all outputs of one pass share one space",
-                                             sourcePath, pass._name, pFirst->_name, getEnumName( pFirst->_resolutionSpace ), attachment._name, getEnumName( attachment._resolutionSpace ) );
+                                             sourcePath, pass._name, pFirst->_name, EnumNameCache::getEnumName( pFirst->_resolutionSpace ), attachment._name, EnumNameCache::getEnumName( attachment._resolutionSpace ) );
                             ++issueCount;
                         }
                     } );
@@ -1539,7 +1539,7 @@ namespace sw
                         if ( pSource == nullptr || pSource->_resolutionSpace == pFirst->_resolutionSpace )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassSourceResolutionSpace", "[%#] pass '%#' (%#): source '%#' is in the %# space but the output '%#' is in the %# space - only the temporal jitter pass (_bTemporalJitter, TAA) moves colour from the render to the output space",
-                                         sourcePath, pass._name, pass._type, pSource->_name, getEnumName( pSource->_resolutionSpace ), pFirst->_name, getEnumName( pFirst->_resolutionSpace ) );
+                                         sourcePath, pass._name, pass._type, pSource->_name, EnumNameCache::getEnumName( pSource->_resolutionSpace ), pFirst->_name, EnumNameCache::getEnumName( pFirst->_resolutionSpace ) );
                         ++issueCount;
                     }
                 }
@@ -1589,7 +1589,7 @@ namespace sw
                         if ( output.isMultisample() == false && bFormatDiffers == false )
                             return;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassResolveTarget", "[%#] 패스 '%#': 출력 '%#'(%#, 샘플 %#)에 복사할 수 없다 - 출력은 단일 샘플이고, 멀티샘플을 풀 때는 원본과 형식이 같아야 한다",
-                                         sourcePath, pass._name, output._name, getEnumName( output._format ), output._sampleCount );
+                                         sourcePath, pass._name, output._name, EnumNameCache::getEnumName( output._format ), output._sampleCount );
                         ++issueCount;
                     } );
                 }
@@ -1655,7 +1655,7 @@ namespace sw
                         if ( bFormatMatches && bClearMatches )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.GBufferLayoutMismatch", "[%#] pass '%#': G-buffer slot %# ('%#', %#) must be %# cleared to 0 by the G-buffer layout v%#%#",
-                                         sourcePath, pass._name, slot, outputName.c_str(), attachmentDesc._pName, getEnumName( attachmentDesc._format ), GBufferLayout::kVersion,
+                                         sourcePath, pass._name, slot, outputName.c_str(), attachmentDesc._pName, EnumNameCache::getEnumName( attachmentDesc._format ), GBufferLayout::kVersion,
                                          pAttachment == nullptr ? " - the attachment is not declared" : ( bFormatMatches ? " - its clear color differs" : " - its format differs" ) );
                         ++issueCount;
                     }
@@ -1692,7 +1692,7 @@ namespace sw
                         if ( bFormatMatch == false )
                         {
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.VelocityFormat", "[%#] pass '%#': velocity '%#' must be %# cleared to 0 (G-buffer layout v%#)", sourcePath, pass._name,
-                                             outputName.c_str(), getEnumName( velocityAttachmentDesc._format ), GBufferLayout::kVersion );
+                                             outputName.c_str(), EnumNameCache::getEnumName( velocityAttachmentDesc._format ), GBufferLayout::kVersion );
                             ++issueCount;
                         }
                         const bool bForwardShape = RenderPassTypeInfo::find( pass._type ).usesGBufferLayout() || ( colors.size() == 2 && outputIndex == 1 );
@@ -1729,7 +1729,7 @@ namespace sw
                         if ( pContract->hasRole( role ) )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputRoleNot", "[%#] pass '%#' (%#): input '%#' (role %#) is not read by this pass type - it is declared but never bound",
-                                         sourcePath, pass._name, pass._type, input._attachment.c_str(), getEngineTextureRoleName( role ) );
+                                         sourcePath, pass._name, pass._type, input._attachment.c_str(), RenderPassInputSignature::getEngineTextureRoleName( role ) );
                         ++issueCount;
                     }
                     if ( sourceColorCount > 1 )
@@ -1744,7 +1744,7 @@ namespace sw
                         if ( pass.findInputByRole( required ) != nullptr )
                             continue;
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassRequiredInputRole", "[%#] pass '%#' (%#): required input (role %#) is not declared - the shader reads kInvalidIndex",
-                                         sourcePath, pass._name, pass._type, getEngineTextureRoleName( required ) );
+                                         sourcePath, pass._name, pass._type, RenderPassInputSignature::getEngineTextureRoleName( required ) );
                         ++issueCount;
                     }
                 }
@@ -2058,7 +2058,7 @@ namespace sw
                             if ( bOptionalRead )
                                 continue;
                             SW_LOG_ERROR_ID( "RenderPipelineAsset.PassReadsRoleNot", "[%#] pass '%#' reads '%#' (role %#) not as an optional input - when '%#' (%#) is off that input is absent", sourcePath, other._name,
-                                             outputName, getEngineTextureRoleName( role ), pass._name, pass._type );
+                                             outputName, RenderPassInputSignature::getEngineTextureRoleName( role ), pass._name, pass._type );
                             ++issueCount;
                         }
                     }
@@ -2099,7 +2099,7 @@ namespace sw
                 {
                     if ( asset.supportsFeature( feature ) == false )
                         continue;
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.UnsupportedFeatureHasPass", "[%#] _unsupportedFeatures lists %# but the pipeline has its pass - remove the declaration", sourcePath, getEnumName( feature ) );
+                    SW_LOG_ERROR_ID( "RenderPipelineAsset.UnsupportedFeatureHasPass", "[%#] _unsupportedFeatures lists %# but the pipeline has its pass - remove the declaration", sourcePath, EnumNameCache::getEnumName( feature ) );
                     ++issueCount;
                 }
                 return issueCount;
@@ -2407,7 +2407,7 @@ namespace sw
             if ( bTrackedLocation && passIndex != _lookup._blendableSlots[pass._blendableLocation]._firstIndex )
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialLocationTwice", "[%#] passes '%#' and '%#' both take blendable location %# - one PostProcessMaterial pass per location", sourcePath,
-                                 _desc._passes[_lookup._blendableSlots[pass._blendableLocation]._firstIndex]._name, pass._name, getEnumName( pass._blendableLocation ) );
+                                 _desc._passes[_lookup._blendableSlots[pass._blendableLocation]._firstIndex]._name, pass._name, EnumNameCache::getEnumName( pass._blendableLocation ) );
                 ++issueCount;
             }
             const RenderPassTypeInfo* const pType      = RenderPassTypeInfo::tryGet( pass._type );

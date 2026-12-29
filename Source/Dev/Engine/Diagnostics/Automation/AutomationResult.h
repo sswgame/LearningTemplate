@@ -18,7 +18,7 @@ namespace sw
 {
     /**
      * @brief 시나리오가 끝난 까닭입니다. 실행기(`AutomationRunner`)가 돌려주고 체인 · 세션이 읽습니다.
-     * @details 리플렉션 열거형이다 — 요약 줄 · 보고의 이름은 `getEnumName` 이 준다(`Passed`, `LoadError` …). 행 감시 스레드는 잠금을 타지 않게 시작할 때 복사한 이름을 쓴다(`AutomationHangWatchdog::start`).
+     * @details 리플렉션 열거형이다 — 요약 줄 · 보고의 이름은 `EnumNameCache::getEnumName` 이 준다(`Passed`, `LoadError` …). 행 감시 스레드는 잠금을 타지 않게 시작할 때 복사한 이름을 쓴다(`AutomationHangWatchdog::start`).
      *          정수 값을 일부러 두지 않았다 — 종료 코드는 App 이 밖으로 내는 약속이라 이 열거형이 곧 코드가 되면 실행기의 결과 형식이 종료 코드 표에 묶인다.
      */
     ENUM()
@@ -34,16 +34,10 @@ namespace sw
         Count,        ///< 결과 수(종료 코드 표 크기)
     };
 
-    /** @brief 진 결과가 아닌가(통과 · 건너뜀)입니다. HUD 색 · 세션 판정 · `AutomationRunResult::isFailure` 가 같은 규칙을 쓴다. */
-    [[nodiscard]] constexpr bool isPassedOrSkipped( AutomationResult result )
-    {
-        return result == AutomationResult::Passed || result == AutomationResult::Skipped;
-    }
-
     /**
      * @brief 진 시나리오의 실패 종류입니다 — 끝 줄 · 보고 · 부모 요약이 "무엇으로 졌는가" 를 이 이름으로 가른다(`chain stage 3/9 Failed (x): GoldenMismatch - …`).
      * @details 결과(`AutomationResult`)는 종료 코드의 단위라 거칠다 — 같은 `Failed` 가 단언 · 골든 · 기준 없음을 함께 담았다. 종류가 결과를 정한다(`AutomationRunResult::failed`).
-     *          리플렉션 열거형이다 — 끝 줄 · 보고 · 스크립트가 읽는 이름(`GoldenMismatch`)은 `getEnumName` 이 준다. 행 감시 스레드는 시작할 때 복사한 이름을 쓴다(`AutomationHangWatchdog::start`).
+     *          리플렉션 열거형이다 — 끝 줄 · 보고 · 스크립트가 읽는 이름(`GoldenMismatch`)은 `EnumNameCache::getEnumName` 이 준다. 행 감시 스레드는 시작할 때 복사한 이름을 쓴다(`AutomationHangWatchdog::start`).
      */
     ENUM()
     enum class AutomationFailureType : uint8
@@ -122,6 +116,12 @@ namespace sw
         bool          isSkippedByBuild() const { return _bSkippedByBuild == 1; }
         /** @brief 끝 줄에 붙이는 한 줄입니다 — 진 판정은 `<종류> - <까닭>`, 건너뜀은 까닭, 통과는 빈 글. 줄바꿈은 공백으로 바꾼다(끝 줄이 한 줄이게). */
         SW_DEV_ENGINE_API string describe() const;
+
+        /** @brief 진 결과가 아닌가(통과 · 건너뜀)입니다. HUD 색 · 세션 판정 · `AutomationRunResult::isFailure` 가 같은 규칙을 쓴다. */
+        [[nodiscard]] static constexpr bool isPassedOrSkipped( AutomationResult result )
+        {
+            return result == AutomationResult::Passed || result == AutomationResult::Skipped;
+        }
 
     private:
         AutomationRunResult( AutomationResult result, AutomationFailureType type, string_view reason, string_view stepLocation, bool bSkippedByBuild );

@@ -118,7 +118,7 @@ namespace sw
             if ( conflictType.has_value() == false )
                 continue;
             SW_LOG_ERROR_ID( "FrameSystem.AccessOrder", "Frame system '%#' is rejected: it writes %# but the attached system '%#' reads it and would run first (attach the writer before the reader)",
-                             key.c_str(), getEnumName( *conflictType ), entry._key.c_str() );
+                             key.c_str(), EnumNameCache::getEnumName( *conflictType ), entry._key.c_str() );
             return false;
         }
         _entries.push_back( Entry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr ) } );

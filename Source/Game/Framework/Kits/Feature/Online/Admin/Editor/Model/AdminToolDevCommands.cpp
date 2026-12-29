@@ -33,7 +33,7 @@ namespace sw::editor
                     return DevCommandFailure::make( kNoToolReply );
                 const expected<void> opened = pTool->connectWithLogin( arguments[0], "editor", arguments[1], arguments[2] );
                 if ( opened.has_value() == false )
-                    return DevCommandFailure::make( toString( opened.error() ) );
+                    return DevCommandFailure::make( StringUtil::toString( opened.error() ) );
                 return DevCommandReply::ok( "admin.connect: connecting" );
             }
 

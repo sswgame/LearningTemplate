@@ -100,7 +100,7 @@ namespace sw
                 if ( _result == LedgerResult::Ok )
                     SW_LOG_INFO_ID( "Hub.OnlineEquipmentSent", "[Hub] equipment is minted into the account" );
                 else if ( isCancelled() == false ) // 종료 중 취소는 오류가 아니다
-                    SW_LOG_ERROR_ID( "Hub.OnlineEquipmentFailed", "[Hub] the equipment could not be minted: %#", getEnumName( _result ) );
+                    SW_LOG_ERROR_ID( "Hub.OnlineEquipmentFailed", "[Hub] the equipment could not be minted: %#", EnumNameCache::getEnumName( _result ) );
             }
 
         private:

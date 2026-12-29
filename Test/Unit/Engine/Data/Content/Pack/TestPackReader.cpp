@@ -104,7 +104,7 @@ namespace
         AbsolutePath _path;
 
         PackTestFile()
-            : _path{ test::makeScratchPath( "SwPackReaderTest.pack" ) }
+            : _path{ test::TestRunner::makeScratchPath( "SwPackReaderTest.pack" ) }
         {
         }
         ~PackTestFile() { (void)FileUtil::removeFile( _path ); }
@@ -262,7 +262,7 @@ SW_TEST_CASE( PackReaderTest, MissingFileIsAnError )
 {
     SW_EXPECT_LOG( "PackReader.FailedOpenPack" );
     PackReader reader;
-    SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, test::makeScratchPath( "SwNoSuchPack.pack" ) ) );
+    SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, test::TestRunner::makeScratchPath( "SwNoSuchPack.pack" ) ) );
     SW_EXPECT_FALSE( reader.open( DiskContentFileSource{}, DiskPath{} ) );
     SW_EXPECT_FALSE( reader.isOpen() );
 }
@@ -542,7 +542,7 @@ SW_TEST_CASE( PackReaderTest, UnsortedIndexIsRefused )
 // 범위 읽기는 걸친 블록만 읽어 풀고, 결과는 통째 읽기에서 같은 범위를 자른 것과 같다. 항목 밖 범위는 오류다.
 SW_TEST_CASE( PackReaderTest, RangeReadEqualsTheSameSliceOfAWholeRead )
 {
-    const AbsolutePath packPath  = test::makeScratchPath( "SwPackReaderRange.pack" );
+    const AbsolutePath packPath  = test::TestRunner::makeScratchPath( "SwPackReaderRange.pack" );
     const uint32       blockSize = PackTestUtil::kBlockSize;
     vector<uint8>      content( 4 * blockSize + 777 );
     for ( size_t index = 0; index < content.size(); ++index )
@@ -630,7 +630,7 @@ SW_TEST_CASE( PackReaderTest, CorruptBlockIsRefused )
 // `Stored` 항목은 팩 코덱과 상관없이 블록의 저장 바이트가 원본이다 — 범위 읽기가 풀기 없이 같은 구간을 준다. 같은 팩의 `Blocks` 항목은 그대로 풀린다.
 SW_TEST_CASE( PackReaderTest, StoredEntryRangeReadReturnsTheSameSpan )
 {
-    const AbsolutePath packPath  = test::makeScratchPath( "SwPackReaderStored.pack" );
+    const AbsolutePath packPath  = test::TestRunner::makeScratchPath( "SwPackReaderStored.pack" );
     const uint32       blockSize = PackTestUtil::kBlockSize;
     vector<uint8>      stored( 2 * blockSize + 321 );
     for ( size_t index = 0; index < stored.size(); ++index )

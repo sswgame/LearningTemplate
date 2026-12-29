@@ -110,7 +110,7 @@ SW_TEST_CASE( ChatModerationTest, WordFilterMasksOrRejectsNormalizedMatches )
 /** @brief [ChatModerationTest] 건너뛸 글자 파일은 `U+XXXX` 줄만 받는다 — 틀린 줄 · 없는 파일은 읽지 않는다(목록은 빈다) */
 SW_TEST_CASE( ChatModerationTest, IgnoredCharacterFileRejectsBadLines )
 {
-    const AbsolutePath folder = test::makeScratchPath( "ChatIgnored" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "ChatIgnored" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     const AbsolutePath path = folder.join( "ignored.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "# comment\nU+002E\n.\n" ).has_value() );
@@ -130,7 +130,7 @@ SW_TEST_CASE( ChatModerationTest, IgnoredCharacterFileRejectsBadLines )
 /** @brief [ChatModerationTest] 금칙어 파일에 UTF-8 이 아닌 줄이 있으면 읽지 않는다 — 그 낱말만 빠진 채 거르는 서버가 서지 않는다 */
 SW_TEST_CASE( ChatModerationTest, BannedWordFileRejectsBadEncoding )
 {
-    const AbsolutePath folder = test::makeScratchPath( "ChatBanned" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "ChatBanned" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     const AbsolutePath path = folder.join( "banned.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "bad\n\xB0\xA1\n" ).has_value() ); // 둘째 줄은 CP949 "가"

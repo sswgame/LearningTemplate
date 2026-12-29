@@ -184,7 +184,7 @@ namespace sw
             cells.push_back( std::move( delta ) );
             if ( bBytes )
                 cells.push_back( formatMegabytes( static_cast<float64>( row._delta ) ) );
-            cells.push_back( getEnumName( row._status ) );
+            cells.push_back( EnumNameCache::getEnumName( row._status ) );
         }
         return table;
     }
@@ -205,7 +205,7 @@ namespace sw
         {
             const MemorySheetType                   type = static_cast<MemorySheetType>( sheetIndex );
             fixed_string<constant::buffer::kMax128> name;
-            formatTruncated( name, "%# rows", MemorySheetSchema::find( type )._pName );
+            formatstring( name, "%# rows", MemorySheetSchema::find( type )._pName );
             Internal::appendNamedRow( table, name.view(), to_string( snapshot.getSheet( type )._rows.size() ) );
         }
         return table;

@@ -330,11 +330,11 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ServesHealthOverARealSocketOnThisMachine )
     SW_REQUIRE_TRUE( endpoint.initialize( std::move( serverTransport ), transportSettings, opsSettings, metrics, &health ) );
     SW_REQUIRE_TRUE( clientTransport->initialize( &testClient, transportSettings ) );
     SW_REQUIRE_TRUE( clientTransport->connect( NetAddress::makeLoopback( endpoint.getListenPort() ) ).isValid() );
-    SW_REQUIRE_TRUE( test::waitUntil( [&testClient]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&testClient]()
     { return testClient._bOpened.load( std::memory_order_acquire ); } ) );
     const string request = "GET /healthz HTTP/1.1\r\nHost: 127.0.0.1\r\n\r\n";
     (void)clientTransport->send( testClient.getHandle(), reinterpret_cast<const uint8*>( request.data() ), static_cast<int32>( request.size() ) );
-    (void)test::waitUntil( [&testClient]()
+    (void)test::TestRunner::waitUntil( [&testClient]()
     { return testClient._bClosed.load( std::memory_order_acquire ); } ); // 닫힘은 아래에서 단언한다 — 받은 글을 먼저 보인다
     const string received = testClient.getReceived();
     SW_EXPECT_TRUE_MSG( StringUtil::startsWith( received, "HTTP/1.1 200 OK\r\n" ), received.c_str() );
@@ -363,7 +363,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, NetSessionMetricsReachTheMetricsPath )
     SW_REQUIRE_TRUE( stranger.send( NetAddress::makeLoopback( session.getListenPort() ), junkArray, static_cast<int32>( sizeof( junkArray ) ) ) );
 
     string     response;
-    const bool bRejectedSeen = test::waitUntil( [&session, &metrics, &response]()
+    const bool bRejectedSeen = test::TestRunner::waitUntil( [&session, &metrics, &response]()
     {
         session.update(); // 네트워크 스레드가 센 것을 게임 스레드가 지표로 옮긴다
         (void)OpsHTTPEndpoint::makeResponse( "GET /metrics HTTP/1.1\r\nHost: localhost", metrics, nullptr, MonotonicNanoseconds{}, {}, response );

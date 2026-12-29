@@ -680,7 +680,7 @@ namespace sw
             if ( AnimationNotifyCatalogInternal::findParamDef( defs, argument._name.c_str() ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                formatTruncated( message, "has unknown argument '%#' for handler '%#'", argument._name, entry._handlerName.c_str() );
+                formatstring( message, "has unknown argument '%#' for handler '%#'", argument._name, entry._handlerName.c_str() );
                 reader.addError( "Character.NotifyArgumentUnknown", node, message );
             }
         }
@@ -695,7 +695,7 @@ namespace sw
             else if ( def._bRequired )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                formatTruncated( message, "needs argument '%#' for handler '%#'", def._pName, entry._handlerName.c_str() );
+                formatstring( message, "needs argument '%#' for handler '%#'", def._pName, entry._handlerName.c_str() );
                 reader.addError( "Character.NotifyArgumentMissing", node, message );
             }
             else

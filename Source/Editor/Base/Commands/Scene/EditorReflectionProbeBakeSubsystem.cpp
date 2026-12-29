@@ -55,7 +55,7 @@ namespace sw::editor
             const expected<void> made = input._pFaceSet->makeProbeData( result._data );
             result._bSucceeded        = made.has_value();
             if ( made.has_value() == false )
-                result._error = toString( made.error() );
+                result._error = StringUtil::toString( made.error() );
             if ( result._bSucceeded && result._data._texels.empty() )
             {
                 result._bSucceeded = false;
@@ -177,7 +177,7 @@ namespace sw::editor
         const expected<void>           captured = ReflectionProbeCapture::captureProbes( *pRenderThread, scene, probes, faceSets );
         if ( captured.has_value() == false || faceSets.empty() )
         {
-            reportFailure( captured.has_value() ? string( "the baker captured nothing" ) : toString( captured.error() ) );
+            reportFailure( captured.has_value() ? string( "the baker captured nothing" ) : StringUtil::toString( captured.error() ) );
             return;
         }
         EditorReflectionProbeFilterInput input;

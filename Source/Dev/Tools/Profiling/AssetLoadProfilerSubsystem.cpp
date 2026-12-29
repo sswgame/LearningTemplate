@@ -129,7 +129,7 @@ namespace sw
                     if ( pProfiler != nullptr )
                     {
                         StringBuilder<constant::buffer::kMax128> name;
-                        name.appendFormat( "Asset.%#.%#", record._type.c_str(), getEnumName( phase ) );
+                        name.appendFormat( "Asset.%#.%#", record._type.c_str(), EnumNameCache::getEnumName( phase ) );
                         entry._profilerSlots[phase] = pProfiler->registerScope( name.c_str() );
                     }
                 }

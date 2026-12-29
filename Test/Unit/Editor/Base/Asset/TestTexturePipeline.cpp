@@ -95,7 +95,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, BlockCompressedImportAlignsTheTopLevelT
     bytes[14]                     = static_cast<uint8>( kHeight );
     bytes[16]                     = 32;
     bytes[17]                     = 8; // 알파 8 비트
-    const AbsolutePath root       = test::makeScratchPath( "TextureBlockAlign" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "TextureBlockAlign" );
     const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/odd.tga" );
     const AbsolutePath outputPath = root.join( "Content/engine/resource/textures/odd.dds" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
@@ -197,7 +197,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, MipCoveragePreservesTheCoveredFraction 
         const uint32 spread   = ( seed >> 8 ) % 64;
         pixels[index * 4 + 3] = static_cast<uint8>( bCovered ? 192u + spread : spread );
     }
-    const AbsolutePath root       = test::makeScratchPath( "TextureMipCoverage" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "TextureMipCoverage" );
     const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/leaves.tga" );
     SW_REQUIRE_TRUE( writeUncompressedImage( sourcePath, kSize, kSize, pixels, 4 ) );
 
@@ -278,7 +278,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
 {
     constexpr uint32   kSize       = 4;
     constexpr size_t   kPixelCount = MathUtil::multiplySize( kSize, kSize );
-    const AbsolutePath root        = test::makeScratchPath( "TextureChannelPack" );
+    const AbsolutePath root        = test::TestRunner::makeScratchPath( "TextureChannelPack" );
     const AbsolutePath rawFolder   = root.join( "Content/engine/raw/textures" );
 
     vector<uint8> base( kPixelCount * 4 );
@@ -338,7 +338,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ChannelPackRoundTripsGrayMaps )
  */
 SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
 {
-    const AbsolutePath  root      = test::makeScratchPath( "TextureNormalRoughness" );
+    const AbsolutePath  root      = test::TestRunner::makeScratchPath( "TextureNormalRoughness" );
     const AbsolutePath  rawFolder = root.join( "Content/engine/raw/textures" );
     const vector<uint8> normal    = { 218, 128, 255, 255, 37, 128, 255, 255, 128, 218, 255, 255, 128, 37, 255, 255 };
     const vector<uint8> orm       = { 255, 51, 0, 255, 255, 51, 0, 255, 255, 51, 0, 255, 255, 51, 0, 255 };
@@ -390,7 +390,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, NormalVarianceRaisesMipRoughness )
 SW_TEST_CASE( EditorTexturePipelineTest, SameInputImportsToTheSameBytes )
 {
     constexpr uint32   kSize     = 160;
-    const AbsolutePath root      = test::makeScratchPath( "TextureDeterminism" );
+    const AbsolutePath root      = test::TestRunner::makeScratchPath( "TextureDeterminism" );
     const AbsolutePath rawFolder = root.join( "Content/engine/raw/textures" );
     vector<uint8>      normal( MathUtil::multiplySize( kSize, kSize, 4 ), 255 );
     vector<uint8>      orm( normal.size(), 255 );
@@ -433,7 +433,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, SameInputImportsToTheSameBytes )
  */
 SW_TEST_CASE( EditorTexturePipelineTest, HeightfieldCompanionsAreRecordedInputs )
 {
-    const AbsolutePath   root      = test::makeScratchPath( "HeightfieldInputs" );
+    const AbsolutePath   root      = test::TestRunner::makeScratchPath( "HeightfieldInputs" );
     const AbsolutePath   rawFolder = root.join( "Content/engine/raw/terrain/heightfields" );
     const vector<uint8>  gray( 4, 7 );
     vector<AbsolutePath> inputs;
@@ -571,7 +571,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, TypeIsMismatchedOnlyByTheOppositeConten
  */
 SW_TEST_CASE( EditorTexturePipelineTest, ImportWarnsWhenAColorTypeHoldsANormalMap )
 {
-    const AbsolutePath root       = test::makeScratchPath( "TextureTypeColorHoldsNormal" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "TextureTypeColorHoldsNormal" );
     const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/flat_normal.tga" );
     SW_REQUIRE_TRUE( writeUncompressedImage( sourcePath, 8, 8, makePatternImage( 8, 8, { 128, 128, 255, 255 } )._bytes, 4 ) );
 
@@ -589,7 +589,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, ImportWarnsWhenAColorTypeHoldsANormalMa
  */
 SW_TEST_CASE( EditorTexturePipelineTest, ImportWarnsWhenANormalTypeHoldsNoNormalMap )
 {
-    const AbsolutePath root       = test::makeScratchPath( "TextureTypeNormalHoldsGray" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "TextureTypeNormalHoldsGray" );
     const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/gray.tga" );
     SW_REQUIRE_TRUE( writeUncompressedImage( sourcePath, 8, 8, makePatternImage( 8, 8, { 128, 128, 128, 255 } )._bytes, 4 ) );
 

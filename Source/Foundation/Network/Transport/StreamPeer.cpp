@@ -50,15 +50,15 @@ namespace sw
         }
         // 세션이 내놓은 레코드(핸드셰이크 답 · 세션 표 · 모아 둔 평문)를 보내지 못하면 TLS 흐름이 끊긴다 — 버리지 않고 실패로 돌려 주인이 닫게 한다.
         const bool bFed         = _tlsSession->feedCiphertext( pData, size );
-        const bool bFlushedFeed = isQueued( flushCiphertext( transport ) ); // 핸드셰이크 답 · 세션 표
+        const bool bFlushedFeed = IStreamTransport::isQueued( flushCiphertext( transport ) ); // 핸드셰이크 답 · 세션 표
         const bool bRead        = bFed && _tlsSession->getState() != TLSSessionState::Failed && _tlsSession->readPlaintext( outPlainBytes );
-        const bool bFlushedRead = isQueued( flushCiphertext( transport ) ); // 핸드셰이크가 끝나며 내보낸 모아 둔 평문
+        const bool bFlushedRead = IStreamTransport::isQueued( flushCiphertext( transport ) ); // 핸드셰이크가 끝나며 내보낸 모아 둔 평문
         return bRead && bFlushedFeed && bFlushedRead;
     }
 
     bool StreamPeer::flushHandshake( IStreamTransport& transport )
     {
-        return _tlsSession == nullptr || isQueued( flushCiphertext( transport ) );
+        return _tlsSession == nullptr || IStreamTransport::isQueued( flushCiphertext( transport ) );
     }
 
     const utf8* StreamPeer::getFailureText() const

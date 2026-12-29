@@ -291,7 +291,7 @@ SW_TEST_CASE( AppearanceSectionsTest, OwnerDriveSectionTagsComeFromOptionVisuals
             <ItemVisual id="robe"><Part name="Robe" type="Skinned" mesh="robe.mesh"><Section name="cloth" alias="top" material="cloth.material"/></Part></ItemVisual>
         </ItemVisualCatalog>)" );
         fixed_string<constant::buffer::kMax1024> schema;
-        formatTruncated( schema, R"(<CustomizationSchemaCatalog><Schema id="Look">
+        formatstring( schema, R"(<CustomizationSchemaCatalog><Schema id="Look">
             <Choice name="Outfit"><Option name="Robe" visual="robe"/></Choice>
             <Color name="Dye" default="1 1 1 1"><Drive type="MaterialColor" target="_color" owner="Outfit" include="%#"/></Color>
         </Schema></CustomizationSchemaCatalog>)",

@@ -24,7 +24,7 @@ namespace
     vector<GameObject*> findSorted( const GameObjectManager& manager, const utf8* pTag )
     {
         vector<GameObject*> objects;
-        manager.getTagIndex().findObjectsWithTags( TagContainer{ test::declareTestTag( pTag ) }, objects );
+        manager.getTagIndex().findObjectsWithTags( TagContainer{ test::TestRunner::declareTestTag( pTag ) }, objects );
         VectorUtil::sort( objects );
         return objects;
     }
@@ -89,7 +89,7 @@ SW_TEST_CASE( TagIndexTest, BucketCountsEachTagComponentOfAnOwner )
     GameObject*       pOther  = manager.createGameObject( hashed_string( "Other" ) );
     SW_REQUIRE_NOT_NULL( pShared );
     SW_REQUIRE_NOT_NULL( pOther );
-    const TagContainer tags{ test::declareTestTag( "Count.Shared" ) };
+    const TagContainer tags{ test::TestRunner::declareTestTag( "Count.Shared" ) };
     GameObject firstOwner;
     const TagComponent first{ firstOwner };
     GameObject secondOwner;
@@ -137,8 +137,8 @@ SW_TEST_CASE( TagIndexTest, SpawnResetDropsRuntimeTags )
 // 읽은 뒤 목록이 정렬 · 유일이고, 잘못된 태그는 초기화 리스트에서도 `addTag` 처럼 버린다.
 SW_TEST_CASE( TagIndexTest, LoadedTagListIsSortedAndUnique )
 {
-    const TagID       first  = test::declareTestTag( "Load.First" );
-    const TagID       second = test::declareTestTag( "Load.Second" );
+    const TagID       first  = test::TestRunner::declareTestTag( "Load.First" );
+    const TagID       second = test::TestRunner::declareTestTag( "Load.Second" );
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Loaded" ) );
     const bool        bLoaded = ObjectStateSerializer::load( pObject,
@@ -164,8 +164,8 @@ SW_TEST_CASE( TagIndexTest, LoadedTagListIsSortedAndUnique )
 // 이제 TagContainer 의 읽은 뒤 처리기가 어느 칸이든 읽기 끝에서 세운다.
 SW_TEST_CASE( TagIndexTest, AnyReadTagContainerIsSortedAndUnique )
 {
-    const TagID  first  = test::declareTestTag( "Load.First" );
-    const TagID  second = test::declareTestTag( "Load.Second" );
+    const TagID  first  = test::TestRunner::declareTestTag( "Load.First" );
+    const TagID  second = test::TestRunner::declareTestTag( "Load.Second" );
     TagContainer tags;
     SW_REQUIRE_TRUE( XMLSerializer::deserialize( &tags, *TagContainer::StaticType(),
                                                  R"(<TagContainer><_tags><item>Load.Second</item><item>Load.First</item><item>Load.Second</item></_tags></TagContainer>)" )
@@ -180,9 +180,9 @@ SW_TEST_CASE( TagIndexTest, AnyReadTagContainerIsSortedAndUnique )
 // 트리거 맞추기는 hasTag 와 방향이 반대다 — 집합의 "Trigger.Hit" 가 들어온 "Trigger.Hit.Fire" 를 받고, 집합의 하위 태그는 상위 태그를 받지 않는다.
 SW_TEST_CASE( TagIndexTest, HasTagOrAncestorMatchesTheTagAndItsChildren )
 {
-    const TagID        parent = test::declareTestTag( "Trigger.Hit" );
-    const TagID        child  = test::declareTestTag( "Trigger.Hit.Fire" );
-    const TagID        other  = test::declareTestTag( "Trigger.Heal" );
+    const TagID        parent = test::TestRunner::declareTestTag( "Trigger.Hit" );
+    const TagID        child  = test::TestRunner::declareTestTag( "Trigger.Hit.Fire" );
+    const TagID        other  = test::TestRunner::declareTestTag( "Trigger.Heal" );
     const TagContainer triggers{ parent };
     SW_EXPECT_TRUE( triggers.hasTagOrAncestor( parent ) );
     SW_EXPECT_TRUE( triggers.hasTagOrAncestor( child ) );

@@ -127,7 +127,7 @@ namespace sw::editor
             {
                 // 빠르기 표지 행의 이름표는 원소 이름(데이터 철자)이라 번역하지 않는다
                 if ( isTimingRow( row ) )
-                    ImGui::TextUnformatted( getEnumName( getTimingType( row ) ) );
+                    ImGui::TextUnformatted( EnumNameCache::getEnumName( getTimingType( row ) ) );
                 else
                     ImGui::Text( "%d", row );
             }
@@ -259,7 +259,7 @@ namespace sw::editor
             void recordRowMark( int32 row ) const override
             {
                 if ( isTimingRow( row ) )
-                    EditorAutomationTags::recordFormat( "rhythmChart.timingRow.%#", getEnumName( getTimingType( row ) ) );
+                    EditorAutomationTags::recordFormat( "rhythmChart.timingRow.%#", EnumNameCache::getEnumName( getTimingType( row ) ) );
                 else
                     EditorAutomationTags::recordFormat( "rhythmChart.lane.%#", row );
             }
@@ -460,7 +460,7 @@ namespace sw::editor
             _selectedTiming.reset(); // 되돌리기 · 다른 문서로 사라진 표지
             return;
         }
-        ImGui::SeparatorText( getEnumName( _model.getTimingRows()[*_selectedTiming]._type ) ); // 원소 이름은 데이터 철자다
+        ImGui::SeparatorText( EnumNameCache::getEnumName( _model.getTimingRows()[*_selectedTiming]._type ) ); // 원소 이름은 데이터 철자다
         const bool bRemove = EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdRhythmChart", "RemoveTiming" ) } );
         EditorAutomationTags::record( "rhythmChart.removeTiming" );
         if ( bRemove )

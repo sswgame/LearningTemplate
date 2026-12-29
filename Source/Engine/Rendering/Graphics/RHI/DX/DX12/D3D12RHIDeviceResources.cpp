@@ -208,7 +208,7 @@ namespace sw
                                  slotIndex, slot._resetFence );
                 return false;
             }
-            if ( slot._copyAllocator != nullptr && isHrSuccess( slot._copyAllocator->Reset(), "Reset" ) == false )
+            if ( slot._copyAllocator != nullptr && D3DInfoQueueUtil::isHrSuccess( slot._copyAllocator->Reset(), "Reset" ) == false )
             {
                 SW_LOG_ERROR_ID( "D3D12RHIDevice.OpenUploadSlotCopyAllocatorReset", "beginUploadPeriod: copy allocator Reset failed" );
                 return false;
@@ -229,7 +229,7 @@ namespace sw
         D3D12RHIDevice::StructuredUploadSlot& slot = _structuredUploadSlots[slotIndex];
         if ( slot._copyAllocator == nullptr )
         {
-            if ( isHrSuccess( _device->CreateCommandAllocator( D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS( slot._copyAllocator.GetAddressOf() ) ), "CreateCommandAllocator" ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandAllocator( D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS( slot._copyAllocator.GetAddressOf() ) ), "CreateCommandAllocator" ) == false )
             {
                 SW_LOG_ERROR_ID( "D3D12RHIDevice.OpenUploadSlotFailedCreateCopy", "openUploadList: failed to create copy command allocator" );
                 return false;
@@ -240,7 +240,7 @@ namespace sw
         }
         if ( slot._copyCommandList == nullptr )
         {
-            if ( isHrSuccess( _device->CreateCommandList( 0, D3D12_COMMAND_LIST_TYPE_DIRECT, slot._copyAllocator.Get(), nullptr, IID_PPV_ARGS( slot._copyCommandList.GetAddressOf() ) ), "CreateCommandList" ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandList( 0, D3D12_COMMAND_LIST_TYPE_DIRECT, slot._copyAllocator.Get(), nullptr, IID_PPV_ARGS( slot._copyCommandList.GetAddressOf() ) ), "CreateCommandList" ) == false )
             {
                 SW_LOG_ERROR_ID( "D3D12RHIDevice.OpenUploadSlotFailedCreateCopy2", "openUploadList: failed to create copy command list" );
                 return false;
@@ -249,7 +249,7 @@ namespace sw
             (void)swprintf_s( listNames, L"StructuredUploadList%u", slotIndex );
             slot._copyCommandList->SetName( listNames ); // 디버그 레이어 글이 이 이름으로 업로드 리스트를 가리킨다
         }
-        else if ( isHrSuccess( slot._copyCommandList->Reset( slot._copyAllocator.Get(), nullptr ), "Reset" ) == false )
+        else if ( D3DInfoQueueUtil::isHrSuccess( slot._copyCommandList->Reset( slot._copyAllocator.Get(), nullptr ), "Reset" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D12RHIDevice.OpenUploadSlotCopyCommandList", "openUploadList: copy command list Reset failed" );
             return false;
@@ -617,7 +617,7 @@ namespace sw
             const D3D12_RANGE                 readRange{ static_cast<SIZE_T>( record._footprint.Offset ),
                                                          static_cast<SIZE_T>( record._footprint.Offset + static_cast<uint64>( record._footprint.Footprint.RowPitch ) * record._rowCount ) };
             void*                             pMapped{ nullptr };
-            const bool                        bMapSucceeded = pBuffer != nullptr && isHrSuccess( pBuffer->Map( 0, &readRange, &pMapped ), "Map" );
+            const bool                        bMapSucceeded = pBuffer != nullptr && D3DInfoQueueUtil::isHrSuccess( pBuffer->Map( 0, &readRange, &pMapped ), "Map" );
             if ( bMapSucceeded == false || pMapped == nullptr )
             {
                 SW_LOG_ERROR_ID( "D3D12RHIDevice.TakeTextureReadbackFailedMapReadback", "takeTextureReadback: failed to map the readback buffer of ticket %#", ticket._serial );
@@ -789,7 +789,7 @@ namespace sw
         // 종류(읽기 힙으로 만든 읽기 버퍼) · 크기는 입구가 봤다(`IRHIDevice::readReadbackBuffer`).
         void*             pMapped{ nullptr };
         const D3D12_RANGE readRange{ 0, sizeBytes };
-        if ( isHrSuccess( pResource->Map( 0, &readRange, &pMapped ), "ID3D12Resource::Map (readback buffer)" ) == false || pMapped == nullptr )
+        if ( D3DInfoQueueUtil::isHrSuccess( pResource->Map( 0, &readRange, &pMapped ), "ID3D12Resource::Map (readback buffer)" ) == false || pMapped == nullptr )
             return false;
         Memory::copy( pDestination, pMapped, sizeBytes );
         const D3D12_RANGE noWrite{ 0, 0 };
@@ -841,7 +841,7 @@ namespace sw
         allocationInfo.SizeInBytes = MathUtil::align( sizeBytes, static_cast<uint64>( D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT ) ); // AllocateMemory 는 64KB 의 배수를 받는다
         allocationInfo.Alignment   = D3D12_DEFAULT_RESOURCE_PLACEMENT_ALIGNMENT;
         Microsoft::WRL::ComPtr<D3D12MA::Allocation> heap;
-        if ( isHrSuccess( _allocator->AllocateMemory( &allocationDesc, &allocationInfo, heap.GetAddressOf() ), "D3D12MA::Allocator::AllocateMemory (transient heap)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _allocator->AllocateMemory( &allocationDesc, &allocationInfo, heap.GetAddressOf() ), "D3D12MA::Allocator::AllocateMemory (transient heap)" ) == false )
             return nullptr;
         heap->SetName( L"TransientHeap" );
         return _transientHeaps.add( std::move( heap ) );
@@ -1013,7 +1013,7 @@ namespace sw
 
         D3D12RHIDevice::TextureRecord* const pTextureRecord = findTextureRecord( handle );
         if ( pTextureRecord == nullptr )
-            reportFatalError( "D3D12: texture handle %# vanished while it was being created", handle.getPacked() );
+            FatalFormat::reportFatalError( "D3D12: texture handle %# vanished while it was being created", handle.getPacked() );
         pTextureRecord->_offscreen = std::move( record );
         pTextureRecord->_state.initialize( static_cast<uint16>( mipLevels ), static_cast<uint16>( desc._arraySize ), D3D12_RESOURCE_STATE_COMMON );
         return handle;
@@ -1262,7 +1262,7 @@ namespace sw
         record._entry._sliceOffset = sliceOffset;
         // 번호는 `allocateBindlessIndex` 가 발급기에서 받았다 — 산 칸이면 발급기를 거치지 않은 번호라 멈춘다.
         if ( pTarget->assign( index, record, link ) == false )
-            reportFatalError( "D3D12: bindless index %# was written twice without a release", index.getValue() );
+            FatalFormat::reportFatalError( "D3D12: bindless index %# was written twice without a release", index.getValue() );
         publishBindlessReadSlot( index, registry, record );
         // 새 번호는 모든 링 사본에 바로 쓴다 — 펜스 뒤에야 다시 나간 번호라 진행 중 프레임이 읽지 않는다(R-6).
         copyBindlessDescriptorToAllRingSlots( index );
@@ -1357,10 +1357,10 @@ namespace sw
     RHIPipelineStateHandle D3D12RHIDevice::createPipelineStateNative( const RHIPipelineStateDesc& desc, const RHICompiledGraphicsStages& stages )
     {
         // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::compilePipelineStages`)이 끝냈다. 여기서는 바이트코드로 PSO 서술만 채운다.
-        // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX11 과 같은 함수, Vulkan · GL 도 같은 규칙).
+        // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`DXGIFormatRow::fillDXGIInputElements` — DX11 과 같은 함수, Vulkan · GL 도 같은 규칙).
         // 정점 입력이 없는 셰이더(SV_VertexID 로 정점을 만든다)는 빈 레이아웃이라 정점 버퍼 없이 그린다.
         D3D12_INPUT_ELEMENT_DESC inputElements[constant::render::kVertexAttributeCount]{};
-        const uint32             elementCount = fillDXGIInputElements<D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, inputElements );
+        const uint32             elementCount = DXGIFormatRow::fillDXGIInputElements<D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA, D3D12_INPUT_CLASSIFICATION_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, inputElements );
 
         D3D12_GRAPHICS_PIPELINE_STATE_DESC psoDesc{};
         psoDesc.InputLayout    = { elementCount > 0 ? inputElements : nullptr, elementCount };

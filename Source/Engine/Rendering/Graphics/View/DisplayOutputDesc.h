@@ -39,7 +39,7 @@ namespace sw
         float32 _maxLuminanceNits{ 1000.0f };
 
         /**
-         * @brief 요청 @p requested 를 능력 마스크 @p supportedMask(`makeColorSpaceBit` 들의 합 — 백엔드 · 모니터가 받는 색 공간)에 맞춥니다.
+         * @brief 요청 @p requested 를 능력 마스크 @p supportedMask(`RHICapabilities::makeColorSpaceBit` 들의 합 — 백엔드 · 모니터가 받는 색 공간)에 맞춥니다.
          * @details 받지 않는 색 공간이면 정보 로그(`Display.OutputUnsupported`) 한 줄과 SDR 이다(휘도 값은 그대로 둔다 — 다시 HDR 을 켤 때 쓴다). SDR 은 늘 받는다.
          *          종이 흰색은 최대 휘도로 자른다.
          */

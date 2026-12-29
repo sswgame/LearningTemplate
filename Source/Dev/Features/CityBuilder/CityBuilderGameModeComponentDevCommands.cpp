@@ -50,7 +50,7 @@ namespace sw
             [[nodiscard]] static DevCommandResult makeReply( CityPlaceResult result, const int2& tile )
             {
                 if ( result != CityPlaceResult::Ok )
-                    return DevCommandFailure::make( getEnumName( result ) );
+                    return DevCommandFailure::make( EnumNameCache::getEnumName( result ) );
                 return DevCommandReply::okFormat( "city: placed at (%#, %#)", tile._x, tile._y );
             }
 

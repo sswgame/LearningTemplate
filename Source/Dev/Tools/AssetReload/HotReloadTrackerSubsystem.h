@@ -25,7 +25,7 @@
 
 namespace sw
 {
-    /** @enum HotReloadType @brief 결과를 적은 리로드 길입니다. 이름(표 · 감시 값 `Reload.Count.<길>`)은 열거자 이름이다(`getEnumName`). */
+    /** @enum HotReloadType @brief 결과를 적은 리로드 길입니다. 이름(표 · 감시 값 `Reload.Count.<길>`)은 열거자 이름이다(`EnumNameCache::getEnumName`). */
     ENUM()
     enum class HotReloadType : uint8
     {

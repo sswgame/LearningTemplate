@@ -243,5 +243,11 @@ namespace sw
          * @details 기본을 거짓으로 두어 새 백엔드가 칸을 빠뜨리면 그 기능을 "없다" 로 읽는다. 빠뜨린 능력을 있다고 읽으면 장치가 못 하는 PSO · 스레드를 만든다.
          */
         RHICapabilities() noexcept = default;
+
+        /** @brief 색 공간 @p colorSpace 의 능력 비트입니다(`RHICapabilities::_displayOutputSupport`). */
+        static constexpr uint8 makeColorSpaceBit( RHIColorSpace colorSpace )
+        {
+            return EnumUtil::bit<uint8>( colorSpace );
+        }
     };
 } // namespace sw

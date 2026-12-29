@@ -171,7 +171,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> featureBuilder;
         for ( const RenderPipelineFeature feature : choice._requiredFeatures )
         {
-            featureBuilder.appendFormat( featureBuilder.view().empty() ? "%#" : ", %#", getEnumName( feature ) );
+            featureBuilder.appendFormat( featureBuilder.view().empty() ? "%#" : ", %#", EnumNameCache::getEnumName( feature ) );
         }
         SW_LOG_ERROR_ID( "FrameRenderer.NoPipelineSupportsFeatures", "No render pipeline in the family [%#] provides the features the game requires [%#] - add a variant to _renderPipelines or drop the requirement",
                          familyBuilder.view(), featureBuilder.view() );
@@ -1987,7 +1987,7 @@ namespace sw
             return true;
         SW_LOG_ERROR_ID( "FrameRenderer.ViewModeNotSupported",
                          "%#: view mode %# needs a device capability (wireframe fill), a pass and input this pipeline '%#' does not have, or shader variants that cooked content does not carry - the mode is not applied",
-                         pCaller, getEnumName( viewMode ), _pipeline._path );
+                         pCaller, EnumNameCache::getEnumName( viewMode ), _pipeline._path );
         return false;
     }
 
@@ -2001,7 +2001,7 @@ namespace sw
             return;
 
         // 바뀔 때만 남긴다. 뷰 모드는 화면 전체를 바꾸는 상태다. 로그가 없으면 "왜 와이어프레임인가" 를 화면만 보고 되짚어야 한다.
-        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", getEnumName( viewMode ) );
+        SW_LOG_INFO_ID( "FrameRenderer.MainOutputViewMode", "Main output view mode: %#", EnumNameCache::getEnumName( viewMode ) );
     }
 
     RenderViewMode FrameRenderer::getViewMode() const
@@ -2017,7 +2017,7 @@ namespace sw
         _sceneViewMode.set( viewMode );
         if ( previous == viewMode )
             return;
-        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", getEnumName( viewMode ) );
+        SW_LOG_INFO_ID( "FrameRenderer.SceneViewMode", "Scene view mode: %#", EnumNameCache::getEnumName( viewMode ) );
     }
 
     RenderViewMode FrameRenderer::getSceneViewMode() const

@@ -18,8 +18,8 @@ namespace
 {
     struct DerivedDataCacheFixture
     {
-        AbsolutePath _localRoot{ test::makeScratchPath( "DDC/Local" ) };
-        AbsolutePath _sharedRoot{ test::makeScratchPath( "DDC/Shared" ) };
+        AbsolutePath _localRoot{ test::TestRunner::makeScratchPath( "DDC/Local" ) };
+        AbsolutePath _sharedRoot{ test::TestRunner::makeScratchPath( "DDC/Shared" ) };
 
         /** @brief 로컬(쓰기) + 공유(@p sharedAccess) 두 층입니다. */
         DerivedDataCache makeLayered( DerivedDataAccess sharedAccess ) const

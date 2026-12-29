@@ -353,7 +353,7 @@ namespace sw
             static Error makeHrError( const utf8* pMessage, HRESULT hr )
             {
                 StringBuilder<constant::buffer::kMax32> detail;
-                detail.appendFormat( "hr=0x%#", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
+                detail.appendFormat( "hr=0x%08x", static_cast<uint32>( hr ) );
                 return Error{ ErrorType::ExternalFailure, pMessage, detail.view() };
             }
 

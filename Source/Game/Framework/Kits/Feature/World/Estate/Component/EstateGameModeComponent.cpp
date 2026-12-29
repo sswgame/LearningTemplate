@@ -186,7 +186,7 @@ namespace sw
     bool EstateGameModeComponent::finish( const utf8* pCommand, EstateResult result )
     {
         _lastResult = result;
-        SW_LOG_INFO_ID( "Estate.Command", "[Estate] %#: %#", pCommand, getEnumName( result ) );
+        SW_LOG_INFO_ID( "Estate.Command", "[Estate] %#: %#", pCommand, EnumNameCache::getEnumName( result ) );
         return result == EstateResult::Ok;
     }
 } // namespace sw

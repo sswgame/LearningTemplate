@@ -237,7 +237,7 @@ namespace sw
         SW_ASSERT( _pRunResult != nullptr );
         const AutomationRunResult& runResult = *_pRunResult;
         // 판정 값 — 부모(`AutomationPerBackend`) · 스크립트(`scenario_bisect.py` · `linux_verify.py`)가 이 칸으로 끝 줄을 짓는다(로그 문구를 읽지 않는다).
-        report.beginItem( TestReportItem{ _scenarioName, _pResultName, runResult.isFailure() ? getEnumName( runResult.getFailureType() ) : "", runResult.getReason(), _wallMilliseconds, _pFailures } );
+        report.beginItem( TestReportItem{ _scenarioName, _pResultName, runResult.isFailure() ? EnumNameCache::getEnumName( runResult.getFailureType() ) : "", runResult.getReason(), _wallMilliseconds, _pFailures } );
         writeItemTail( writer, runResult.getStepLocation() );
         report.endItem();
         report.finish();

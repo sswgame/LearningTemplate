@@ -513,7 +513,7 @@ namespace sw::editor
         const expected<string> overrideText = makeFractureOverrideText( rule._fracture.has_value() ? *rule._fracture : FractureSettings{}, _fracturePieceCount, _fractureSeed );
         if ( overrideText.has_value() == false )
         {
-            _status = toString( overrideText.error() );
+            _status = StringUtil::toString( overrideText.error() );
             return false;
         }
         // 서술 쓰기 · 되돌리기 단계 · 다시 임포트는 인스펙터의 Import Settings 와 같은 길이다 — 임포터의 해석이 거절하는 값은 쓰지 않는다.

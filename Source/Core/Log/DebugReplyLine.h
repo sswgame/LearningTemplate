@@ -33,7 +33,7 @@ namespace sw
         static constexpr size_t kTruncatedMarkerBytes = 32;
         /**
          * @brief 잘림 표시의 머리입니다. 뒤에 잘리기 전 줄의 바이트 수가 붙는다.
-         * @details 표시 글의 표지(`FormatString::kEllipsis`)를 쓰지 않는다. 답 줄은 도구 · 에디터가 `key=value` 로 읽는 줄이라 잘림도 칸 하나이고, 버린 양을 길이로 알린다.
+         * @details 표시 글의 표지(`constant::log::kTruncatedMarker`)를 쓰지 않는다. 답 줄은 도구 · 에디터가 `key=value` 로 읽는 줄이라 잘림도 칸 하나이고, 버린 양을 길이로 알린다.
          */
         static constexpr const utf8* kTruncatedMarker = " truncated=";
 

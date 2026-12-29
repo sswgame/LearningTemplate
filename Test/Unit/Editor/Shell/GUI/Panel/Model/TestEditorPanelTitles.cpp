@@ -34,7 +34,7 @@ SW_TEST_CASE( EditorPanelTitlesTest, EveryRowNamesAnIconOfTheIconTable )
     for ( const EditorPanelTitles& row : table._panels )
     {
         fixed_string<constant::buffer::kMax256> message;
-        formatTruncated( message, "panel '%#' (label '%#') names icon '%#'", row._title, row._label, row._icon );
+        formatstring( message, "panel '%#' (label '%#') names icon '%#'", row._title, row._label, row._icon );
         SW_EXPECT_TRUE_MSG( titleSet.insert( row._title ).second, message.c_str() );
         SW_EXPECT_FALSE_MSG( row._label.empty(), message.c_str() );
         SW_EXPECT_TRUE_MSG( iconTable.findGlyph( hashed_string{ string_view{ row._icon } } ) != nullptr, message.c_str() );

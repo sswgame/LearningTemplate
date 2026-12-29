@@ -193,7 +193,7 @@ namespace sw
     {
         const TypeInfo* const pType = getCachedTypeInfo();
         if ( pType == nullptr )
-            reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be reset", getTypeName().c_str() );
+            FatalFormat::reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be reset", getTypeName().c_str() );
         ReflectVisitParams params;
         params._roleMask = PropertyRoleMask::makeRuntimeState();
         const ReflectPropertyVisitor propertyVisitor{ params };
@@ -211,7 +211,7 @@ namespace sw
             const bool bReset = pFresh != nullptr && PropertySerializer::copyPropertyValue( field._property, ObjectAddress{ pFresh }, MutableObjectAddress{ this },
                                                                                             SerializeContext::getDefault( SerializePurpose::Snapshot ) );
             if ( bReset == false )
-                reportFatalError( "state field '%#::%#' cannot be reset to its default before a game opens", pType->_fullyQualifiedName.c_str(), field._property._name.c_str() );
+                FatalFormat::reportFatalError( "state field '%#::%#' cannot be reset to its default before a game opens", pType->_fullyQualifiedName.c_str(), field._property._name.c_str() );
             return ReflectVisitFlow::Continue;
         } );
     }
@@ -321,7 +321,7 @@ namespace sw
             return; // 열리지 않은 판(편집 중인 씬 · 시작하지 못한 판)에는 실을 상태가 없다 — 빈 바이트는 코덱이 싣지 않는다
         const TypeInfo* const pType = getCachedTypeInfo();
         if ( pType == nullptr )
-            reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be carried", getTypeName().c_str() );
+            FatalFormat::reportFatalError( "GameModeComponent '%#' has no reflected type - its state fields cannot be carried", getTypeName().c_str() );
         io.reflectedAs( *pType, *this );
         if ( io.isOk() )
             io.value( _autoPlayTimer );

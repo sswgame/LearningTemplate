@@ -22,7 +22,7 @@ SW_TEST_CASE( MemoryExportSubsystemTest, ShutdownWaitsForPendingWrites )
     MemoryExportSubsystem exporter; // 엔진 것과 따로 선 주인 — 제 쓰기 단계만 본다
     SW_EXPECT_EQUAL( uint32( 0 ), exporter.getPendingWriteCount() );
 
-    const AbsolutePath folder = test::makeScratchPath( "export" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "export" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     const shared_ptr<const MemorySnapshot> pSnapshot = make_shared<const MemorySnapshot>( MemorySnapshotSources{}.collect( "label", "local" ) );
     exporter.writeAsync( pSnapshot, folder );
@@ -38,10 +38,10 @@ SW_TEST_CASE( MemoryExportSubsystemTest, ShutdownWaitsForPendingWrites )
 SW_TEST_CASE( MemoryExportSubsystemTest, PendingCountDropsToZeroWhenTheWriteEnds )
 {
     MemoryExportSubsystem exporter;
-    const AbsolutePath    folder = test::makeScratchPath( "export" );
+    const AbsolutePath    folder = test::TestRunner::makeScratchPath( "export" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     exporter.writeAsync( make_shared<const MemorySnapshot>( MemorySnapshotSources{}.collect( "label", "local" ) ), folder );
-    const bool bWritten = test::waitUntil( [&exporter]()
+    const bool bWritten = test::TestRunner::waitUntil( [&exporter]()
     { return exporter.getPendingWriteCount() == 0; } );
     FileStat   summaryStat{};
     SW_EXPECT_TRUE( bWritten );
@@ -54,7 +54,7 @@ SW_TEST_CASE( MemoryExportSubsystemTest, BlockedFolderIsReportedAndLeavesNothing
 {
     SW_EXPECT_LOG( "File.CreateDirectoryFailed" );
     SW_EXPECT_LOG( "MemoryExport.Failed" );
-    const AbsolutePath blocker = test::makeScratchPath( "blocker" );
+    const AbsolutePath blocker = test::TestRunner::makeScratchPath( "blocker" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( blocker.getParent() ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( blocker, string( "keep" ) ).has_value() );
 

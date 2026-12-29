@@ -533,11 +533,11 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupExpiresPrefix )
     for ( int32 index = 0; index < 100; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
-        formatTruncated( key, "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
+        formatstring( key, "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
         fixture.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) + Duration::fromMilliseconds( index ) );
     }
     fixed_string<constant::buffer::kMax32> inWindowKey;
-    formatTruncated( inWindowKey, "ch/%#", ServiceKeyUtil::makeHex64( 1000 ) );
+    formatstring( inWindowKey, "ch/%#", ServiceKeyUtil::makeHex64( 1000 ) );
     fixture.put( inWindowKey.view(), kNow - Duration::fromMilliseconds( 10 ) ); // 기간 안이다
     fixture.put( "other/a", kNow - Duration::fromMilliseconds( 5000 ) );        // 다른 묶음이다
     fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
@@ -557,7 +557,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupResumesAfterLimit )
     for ( int32 index = 0; index < 100; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
-        formatTruncated( key, "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
+        formatstring( key, "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
         fixture.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) );
     }
     fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );
@@ -581,7 +581,7 @@ SW_TEST_CASE( ServiceTTLTest, IndexGroupSplitsWhenStagedWritesOverflow )
     for ( int32 index = 0; index < 100; ++index )
     {
         fixed_string<constant::buffer::kMax32> key;
-        formatTruncated( key, "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
+        formatstring( key, "ch/%#", ServiceKeyUtil::makeHex64( static_cast<uint64>( index ) ) );
         fixture.put( key.view(), kNow - Duration::fromMilliseconds( 5000 ) );
     }
     fixture.putIndex( kNow - Duration::fromMilliseconds( 2000 ), "ch/" );

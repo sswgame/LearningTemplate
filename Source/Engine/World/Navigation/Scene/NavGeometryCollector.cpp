@@ -139,7 +139,7 @@ namespace sw
             {
                 for ( const NavGeometryContribution* pContribution : NavGeometryContributorRegistry::getAll() )
                 {
-                    // `castTo<Component>( Component*, 타입 )` 은 To 와 From 이 같아 검사 없이 항상 성공한다 — 등록 종류인지 타입으로 직접 거른다.
+                    // `TypeCastUtil::castTo<Component>( Component*, 타입 )` 은 To 와 From 이 같아 검사 없이 항상 성공한다 — 등록 종류인지 타입으로 직접 거른다.
                     const TypeInfo* pContributorType = pContribution->_pGetType();
                     if ( pContributorType == nullptr )
                         continue;
@@ -243,7 +243,7 @@ namespace sw
                 pObject->forEachComponentOfType<MeshComponent>( pMeshType, [&]( MeshComponent* pMeshComponent )
                 {
                     const bool bSkipMeshComponent = pMeshComponent->isActiveInHierarchy() == false || pMeshComponent->isVisible() == false ||
-                                                    castTo<SkeletalMeshComponent>( pMeshComponent, pSkinnedType ) != nullptr;
+                                                    TypeCastUtil::castTo<SkeletalMeshComponent>( pMeshComponent, pSkinnedType ) != nullptr;
                     if ( bSkipMeshComponent )
                         return;
                     shared_ptr<Mesh> mesh = pMeshComponent->getMesh();

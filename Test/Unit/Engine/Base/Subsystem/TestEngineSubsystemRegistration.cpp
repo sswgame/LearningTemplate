@@ -223,7 +223,7 @@ namespace
         {
             (void)build;
             const expected<void> resolved = scope.resolveDependency<TDependency>();
-            scope.get<ResolveLog>()._errors.push_back( resolved.has_value() ? string{} : toString( resolved.error() ) );
+            scope.get<ResolveLog>()._errors.push_back( resolved.has_value() ? string{} : StringUtil::toString( resolved.error() ) );
             (void)scope.emplaceSubsystem<T>();
         }
     };

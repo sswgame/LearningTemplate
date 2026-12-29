@@ -11,10 +11,10 @@ SW_TEST_FILE_BEGIN( TestHeistTarget )
 
 SW_TEST_CASE( HeistTarget, OnlyFinishedPreparationsForTheApproachCount )
 {
-    const sw::FlagName quiet = sw::test::declareTestFlag( "heistTest.quiet" );
-    const sw::FlagName loud  = sw::test::declareTestFlag( "heistTest.loud" );
-    const sw::FlagName scout = sw::test::declareTestFlag( "heistTest.scout" );
-    const sw::FlagName bomb  = sw::test::declareTestFlag( "heistTest.bomb" );
+    const sw::FlagName quiet = sw::test::TestRunner::declareTestFlag( "heistTest.quiet" );
+    const sw::FlagName loud  = sw::test::TestRunner::declareTestFlag( "heistTest.loud" );
+    const sw::FlagName scout = sw::test::TestRunner::declareTestFlag( "heistTest.scout" );
+    const sw::FlagName bomb  = sw::test::TestRunner::declareTestFlag( "heistTest.bomb" );
     const sw::vector<sw::HeistPreparation> preparations{
         sw::HeistPreparation{ scout, sw::FlagName{}, 1 },
         sw::HeistPreparation{ bomb, loud, 2 },
@@ -29,10 +29,10 @@ SW_TEST_CASE( HeistTarget, OnlyFinishedPreparationsForTheApproachCount )
 
 SW_TEST_CASE( HeistTarget, HiringChecksRoleShareAndMoneyBeforeSpending )
 {
-    const sw::FlagName      first  = sw::test::declareTestFlag( "heistTest.crewFirst" );
-    const sw::FlagName      second = sw::test::declareTestFlag( "heistTest.crewSecond" );
-    const sw::FlagName      third  = sw::test::declareTestFlag( "heistTest.crewThird" );
-    const sw::FlagName      fourth = sw::test::declareTestFlag( "heistTest.crewFourth" );
+    const sw::FlagName      first  = sw::test::TestRunner::declareTestFlag( "heistTest.crewFirst" );
+    const sw::FlagName      second = sw::test::TestRunner::declareTestFlag( "heistTest.crewSecond" );
+    const sw::FlagName      third  = sw::test::TestRunner::declareTestFlag( "heistTest.crewThird" );
+    const sw::FlagName      fourth = sw::test::TestRunner::declareTestFlag( "heistTest.crewFourth" );
     const sw::hashed_string dollar( "Dollar" );
     const sw::vector<sw::HeistCrewMember> crews{
         sw::HeistCrewMember{ first, sw::hashed_string( "safe" ), sw::FlagName{}, 1, 8, 20 },
@@ -46,7 +46,7 @@ SW_TEST_CASE( HeistTarget, HiringChecksRoleShareAndMoneyBeforeSpending )
     const auto hire = [&]( const sw::FlagName& member )
     { return sw::HeistTargetComponent::hireMember( flags, wallet, dollar, crews, member, 50 ); };
 
-    SW_EXPECT_TRUE( hire( sw::test::declareTestFlag( "heistTest.stranger" ) ) == sw::HeistHireResult::UnknownMember );
+    SW_EXPECT_TRUE( hire( sw::test::TestRunner::declareTestFlag( "heistTest.stranger" ) ) == sw::HeistHireResult::UnknownMember );
     SW_EXPECT_TRUE( hire( first ) == sw::HeistHireResult::Hired );
     SW_EXPECT_TRUE( hire( first ) == sw::HeistHireResult::AlreadyHired );
     SW_EXPECT_TRUE( hire( second ) == sw::HeistHireResult::RoleTaken );
@@ -59,8 +59,8 @@ SW_TEST_CASE( HeistTarget, HiringChecksRoleShareAndMoneyBeforeSpending )
 
 SW_TEST_CASE( HeistTarget, CrewSharesAreFlooredAndTheRestIsThePlayers )
 {
-    const sw::FlagName first  = sw::test::declareTestFlag( "heistTest.first" );
-    const sw::FlagName second = sw::test::declareTestFlag( "heistTest.other" );
+    const sw::FlagName first  = sw::test::TestRunner::declareTestFlag( "heistTest.first" );
+    const sw::FlagName second = sw::test::TestRunner::declareTestFlag( "heistTest.other" );
     const sw::vector<sw::HeistCrewMember> crews{
         sw::HeistCrewMember{ first, sw::hashed_string( "a" ), sw::FlagName{}, 1, 0, 20 },
         sw::HeistCrewMember{ second, sw::hashed_string( "b" ), sw::FlagName{}, 1, 0, 30 },

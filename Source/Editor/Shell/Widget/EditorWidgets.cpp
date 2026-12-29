@@ -349,13 +349,13 @@ namespace sw::editor
             {
                 const bool bHasUnit = StringUtil::isNullOrEmpty( pUnit ) == false;
                 if ( total == 0 && bHasUnit )
-                    formatTruncated( outText, sizeof( outText ), "%# %#", visible, pUnit );
+                    formatstring( outText, sizeof( outText ), "%# %#", visible, pUnit );
                 else if ( total == 0 )
-                    formatTruncated( outText, sizeof( outText ), "%#", visible );
+                    formatstring( outText, sizeof( outText ), "%#", visible );
                 else if ( bHasUnit )
-                    formatTruncated( outText, sizeof( outText ), "%# / %# %#", visible, total, pUnit );
+                    formatstring( outText, sizeof( outText ), "%# / %# %#", visible, total, pUnit );
                 else
-                    formatTruncated( outText, sizeof( outText ), "%# / %#", visible, total );
+                    formatstring( outText, sizeof( outText ), "%# / %#", visible, total );
             }
 
             /** @brief 표를 열고 열 목록대로 열을 세웁니다. 늘어남 열은 가중치를, 고정 열은 화면 px 폭을 넘긴다. 열렸으면 true 입니다. */
@@ -1070,10 +1070,10 @@ namespace sw::editor
             // 경로 앞에 그 에셋의 종류 아이콘을 둔다(빈 슬롯은 글만) — 경로를 읽지 않아도 무슨 에셋인지 보인다.
             static constexpr utf8 kSlotIDs[] = "###assetSlot";
             utf8                  slotLabels[constant::buffer::kMax256]{};
-            const uint32          shownBytes  = constant::buffer::kMax256 - static_cast<uint32>( SW_COUNT_OF( kSlotIDs ) - 1 ); // id 글자 수만큼 남긴다. id 를 배열로 두어 칸 수가 상수 식이다(`string_view::size()` 로 빼면 정적 분석기가 칸 수를 모른다)
-            const uint32          shownLength = assetPath.empty() ? formatTruncated( slotLabels, shownBytes, "%#", pDisplayPath )
-                                                                  : formatTruncated( slotLabels, shownBytes, "%#  %#", EditorThemeUtil::getAssetIconForPath( assetPath ), pDisplayPath );
-            (void)formatInto( slotLabels + shownLength, constant::buffer::kMax256 - shownLength, "%#", kSlotIDs );
+            const uint32          shownBytes = constant::buffer::kMax256 - static_cast<uint32>( SW_COUNT_OF( kSlotIDs ) - 1 ); // id 글자 수만큼 남긴다. id 를 배열로 두어 칸 수가 상수 식이다(`string_view::size()` 로 빼면 정적 분석기가 칸 수를 모른다)
+            const FormatResult    shown      = assetPath.empty() ? formatstring( slotLabels, shownBytes, "%#", pDisplayPath )
+                                                                 : formatstring( slotLabels, shownBytes, "%#  %#", EditorThemeUtil::getAssetIconForPath( assetPath ), pDisplayPath );
+            formatstring( slotLabels + shown.getLength(), constant::buffer::kMax256 - shown.getLength(), "%#", kSlotIDs );
             {
                 // 슬롯은 입력 칸처럼 보인다 — 바탕은 테마의 입력 칸 색(언리얼 에셋 피커 칸과 같은 자리)
                 const ScopedEditorStyle slotColors{
@@ -1274,8 +1274,8 @@ namespace sw::editor
         const bool bHiddenID = pHiddenID != nullptr && pHiddenID[0] == '#' && pHiddenID[1] == '#';
         if ( bHiddenID == false )
         {
-            reportFatalError( "Editor widget id '%#' would show its label on the right of the field - draw the label first (EditorWidgets::drawPropertyRowLabel / drawInlineLabel) and pass a '##' id",
-                              pHiddenID != nullptr ? pHiddenID : "(null)" );
+            FatalFormat::reportFatalError( "Editor widget id '%#' would show its label on the right of the field - draw the label first (EditorWidgets::drawPropertyRowLabel / drawInlineLabel) and pass a '##' id",
+                                           pHiddenID != nullptr ? pHiddenID : "(null)" );
         }
         return EditorWidgetID{ pHiddenID };
     }

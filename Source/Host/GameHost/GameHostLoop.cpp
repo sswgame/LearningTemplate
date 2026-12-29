@@ -282,8 +282,8 @@ namespace sw
         const Deadline deadline = Deadline::after( ClockReference::realTime(), engine::EngineScopeUtil::getSubsystem<EngineConfig>()._moduleUnloadTaskWait );
         if ( tasks.waitAll( "GameHostLoop::flushRenderWorkers", deadline ) == false )
         {
-            reportFatalError( "GameHostLoop::flushRenderWorkers: %# task(s) still running after the module unload wait limit (first unfinished: '%#') - unloading now would run freed module code",
-                              tasks.getActiveTaskCount(), tasks.describeUnfinishedTask() );
+            FatalFormat::reportFatalError( "GameHostLoop::flushRenderWorkers: %# task(s) still running after the module unload wait limit (first unfinished: '%#') - unloading now would run freed module code",
+                                           tasks.getActiveTaskCount(), tasks.describeUnfinishedTask() );
         }
     }
 
@@ -292,8 +292,8 @@ namespace sw
         // 스냅샷은 버리지 않는다. 게임 컴포넌트는 리로드 앞에서 이미 모든 씬에서 제거했다(`destroyGameInstance`). 여기서 비우면 그
         // 상태로 저장할 때 컴포넌트가 빠진 씬이 저장된다. 고쳐서 다시 빌드하면 다음 리로드가 이 스냅샷을 복원한다(게임이 없으니 새로 저장하지 않는다).
         // 그때까지 씬 저장은 막혀 있다(`destroyGameInstance` 가 막았다).
-        SW_LOG_ERROR_ID( "GameHostLoop.GameModuleFaultedAfter", "Game module faulted after the reload (code 0x%#) — the game is off; fix it and rebuild, the next reload restores the held snapshot (scene saving is blocked until then)",
-                         Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ) );
+        SW_LOG_ERROR_ID( "GameHostLoop.GameModuleFaultedAfter", "Game module faulted after the reload (code 0x%08x) — the game is off; fix it and rebuild, the next reload restores the held snapshot (scene saving is blocked until then)",
+                         faultCode );
         _game    = nullptr;
         _gameAPI = {};
     }

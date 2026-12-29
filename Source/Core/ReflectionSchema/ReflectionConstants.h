@@ -59,6 +59,25 @@ namespace sw::constant::reflection
 
 namespace sw
 {
+    /// @brief 컨테이너 종류입니다. 목록은 PredefinedContainerCategory.xxx 에 있습니다.
+    enum class ContainerCategory : uint8
+    {
+#define REGISTER_CONTAINER_CATEGORY( Name ) Name,
+#include "Core/ReflectionSchema/PredefinedContainerCategory.xxx"
+
+#undef REGISTER_CONTAINER_CATEGORY
+        Count, ///< 종류 수(이름 표의 크기). 리플렉션 데이터에 적지 않는다
+    };
+
+    /// @brief 함수의 네트워크 역할입니다. 목록은 PredefinedFunctionNetRole.xxx 에 있습니다.
+    enum class FunctionNetRole : uint8
+    {
+#define REGISTER_FUNCTION_NET_ROLE( Name ) Name,
+#include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
+
+#undef REGISTER_FUNCTION_NET_ROLE
+    };
+
     /** @brief 반사 이름을 자르고 데이터 속성 이름으로 바꿉니다. */
     struct ReflectionNameUtil
     {
@@ -89,56 +108,37 @@ namespace sw
             attribute[0] = CharUtil::toLower( attribute[0] );
             return attribute;
         }
-    };
 
-    /// @brief 컨테이너 종류입니다. 목록은 PredefinedContainerCategory.xxx 에 있습니다.
-    enum class ContainerCategory : uint8
-    {
-#define REGISTER_CONTAINER_CATEGORY( Name ) Name,
-#include "Core/ReflectionSchema/PredefinedContainerCategory.xxx"
-
-#undef REGISTER_CONTAINER_CATEGORY
-        Count, ///< 종류 수(이름 표의 크기). 리플렉션 데이터에 적지 않는다
-    };
-
-    /** @brief 문자열로 변환합니다. 소스 철자 읽기 · 생성 코드 식 · 래퍼 줄기는 반사 코드 생성기가 가진다. */
-    inline const utf8* toString( const ContainerCategory category ) noexcept
-    {
-        switch ( category )
+        /** @brief 문자열로 변환합니다. 소스 철자 읽기 · 생성 코드 식 · 래퍼 줄기는 반사 코드 생성기가 가진다. */
+        static const utf8* toString( const ContainerCategory category ) noexcept
         {
+            switch ( category )
+            {
 #define REGISTER_CONTAINER_CATEGORY( Name ) \
     case ContainerCategory::Name:           \
         return #Name;
 #include "Core/ReflectionSchema/PredefinedContainerCategory.xxx"
 
 #undef REGISTER_CONTAINER_CATEGORY
-            case ContainerCategory::Count:
-                break;
+                case ContainerCategory::Count:
+                    break;
+            }
+            return constant::reflection::kNone;
         }
-        return constant::reflection::kNone;
-    }
 
-    /// @brief 함수의 네트워크 역할입니다. 목록은 PredefinedFunctionNetRole.xxx 에 있습니다.
-    enum class FunctionNetRole : uint8
-    {
-#define REGISTER_FUNCTION_NET_ROLE( Name ) Name,
-#include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
-
-#undef REGISTER_FUNCTION_NET_ROLE
-    };
-
-    /** @brief 문자열로 변환합니다. 소스 철자 읽기 · 생성 코드 식은 반사 코드 생성기가 이 글로 만든다. */
-    inline const utf8* toString( const FunctionNetRole role ) noexcept
-    {
-        switch ( role )
+        /** @brief 문자열로 변환합니다. 소스 철자 읽기 · 생성 코드 식은 반사 코드 생성기가 이 글로 만든다. */
+        static const utf8* toString( const FunctionNetRole role ) noexcept
         {
+            switch ( role )
+            {
 #define REGISTER_FUNCTION_NET_ROLE( Name ) \
     case FunctionNetRole::Name:            \
         return #Name;
 #include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
 
 #undef REGISTER_FUNCTION_NET_ROLE
+            }
+            return "Local";
         }
-        return "Local";
-    }
+    };
 } // namespace sw

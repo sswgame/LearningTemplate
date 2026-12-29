@@ -288,7 +288,7 @@ namespace sw
                 continue;
             const uint32 count = director.getSimulation().countGuestsThinking( thought );
             if ( count > 0 )
-                SW_LOG_INFO_ID( "ParkView.GuestsThink", "[Park] %# guests think: %#", count, getEnumName( thought ) );
+                SW_LOG_INFO_ID( "ParkView.GuestsThink", "[Park] %# guests think: %#", count, EnumNameCache::getEnumName( thought ) );
         }
     }
 

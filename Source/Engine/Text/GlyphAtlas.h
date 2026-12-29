@@ -108,7 +108,7 @@ namespace sw
         /** @brief 이 아틀라스가 담는 거리장 종류입니다. */
         GlyphFieldType getFieldType() const { return _type; }
         /** @brief 텍셀당 바이트입니다(SDF 1, MSDF 4). */
-        uint32 getBytesPerTexel() const { return getFieldBytesPerTexel( _type ); }
+        uint32 getBytesPerTexel() const { return SDFGlyphBitmap::getFieldBytesPerTexel( _type ); }
         /** @brief 페이지 한 변(텍셀)입니다. 글리프 UV 는 이 값으로 나눈다. */
         uint32 getPageSize() const { return _layout._pageSize; }
         /** @brief 지금 페이지 수입니다. */

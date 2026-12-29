@@ -41,13 +41,13 @@ namespace
                 return false;
             StringBuilder<> address;
             address.appendFormat( "127.0.0.1:%#", _transport->getListenPort() );
-            return _client.initialize( address.view(), name ) && test::waitUntil( [this]()
+            return _client.initialize( address.view(), name ) && test::TestRunner::waitUntil( [this]()
             { return _recorder.getOpenedCount() == 1; } );
         }
 
         [[nodiscard]] bool send( string_view text )
         {
-            return isQueued( _transport->send( _recorder.getOpened( 0 ), reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ) );
+            return IStreamTransport::isQueued( _transport->send( _recorder.getOpened( 0 ), reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) ) );
         }
     };
 } // namespace
@@ -71,7 +71,7 @@ SW_TEST_CASE( FrameBarrierClientTest, ReportsOneLinePerFrame )
     BarrierServerFixture  fixture;
     SW_REQUIRE_TRUE( fixture.connect( "client1" ) );
     fixture._client.reportFrame( Duration::fromMicroseconds( 1500 ) );
-    SW_REQUIRE_TRUE( test::waitUntil( [&fixture, kExpected]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&fixture, kExpected]()
     { return fixture._recorder.getReceivedCount() >= static_cast<int32>( kExpected.size() ); } ) );
     const vector<uint8> receivedList = fixture._recorder.copyReceived();
     SW_EXPECT_EQUAL( string( kExpected ), string( reinterpret_cast<const utf8*>( receivedList.data() ), receivedList.size() ) );
@@ -105,7 +105,7 @@ SW_TEST_CHILD_ROLE( FrameBarrierClientTest, ClosedBarrierChild )
 /** @brief [FrameBarrierClientTest] 조정자가 끊으면 까닭을 남기고 프로세스를 멈춘다 — 풀리지 않을 장벽을 기다리며 매달리지 않는다 */
 SW_TEST_CASE( FrameBarrierClientTest, ClosedBarrierStopsTheProcess, ._pTags = "slow", ._timeout = Duration::fromSeconds( 180 ) )
 {
-    const test::ChildRunResult child = test::runChildRole( "FrameBarrierClientTest.ClosedBarrierChild", {}, Duration::fromSeconds( 120 ) );
+    const test::ChildRunResult child = test::ChildRunResult::runChildRole( "FrameBarrierClientTest.ClosedBarrierChild", {}, Duration::fromSeconds( 120 ) );
     SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "the coordinator closed the connection of 'client1'" ), child.getOutputTail() );
 }

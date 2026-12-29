@@ -100,7 +100,7 @@ namespace sw
                 StringBuilder<constant::buffer::kMax256> text;
                 for ( const ServiceSanctionType type : EnumRange<ServiceSanctionType>{} )
                 {
-                    text.appendFormat( "%#=%# ", getEnumText( type ), state._untilByType[type].count() );
+                    text.appendFormat( "%#=%# ", EnumNameCache::getEnumText( type ), state._untilByType[type].count() );
                 }
                 text.appendFormat( "reason=%#", state._reasonCode );
                 return text.toString();
@@ -339,8 +339,8 @@ namespace sw
                     inoutTransaction.put( AdminStoreLogic::getRoleTable(), key.view(), AdminRoleRecord{ request._role, {} }, version );
                 }
                 inoutAudit._action = "admin.role";
-                inoutAudit._before = toString( current );
-                inoutAudit._after  = toString( request._role );
+                inoutAudit._before = AdminProtocol::toString( current );
+                inoutAudit._after  = AdminProtocol::toString( request._role );
                 return AdminResult::Ok;
             }
 
@@ -1204,7 +1204,7 @@ namespace sw
         audit._instigator = "system.bootstrap";
         audit._action     = "admin.role";
         audit._subject    = ServiceAuditLog::makeAccountInstigator( accountID );
-        audit._after      = toString( role );
+        audit._after      = AdminProtocol::toString( role );
         audit._time       = now;
         ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( now.count() ) );
         const ServiceStoreResult committed = ServiceCommitRunner::commitOnce( connection, transaction );

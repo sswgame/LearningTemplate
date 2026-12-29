@@ -203,7 +203,7 @@ SW_TEST_CASE( AdventureShadowWorldTest, FragmentRulesNeedACharmAndUniqueIDs )
     SW_EXPECT_LOG( "Adventure.FragmentsNeedCharm" );
     SW_EXPECT_FALSE( rules.validate() );
 
-    rules._charmFlag = test::declareTestFlag( "adventureTest.shadow.charm" );
+    rules._charmFlag = test::TestRunner::declareTestFlag( "adventureTest.shadow.charm" );
     SW_EXPECT_TRUE( rules.validate() );
 
     rules._fragments.push_back( fragment );

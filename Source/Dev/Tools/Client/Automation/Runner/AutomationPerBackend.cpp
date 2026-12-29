@@ -98,7 +98,7 @@ namespace sw
                 if ( bWritten == FALSE )
                 {
                     fixed_string<constant::buffer::kMax1024> detail;
-                    formatTruncated( detail, "%# (error %#)", path, static_cast<uint32>( dumpError ) );
+                    formatstring( detail, "%# (error %#)", path, static_cast<uint32>( dumpError ) );
                     return unexpected( Error{ ErrorType::ExternalFailure, "MiniDumpWriteDump failed on the child process", detail.view() } );
                 }
                 return path;
@@ -750,7 +750,7 @@ namespace sw
             scenarioListLine.appendFormat( "-%#=%#\n", EngineDevArguments::kScenario._pSpelling, scenarioList );
             const expected<void> written = FileUtil::writeFile( scenarioListPath, scenarioListLine.view() );
             if ( written.has_value() == false )
-                SW_LOG_ERROR_ID( "ScenarioPerBackend.ScenarioListNotWritten", "[Scenario] per-backend: %#", toString( written.error() ) );
+                SW_LOG_ERROR_ID( "ScenarioPerBackend.ScenarioListNotWritten", "[Scenario] per-backend: %#", StringUtil::toString( written.error() ) );
 
             vector<string> arguments;
             StringBuilder<>::emplaceFormatTo( arguments, "@%#", scenarioListPath.str() );
@@ -829,7 +829,7 @@ namespace sw
                     if ( dump.has_value() )
                         where = *dump;
                     else
-                        where = toString( dump.error() );
+                        where = StringUtil::toString( dump.error() );
                 }
                 // POSIX 는 덤프 요청(SIGABRT)으로 이미 끝났을 수 있다 — 그때는 죽일 것이 없다
                 const bool bTaken = child._process.isRunning() == false || child._process.terminate( AutomationExitCodeUtil::getExitStatus( AutomationResult::TimedOut ) );

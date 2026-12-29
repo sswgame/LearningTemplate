@@ -451,7 +451,7 @@ namespace sw::editor
 
     bool UIPreviewLogic::canEditSlotByHandle( const Widget& widget )
     {
-        return castTo<const CanvasPanel>( widget.getParent() ) != nullptr;
+        return TypeCastUtil::castTo<const CanvasPanel>( widget.getParent() ) != nullptr;
     }
 
     UIPreviewSlotParams UIPreviewLogic::findSlotProperties( const Widget& widget )
@@ -461,14 +461,14 @@ namespace sw::editor
         if ( pParent == nullptr )
             return params;
         params._bSizeOverride = true;
-        if ( castTo<const CanvasPanel>( pParent ) != nullptr )
+        if ( TypeCastUtil::castTo<const CanvasPanel>( pParent ) != nullptr )
         {
             params._bCanvas = true;
             return params;
         }
         params._bPaddingAlignment = true;
-        params._bBoxSize          = castTo<const BoxPanel>( pParent ) != nullptr;
-        params._bGrid             = castTo<const GridPanel>( pParent ) != nullptr;
+        params._bBoxSize          = TypeCastUtil::castTo<const BoxPanel>( pParent ) != nullptr;
+        params._bGrid             = TypeCastUtil::castTo<const GridPanel>( pParent ) != nullptr;
         return params;
     }
 
@@ -516,7 +516,7 @@ namespace sw::editor
     bool UIPreviewLogic::canEditLayoutByHandle( const Widget& widget )
     {
         const PanelWidget* pParent = widget.getParent();
-        return castTo<const BoxPanel>( pParent ) != nullptr || castTo<const GridPanel>( pParent ) != nullptr;
+        return TypeCastUtil::castTo<const BoxPanel>( pParent ) != nullptr || TypeCastUtil::castTo<const GridPanel>( pParent ) != nullptr;
     }
 
     bool UIPreviewLogic::tryGetBoxReorder( const BoxPanel& box, const Widget& child, const float2& point, uint32& outFromIndex, uint32& outToIndex )

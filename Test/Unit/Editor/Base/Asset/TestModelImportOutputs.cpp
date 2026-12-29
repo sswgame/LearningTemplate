@@ -133,7 +133,7 @@ namespace
  */
 SW_TEST_CASE( ModelImportOutputsTest, FormatFoldersMirrorTheModelPath )
 {
-    const AbsolutePath root       = test::makeScratchPath( "ModelImportOutputsFolders" ).join( constant::path::kContentFolder );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "ModelImportOutputsFolders" ).join( constant::path::kContentFolder );
     const AbsolutePath sideFolder = AssetPaths::joinContentPath( root, "common/models/kaykit/knight" );
     SW_EXPECT_TRUE( ModelImporter::makeImportedFormatFolder( sideFolder, ".animclip" ) == AssetPaths::joinContentPath( root, "common/animation/kaykit/knight" ) );
     SW_EXPECT_TRUE( ModelImportMaterial::makeSlotPath( sideFolder, "steel" ) == AssetPaths::joinContentPath( root, "common/materials/kaykit/knight/steel.material" ) );

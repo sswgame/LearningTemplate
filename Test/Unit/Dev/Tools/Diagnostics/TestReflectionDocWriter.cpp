@@ -20,8 +20,8 @@ SW_TEST_FILE_BEGIN( TestReflectionDocWriter )
  */
 SW_TEST_CASE( ReflectionDocWriterTest, WritesModulePagesAndIndexDeterministically )
 {
-    const sw::AbsolutePath  firstDir  = sw::test::makeScratchPath( "docs_first" );
-    const sw::AbsolutePath  secondDir = sw::test::makeScratchPath( "docs_second" );
+    const sw::AbsolutePath  firstDir  = sw::test::TestRunner::makeScratchPath( "docs_first" );
+    const sw::AbsolutePath  secondDir = sw::test::TestRunner::makeScratchPath( "docs_second" );
     const sw::TypeRegistry& registry  = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const uint32            fileCount = sw::ReflectionDocWriter::writeMarkdown( registry, firstDir );
     SW_REQUIRE_TRUE( fileCount >= 2 );
@@ -56,7 +56,7 @@ SW_TEST_CASE( ReflectionDocWriterTest, OneUnwrittenPageFailsTheWrite )
 {
     SW_EXPECT_LOG( "File.WriteFailed" );
     SW_EXPECT_LOG( "ReflectionDocWriter.SomeFilesNotWritten" );
-    const sw::AbsolutePath  outputDir = sw::test::makeScratchPath( "docs_blocked" );
+    const sw::AbsolutePath  outputDir = sw::test::TestRunner::makeScratchPath( "docs_blocked" );
     const sw::TypeRegistry& registry  = sw::engine::EngineScopeUtil::getSubsystem<sw::TypeRegistry>();
     const sw::TypeInfo*     pType     = sw::InvokeDemoSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );

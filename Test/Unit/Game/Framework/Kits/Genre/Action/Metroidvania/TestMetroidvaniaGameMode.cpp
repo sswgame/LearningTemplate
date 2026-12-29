@@ -698,7 +698,7 @@ SW_TEST_CASE( MetroidvaniaGameModeTest, DeathCutsTheFocusInProgress )
  */
 SW_TEST_CASE( MetroidvaniaGameModeTest, CarvedBossStaysCarvedAfterRest )
 {
-    sw::test::declareTestFlags( { "boss_brute" } );
+    sw::test::TestRunner::declareTestFlags( { "boss_brute" } );
     MetroidvaniaDirectorTest test;
     SW_REQUIRE_TRUE( test.open( kMetroidvaniaCarveDirectorXML ) );
     string catalogXML( kMetroidvaniaDirectorCatalogXML );

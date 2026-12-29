@@ -125,8 +125,6 @@ namespace sw
         Count,
     };
 
-    const utf8* toString( LoadBotAction action );
-
     // 단계의 칸은 동작 종류마다 리플렉션 구조체 하나이고, 단계는 그 구조체를 그대로 든다(`LoadBotStep::_params`).
     // 받는 키 · 필수 · 범위는 구조체의 `PROPERTY` 가 정본이고, 시나리오 키는 앞 밑줄을 그대로 쓴다(`ExternalKey`).
     // 횟수 · 양 · 시간은 시나리오가 정한다(읽는 코드에 숨은 기본값이 없다). 시간 칸의 단위는 `PROPERTY( Units = ms )` 가 정한다.
@@ -312,6 +310,9 @@ namespace sw
         int32               _weight{ 0 }; ///< `pick` 의 자식만 — 고를 비율(1 이상)
         LoadBotAction       _action{ LoadBotAction::Wait };
 
+        /** @brief 시나리오 · 보고서에 적는 동작 이름입니다. 범위 밖이면 `unknown` 입니다. */
+        static const utf8* toString( LoadBotAction action );
+
         /** @brief 동작의 칸 구조체입니다. 읽기 표가 그 동작에 정한 구조체만 부른다(다른 형식이면 단언). */
         template <typename TParams>
         const TParams& getParams() const
@@ -331,14 +332,14 @@ namespace sw
         Count,
     };
 
-    /** @brief 시나리오 · 보고서의 철자입니다(열거자 옆 글 `ENUMERATOR( Text )`). 읽기와 쓰기가 같은 글을 쓴다. */
-    const utf8* toString( LoadBotPacing pacing );
-    const utf8* toString( LoadBotExecutor executor );
-
     /** @brief 시나리오 하나입니다. */
     struct LoadBotScenario
     {
         static constexpr int32 kMaxBotCount = 10000; ///< 한 프로세스가 띄울 봇 수의 상한(봇마다 연결 · 버퍼를 미리 잡는다) — 시나리오의 `_clients` 와 명령줄 `--clients` 가 함께 쓴다
+
+        /** @brief 시나리오 · 보고서의 철자입니다(열거자 옆 글 `ENUMERATOR( Text )`). 읽기와 쓰기가 같은 글을 쓴다. */
+        static const utf8* toString( LoadBotPacing pacing );
+        static const utf8* toString( LoadBotExecutor executor );
 
         vector<LoadBotStep> _steps{};
         string              _name{}; ///< 파일 이름(확장자 뺌, `loadFromFile`). 글에서 읽으면 비어 있다

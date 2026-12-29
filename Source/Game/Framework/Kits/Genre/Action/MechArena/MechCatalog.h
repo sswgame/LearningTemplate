@@ -59,7 +59,7 @@ namespace sw
         Near = 0,
         Mid,
         Far,
-        Count, ///< 센티널이다. 리플렉션 · `tryParseEnum` 은 이름으로 받지 않는다
+        Count, ///< 센티널이다. 리플렉션 · `EnumNameCache::tryParseEnum` 은 이름으로 받지 않는다
     };
 
     /** @brief 무기 슬롯의 종류입니다. */

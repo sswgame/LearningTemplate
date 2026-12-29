@@ -80,7 +80,7 @@ namespace sw
         if ( _fuel <= 0.0f )
             return 0.0f;
         VehicleDamageSummary summary;
-        summary._engineStage = computeVehiclePartStage( _engineDamage, def._partHealth * 0.5f, def._partHealth );
+        summary._engineStage = VehicleDamageSummary::computeVehiclePartStage( _engineDamage, def._partHealth * 0.5f, def._partHealth );
         for ( size_t tire = 0; tire < _tireDamages.size(); ++tire )
         {
             if ( _tireDamages[tire] < def._partHealth )

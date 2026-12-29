@@ -424,7 +424,7 @@ namespace sw
     void Widget::attachToTree( WidgetTree* pTree, PanelWidget* pParent, uint32 depth )
     {
         if ( kTreeLimits.allowsDepth( depth ) == false )
-            reportFatalError( "Widget::attachToTree: the widget tree is deeper than %# levels - the style, layout and paint recursion cannot hold it", kTreeLimits._maxDepth );
+            FatalFormat::reportFatalError( "Widget::attachToTree: the widget tree is deeper than %# levels - the style, layout and paint recursion cannot hold it", kTreeLimits._maxDepth );
         _pParent = pParent;
         _pTree   = pTree;
         if ( pTree == nullptr )

@@ -647,7 +647,7 @@ namespace sw::editor
             const expected<void> read = GameActionCall::tryReadProperties( node._actionCommand, _pActionEntry, _actionProperties );
             if ( read.has_value() == false )
             {
-                _actionError  = toString( read.error() );
+                _actionError  = StringUtil::toString( read.error() );
                 _pActionEntry = nullptr;
             }
         }

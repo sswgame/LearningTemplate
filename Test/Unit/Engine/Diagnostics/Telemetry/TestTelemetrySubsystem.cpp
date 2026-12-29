@@ -36,7 +36,7 @@ namespace
 
         TelemetrySubsystemTest()
             : _service{}
-            , _folder{ test::makeScratchPath( "telemetry" ) }
+            , _folder{ test::TestRunner::makeScratchPath( "telemetry" ) }
             , _leftoverFile{}
         {
             (void)FileUtil::ensureFolderExists( _folder );

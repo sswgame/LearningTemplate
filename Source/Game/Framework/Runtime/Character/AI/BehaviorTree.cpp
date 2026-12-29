@@ -245,7 +245,7 @@ namespace sw
     {
         if ( BehaviorTreeInternal::isTimedType( type ) == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the node type has no duration" } );
-        const expected<int32> index = addNode( parent, type, getEnumName( type ) );
+        const expected<int32> index = addNode( parent, type, EnumNameCache::getEnumName( type ) );
         if ( index.has_value() )
             _nodes[static_cast<size_t>( *index )]._duration = duration > Duration::zero() ? duration : Duration::zero();
         return index;

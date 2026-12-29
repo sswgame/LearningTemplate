@@ -377,7 +377,7 @@ namespace sw::editor
                     ImGui::TextDisabled( "auto" );
                 ImGui::TableSetColumnIndex( 3 );
                 // 첫 바디는 부모 쪽 바디가 없어 관절이 쓰이지 않는다(에셋 머리말).
-                ImGui::TextUnformatted( getEnumName( row._jointType ) );
+                ImGui::TextUnformatted( EnumNameCache::getEnumName( row._jointType ) );
                 ImGui::TableSetColumnIndex( 4 );
                 ImGui::TextUnformatted( row._hitZone.empty() ? "-" : row._hitZone.c_str() );
                 ImGui::TableSetColumnIndex( 5 );

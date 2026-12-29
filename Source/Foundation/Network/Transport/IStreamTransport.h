@@ -166,6 +166,12 @@ namespace sw
 
         virtual NetAddress           getRemoteAddress( StreamConnectionHandle handle ) const = 0;
         virtual StreamTransportStats getStats() const                                        = 0;
+
+        /** @brief 바이트를 쌓았으면(물금을 넘었어도) true 입니다. 보내기의 성공 판정은 이것 하나로 한다. */
+        [[nodiscard]] static constexpr bool isQueued( const StreamSendResult result ) noexcept
+        {
+            return result == StreamSendResult::Queued || result == StreamSendResult::QueuedAboveHighWatermark;
+        }
     };
 
     /**

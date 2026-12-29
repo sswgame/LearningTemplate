@@ -113,7 +113,7 @@ namespace sw
         uint32               _accountRevision{ 0 };         ///< `getAccountRevision`
     };
 
-    /** @brief 온라인 연결 상태입니다. 진단 글의 이름은 `getEnumName` 입니다. */
+    /** @brief 온라인 연결 상태입니다. 진단 글의 이름은 `EnumNameCache::getEnumName` 입니다. */
     ENUM()
     enum class OnlineClientState : uint8
     {

@@ -59,8 +59,7 @@ namespace sw
 
         struct D3D12RHIDeviceInternal
         {
-            static constexpr int32  kD3D12AddressHexDigits = 16;
-            static constexpr uint32 kNameLength            = 17; ///< 16 진 16 자리와 끝 0
+            static constexpr uint32 kNameLength = 17; ///< 16 진 16 자리와 끝 0
 
             // D3D12MA 의 CPU 쪽 관리 메모리를 엔진 할당기로 돌리는 콜백 둘이다(`D3D12MA::ALLOCATION_CALLBACKS`).
             static void* allocateMemory( size_t size, size_t alignment, void* /*pPrivateData*/ ) { return Memory::allocateAligned( size, alignment ); }
@@ -342,7 +341,7 @@ namespace sw
                 pageDesc.Type           = heapType;
                 pageDesc.Flags          = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
                 Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> page;
-                if ( isHrSuccess( _device->CreateDescriptorHeap( &pageDesc, IID_PPV_ARGS( page.GetAddressOf() ) ), "CreateDescriptorHeap (offscreen view page)" ) == false )
+                if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateDescriptorHeap( &pageDesc, IID_PPV_ARGS( page.GetAddressOf() ) ), "CreateDescriptorHeap (offscreen view page)" ) == false )
                     return false;
                 pages.push_back( std::move( page ) );
             }
@@ -538,7 +537,7 @@ namespace sw
         // 출처: https://gpuopen-librariesandsdks.github.io/D3D12MemoryAllocator/html/struct_d3_d12_m_a_1_1_a_l_l_o_c_a_t_i_o_n___c_a_l_l_b_a_c_k_s.html
         const D3D12MA::ALLOCATION_CALLBACKS allocationCallbacks{ &D3D12RHIDeviceInternal::allocateMemory, &D3D12RHIDeviceInternal::freeMemory, nullptr };
         allocatorDesc.pAllocationCallbacks = &allocationCallbacks;
-        return isHrSuccess( D3D12MA::CreateAllocator( &allocatorDesc, _allocator.ReleaseAndGetAddressOf() ), "D3D12MA::CreateAllocator" );
+        return D3DInfoQueueUtil::isHrSuccess( D3D12MA::CreateAllocator( &allocatorDesc, _allocator.ReleaseAndGetAddressOf() ), "D3D12MA::CreateAllocator" );
     }
 
     void D3D12RHIDevice::releaseAllocator()
@@ -574,15 +573,15 @@ namespace sw
             allocationDesc.Flags = D3D12MA::ALLOCATION_FLAG_COMMITTED;
 
         Microsoft::WRL::ComPtr<D3D12MA::Allocation> allocation;
-        if ( isHrSuccess( _allocator->CreateResource( &allocationDesc, &desc, initialState, pClearValue, allocation.GetAddressOf(), IID_PPV_ARGS( outResource.GetAddressOf() ) ),
-                          "D3D12MA::Allocator::CreateResource" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _allocator->CreateResource( &allocationDesc, &desc, initialState, pClearValue, allocation.GetAddressOf(), IID_PPV_ARGS( outResource.GetAddressOf() ) ),
+                                            "D3D12MA::Allocator::CreateResource" ) == false )
         {
             outResource.Reset();
             return false;
         }
         allocation->SetName( pName );
         // 할당은 자원을 들고 태어난다 — 거꾸로 자원이 할당을 들게 하고 할당의 참조를 끊는다(서로 들면 둘 다 사라지지 않는다).
-        if ( isHrSuccess( outResource->SetPrivateDataInterface( __uuidof( D3D12OwnAllocationKey ), allocation.Get() ), "SetPrivateDataInterface (allocation owner)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( outResource->SetPrivateDataInterface( __uuidof( D3D12OwnAllocationKey ), allocation.Get() ), "SetPrivateDataInterface (allocation owner)" ) == false )
         {
             outResource.Reset();
             return false;
@@ -597,13 +596,13 @@ namespace sw
         outResource.Reset();
         if ( _allocator == nullptr || pHeap == nullptr )
             return false;
-        if ( isHrSuccess( _allocator->CreateAliasingResource( pHeap, offsetBytes, &desc, D3D12_RESOURCE_STATE_COMMON, pClearValue, IID_PPV_ARGS( outResource.GetAddressOf() ) ),
-                          "D3D12MA::Allocator::CreateAliasingResource" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _allocator->CreateAliasingResource( pHeap, offsetBytes, &desc, D3D12_RESOURCE_STATE_COMMON, pClearValue, IID_PPV_ARGS( outResource.GetAddressOf() ) ),
+                                            "D3D12MA::Allocator::CreateAliasingResource" ) == false )
         {
             outResource.Reset();
             return false;
         }
-        if ( isHrSuccess( outResource->SetPrivateDataInterface( __uuidof( D3D12PlacedHeapKey ), pHeap ), "SetPrivateDataInterface (heap owner)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( outResource->SetPrivateDataInterface( __uuidof( D3D12PlacedHeapKey ), pHeap ), "SetPrivateDataInterface (heap owner)" ) == false )
         {
             outResource.Reset();
             return false;
@@ -626,7 +625,7 @@ namespace sw
         if ( createResource( D3D12_HEAP_TYPE_UPLOAD, D3D12RHIResourcePreset::makeBufferDesc( sizeBytes ), D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, pName, outBuffer ) == false )
             return false;
 
-        if ( isHrSuccess( outBuffer->Map( 0, nullptr, &pOutMapped ), "ID3D12Resource::Map (mapped upload buffer)" ) == false || pOutMapped == nullptr )
+        if ( D3DInfoQueueUtil::isHrSuccess( outBuffer->Map( 0, nullptr, &pOutMapped ), "ID3D12Resource::Map (mapped upload buffer)" ) == false || pOutMapped == nullptr )
         {
             pOutMapped = nullptr;
             outBuffer.Reset();
@@ -643,7 +642,7 @@ namespace sw
 
         // CPU 접근 힙은 영속 매핑할 수 있다(ID3D12Resource::Map 비고 — https://learn.microsoft.com/en-us/windows/win32/api/d3d12/nf-d3d12-id3d12resource-map). 가져가기가 읽기 범위로 다시 Map 해 CPU 캐시를 무효화한다.
         const D3D12_RANGE noRead{ 0, 0 };
-        if ( isHrSuccess( outBuffer->Map( 0, &noRead, &pOutMapped ), "ID3D12Resource::Map (mapped readback buffer)" ) == false || pOutMapped == nullptr )
+        if ( D3DInfoQueueUtil::isHrSuccess( outBuffer->Map( 0, &noRead, &pOutMapped ), "ID3D12Resource::Map (mapped readback buffer)" ) == false || pOutMapped == nullptr )
         {
             pOutMapped = nullptr;
             outBuffer.Reset();
@@ -782,7 +781,7 @@ namespace sw
             // 주소 0 은 DRED 가 페이지 폴트를 기록하지 않았다는 뜻이다(요청 제거 · 폴트 아닌 TDR) — 폴트로 보고하지 않는다.
             if ( SUCCEEDED( dred->GetPageFaultAllocationOutput( &pageFaultOutput ) ) && pageFaultOutput.PageFaultVA != 0 )
             {
-                SW_LOG_ERROR_ID( "D3D12.PageFaultVAX", "PageFault VA=0x%#", Fmt( static_cast<uint64>( pageFaultOutput.PageFaultVA ), Format( D3D12RHIDeviceInternal::kD3D12AddressHexDigits, Format::Padding::Zero ).hexUpper() ) );
+                SW_LOG_ERROR_ID( "D3D12.PageFaultVAX", "PageFault VA=0x%016X", static_cast<uint64>( pageFaultOutput.PageFaultVA ) );
                 // 폴트 주소를 덮는 할당을 이름으로 되짚는다 — 살아 있는 것과 최근에 해제된 것(해제 뒤 사용이면 여기 나온다).
                 // 이름은 storeBuffer · storeTexture 가 붙인다(nameResourceForDiagnostics, `SW Buffer <핸들>`).
                 for ( const D3D12_DRED_ALLOCATION_NODE* pAllocation = pageFaultOutput.pHeadExistingAllocationNode; pAllocation != nullptr;
@@ -924,8 +923,8 @@ namespace sw
         {
             utf8         names[constant::buffer::kMax256]{};
             const string name = StringUtil::utf16ToUTF8( adapterDesc.Description );
-            formatTruncated( names, constant::buffer::kMax256, "%# (vendor %#, device %#, VRAM %# MB)", name.c_str(), adapterDesc.VendorId, adapterDesc.DeviceId,
-                             static_cast<uint32>( adapterDesc.DedicatedVideoMemory / constant::memory::kBytesPerMegabyte ) );
+            formatstring( names, constant::buffer::kMax256, "%# (vendor %#, device %#, VRAM %# MB)", name.c_str(), adapterDesc.VendorId, adapterDesc.DeviceId,
+                          static_cast<uint32>( adapterDesc.DedicatedVideoMemory / constant::memory::kBytesPerMegabyte ) );
             engine::EngineScopeUtil::getSubsystem<CrashHandler>().setContextValue( CrashContextKey::GPU, names );
             SW_LOG_INFO_ID( "D3D12.AdapterSelected", "Direct3D 12 adapter: %#", names );
         }
@@ -1001,15 +1000,15 @@ namespace sw
         D3D12_COMMAND_QUEUE_DESC queueDesc{};
         queueDesc.Type  = D3D12_COMMAND_LIST_TYPE_DIRECT;
         queueDesc.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE;
-        if ( isHrSuccess( _device->CreateCommandQueue( &queueDesc, IID_PPV_ARGS( _commandQueue.GetAddressOf() ) ), "CreateCommandQueue" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandQueue( &queueDesc, IID_PPV_ARGS( _commandQueue.GetAddressOf() ) ), "CreateCommandQueue" ) == false )
             return false;
         // 비동기 컴퓨트 큐와 두 큐를 잇는 펜스 둘이다. 셋 중 하나라도 없으면 능력이 거짓이다 — 렌더 그래프가 AsyncCompute 패스를 그래픽스 큐에서 돌린다(장치를 실패로 보지 않는다).
         D3D12_COMMAND_QUEUE_DESC computeQueueDesc{};
         computeQueueDesc.Type         = D3D12_COMMAND_LIST_TYPE_COMPUTE;
         computeQueueDesc.Flags        = D3D12_COMMAND_QUEUE_FLAG_NONE;
-        const bool bAsyncComputeReady = isHrSuccess( _device->CreateCommandQueue( &computeQueueDesc, IID_PPV_ARGS( _computeQueue.GetAddressOf() ) ), "CreateCommandQueue (compute)" ) &&
-                                        isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _queueSyncFence.GetAddressOf() ) ), "CreateFence (queue sync)" ) &&
-                                        isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _computeFence.GetAddressOf() ) ), "CreateFence (compute)" );
+        const bool bAsyncComputeReady = D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandQueue( &computeQueueDesc, IID_PPV_ARGS( _computeQueue.GetAddressOf() ) ), "CreateCommandQueue (compute)" ) &&
+                                        D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _queueSyncFence.GetAddressOf() ) ), "CreateFence (queue sync)" ) &&
+                                        D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _computeFence.GetAddressOf() ) ), "CreateFence (compute)" );
         if ( bAsyncComputeReady == false )
         {
             _computeQueue.Reset();
@@ -1025,8 +1024,8 @@ namespace sw
         D3D12_COMMAND_QUEUE_DESC copyQueueDesc{};
         copyQueueDesc.Type         = D3D12_COMMAND_LIST_TYPE_COPY;
         copyQueueDesc.Flags        = D3D12_COMMAND_QUEUE_FLAG_NONE;
-        const bool bCopyQueueReady = isHrSuccess( _device->CreateCommandQueue( &copyQueueDesc, IID_PPV_ARGS( _copyQueue.GetAddressOf() ) ), "CreateCommandQueue (copy)" ) &&
-                                     isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _copyFence.GetAddressOf() ) ), "CreateFence (copy)" );
+        const bool bCopyQueueReady = D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandQueue( &copyQueueDesc, IID_PPV_ARGS( _copyQueue.GetAddressOf() ) ), "CreateCommandQueue (copy)" ) &&
+                                     D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _copyFence.GetAddressOf() ) ), "CreateFence (copy)" );
         if ( bCopyQueueReady == false )
         {
             _copyQueue.Reset();
@@ -1048,7 +1047,7 @@ namespace sw
         rtvHeapDesc.NumDescriptors = _swapChain.getBufferCount();
         rtvHeapDesc.Type           = D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
         rtvHeapDesc.Flags          = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-        if ( isHrSuccess( _device->CreateDescriptorHeap( &rtvHeapDesc, IID_PPV_ARGS( _rtvHeap.GetAddressOf() ) ), "CreateDescriptorHeap" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateDescriptorHeap( &rtvHeapDesc, IID_PPV_ARGS( _rtvHeap.GetAddressOf() ) ), "CreateDescriptorHeap" ) == false )
             return false;
 
         _rtvDescriptorSize = _device->GetDescriptorHandleIncrementSize( D3D12_DESCRIPTOR_HEAP_TYPE_RTV );
@@ -1057,7 +1056,7 @@ namespace sw
         cbvHeapDesc.NumDescriptors = kShaderVisibleHeapDescriptorCount; // bindless 구간을 링 슬롯마다 한 벌(R-6)
         cbvHeapDesc.Type           = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
         cbvHeapDesc.Flags          = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE;
-        if ( isHrSuccess( _device->CreateDescriptorHeap( &cbvHeapDesc, IID_PPV_ARGS( _cbvHeap.GetAddressOf() ) ), "CreateDescriptorHeap" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateDescriptorHeap( &cbvHeapDesc, IID_PPV_ARGS( _cbvHeap.GetAddressOf() ) ), "CreateDescriptorHeap" ) == false )
             return false;
 
         _cbvDescriptorSize = _device->GetDescriptorHandleIncrementSize( D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV );
@@ -1071,7 +1070,7 @@ namespace sw
         offlineHeapDesc.NumDescriptors = kOfflineDescriptorCount;
         offlineHeapDesc.Type           = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
         offlineHeapDesc.Flags          = D3D12_DESCRIPTOR_HEAP_FLAG_NONE;
-        if ( isHrSuccess( _device->CreateDescriptorHeap( &offlineHeapDesc, IID_PPV_ARGS( _offlineViewHeap.GetAddressOf() ) ), "CreateDescriptorHeap" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateDescriptorHeap( &offlineHeapDesc, IID_PPV_ARGS( _offlineViewHeap.GetAddressOf() ) ), "CreateDescriptorHeap" ) == false )
             return false;
         {
             D3D12_SHADER_RESOURCE_VIEW_DESC nullSRV{};
@@ -1114,7 +1113,7 @@ namespace sw
 
         for ( uint32 frameIndex = 0; frameIndex < constant::render::kMaxFrameCountInFlight; ++frameIndex )
         {
-            if ( isHrSuccess( _device->CreateCommandAllocator( D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS( _commandAllocators[frameIndex].GetAddressOf() ) ), "CreateCommandAllocator" ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandAllocator( D3D12_COMMAND_LIST_TYPE_DIRECT, IID_PPV_ARGS( _commandAllocators[frameIndex].GetAddressOf() ) ), "CreateCommandAllocator" ) == false )
                 return false;
             // 디버그 레이어의 "allocator is being reset [in use]" 메시지는 객체 이름을 찍는다. 이름이 없으면
             // 어느 얼로케이터가 문제인지 주소만 남아 추적이 안 된다.
@@ -1123,24 +1122,24 @@ namespace sw
             _commandAllocators[frameIndex]->SetName( names );
         }
 
-        if ( isHrSuccess( _device->CreateCommandList( 0, D3D12_COMMAND_LIST_TYPE_DIRECT, _commandAllocators[0].Get(), nullptr, IID_PPV_ARGS( _commandList.GetAddressOf() ) ), "CreateCommandList" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandList( 0, D3D12_COMMAND_LIST_TYPE_DIRECT, _commandAllocators[0].Get(), nullptr, IID_PPV_ARGS( _commandList.GetAddressOf() ) ), "CreateCommandList" ) == false )
             return false;
 
         // 갓 만든 리스트는 열린 채라 닫아 둔다(첫 프레임이 Reset 으로 연다). 빈 리스트 닫기가 실패하면 장치가 쓸 수 없는 상태다.
-        if ( isHrSuccess( _commandList->Close(), "ID3D12GraphicsCommandList::Close (initial)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _commandList->Close(), "ID3D12GraphicsCommandList::Close (initial)" ) == false )
             return false;
         _frameStreamState._bRecording = SW_FALSE;
 
         _swapChain.createBackBuffers( _device.Get(), _rtvHeap.Get(), _rtvDescriptorSize );
 
-        if ( isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _fence.GetAddressOf() ) ), "CreateFence" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _fence.GetAddressOf() ) ), "CreateFence" ) == false )
             return false;
         _frameFenceRing.reset();
-        if ( isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _idleFence.GetAddressOf() ) ), "CreateFence (idle)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _idleFence.GetAddressOf() ) ), "CreateFence (idle)" ) == false )
             return false;
         _idleFenceValue = 0;
         // 전송 전용 펜스: 전송 작업(복사 리스트 하나)을 낼 때마다 한 값을 올린다. 프레임 펜스와 따로라 전송 완료를 프레임 없이도 알 수 있다(RHIAsyncUploads).
-        if ( isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _transferFence.GetAddressOf() ) ), "CreateFence" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateFence( 0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS( _transferFence.GetAddressOf() ) ), "CreateFence" ) == false )
             return false;
         {
             ScopedLock<mutex> lock{ _transferSubmitMutex };
@@ -1184,7 +1183,7 @@ namespace sw
             }
             void*       pMapped = nullptr;
             D3D12_RANGE noRead{ 0, 0 };
-            if ( isHrSuccess( track._buffer->Map( 0, &noRead, &pMapped ), "Map(breadcrumb)" ) == false || pMapped == nullptr )
+            if ( D3DInfoQueueUtil::isHrSuccess( track._buffer->Map( 0, &noRead, &pMapped ), "Map(breadcrumb)" ) == false || pMapped == nullptr )
             {
                 track._buffer.Reset();
                 return;
@@ -1424,7 +1423,7 @@ namespace sw
         windowDesc._sdrFormat       = _swapChain.getSDRFormat();
         windowDesc._colorSpace      = RHIColorSpace::SRGBNonLinear;
         Microsoft::WRL::ComPtr<IDXGIFactory4> factory;
-        if ( isHrSuccess( CreateDXGIFactory1( IID_PPV_ARGS( factory.GetAddressOf() ) ), "CreateDXGIFactory1 (window)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( CreateDXGIFactory1( IID_PPV_ARGS( factory.GetAddressOf() ) ), "CreateDXGIFactory1 (window)" ) == false )
             return nullptr;
 
         unique_ptr<D3D12RHISwapChain> pSwapChain = make_unique<D3D12RHISwapChain>();
@@ -1502,7 +1501,7 @@ namespace sw
                 flushPendingUploads( true );
             }
             _frameStreamContext->endRenderPass();
-            requireHr( _commandList->Close(), "ID3D12GraphicsCommandList::Close (resize)" );
+            D3DInfoQueueUtil::requireHr( _commandList->Close(), "ID3D12GraphicsCommandList::Close (resize)" );
             ID3D12CommandList* commandLists[] = { _commandList.Get() };
             if ( _commandQueue != nullptr )
                 _commandQueue->ExecuteCommandLists( 1, commandLists );
@@ -1568,7 +1567,7 @@ namespace sw
             return nullptr;
 
         // 풀에서 나온 쌍은 이미 펜스를 통과했으므로 곧바로 Reset 해도 된다.
-        if ( isHrSuccess( entry._allocator->Reset(), "Reset" ) == false || isHrSuccess( entry._list->Reset( entry._allocator.Get(), nullptr ), "Reset" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( entry._allocator->Reset(), "Reset" ) == false || D3DInfoQueueUtil::isHrSuccess( entry._list->Reset( entry._allocator.Get(), nullptr ), "Reset" ) == false )
             return nullptr;
 
         bindBindlessRootState( entry._list.Get() );
@@ -1633,7 +1632,7 @@ namespace sw
 
         // Close 실패는 기록 중 잘못된 명령이 있었다는 뜻이다 — 제출하면 장치가 제거되므로 이유와 함께 멈춘다(아래 Close 도 같다). 네이티브 패스는 리스트를 넘지 못해 먼저 닫는다.
         _frameStreamContext->endRenderPass();
-        requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (frame segment)" );
+        D3DInfoQueueUtil::requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (frame segment)" );
         freeOnlineBlocksDeferred( _frameStreamState );
         _pendingSubmits.push_back( _pActiveFrameList );
         _pendingSubmits.push_back( pList );
@@ -1695,7 +1694,7 @@ namespace sw
         if ( bSegmentHasJobs )
         {
             _frameStreamContext->endRenderPass();
-            requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (frame segment, queue sync)" );
+            D3DInfoQueueUtil::requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (frame segment, queue sync)" );
             freeOnlineBlocksDeferred( _frameStreamState );
             _pendingSubmits.push_back( _pActiveFrameList );
         }
@@ -1736,12 +1735,12 @@ namespace sw
         // 버퍼는 ExecuteCommandLists 경계에서 COMMON 으로 돌아가므로(상태 감쇠) 큐 사이 소유권 이전이 따로 없다 — 텍스처는 생산자가 컴퓨트에서 쓸 상태로 넘겨 둔다.
         submitFrameJobNow();
         ++_queueSyncValue;
-        requireHr( _commandQueue->Signal( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Signal (fork)" );
-        requireHr( _computeQueue->Wait( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Wait (fork)" );
+        D3DInfoQueueUtil::requireHr( _commandQueue->Signal( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Signal (fork)" );
+        D3DInfoQueueUtil::requireHr( _computeQueue->Wait( _queueSyncFence.Get(), _queueSyncValue ), "ID3D12CommandQueue::Wait (fork)" );
         ID3D12CommandList* lists[] = { pNative->getNativeCommandList() };
         _computeQueue->ExecuteCommandLists( 1, lists );
         ++_computeFenceValue;
-        requireHr( _computeQueue->Signal( _computeFence.Get(), _computeFenceValue ), "ID3D12CommandQueue::Signal (compute)" );
+        D3DInfoQueueUtil::requireHr( _computeQueue->Signal( _computeFence.Get(), _computeFenceValue ), "ID3D12CommandQueue::Signal (compute)" );
         return RHIQueueSyncPoint{ _computeFenceValue };
     }
 
@@ -1756,7 +1755,7 @@ namespace sw
             return;
         // 조인: 그 전 그래픽스 일은 기다리지 않게 먼저 큐에 낸다 — 포크와 조인 사이의 그래픽스 일이 컴퓨트와 겹친다.
         submitFrameJobNow();
-        requireHr( _commandQueue->Wait( _computeFence.Get(), point._value ), "ID3D12CommandQueue::Wait (join)" );
+        D3DInfoQueueUtil::requireHr( _commandQueue->Wait( _computeFence.Get(), point._value ), "ID3D12CommandQueue::Wait (join)" );
         _computeWaitedValue = point._value;
     }
 
@@ -1771,7 +1770,7 @@ namespace sw
             return;
         StructuredUploadSlot& slot = _structuredUploadSlots[*_openUploadSlotIndex];
         _openUploadSlotIndex.reset();
-        requireHr( slot._copyCommandList->Close(), "ID3D12GraphicsCommandList::Close (structured upload)" );
+        D3DInfoQueueUtil::requireHr( slot._copyCommandList->Close(), "ID3D12GraphicsCommandList::Close (structured upload)" );
         // 이 얼로케이터의 기록이 모두 끝났다고 믿어도 되는 펜스는 이 제출 뒤 첫 Signal 이다. 주의: 리스트를 열 때 적으면, 프레임 제출 뒤 ·
         // Signal 전에 연 복사(다음 프레임에 제출된다)가 한 프레임 이른 펜스를 달고, 세 프레임 뒤 그 펜스만 기다리고 얼로케이터를 Reset 한다 —
         // `_resetFence` 가 막으려는 "실행 중 Reset" 그대로다. 부르는 쪽은 업로드 락을 쥐고 있고, 실행은 다음 Signal 보다 먼저다.
@@ -2010,7 +2009,7 @@ namespace sw
         (void)swprintf_s( names, L"PoolList%u", entryIndex );
         entry._list->SetName( names );
         // 빈 리스트 닫기가 실패하면 장치가 쓸 수 없는 상태다 — 빈 쌍을 돌려줘 부르는 쪽이 생성 실패로 다룬다.
-        if ( isHrSuccess( entry._list->Close(), "ID3D12GraphicsCommandList::Close (pool entry)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( entry._list->Close(), "ID3D12GraphicsCommandList::Close (pool entry)" ) == false )
             entry = D3D12CommandListEntry{};
         return entry;
     }
@@ -2075,7 +2074,7 @@ namespace sw
         D3D12_QUERY_HEAP_DESC heapDesc{};
         heapDesc.Type  = D3D12_QUERY_HEAP_TYPE_TIMESTAMP;
         heapDesc.Count = constant::render::kMaxGPUTimestampSlot * constant::render::kMaxFrameCountInFlight;
-        if ( isHrSuccess( _device->CreateQueryHeap( &heapDesc, IID_PPV_ARGS( &_timestampHeap ) ), "CreateQueryHeap" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateQueryHeap( &heapDesc, IID_PPV_ARGS( &_timestampHeap ) ), "CreateQueryHeap" ) == false )
             return;
 
         // 읽기 전용 버퍼 하나에 링 전체 분량을 담는다. 슬롯마다 구간이 겹치지 않는다.
@@ -2144,7 +2143,7 @@ namespace sw
         D3D12_RANGE  range{ byteOffset, byteOffset + sizeof( uint64 ) * constant::render::kMaxGPUTimestampSlot };
 
         void* pMapped{ nullptr };
-        if ( isHrSuccess( _timestampReadback->Map( 0, &range, &pMapped ), "ID3D12Resource::Map (timestamp readback)" ) == false || pMapped == nullptr )
+        if ( D3DInfoQueueUtil::isHrSuccess( _timestampReadback->Map( 0, &range, &pMapped ), "ID3D12Resource::Map (timestamp readback)" ) == false || pMapped == nullptr )
             return;
 
         // DX12 는 쿼리 힙을 리셋하지 않는다. 안 적은 칸에는 지난 사이클의 값이 그대로 남는다.
@@ -2203,7 +2202,7 @@ namespace sw
             // 디바이스가 제거된 상태에서는 Reset() 이 실패해 커맨드 리스트가 여전히 closed 로 남는다.
             // 그것을 무시하고 _bRecording=1 로 넘어가면 이후의 모든 커맨드 리스트 호출이 "closed command
             // list" 에러를 매번 뱉으며 프레임마다 반복 폭주하게 된다. 실패하면 이번 프레임을 건너뛴다.
-            if ( isHrSuccess( pAllocator->Reset(), "Reset" ) == false || isHrSuccess( _commandList->Reset( pAllocator, nullptr ), "Reset" ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( pAllocator->Reset(), "Reset" ) == false || D3DInfoQueueUtil::isHrSuccess( _commandList->Reset( pAllocator, nullptr ), "Reset" ) == false )
                 return;
             _frameStreamState.resetForRecording(); // 새 리스트라 PSO · 슬롯 테이블은 첫 드로우가 다시 굳힌다
             _frameStreamState._bRecording = SW_TRUE;
@@ -2275,7 +2274,7 @@ namespace sw
                                                              _timestampReadback.Get(), sizeof( uint64 ) * ( base + runStart ) );
                     }
                 }
-                requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (end frame)" );
+                D3DInfoQueueUtil::requireHr( _pActiveFrameList->Close(), "ID3D12GraphicsCommandList::Close (end frame)" );
                 _pendingSubmits.push_back( _pActiveFrameList );
                 _frameStreamState._bRecording = SW_FALSE;
                 freeOnlineBlocksDeferred( _frameStreamState );
@@ -2288,7 +2287,7 @@ namespace sw
             // 컴퓨트 리스트 얼로케이터와 지연 해제가 프레임 펜스로 충분하다.
             if ( _computeQueue != nullptr && _computeFenceValue > _computeWaitedValue )
             {
-                requireHr( _commandQueue->Wait( _computeFence.Get(), _computeFenceValue ), "ID3D12CommandQueue::Wait (end of frame)" );
+                D3DInfoQueueUtil::requireHr( _commandQueue->Wait( _computeFence.Get(), _computeFenceValue ), "ID3D12CommandQueue::Wait (end of frame)" );
                 _computeWaitedValue = _computeFenceValue;
             }
             {
@@ -2541,7 +2540,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "D3D12.RootSignatureSerializeError", "Root Signature Serialize Error: %#", static_cast<const utf8*>( errorBlob->GetBufferPointer() ) );
             return false;
         }
-        if ( isHrSuccess( _device->CreateRootSignature( 0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS( _rootSignature.GetAddressOf() ) ), "CreateRootSignature" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateRootSignature( 0, signatureBlob->GetBufferPointer(), signatureBlob->GetBufferSize(), IID_PPV_ARGS( _rootSignature.GetAddressOf() ) ), "CreateRootSignature" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D12.CreateRootSignatureFailed", "CreateRootSignature failed." );
             return false;
@@ -2557,7 +2556,7 @@ namespace sw
             signatureDesc.ByteStride       = byteStride;
             signatureDesc.NumArgumentDescs = 1;
             signatureDesc.pArgumentDescs   = &argument;
-            return isHrSuccess( _device->CreateCommandSignature( &signatureDesc, nullptr, IID_PPV_ARGS( outSignature.GetAddressOf() ) ), pLabel );
+            return D3DInfoQueueUtil::isHrSuccess( _device->CreateCommandSignature( &signatureDesc, nullptr, IID_PPV_ARGS( outSignature.GetAddressOf() ) ), pLabel );
         };
         const bool bSignaturesReady = createSignature( D3D12_INDIRECT_ARGUMENT_TYPE_DRAW, sizeof( D3D12_DRAW_ARGUMENTS ), _drawCommandSignature, "CreateCommandSignature (draw)" ) &&
                                       createSignature( D3D12_INDIRECT_ARGUMENT_TYPE_DRAW_INDEXED, sizeof( D3D12_DRAW_INDEXED_ARGUMENTS ), _drawIndexedCommandSignature,
@@ -2578,7 +2577,7 @@ namespace sw
     void D3D12RHIDevice::publishBindlessReadSlot( RHIDescriptorIndex index, RHIBindlessReadRegistry registry, const BindlessResourceRecord& record )
     {
         if ( index >= kBindlessDescriptorCapacity )
-            reportFatalError( "D3D12: bindless index %# is outside the read table (%#)", index.getValue(), kBindlessDescriptorCapacity );
+            FatalFormat::reportFatalError( "D3D12: bindless index %# is outside the read table (%#)", index.getValue(), kBindlessDescriptorCapacity );
         // 텍스처는 GPU 주소가 없다(GetGPUVirtualAddress 는 버퍼만 뜻이 있다). 상수 버퍼 크기는 등록이 같은 배타 락 안에서 읽는다. 값을 다 쓴 뒤 공개한다(`RHIBindlessReadSlot::publish`).
         const RHIBindlessResourceEntry& entry   = record._entry;
         const BufferRecord* const       pBuffer = entry._buffer != nullptr ? findBufferRecord( entry._buffer ) : nullptr;
@@ -2717,7 +2716,7 @@ namespace sw
         }
 
         // 놀고 있던 작업은 전송 펜스를 지난 것만 돌아온다 — 얼로케이터를 곧바로 Reset 해도 GPU 가 읽지 않는다.
-        const HRESULT resetHr = isHrSuccess( outJob._allocator->Reset(), "Reset" ) == false ? E_FAIL : outJob._list->Reset( outJob._allocator.Get(), nullptr );
+        const HRESULT resetHr = D3DInfoQueueUtil::isHrSuccess( outJob._allocator->Reset(), "Reset" ) == false ? E_FAIL : outJob._list->Reset( outJob._allocator.Get(), nullptr );
         if ( FAILED( resetHr ) )
         {
             SW_LOG_ERROR_ID( "D3D12.FailedResetPooledD3D12", "Failed to reset a pooled D3D12 transfer command allocator or list (DeviceRemoved=0x%#)", static_cast<uint32>( _device->GetDeviceRemovedReason() ) );
@@ -2806,7 +2805,7 @@ namespace sw
         if ( target <= waited )
             return;
         // GPU 쪽 기다림이다(CPU 는 멈추지 않는다). 두 스레드가 같은 값을 함께 기다려도 해가 없다 — 기다린 값은 올라가기만 한다.
-        if ( isHrSuccess( _commandQueue->Wait( _copyFence.Get(), target ), "ID3D12CommandQueue::Wait (copy queue)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _commandQueue->Wait( _copyFence.Get(), target ), "ID3D12CommandQueue::Wait (copy queue)" ) == false )
             return;
         while ( target > waited && _copyWaitedValue.compare_exchange_weak( waited, target, std::memory_order_acq_rel ) == false )
         {

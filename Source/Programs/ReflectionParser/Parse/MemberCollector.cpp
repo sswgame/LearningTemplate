@@ -193,7 +193,7 @@ namespace sw
                 result->_type = LayoutValueType::Float32;
                 return result;
             }
-            // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 `PROPERTY( Units = … )` 의 단위로 적혀 생성기가 나노초로 바꾼다.
+            // 시간 길이는 메모리가 int64 나노초 하나라 정수 칸으로 싣는다(`LayoutFieldDesc::getLayoutScalarType< Duration >` 이 Int64). 숫자 경계는 `PROPERTY( Units = … )` 의 단위로 적혀 생성기가 나노초로 바꾼다.
             if ( identity == typeidentity::kDuration )
             {
                 result->_type      = LayoutValueType::Integer;

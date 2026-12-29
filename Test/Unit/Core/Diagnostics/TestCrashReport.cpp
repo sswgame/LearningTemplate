@@ -36,7 +36,7 @@ namespace
         /** @brief 케이스 폴더 아래 @p name 폴더를 만들어 이 처리기의 보고 폴더로 정하고 그 경로를 돌려줍니다(못 만들면 빈 글). */
         string useReportFolder( string_view name )
         {
-            const AbsolutePath folder = test::makeScratchPath( name );
+            const AbsolutePath folder = test::TestRunner::makeScratchPath( name );
             if ( FileUtil::ensureFolderExists( folder ).has_value() == false )
                 return {};
             _handler.setReportFolder( folder.str() );
@@ -286,8 +286,8 @@ SW_TEST_CASE_F( CrashReportTest, BreadcrumbsKeepTheLatestLinesInOrder )
     SW_EXPECT_TRUE( text.find( "event 9\n" ) < text.find( "event 39\n" ) );
     // 긴 줄은 칸 길이에 맞게 잘리고 끝에 잘림 표지가 붙는다(`assignTruncated`). 앞뒤 줄바꿈까지 대조해 z 수가 정확한지 본다.
     string truncatedLine( 1, '\n' );
-    truncatedLine.append( CrashBreadcrumbRing::kMaxLength - FormatString::kEllipsis.size(), 'z' );
-    truncatedLine.append( FormatString::kEllipsis.data(), FormatString::kEllipsis.size() );
+    truncatedLine.append( CrashBreadcrumbRing::kMaxLength - string_view{ constant::log::kTruncatedMarker }.size(), 'z' );
+    truncatedLine.append( constant::log::kTruncatedMarker );
     truncatedLine += '\n';
     SW_EXPECT_TRUE( text.find( truncatedLine ) != string::npos );
     uint32 lineCount = 0;

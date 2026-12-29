@@ -141,7 +141,7 @@ namespace sw
         small_vector<uint8, kNetMaxPacketSize + StreamFrameView::kHeaderSize> frame;
         if ( StreamFrameView::appendFrame( frame, StreamFrameType::Message, 0, pData, size, kNetMaxPacketSize ) == false )
             return false;
-        return isQueued( _pStream->send( handle, frame.data(), static_cast<int32>( frame.size() ) ) );
+        return IStreamTransport::isQueued( _pStream->send( handle, frame.data(), static_cast<int32>( frame.size() ) ) );
     }
 
     bool StreamNetTransport::receive( NetAddress& outFrom, SecretBuffer& outBuffer )

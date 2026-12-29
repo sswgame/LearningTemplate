@@ -200,7 +200,7 @@ namespace sw
                 const bool bSubmit = arguments.size() == 3 && arguments[0] == "submit";
                 if ( bSubmit == false )
                     return DevCommandFailure::invalidArguments();
-                const optional<ServiceSanctionType> type = tryParseEnum<ServiceSanctionType>( arguments[1] );
+                const optional<ServiceSanctionType> type = EnumNameCache::tryParseEnum<ServiceSanctionType>( arguments[1] );
                 if ( type.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 (void)pSession->get<AccountClient>().submitAppeal( *type, arguments[2] );
@@ -212,7 +212,7 @@ namespace sw
             {
                 int32                      memberIndex = 0;
                 const bool                 bIndexRead  = arguments.size() == 2 && DevCommandRegistrySubsystem::readIntArgument( arguments[0], 0, VoteKickState::kMaxVoteCount - 1, memberIndex );
-                const optional<KickReason> reason      = bIndexRead ? tryParseEnum<KickReason>( arguments[1] ) : nullopt;
+                const optional<KickReason> reason      = bIndexRead ? EnumNameCache::tryParseEnum<KickReason>( arguments[1] ) : nullopt;
                 if ( reason.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 HubOnlineFlow* const pFlow = GameInstanceSubsystem::findSubsystem<HubOnlineFlow>();

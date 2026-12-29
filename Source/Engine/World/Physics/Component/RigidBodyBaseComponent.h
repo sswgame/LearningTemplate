@@ -3,7 +3,7 @@
  * @brief 3D · 2D 강체 컴포넌트의 공통 기반입니다. 차원과 상관없는 속성(바디 종류 · 레이어 · 재질 · 질량 · 감쇠 · 중력 배율 · 깃발)과 차원을 템플릿 인자로 받는 몸통(`RigidBodyMotion`)을 둡니다.
  * @details 언리얼은 3D 하나라 프리미티브의 `FBodyInstance` 한 벌이고, 유니티는 `Rigidbody` · `Rigidbody2D` 가 따로이면서 API 이름(AddForce · velocity · isKinematic)이 같다.
  *          여기는 유니티처럼 형식은 둘로 두고(벡터 · 회전 형식이 다르다) 몸통은 한 벌이다. 기반을 템플릿으로 두지 않는 까닭은 리플렉션이다. `REFLECT` 는 클래스
- *          템플릿을 받지 않고(`AstVisitor::onStructDeclaration` 앞의 `REFLECTClassTemplateNot`), 반사되지 않은 기반을 끼우면 부모 사슬이 끊겨 기반의 `PROPERTY` 와 `castTo` 가 사라진다
+ *          템플릿을 받지 않고(`AstVisitor::onStructDeclaration` 앞의 `REFLECTClassTemplateNot`), 반사되지 않은 기반을 끼우면 부모 사슬이 끊겨 기반의 `PROPERTY` 와 `TypeCastUtil::castTo` 가 사라진다
  *          (`MemberCollector::collectBase`). 그래서 속성은 이 반사 기반에 두고, 차원 형식을 쓰는 상태와 일은 컴포넌트가 멤버로 드는 `RigidBodyMotion<TDimension>` 에 둔다.
  */
 #pragma once

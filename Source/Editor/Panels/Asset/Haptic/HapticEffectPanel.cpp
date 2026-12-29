@@ -133,7 +133,7 @@ namespace sw::editor
     {
         const HapticKeyDef&                     def = _model.getEffect()._keys[key];
         StringBuilder<constant::buffer::kMax64> label;
-        label.appendFormat( "%# s   %# / %#", Fmt( def._time, Format().precision( 3 ) ), Fmt( def._low, Format().precision( 2 ) ), Fmt( def._high, Format().precision( 2 ) ) );
+        label.appendFormat( "%.3f s   %.2f / %.2f", def._time, def._low, def._high );
         outLabel = label.toString();
     }
 

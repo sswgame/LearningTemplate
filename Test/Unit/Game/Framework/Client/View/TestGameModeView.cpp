@@ -244,7 +244,7 @@ SW_TEST_CASE( GameModeViewTest, DrawnMatchShowsOnlyTheDrawText )
 
     pGame->finishMatchForTest( MatchResult::Draw );
     manager.update( kFrame );
-    SW_EXPECT_TRUE( hud._drawVisibility == toHUDVisibility( true ) );
+    SW_EXPECT_TRUE( hud._drawVisibility == UIViewModel::toHUDVisibility( true ) );
     SW_EXPECT_TRUE( hud._winVisibility == WidgetVisibility::Collapsed );
     SW_EXPECT_TRUE( hud._loseVisibility == WidgetVisibility::Collapsed );
     SW_EXPECT_TRUE( hud.findFieldChangeSerial( hashed_string( "_drawVisibility" ) ) != 0 );

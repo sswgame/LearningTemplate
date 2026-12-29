@@ -28,6 +28,16 @@ namespace sw
          * @details 같은 표를 거꾸로 훑습니다. 텍스처 업로드 · 되읽기 때만 불러 표 스물몇 줄이면 충분합니다.
          */
         [[nodiscard]] static RHIFormat fromNative( DXGI_FORMAT format );
+
+        /** @brief 정점 속성 하나가 쓸 DXGI 형식입니다(`kDXGIVertexFormats`). */
+        [[nodiscard]] static DXGI_FORMAT toDXGIVertexFormat( const RHIVertexAttribute& attribute );
+
+        /**
+         * @brief 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성(@p consumedMask)만 골라 입력 요소를 채우고 그 수를 반환합니다(DX11, DX12 공유).
+         * @details D3D11 · D3D12 의 입력 요소 구조는 칸이 같고 분류 값만 제 enum 이다 — 정점 · 인스턴스 분류 값을 받아 한 몸으로 채운다.
+         */
+        template <auto kPerVertexClass, auto kPerInstanceClass, typename TElement>
+        static uint32 fillDXGIInputElements( MeshVertexFormat format, uint32 consumedMask, TElement ( &outElements )[constant::render::kVertexAttributeCount] );
     };
 
     // 줄은 `SW_RHI_FORMAT_LIST` 의 DXGI 칸이다. sRGB 짝은 자원과 SRV 를 같은 _SRGB 형식으로 만든다(typeless 를 거치지 않는다) — 렌더 타깃 · UAV 로 만들지 않는 형식이라 뷰 형식을 따로 고를 일이 없다.
@@ -59,17 +69,13 @@ namespace sw
         {   RHIVertexAttributeFormat::Half4, DXGI_FORMAT_R16G16B16A16_FLOAT},
     } );
 
-    inline DXGI_FORMAT toDXGIVertexFormat( const RHIVertexAttribute& attribute )
+    inline DXGI_FORMAT DXGIFormatRow::toDXGIVertexFormat( const RHIVertexAttribute& attribute )
     {
         return kDXGIVertexFormats[attribute._format];
     }
 
-    /**
-     * @brief 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성(@p consumedMask)만 골라 입력 요소를 채우고 그 수를 반환합니다(DX11, DX12 공유).
-     * @details D3D11 · D3D12 의 입력 요소 구조는 칸이 같고 분류 값만 제 enum 이다 — 정점 · 인스턴스 분류 값을 받아 한 몸으로 채운다.
-     */
     template <auto kPerVertexClass, auto kPerInstanceClass, typename TElement>
-    uint32 fillDXGIInputElements( MeshVertexFormat format, uint32 consumedMask, TElement ( &outElements )[constant::render::kVertexAttributeCount] )
+    uint32 DXGIFormatRow::fillDXGIInputElements( MeshVertexFormat format, uint32 consumedMask, TElement ( &outElements )[constant::render::kVertexAttributeCount] )
     {
         const RHIVertexAttribute* const pAttributeTable = constant::render::MeshVertexTable::getAttributes( format );
         uint32                          elementCount{ 0 };

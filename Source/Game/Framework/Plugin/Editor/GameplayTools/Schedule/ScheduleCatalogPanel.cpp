@@ -317,7 +317,7 @@ namespace sw::editor
             const ScheduleOwnerRow& row = owners[static_cast<size_t>( owner )];
             const ScopedEditorID    idScope( owner );
             // 종류는 원소 이름(데이터 철자)이라 번역하지 않는다
-            ImGui::TextDisabled( "%s", getEnumName( row._type ) );
+            ImGui::TextDisabled( "%s", EnumNameCache::getEnumName( row._type ) );
             ImGui::SameLine();
             if ( EditorWidgets::drawSelectable( { row._id.c_str(), _selectedOwner == owner } ) && _selectedOwner != owner )
             {

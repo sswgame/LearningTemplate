@@ -1296,7 +1296,7 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCountDisconnectsByReasonAndRef
     const auto readDisconnectCount = [&registry]( StreamCloseReason reason )
     {
         const vector<MetricLabel> labels{
-            MetricLabel{ "reason", getEnumName( reason ) }
+            MetricLabel{ "reason", EnumNameCache::getEnumName( reason ) }
         };
         return registry.registerCounter( "service_stream_disconnects_total", "", labels )->getValue();
     };
@@ -1369,7 +1369,7 @@ SW_TEST_CASE( OnlineServiceHostTest, StreamMetricsCloseOutOnShutdownAndDoNotReco
     fixture._clients.clear();
     fixture._host.shutdown();
     const vector<MetricLabel> shutdownLabels{
-        MetricLabel{ "reason", getEnumName( StreamCloseReason::Shutdown ) }
+        MetricLabel{ "reason", EnumNameCache::getEnumName( StreamCloseReason::Shutdown ) }
     };
     SW_EXPECT_EQUAL( uint64{ 1 }, registry.registerCounter( "service_stream_disconnects_total", "", shutdownLabels )->getValue() );
     SW_EXPECT_TRUE( pOpen->getValue() < 0.5 );

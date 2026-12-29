@@ -14,8 +14,9 @@ namespace sw
             /** @brief 칸 하나의 줄(`tick=N body_us=N connections=N dropped=N`)을 @p pOutText 에 씁니다. 할당하지 않는다(크래시 경로도 쓴다). 쓴 길이입니다. */
             static uint32 formatSample( utf8* pOutText, uint32 room, const ServerFrameSample& sample )
             {
-                return formatTruncated( pOutText, room, "tick=%# body_us=%# connections=%# dropped=%#\n", sample._tick, sample._bodyMicroseconds, sample._connectionCount,
-                                        sample._droppedTickTotal );
+                return formatstring( pOutText, room, "tick=%# body_us=%# connections=%# dropped=%#\n", sample._tick, sample._bodyMicroseconds, sample._connectionCount,
+                                     sample._droppedTickTotal )
+                    .getLength();
             }
         };
     } // namespace
@@ -66,7 +67,7 @@ namespace sw
             if ( room < 2 )
                 return false;
             if ( pSample == nullptr )
-                length += formatTruncated( pOutText + length, room, "ticks    : last %# of %# kept (oldest first)\n", take, count );
+                length += formatstring( pOutText + length, room, "ticks    : last %# of %# kept (oldest first)\n", take, count ).getLength();
             else
                 length += ServerFrameHistoryInternal::formatSample( pOutText + length, room, *pSample );
             return true;

@@ -186,10 +186,10 @@ namespace sw
         GameObjectManager* pManager          = findMutableManager();
         Component*         pTarget           = ( pManager != nullptr && _animator.isValid() ) ? pManager->resolveComponent( _animator ) : nullptr;
         _animator                            = ComponentHandle{};
-        SkeletalAnimatorComponent* pSkeletal = castTo<SkeletalAnimatorComponent>( pTarget );
+        SkeletalAnimatorComponent* pSkeletal = TypeCastUtil::castTo<SkeletalAnimatorComponent>( pTarget );
         if ( pSkeletal != nullptr && pSkeletal->getNotifyListener() == &_binding )
             pSkeletal->setNotifyListener( nullptr );
-        SpriteAnimatorComponent* pSprite = castTo<SpriteAnimatorComponent>( pTarget );
+        SpriteAnimatorComponent* pSprite = TypeCastUtil::castTo<SpriteAnimatorComponent>( pTarget );
         if ( pSprite != nullptr && pSprite->getNotifyListener() == &_binding )
             pSprite->setNotifyListener( nullptr );
     }

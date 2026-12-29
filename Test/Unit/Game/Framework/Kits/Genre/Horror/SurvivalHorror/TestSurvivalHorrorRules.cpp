@@ -218,8 +218,8 @@ namespace
         SurvivalHorrorRulesTest()
         {
             // 자물쇠 · 추리의 플래그 칸, 순서 퍼즐의 Flag 노드, 그래프 조건이 읽는 플래그
-            sw::test::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "solved" } );
-            sw::test::declareTestFlags( { "bellsDone" }, sw::FlagLifetime::Run ); // 팩 표와 같은 판 수명
+            sw::test::TestRunner::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "solved" } );
+            sw::test::TestRunner::declareTestFlags( { "bellsDone" }, sw::FlagLifetime::Run ); // 팩 표와 같은 판 수명
             SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( makeCatalogXML( kSurvivalHorrorRulesXML ).c_str(), "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _items.loadFromDetachedText( kSurvivalHorrorItemsXML, "SurvivalHorrorRulesTest" ) );
             SW_REQUIRE_TRUE( _graph.loadFromDetachedText( kSurvivalHorrorGraphXML, "SurvivalHorrorRulesTest" ) );
@@ -344,8 +344,8 @@ namespace
  */
 SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
 {
-    sw::test::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "solved" } );
-    sw::test::declareTestFlags( { "bellsDone" }, sw::FlagLifetime::Run ); // 팩 표와 같은 판 수명
+    sw::test::TestRunner::declareTestFlags( { "redOpen", "spareOpen", "safeOpen", "freeOpen", "solved" } );
+    sw::test::TestRunner::declareTestFlags( { "bellsDone" }, sw::FlagLifetime::Run ); // 팩 표와 같은 판 수명
     SurvivalHorrorCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( makeCatalogXML( kSurvivalHorrorRulesXML ).c_str(), "SurvivalHorrorTest" ) );
     ItemCatalog items;
@@ -390,7 +390,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogReadsEveryElement )
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDialLock )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    sw::test::declareTestFlags( { "first", "second" } );
+    sw::test::TestRunner::declareTestFlags( { "first", "second" } );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1" flag="first"/><Lock id="a" code="2" flag="second"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.findLock( "a" ) == nullptr ); // 전부 아니면 없음: 파일째 거절한다
@@ -439,7 +439,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDuplicateDeduction )
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesPuzzleIDSharedAcrossTypes )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.PuzzleIDShared" );
-    sw::test::declareTestFlags( { "f" } );
+    sw::test::TestRunner::declareTestFlags( { "f" } );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Deduction id="a" answer="x"/><Lock id="a" code="1" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.findLock( "a" ) == nullptr );
@@ -487,7 +487,7 @@ SW_TEST_CASE( SurvivalHorrorTest, ItemRefusesUnknownFragment )
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesBadDialDigit )
 {
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
-    sw::test::declareTestFlags( { "f" } );
+    sw::test::TestRunner::declareTestFlags( { "f" } );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="1 x" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_TRUE( catalog.findLock( "a" ) == nullptr );
@@ -499,7 +499,7 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesBadDialDigit )
 SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDialWithoutCode )
 {
     SW_EXPECT_LOG( "Lock.EmptyCode" );
-    sw::test::declareTestFlags( { "f" } );
+    sw::test::TestRunner::declareTestFlags( { "f" } );
     SurvivalHorrorCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" code="" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
 }
@@ -510,13 +510,13 @@ SW_TEST_CASE( SurvivalHorrorTest, CatalogRefusesDialWithoutCode )
 SW_TEST_CASE( SurvivalHorrorTest, LockConditionGatesKey )
 {
     SurvivalHorrorCatalog catalog;
-    sw::test::declareTestFlags( { "powerOn", "doorOpen" } );
+    sw::test::TestRunner::declareTestFlags( { "powerOn", "doorOpen" } );
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( R"xml(<SurvivalHorrorCatalog><Lock id="door" key="keyRed" requires="flag(powerOn)" flag="doorOpen"/></SurvivalHorrorCatalog>)xml", "SurvivalHorrorTest" ) );
     const LockDef* pLock = catalog.findLock( "door" );
     SW_REQUIRE_TRUE( pLock != nullptr );
     GameFlags flags;
     SW_EXPECT_FALSE( pLock->isConditionMet( flags ) );
-    flags.setFlag( sw::test::declareTestFlag( "powerOn" ), 1 );
+    flags.setFlag( sw::test::TestRunner::declareTestFlag( "powerOn" ), 1 );
     SW_EXPECT_TRUE( pLock->isConditionMet( flags ) );
 }
 
@@ -562,7 +562,7 @@ SW_TEST_CASE( SurvivalHorrorTest, ValidateItemsReportsUnknownKeyAndCombineItem )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.UnknownKeyItem" );
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.UnknownCombineItem" );
-    sw::test::declareTestFlags( { "f", "g" } );
+    sw::test::TestRunner::declareTestFlags( { "f", "g" } );
     SurvivalHorrorCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText(
         R"(<SurvivalHorrorCatalog><Lock id="a" key="known" flag="f"/><Lock id="b" key="nothing" flag="g"/><Combine id="c" a="known" b="ghost" out="known"/></SurvivalHorrorCatalog>)",
@@ -578,7 +578,7 @@ SW_TEST_CASE( SurvivalHorrorTest, ValidateItemsReportsUnknownKeyAndCombineItem )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeRefusesUnknownKeyItem )
 {
     SW_EXPECT_LOG( "SurvivalHorrorCatalog.UnknownKeyItem" );
-    sw::test::declareTestFlags( { "f" } );
+    sw::test::TestRunner::declareTestFlags( { "f" } );
     SurvivalHorrorCatalog broken;
     SW_REQUIRE_TRUE( broken.loadFromDetachedText( R"(<SurvivalHorrorCatalog><Lock id="a" key="nothing" flag="f"/></SurvivalHorrorCatalog>)", "SurvivalHorrorTest" ) );
     SW_EXPECT_FALSE( SurvivalHorrorSession::make( broken, _graph, "hall", _flags, _grid, _box ).has_value() );
@@ -964,7 +964,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, KeyLocksOpenPaths )
     (void)give( "keyRed" );
     SW_EXPECT_TRUE( _session->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::Solved );
     SW_EXPECT_EQUAL( 0, _grid.getItemCount( "keyRed" ) );
-    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "redOpen" ) ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::TestRunner::declareTestFlag( "redOpen" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::DoorUnlocked ) );
     SW_EXPECT_TRUE( _session->useKey( "redDoor" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 
@@ -986,7 +986,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, KeyLocksOpenPaths )
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, MissingFlagKeepsConditionalPathsClosed )
 {
     GameFlags otherFlags;
-    _flags.setFlag( sw::test::declareTestFlag( "redOpen" ), 1 );
+    _flags.setFlag( sw::test::TestRunner::declareTestFlag( "redOpen" ), 1 );
     optional<SurvivalHorrorSession> session = SurvivalHorrorSession::make( *_pCatalog, _graph, "hall", otherFlags, _grid, _box );
     SW_REQUIRE_TRUE( session.has_value() );
     SW_EXPECT_FALSE( session->tryMoveTo( "cellar" ) );
@@ -1003,7 +1003,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
     SW_EXPECT_TRUE( _session->enterDialCode( "safe", wrongList ) == SurvivalHorrorPuzzleResult::Wrong );
     SW_EXPECT_TRUE( _session->enterDialCode( "safe", vector<int32>{} ) == SurvivalHorrorPuzzleResult::LockedOut );
     SW_EXPECT_TRUE( _session->enterDialCode( "safe", rightList ) == SurvivalHorrorPuzzleResult::LockedOut );
-    SW_EXPECT_FALSE( _flags.hasFlag( sw::test::declareTestFlag( "safeOpen" ) ) );
+    SW_EXPECT_FALSE( _flags.hasFlag( sw::test::TestRunner::declareTestFlag( "safeOpen" ) ) );
 
     const vector<int32> freeRightList{ 1 };
     for ( int32 attempt = 0; attempt < 5; ++attempt )
@@ -1011,7 +1011,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DialLockAttempts )
         SW_EXPECT_TRUE( _session->enterDialCode( "free", wrongList ) == SurvivalHorrorPuzzleResult::Wrong );
     }
     SW_EXPECT_TRUE( _session->enterDialCode( "free", freeRightList ) == SurvivalHorrorPuzzleResult::Solved );
-    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "freeOpen" ) ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::TestRunner::declareTestFlag( "freeOpen" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::PuzzleSolved ) );
     SW_EXPECT_TRUE( _session->enterDialCode( "free", wrongList ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
@@ -1030,7 +1030,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SequencePuzzleSteps )
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Wrong ); // 처음부터이다
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::Progress );
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "high" ) == SurvivalHorrorPuzzleResult::Solved );
-    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "bellsDone", sw::FlagLifetime::Run ) ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::TestRunner::declareTestFlag( "bellsDone", sw::FlagLifetime::Run ) ) );
     SW_EXPECT_TRUE( _session->pressSequenceStep( "bells", "low" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }
 
@@ -1090,7 +1090,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, DeductionNeedsCluesLinksAndAnswer )
 
     SW_REQUIRE_TRUE( _session->linkClues( "knife", "gloves" ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "butler" ) == SurvivalHorrorPuzzleResult::Solved );
-    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "solved" ) ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::TestRunner::declareTestFlag( "solved" ) ) );
     SW_EXPECT_EQUAL( 1, countEvents( SurvivalHorrorEvent::Type::DeductionSolved ) );
     SW_EXPECT_TRUE( _session->submitDeduction( "culprit", "maid" ) == SurvivalHorrorPuzzleResult::AlreadySolved );
 }

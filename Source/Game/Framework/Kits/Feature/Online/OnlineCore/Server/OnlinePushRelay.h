@@ -62,7 +62,7 @@ namespace sw
         static constexpr int32  kMaxTypeNameSize = 128; ///< `_pushName` · `_bodyType` 의 정규 이름 길이
 
         PROPERTY( MaxCount = kMaxTypeNameSize )
-        string _pushName{}; ///< 알림 이름표의 정규 이름(`typeFullyQualifiedName<MailboxNewMailPush>`)
+        string _pushName{}; ///< 알림 이름표의 정규 이름(`ReflectTypeName::typeFullyQualifiedName<MailboxNewMailPush>`)
         PROPERTY( MaxCount = kMaxTypeNameSize )
         string _bodyType{}; ///< 본문 타입의 정규 이름
         PROPERTY( MaxCount = IServerBusTransport::kMaxMessageSize, Min = 0, Max = 255 )
@@ -78,7 +78,7 @@ namespace sw
         {
             static_assert( HasServerBusVersion<TBody>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );
             outRelay._accountID = accountID;
-            outRelay._pushName  = typeFullyQualifiedName<TKey>().c_str();
+            outRelay._pushName  = ReflectTypeName::typeFullyQualifiedName<TKey>().c_str();
             outRelay._bodyType  = TBody::StaticType()->_fullyQualifiedName.c_str();
             return MixedBuildCodec::encode( TBody::kBusVersion, body, outRelay._bodyBytes );
         }
@@ -111,7 +111,7 @@ namespace sw
          */
         template <typename TKey, typename TTable>
         OnlinePushRelayEntry( const utf8* pName, NetMessageKey<TKey>, TTable, source_location site = source_location::current() )
-            : OnlinePushRelayEntry( pName, TTable::template getPushTypeOf<TKey>(), &typeFullyQualifiedName<TKey>, &getBodyFullyQualifiedName<typename TTable::template PushOf<TKey>::Body>,
+            : OnlinePushRelayEntry( pName, TTable::template getPushTypeOf<TKey>(), &ReflectTypeName::typeFullyQualifiedName<TKey>, &getBodyFullyQualifiedName<typename TTable::template PushOf<TKey>::Body>,
                                     &convertBody<typename TTable::MessageTypes, typename TTable::template PushOf<TKey>::Body>, site )
         {
             static_assert( HasServerBusVersion<typename TTable::template PushOf<TKey>::Body>::value, "a relayed push body declares its semantic version as 'static constexpr uint32 kBusVersion'" );

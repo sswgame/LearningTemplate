@@ -525,10 +525,10 @@ namespace sw::editor
     {
         const MaterialRootParams rootShape{};
         const FixedRenderState   stateShape{};
-        XMLFields::writeFieldText( _root, rootShape, rootShape._alphaMode, getEnumName( alphaMode ) );
+        XMLFields::writeFieldText( _root, rootShape, rootShape._alphaMode, EnumNameCache::getEnumName( alphaMode ) );
         if ( bTwoSided == false )
             return;
-        XMLFields::writeFieldText( _root, stateShape, stateShape._cullMode, getEnumName( CullMode::None ) );
+        XMLFields::writeFieldText( _root, stateShape, stateShape._cullMode, EnumNameCache::getEnumName( CullMode::None ) );
         XMLFields::writeFieldText( _root, rootShape, rootShape._bTwoSidedLighting, "true" );
     }
 

@@ -19,6 +19,7 @@
 #include "Engine/Rendering/Graphics/RHI/RHIDeviceDesc.h"
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferSerials.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingValidator.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 
@@ -524,7 +525,7 @@ namespace sw
             return false;
         }
         // 결합 유닛은 엔진 칸 끝(머티리얼 t16..t31 위 엔진 t32..)까지, 프래그먼트 유닛은 한 셰이더의 샘플러 예산(머티리얼 + 쓰는 엔진 칸)만큼 있어야 한다.
-        // 유닛이 모자라면 큰 번호의 텍스처가 조용히 흰색이 되거나 링크가 지므로 이 백엔드를 쓰지 않는다(판정은 shaderslot::gl::validateTextureUnits 하나).
+        // 유닛이 모자라면 큰 번호의 텍스처가 조용히 흰색이 되거나 링크가 지므로 이 백엔드를 쓰지 않는다(판정은 ShaderBindingValidator::validateTextureUnits 하나).
         // 상수 버퍼 페이지 구간(256 B 배수 — 감사 R-4)을 glBindBufferRange 로 건다. 정렬이 그보다 크면 머티리얼을 걸 수 없어 이 백엔드를 쓰지 않는다.
         GLint uniformOffsetAlignment{ 0 };
         glGetIntegerv( GL_UNIFORM_BUFFER_OFFSET_ALIGNMENT, &uniformOffsetAlignment );
@@ -564,7 +565,7 @@ namespace sw
         GLint maxCombinedTextureUnit{ 0 };
         glGetIntegerv( GL_MAX_TEXTURE_IMAGE_UNITS, &maxFragmentTextureUnit );
         glGetIntegerv( GL_MAX_COMBINED_TEXTURE_IMAGE_UNITS, &maxCombinedTextureUnit );
-        const shaderslot::gl::TextureUnitCheck unitCheck = shaderslot::gl::validateTextureUnits( maxFragmentTextureUnit, maxCombinedTextureUnit );
+        const shaderslot::gl::TextureUnitCheck unitCheck = ShaderBindingValidator::validateTextureUnits( maxFragmentTextureUnit, maxCombinedTextureUnit );
         if ( unitCheck == shaderslot::gl::TextureUnitCheck::Combined )
         {
             SW_LOG_WARNING_ID( "OpenGL.OpenGLBackendUnusableCombined", "The OpenGL backend is unusable - %# combined texture units, but engine texture slots need %#.",
@@ -1040,7 +1041,7 @@ namespace sw
         _rotatedBackBufferFbo   = fbo;
         // 창의 기본 프레임버퍼로 대신 그리면 돌린 크기의 뷰포트가 창 밖으로 잘린다. 대신하지 않고 멈춘다.
         if ( status != GL_FRAMEBUFFER_COMPLETE )
-            reportFatalError( "GL rotated back buffer framebuffer %#x%# is incomplete (status %#)", image._width, image._height, static_cast<uint32>( status ) );
+            FatalFormat::reportFatalError( "GL rotated back buffer framebuffer %#x%# is incomplete (status %#)", image._width, image._height, static_cast<uint32>( status ) );
     }
 
     void OpenGLRHIDevice::presentRotatedBackBuffer()

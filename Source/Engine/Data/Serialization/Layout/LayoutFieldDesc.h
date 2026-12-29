@@ -35,47 +35,6 @@ namespace sw
         Float64,
     };
 
-    /** @brief @p T 의 수 꼴입니다. 열거형은 기반 타입으로 봅니다. 크기와 부호로 고르므로 `char` · `long` 도 같은 폭의 정수와 같은 값 규칙입니다. */
-    template <typename TDecl>
-    constexpr LayoutScalarType getLayoutScalarType() noexcept
-    {
-        using T = std::remove_cv_t<TDecl>;
-        if constexpr ( std::is_enum_v<T> )
-        {
-            return getLayoutScalarType<std::underlying_type_t<T>>();
-        }
-        else if constexpr ( std::is_same_v<T, float32> )
-        {
-            return LayoutScalarType::Float32;
-        }
-        else if constexpr ( std::is_same_v<T, float64> )
-        {
-            return LayoutScalarType::Float64;
-        }
-        else if constexpr ( std::is_same_v<T, Duration> )
-        {
-            return LayoutScalarType::Int64; // 메모리는 int64 나노초 하나다(`Duration.h` 의 static_assert)
-        }
-        else if constexpr ( std::is_class_v<T> )
-        {
-            // 틱 수 하나를 든 값 형식(시각 `TimePoint`)은 그 틱 형식의 칸이다. 메모리가 틱 하나와 같아야 칸 자리를 그대로 읽는다.
-            static_assert( sizeof( T ) == sizeof( typename T::TickCount ) && std::is_trivially_copyable_v<T>, "layout tick field must be one tick count" );
-            return getLayoutScalarType<typename T::TickCount>();
-        }
-        else
-        {
-            static_assert( std::is_integral_v<T> && std::is_same_v<T, bool> == false, "layout scalar field must be an integer, float32 or float64" );
-            if constexpr ( sizeof( T ) == 1 )
-                return std::is_signed_v<T> ? LayoutScalarType::Int8 : LayoutScalarType::UInt8;
-            else if constexpr ( sizeof( T ) == 2 )
-                return std::is_signed_v<T> ? LayoutScalarType::Int16 : LayoutScalarType::UInt16;
-            else if constexpr ( sizeof( T ) == 4 )
-                return std::is_signed_v<T> ? LayoutScalarType::Int32 : LayoutScalarType::UInt32;
-            else
-                return std::is_signed_v<T> ? LayoutScalarType::Int64 : LayoutScalarType::UInt64;
-        }
-    }
-
     /** @brief 범위 한쪽 끝입니다. 없음, 숫자(생성기가 C++ 식으로 낸 값), 앞선 필드 이름 셋 중 하나입니다. */
     struct LayoutBound
     {
@@ -453,6 +412,47 @@ namespace sw
             desc._offset          = offset;
             desc._dependencyIndex = dependencyIndex;
             return desc;
+        }
+
+        /** @brief @p T 의 수 꼴입니다. 열거형은 기반 타입으로 봅니다. 크기와 부호로 고르므로 `char` · `long` 도 같은 폭의 정수와 같은 값 규칙입니다. */
+        template <typename TDecl>
+        static constexpr LayoutScalarType getLayoutScalarType() noexcept
+        {
+            using T = std::remove_cv_t<TDecl>;
+            if constexpr ( std::is_enum_v<T> )
+            {
+                return getLayoutScalarType<std::underlying_type_t<T>>();
+            }
+            else if constexpr ( std::is_same_v<T, float32> )
+            {
+                return LayoutScalarType::Float32;
+            }
+            else if constexpr ( std::is_same_v<T, float64> )
+            {
+                return LayoutScalarType::Float64;
+            }
+            else if constexpr ( std::is_same_v<T, Duration> )
+            {
+                return LayoutScalarType::Int64; // 메모리는 int64 나노초 하나다(`Duration.h` 의 static_assert)
+            }
+            else if constexpr ( std::is_class_v<T> )
+            {
+                // 틱 수 하나를 든 값 형식(시각 `TimePoint`)은 그 틱 형식의 칸이다. 메모리가 틱 하나와 같아야 칸 자리를 그대로 읽는다.
+                static_assert( sizeof( T ) == sizeof( typename T::TickCount ) && std::is_trivially_copyable_v<T>, "layout tick field must be one tick count" );
+                return getLayoutScalarType<typename T::TickCount>();
+            }
+            else
+            {
+                static_assert( std::is_integral_v<T> && std::is_same_v<T, bool> == false, "layout scalar field must be an integer, float32 or float64" );
+                if constexpr ( sizeof( T ) == 1 )
+                    return std::is_signed_v<T> ? LayoutScalarType::Int8 : LayoutScalarType::UInt8;
+                else if constexpr ( sizeof( T ) == 2 )
+                    return std::is_signed_v<T> ? LayoutScalarType::Int16 : LayoutScalarType::UInt16;
+                else if constexpr ( sizeof( T ) == 4 )
+                    return std::is_signed_v<T> ? LayoutScalarType::Int32 : LayoutScalarType::UInt32;
+                else
+                    return std::is_signed_v<T> ? LayoutScalarType::Int64 : LayoutScalarType::UInt64;
+            }
         }
     };
 } // namespace sw

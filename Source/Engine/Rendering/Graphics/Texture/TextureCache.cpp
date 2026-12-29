@@ -1883,7 +1883,7 @@ namespace sw
             const expected<uint64> bytesRead = readHeadAndTail();
             if ( bytesRead.has_value() == false )
             {
-                _loadError = toString( bytesRead.error() );
+                _loadError = StringUtil::toString( bytesRead.error() );
                 return {};
             }
             loadScope.setBytes( bytesRead.value() );

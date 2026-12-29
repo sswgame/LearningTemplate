@@ -25,7 +25,7 @@ namespace
 {
     struct CookFixture
     {
-        AbsolutePath _root{ test::makeScratchPath( "Cook" ) }; ///< 케이스 폴더
+        AbsolutePath _root{ test::TestRunner::makeScratchPath( "Cook" ) }; ///< 케이스 폴더
         AbsolutePath _inputPath{ _root.join( "Source/a.txt" ) };
         AbsolutePath _cookedDir{ _root.join( "Cooked" ) };
         CookCache    _cookCache{ makeNextRun() };
@@ -273,7 +273,7 @@ SW_TEST_CASE( CookCacheTest, RemovesOnlyUnrequestedRecordedOutputs )
  */
 SW_TEST_CASE( CookRecordTest, RoundTripsAndRejectsBrokenRecords )
 {
-    const AbsolutePath root = test::makeScratchPath( "Record" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "Record" );
     CookRecord         record;
     record._key        = 0x0123456789abcdefull;
     record._outputHash = 0xfedcba9876543210ull;
@@ -308,7 +308,7 @@ SW_TEST_CASE( CookRecordTest, RoundTripsAndRejectsBrokenRecords )
  */
 SW_TEST_CASE( CookRecordTest, OtherFormatVersionIsSilentMiss )
 {
-    const AbsolutePath root = test::makeScratchPath( "RecordOtherVersion" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "RecordOtherVersion" );
     CookRecord         readBack;
     const AbsolutePath oldFormat = root.join( "old.cookrec" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( oldFormat, "SWCOOKREC 4\nkey 0123456789abcdef\noutput 0123456789abcdef\nresource 0123456789abcdef game/x.xml\n" ).has_value() );

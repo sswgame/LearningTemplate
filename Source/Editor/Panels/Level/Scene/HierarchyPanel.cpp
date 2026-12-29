@@ -281,8 +281,12 @@ namespace sw::editor
                 for ( const string& typeName : _typeFilterNames )
                 {
                     // 잘린 `t:` 거르개는 다른 종류를 거르거나 아무것도 못 찾는다 — 넘치면 거르개를 비우고 알린다
-                    if ( EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } ) && formatInto( _filterBuffer, "t:%#", typeName ).isTruncated() )
+                    const bool bPicked = EditorWidgets::drawMenuItem( { typeName.c_str(), StringUtil::equals( activeType, typeName ) } );
+                    if ( bPicked && formatstring( _filterBuffer, "t:%#", typeName ).isTruncated() )
+                    {
+                        _filterBuffer.clear();
                         SW_LOG_WARNING_ID( "HierarchyPanel.TypeFilterTooLong", "Hierarchy type filter: '%#' is longer than the search field - the filter is cleared", typeName );
+                    }
                     EditorAutomationTags::recordFormat( "hierarchy.typeFilter.%#", typeName );
                 }
             }

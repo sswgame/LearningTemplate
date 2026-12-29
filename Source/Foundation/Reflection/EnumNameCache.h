@@ -1,13 +1,13 @@
 /**
  * @file EnumNameCache.h
- * @brief 리플렉션 `ENUM()` 열거자의 이름을 읽고(`getEnumName`), 이름 글을 열거자로 되돌립니다(`tryParseEnum`).
+ * @brief 리플렉션 `ENUM()` 열거자의 이름을 읽고(`EnumNameCache::getEnumName`), 이름 글을 열거자로 되돌립니다(`EnumNameCache::tryParseEnum`).
  * @details 열거형마다 이름 배열과 `toString` 을 손으로 두지 않습니다. `ENUM()` 을 붙이면 코드 생성기가 이름을 등록하고, 이 함수가 그 이름을 돌려줍니다.
  *          언리얼 `UEnum::GetValueAsString`, Godot 의 `VARIANT_ENUM_CAST` + ClassDB 열거 상수와 같은 자리입니다.
- *          철자가 열거자 이름과 다른 와이어 · 데이터 문자열(`AdminRole` 의 `"viewer"`)은 열거자 옆 `ENUMERATOR( Text = "viewer" )` 에 적고 `getEnumText` · `tryParseEnumText` 로 읽습니다(열거 + 손 이름 표를 두지 않는다).
+ *          철자가 열거자 이름과 다른 와이어 · 데이터 문자열(`AdminRole` 의 `"viewer"`)은 열거자 옆 `ENUMERATOR( Text = "viewer" )` 에 적고 `EnumNameCache::getEnumText` · `EnumNameCache::tryParseEnumText` 로 읽습니다(열거 + 손 이름 표를 두지 않는다).
  *          엔진 서비스(TypeRegistry) 없이 도는 곳(크래시 보고 프로세스 · Core)과 컴파일 때 읽는 표(`constexpr`)는 그 글을 못 읽어 제 표를 둡니다.
  *          레지스트리는 엔진 범위의 `TypeRegistry` 이므로 Engine 밖(GameFramework · Editor · 게임)에서도 범위를 몰라도 씁니다.
  *
- *          템플릿 `getEnumName<E>` 는 찾은 `EnumInfo` 를 열거형마다 함수 지역 캐시(`EnumNameCache`)에 둡니다. 호출마다 잠금과 해시 맵 조회를 하지 않습니다.
+ *          템플릿 `EnumNameCache::getEnumName<E>` 는 찾은 `EnumInfo` 를 열거형마다 함수 지역 캐시(`EnumNameCache`)에 둡니다. 호출마다 잠금과 해시 맵 조회를 하지 않습니다.
  *          열거자 값이 `0..N-1` 로 빈틈없으면 이름도 목록 인덱스로 찾습니다(`EnumInfo::_denseNames`).
  */
 #pragma once
@@ -33,8 +33,8 @@ namespace sw
         static constexpr const utf8* kUnknownName = "Unknown"; ///< 표시용 `getEnumName` 이 이름을 찾지 못했을 때 돌려주는 글입니다
 
         /**
-         * @brief @p enumTypeFullyQualifiedName(`typeFullyQualifiedName<E>()` 또는 등록 이름)의 @p value 이름입니다. 엔진 서비스가 없거나 등록되지 않았거나 범위 밖이면 nullptr 입니다.
-         * @details 표시용 `getEnumName<E>` 과 달리 대신 쓸 이름이 없습니다. 형식을 실행 중에만 아는 곳(감시 값)과, 값이 선언된 열거자인지 가려야 하는 곳(`GimmickNodeRegistry`)이 씁니다.
+         * @brief @p enumTypeFullyQualifiedName(`ReflectTypeName::typeFullyQualifiedName<E>()` 또는 등록 이름)의 @p value 이름입니다. 엔진 서비스가 없거나 등록되지 않았거나 범위 밖이면 nullptr 입니다.
+         * @details 표시용 `EnumNameCache::getEnumName<E>` 과 달리 대신 쓸 이름이 없습니다. 형식을 실행 중에만 아는 곳(감시 값)과, 값이 선언된 열거자인지 가려야 하는 곳(`GimmickNodeRegistry`)이 씁니다.
          */
         static const utf8* findEnumName( const hashed_string& enumTypeFullyQualifiedName, int64 value );
 
@@ -59,7 +59,7 @@ namespace sw
         {
             static_assert( std::is_enum_v<E>, "EnumNameCache::findEnumInfo requires an enum type" );
             static const EnumNameCache s_cache;
-            return s_cache.find( typeFullyQualifiedName<E>() );
+            return s_cache.find( ReflectTypeName::typeFullyQualifiedName<E>() );
         }
 
         /** @brief @p value 의 표시 메타(`ENUMERATOR( Color = … )`)입니다. 에디터가 값마다 색 · 단위 · 기호를 switch 로 고르지 않고 이것을 읽는다. 표시 글은 `LocalizedText::findEnum` 이다. */
@@ -73,59 +73,60 @@ namespace sw
 
         /** @brief @p enumTypeFullyQualifiedName 의 EnumInfo 입니다. 엔진 서비스가 없거나 등록되지 않았으면 nullptr 입니다. */
         const EnumInfo* find( const hashed_string& enumTypeFullyQualifiedName ) const;
+
+        /** @brief @p value 의 열거자 이름입니다. `ENUM()` 이 없거나 범위 밖(`Count` 포함)이면 `"Unknown"` 입니다. */
+        template <typename E>
+        static const utf8* getEnumName( E value )
+        {
+            const EnumInfo* pInfo = EnumNameCache::findEnumInfo<E>();
+            const utf8*     pName = pInfo != nullptr ? pInfo->getCStringByValue( static_cast<int64>( value ) ) : nullptr;
+            return pName != nullptr ? pName : EnumNameCache::kUnknownName;
+        }
+
+        /**
+         * @brief 열거자 이름 글(철자 그대로, 비트플래그는 `A|B`)을 값으로 읽습니다. 모르는 이름 · 표식 열거자(`Invalid` · `Count`) · 등록되지 않은 열거형이면 빈 값입니다(마지막은 `EnumNameCache::reportMissing` 오류도 남긴다).
+         * @details 예전 `TypeRegistry` 의 문자열 → 열거자 함수는 실패하면 Invalid(없으면 0)를 채워 돌려줘, 결과를 버린 자리가 모르는 이름을 조용히 첫 열거자로 읽었다.
+         */
+        template <typename E>
+        [[nodiscard]] static optional<E> tryParseEnum( string_view text )
+        {
+            const EnumInfo* pInfo = EnumNameCache::findEnumInfo<E>();
+            int64           value{ 0 };
+            if ( pInfo == nullptr )
+            {
+                EnumNameCache::reportMissing( ReflectTypeName::typeFullyQualifiedName<E>() ); // 데이터 글이 틀린 것이 아니라 호스트 · 코드의 결함이다 — 부르는 쪽의 "모르는 이름" 알림과 가른다
+                return nullopt;
+            }
+            if ( pInfo->tryParse( text, value ) == false )
+                return nullopt;
+            return static_cast<E>( value );
+        }
+
+        /**
+         * @brief @p value 에 적은 고정 글(`Viewer ENUMERATOR( Text = "viewer" )`)입니다. 열거자 이름과 철자가 다른 와이어 · 데이터 · 표준 글을 열거자 옆 한 줄에 둔다(열거 + 손 이름 표 대신).
+         * @details `ENUM()` 이 없거나 엔진 서비스(TypeRegistry)가 없거나 선언된 열거자가 아니면 치명 오류다. 돌려준 글은 그 열거형의 모듈을 다시 올리기 전까지 유효하다.
+         */
+        template <typename E>
+        static const utf8* getEnumText( E value )
+        {
+            return EnumNameCache::requireEnumText( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ), ReflectTypeName::typeFullyQualifiedName<E>() );
+        }
+
+        /** @brief 고정 글(`ENUMERATOR( Text = … )`, 철자 그대로)을 값으로 읽습니다. 모르는 글 · 등록되지 않은 열거형이면 빈 값입니다(뒤쪽은 `EnumNameCache::reportMissing` 오류도 남긴다). 열거자 이름은 받지 않는다. */
+        template <typename E>
+        [[nodiscard]] static optional<E> tryParseEnumText( string_view text )
+        {
+            const EnumInfo* pInfo = EnumNameCache::findEnumInfo<E>();
+            int64           value{ 0 };
+            if ( pInfo == nullptr )
+            {
+                EnumNameCache::reportMissing( ReflectTypeName::typeFullyQualifiedName<E>() );
+                return nullopt;
+            }
+            if ( pInfo->tryParseDeclaredText( text, value ) == false )
+                return nullopt;
+            return static_cast<E>( value );
+        }
     };
 
-    /** @brief @p value 의 열거자 이름입니다. `ENUM()` 이 없거나 범위 밖(`Count` 포함)이면 `"Unknown"` 입니다. */
-    template <typename E>
-    const utf8* getEnumName( E value )
-    {
-        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<E>();
-        const utf8*     pName = pInfo != nullptr ? pInfo->getCStringByValue( static_cast<int64>( value ) ) : nullptr;
-        return pName != nullptr ? pName : EnumNameCache::kUnknownName;
-    }
-
-    /**
-     * @brief 열거자 이름 글(철자 그대로, 비트플래그는 `A|B`)을 값으로 읽습니다. 모르는 이름 · 표식 열거자(`Invalid` · `Count`) · 등록되지 않은 열거형이면 빈 값입니다(마지막은 `EnumNameCache::reportMissing` 오류도 남긴다).
-     * @details 예전 `TypeRegistry` 의 문자열 → 열거자 함수는 실패하면 Invalid(없으면 0)를 채워 돌려줘, 결과를 버린 자리가 모르는 이름을 조용히 첫 열거자로 읽었다.
-     */
-    template <typename E>
-    [[nodiscard]] optional<E> tryParseEnum( string_view text )
-    {
-        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<E>();
-        int64           value{ 0 };
-        if ( pInfo == nullptr )
-        {
-            EnumNameCache::reportMissing( typeFullyQualifiedName<E>() ); // 데이터 글이 틀린 것이 아니라 호스트 · 코드의 결함이다 — 부르는 쪽의 "모르는 이름" 알림과 가른다
-            return nullopt;
-        }
-        if ( pInfo->tryParse( text, value ) == false )
-            return nullopt;
-        return static_cast<E>( value );
-    }
-
-    /**
-     * @brief @p value 에 적은 고정 글(`Viewer ENUMERATOR( Text = "viewer" )`)입니다. 열거자 이름과 철자가 다른 와이어 · 데이터 · 표준 글을 열거자 옆 한 줄에 둔다(열거 + 손 이름 표 대신).
-     * @details `ENUM()` 이 없거나 엔진 서비스(TypeRegistry)가 없거나 선언된 열거자가 아니면 치명 오류다. 돌려준 글은 그 열거형의 모듈을 다시 올리기 전까지 유효하다.
-     */
-    template <typename E>
-    const utf8* getEnumText( E value )
-    {
-        return EnumNameCache::requireEnumText( EnumNameCache::findEnumInfo<E>(), static_cast<int64>( value ), typeFullyQualifiedName<E>() );
-    }
-
-    /** @brief 고정 글(`ENUMERATOR( Text = … )`, 철자 그대로)을 값으로 읽습니다. 모르는 글 · 등록되지 않은 열거형이면 빈 값입니다(뒤쪽은 `EnumNameCache::reportMissing` 오류도 남긴다). 열거자 이름은 받지 않는다. */
-    template <typename E>
-    [[nodiscard]] optional<E> tryParseEnumText( string_view text )
-    {
-        const EnumInfo* pInfo = EnumNameCache::findEnumInfo<E>();
-        int64           value{ 0 };
-        if ( pInfo == nullptr )
-        {
-            EnumNameCache::reportMissing( typeFullyQualifiedName<E>() );
-            return nullopt;
-        }
-        if ( pInfo->tryParseDeclaredText( text, value ) == false )
-            return nullopt;
-        return static_cast<E>( value );
-    }
 } // namespace sw

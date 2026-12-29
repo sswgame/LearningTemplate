@@ -3,6 +3,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Core/Base/CharUtil.h"
+#include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 
 namespace sw
@@ -471,6 +472,26 @@ namespace sw
             return textIndex == texts.size();
         }
     } // namespace
+
+    string StringUtil::toString( const Error& error )
+    {
+        string text{ error.message() };
+        if ( error.detail().empty() == false )
+            text.append( ": " ).append( error.detail() );
+        return text;
+    }
+
+    string StringUtil::truncateWithEllipsis( const string_view text, const size_t maxBytes )
+    {
+        constexpr string_view kMarker = constant::log::kTruncatedMarker;
+        if ( text.size() <= maxBytes )
+            return string{ text };
+        const bool bMarker = maxBytes >= kMarker.size();
+        string     result{ text.substr( 0, floorToUTF8Boundary( text, bMarker ? maxBytes - kMarker.size() : maxBytes ) ) };
+        if ( bMarker )
+            result.append( kMarker );
+        return result;
+    }
 
     /**
      * @brief 32비트 부호 있는 정수를 문자열로 바꿉니다(포맷은 스택 버퍼에서 합니다).

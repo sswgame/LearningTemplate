@@ -11,12 +11,14 @@
 
 #include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
+#include "Framework/TestRunner.h"
+
 #include <initializer_list>
 
 namespace sw::test
 {
     /** @brief @p pName 플래그를 수명 @p lifetime 으로 선언하고 돌려줍니다(코드가 `FlagName` 칸을 손으로 채우는 케이스). 같은 이름은 케이스마다 같은 수명으로 선언한다. */
-    inline FlagName declareTestFlag( const utf8* pName, FlagLifetime lifetime = FlagLifetime::Permanent )
+    inline FlagName TestRunner::declareTestFlag( const utf8* pName, FlagLifetime lifetime = FlagLifetime::Permanent )
     {
         const expected<DeclaredNameResult<FlagName>> declared = FlagRegistry::declare( hashed_string( pName ), lifetime );
         SW_ASSERT( declared.has_value() && "a test flag name is empty or collides with another spelling or lifetime" );
@@ -24,11 +26,11 @@ namespace sw::test
     }
 
     /** @brief @p names 의 플래그를 수명 @p lifetime 으로 선언합니다. */
-    inline void declareTestFlags( std::initializer_list<const utf8*> names, FlagLifetime lifetime = FlagLifetime::Permanent )
+    inline void TestRunner::declareTestFlags( std::initializer_list<const utf8*> names, FlagLifetime lifetime = FlagLifetime::Permanent )
     {
         for ( const utf8* pName : names )
         {
-            (void)declareTestFlag( pName, lifetime );
+            (void)TestRunner::declareTestFlag( pName, lifetime );
         }
     }
 } // namespace sw::test

@@ -35,9 +35,9 @@ SW_TEST_FILE_END()
 
 - 파일 자리는 FolderLayout 3 절이고 등록 목록은 없다. 유니티 묶음 감싸개(`SW_TEST_FILE_BEGIN`) 규칙은 [Testing](../../docs/agents/Testing.md) "단위 테스트" 이고, 헤더 형식의 줄 밖 정의도 감싸개 밖에 둔다.
 - 단언: `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_EXPECT_EQUAL` · `SW_EXPECT_NEAR` · `SW_EXPECT_SNAPSHOT( 이름, 글 )`(케이스 옆 `Snapshots/<케이스>.<이름>.txt` 와 비교), `SW_REQUIRE_TRUE` · `SW_REQUIRE_EQUAL`(실패하면 케이스 끝).
-- 케이스가 일부러 내는 Warning · Error 는 로그 id 로 `SW_EXPECT_LOG( "영역.사건" )` 에 적는다. 쓰기는 `test::makeScratchPath( "이름" )` 폴더에만 한다.
+- 케이스가 일부러 내는 Warning · Error 는 로그 id 로 `SW_EXPECT_LOG( "영역.사건" )` 에 적는다. 쓰기는 `test::TestRunner::makeScratchPath( "이름" )` 폴더에만 한다.
 - 엔진 서비스(`engine::EngineScopeUtil::getSubsystem<T>()`)는 그대로 쓴다. 케이스는 헤드리스로 선 엔진 위에서 돈다.
-- 시각을 읽는 객체는 시계(`IClock`)를 받고 테스트는 `ManualClock` 을 민다. 다른 스레드 · OS 를 기다릴 때는 사건(문 · future · 완료 핸들)을, 사건이 없는 상태(카운터 · 연결 수)는 `test::waitUntil`(`Framework/TestWait.h`)을 쓴다. 잠을 남겨도 되는 곳은 실제 시계 자체를 시험하거나 실시간 멈춤이 입력일 때, 경합 창을 넓히기만 하는 잠뿐이다.
+- 시각을 읽는 객체는 시계(`IClock`)를 받고 테스트는 `ManualClock` 을 민다. 다른 스레드 · OS 를 기다릴 때는 사건(문 · future · 완료 핸들)을, 사건이 없는 상태(카운터 · 연결 수)는 `test::TestRunner::waitUntil`(`Framework/TestWait.h`)을 쓴다. 잠을 남겨도 되는 곳은 실제 시계 자체를 시험하거나 실시간 멈춤이 입력일 때, 경합 창을 넓히기만 하는 잠뿐이다.
 
 선언은 셋이고, 모두 끝에 옵션을 붙일 수 있다.
 
@@ -59,10 +59,10 @@ SW_TEST_CASE_EACH( PoolTest, KeepsCapacity, kSizes ) { SW_EXPECT_TRUE( Pool( par
 프로세스를 죽이거나 멈출 수 있는 일 · 표준 출력 · 표준 에러 · 프로세스 전역 상태(전역 백엔드 떼기)는 자식 역할로 쓴다. 자식 역할은 평소 실행 · 목록 · 케이스 수에서 빠지고, 부모 케이스가 자식으로 띄워 그 하나만 돌린다.
 
 ```cpp
-SW_TEST_CHILD_ROLE( LogTest, ConsoleChild ) { const string mode = test::getChildRoleArgument(); … }  // 인자는 환경 변수 대신 명령줄로
+SW_TEST_CHILD_ROLE( LogTest, ConsoleChild ) { const string mode = test::TestRunner::getChildRoleArgument(); … }  // 인자는 환경 변수 대신 명령줄로
 SW_TEST_CASE( LogTest, ConsoleReachesStdout, ._timeout = Duration::fromSeconds( 90 ) )                                  // 자식 App 기동만 Debug 에서 몇 초
 {
-    const test::ChildRunResult child = test::runChildRole( "LogTest.ConsoleChild", "probe", 45.0f ); // 시한을 넘기면 죽이고 _bTimedOut
+    const test::ChildRunResult child = test::ChildRunResult::runChildRole( "LogTest.ConsoleChild", "probe", 45.0f ); // 시한을 넘기면 죽이고 _bTimedOut
     SW_EXPECT_EQUAL( 0, child._exitCode );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, "probe" ), child.getOutputTail() );    // 표준 출력 · 에러를 합친 글
 }

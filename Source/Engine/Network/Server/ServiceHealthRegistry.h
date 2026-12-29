@@ -28,8 +28,6 @@ namespace sw
         Failing,  ///< 준비 필수 검사면 준비되지 않음
     };
 
-    SW_API const utf8* toString( HealthState state );
-
     /** @class ServiceHealthRegistry @brief 서버 상태 모음입니다(프로세스에 하나 — 서버 조립이 들고 넘긴다). */
     class SW_API ServiceHealthRegistry
     {
@@ -49,6 +47,8 @@ namespace sw
         bool isReady( MonotonicNanoseconds now ) const;
         /** @brief 사람이 읽는 보고(`live 1` · `ready 0` · `draining 0` · `check <이름> <상태> [설명]` 줄)를 @p outText 뒤에 붙입니다. */
         void writeReport( string& outText, MonotonicNanoseconds now ) const;
+
+        static const utf8* toString( HealthState state );
 
     private:
         struct Check

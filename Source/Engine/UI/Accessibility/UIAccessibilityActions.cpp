@@ -83,7 +83,7 @@ namespace sw
 
     bool UIAccessibilityActions::setRangeValue( UISubsystem& ui, uint32 screen, const WidgetID& widget, float32 value )
     {
-        SliderWidget* pSlider = castTo<SliderWidget>( UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget ) );
+        SliderWidget* pSlider = TypeCastUtil::castTo<SliderWidget>( UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget ) );
         if ( pSlider == nullptr )
             return false;
         pSlider->setValueFromUser( value );

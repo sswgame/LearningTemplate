@@ -193,7 +193,7 @@ SW_TEST_CASE( ProcessTest, IsRunningTurnsFalseWithoutEatingTheExitCode )
     SW_REQUIRE_TRUE( proc.launch( cmd ) );
 
     // 끝날 때까지 묻는다 — 자식이 끝났는데도 영원히 true 면 여기서 걸린다.
-    const bool bSawStopped = sw::test::waitUntil( [&proc]()
+    const bool bSawStopped = sw::test::TestRunner::waitUntil( [&proc]()
     { return proc.isRunning() == false; } );
     SW_EXPECT_TRUE_MSG( bSawStopped, "자식이 끝났는데도 isRunning 이 계속 true 다" );
 
@@ -267,8 +267,8 @@ SW_TEST_CASE( ProcessTest, ChildInheritsOnlyItsOwnPipe )
  */
 SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
 {
-    const sw::AbsolutePath markerPath  = sw::test::makeScratchPath( "detached_marker.txt" );
-    const sw::AbsolutePath releasePath = sw::test::makeScratchPath( "detached_release.txt" );
+    const sw::AbsolutePath markerPath  = sw::test::TestRunner::makeScratchPath( "detached_marker.txt" );
+    const sw::AbsolutePath releasePath = sw::test::TestRunner::makeScratchPath( "detached_release.txt" );
     // 셸 줄에 경로를 넣지 않는다 — 작업 폴더를 표식의 폴더로 두고 파일 이름만 쓴다(셸 인용을 이 테스트가 떠안지 않게).
     sw::ProcessParams params;
     params._workingFolder = sw::PathUtil::getFolderPart( markerPath.str() );
@@ -289,7 +289,7 @@ SW_TEST_CASE( ProcessTest, DetachedLaunchReturnsWithoutWaiting )
 
     // 명령이 끝에 남기는 표식 — 다 쓸 때까지 기다린다(케이스 폴더는 케이스가 끝나면 지워지므로 쓰는 중이면 안 된다).
     sw::string text;
-    const bool bFinished = sw::test::waitUntil( [&markerPath, &text]()
+    const bool bFinished = sw::test::TestRunner::waitUntil( [&markerPath, &text]()
     {
         // 표식이 생기기 전에는 읽지 않는다 — 없는 파일을 읽으면 읽는 쪽이 Error 를 남기고, 기다리는 동안 그 줄이 쌓인다.
         return sw::FileUtil::exists( markerPath ) && sw::FileUtil::readTextFile( markerPath, text ).has_value() && text.find( '\n' ) != sw::string::npos;
@@ -480,7 +480,7 @@ SW_TEST_CASE( ProcessTest, MissingPathExecutableFailsToLaunch )
     SW_EXPECT_LOG( "Process.LaunchFailed" );
     SW_EXPECT_LOG( "Process.LaunchDetachedFailed" );
     sw::fixed_string<sw::constant::buffer::kMax1024> missingPath;
-    formatTruncated( missingPath, "%#/sw_no_such_dir_7f3a/sw_no_such_program", sw::ProcessRoots::get()._project.str() );
+    formatstring( missingPath, "%#/sw_no_such_dir_7f3a/sw_no_such_program", sw::ProcessRoots::get()._project.str() );
     const sw::optional<sw::AbsolutePath> missing = sw::AbsolutePath::tryMake( missingPath.view() );
     SW_REQUIRE_TRUE( missing.has_value() );
     sw::Process process;
@@ -769,7 +769,7 @@ SW_TEST_CASE( StandardInputReaderTest, LinesArriveInOrderIncludingTheUnterminate
     SW_REQUIRE_TRUE( input.write( "a\nb" ) );
     input.closeWriteEnd();
     sw::vector<sw::string> lines;
-    const bool             bReceived = sw::test::waitUntil( [&reader, &lines]()
+    const bool             bReceived = sw::test::TestRunner::waitUntil( [&reader, &lines]()
     {
         reader.pollLines( lines );
         return lines.size() >= 2;
@@ -794,7 +794,7 @@ SW_TEST_CASE( StandardInputReaderTest, StopReturnsWhileTheInputStaysOpen, ._time
     reader.start();
     SW_REQUIRE_TRUE( input.write( "ready\n" ) );
     sw::vector<sw::string> lines;
-    const bool             bReceived = sw::test::waitUntil( [&reader, &lines]()
+    const bool             bReceived = sw::test::TestRunner::waitUntil( [&reader, &lines]()
     {
         reader.pollLines( lines );
         return lines.empty() == false;
@@ -915,7 +915,7 @@ SW_TEST_CASE( ProcessTest, EndWithParentChildEndsWhenReleased )
         childID = proc.getProcessID();
         SW_REQUIRE_TRUE( childID > 0 );
     } // 놓는다 — 부모가 죽은 것과 같은 길(마지막 Job 핸들이 닫힌다 · 그룹에 SIGKILL)
-    const bool bEnded = sw::test::waitUntil( [childID]()
+    const bool bEnded = sw::test::TestRunner::waitUntil( [childID]()
     { return hasChildEnded( childID ); } );
     SW_EXPECT_TRUE( bEnded );
 

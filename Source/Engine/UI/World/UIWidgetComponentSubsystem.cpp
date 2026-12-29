@@ -134,7 +134,7 @@ namespace sw
             _markers.setScreen( UIOwnedScreen( *_pUI, _pUI->pushScreen( sw::make_unique<UIScreen>( desc, std::move( root ) ) ) ) );
             pMarkers = _markers.findScreen();
         }
-        PanelWidget* pRoot = castTo<PanelWidget>( pMarkers->getTree().getRoot() );
+        PanelWidget* pRoot = TypeCastUtil::castTo<PanelWidget>( pMarkers->getTree().getRoot() );
         if ( pRoot == nullptr )
             return kInvalidWidgetID;
         // 앵커 번호를 준다(뗀 마커의 번호부터). 첫 위치는 붙인 쪽이 정한다 — 그 전에는 위젯이 접혀 있다.

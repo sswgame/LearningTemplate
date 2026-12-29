@@ -744,7 +744,7 @@ SW_TEST_CASE( TickModesTest, ParallelFrameSystemsDeferInAttachOrder )
     for ( uint32 index = 0; index < ParallelOrderTestState::kItemCount; ++index )
     {
         utf8 key[constant::buffer::kMax32]{};
-        formatTruncated( key, constant::buffer::kMax32, "ParallelOrder%#", index );
+        formatstring( key, constant::buffer::kMax32, "ParallelOrder%#", index );
         SW_REQUIRE_TRUE( manager.addFrameSystem( hashed_string( key ), make_unique<ParallelOrderTestSystem>( testState, index ) ) );
     }
     (void)manager.createGameObject( hashed_string( "Anchor" ) );
@@ -828,7 +828,7 @@ SW_TEST_CASE( TickModesTest, DeferInsideDoublyNestedParallelForAsserts )
 #endif
 
 /**
- * @brief [TickModesTest] `attachFrameSystem` 은 붙은 시스템을 돌려준다. 거절은 멈춤이라(`reportFatalError`) 해제된 시스템의 참조가 나갈 길이 없다
+ * @brief [TickModesTest] `attachFrameSystem` 은 붙은 시스템을 돌려준다. 거절은 멈춤이라(`FatalFormat::reportFatalError`) 해제된 시스템의 참조가 나갈 길이 없다
  * @details 거절되는 길은 프로세스를 멈춰 단위 테스트로 부를 수 없다. 여기서는 돌려준 참조가 매니저가 든 것과 같은지만 본다(앞에 다른 시스템이 붙어 있어도).
  */
 SW_TEST_CASE( TickModesTest, AttachFrameSystemReturnsTheAttachedSystem )

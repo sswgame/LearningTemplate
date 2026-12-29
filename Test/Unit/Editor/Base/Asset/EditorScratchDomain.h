@@ -24,7 +24,7 @@ namespace sw::test
         static constexpr const utf8* kDomain = "editortestdomain";
 
         EditorScratchDomain()
-            : _folder{ makeScratchPath( kDomain ) }
+            : _folder{ TestRunner::makeScratchPath( kDomain ) }
             , _bMounted{ SW_FALSE }
         {
             _bMounted = FileUtil::ensureFolderExists( _folder ).has_value() && editor::EditorSubsystem::getSubsystem<AssetPaths>().mountDiskDomain( kDomain, _folder );

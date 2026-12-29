@@ -6,6 +6,8 @@
 
 #include "Engine/Platform/Input/Core/AndroidKeyCode.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     // 스캔 코드에서 Key 로 가는 정렬 표(확장 여부별)다. 줄마다 한 키라 나누지 않는다.
@@ -219,5 +221,20 @@ namespace sw
         if ( domCode.size() == kLetterPrefix.size() + 1 && domCode.substr( 0, kLetterPrefix.size() ) == kLetterPrefix )
             return findKeyByName( domCode.substr( kLetterPrefix.size() ) );
         return findKeyByName( domCode );
+    }
+
+    Key InputKeyTable::findKeyByName( const string_view name )
+    {
+        return EnumNameCache::tryParseEnum<Key>( name ).value_or( Key::Unknown );
+    }
+
+    optional<MouseButton> InputKeyTable::findMouseButtonByName( const string_view name )
+    {
+        return EnumNameCache::tryParseEnum<MouseButton>( name );
+    }
+
+    optional<GamepadButton> InputKeyTable::findGamepadButtonByName( const string_view name )
+    {
+        return EnumNameCache::tryParseEnum<GamepadButton>( name );
     }
 } // namespace sw

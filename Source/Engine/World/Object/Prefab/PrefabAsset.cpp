@@ -423,7 +423,7 @@ namespace sw
             return readCookedBinary( assetID );
         if ( format != SerializeFormat::XML )
         {
-            SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabFormat", "%# is not a prefab file format (author .prefab.xml): %#", getEnumName( format ), assetID.view() );
+            SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabFormat", "%# is not a prefab file format (author .prefab.xml): %#", EnumNameCache::getEnumName( format ), assetID.view() );
             return false;
         }
         ScopedAssetLoad loadScope( "Prefab", assetID.view() );
@@ -807,7 +807,7 @@ namespace sw
             return writeXMLSource( absPath );
         if ( format == SerializeFormat::Binary )
             return writeCookedBinary( absPath );
-        SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabWriteFormat", "%# is not a prefab file format (write .prefab.xml) - nothing was written: %#", getEnumName( format ), absPath.str() );
+        SW_LOG_ERROR_ID( "PrefabAsset.JSONNotPrefabWriteFormat", "%# is not a prefab file format (write .prefab.xml) - nothing was written: %#", EnumNameCache::getEnumName( format ), absPath.str() );
         return false;
     }
 

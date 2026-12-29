@@ -35,7 +35,7 @@ namespace sw::editor
                     if ( deadline.isExpired() )
                     {
                         if ( Process::isDebuggerPresent() == false )
-                            reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
+                            FatalFormat::reportFatalError( "The render thread did not answer the editor draw snapshot handoff (%#) for %# s - it is hung or skipped endRender", pWait, kRenderStallLimitSeconds );
                         deadline = Deadline::after( ClockReference::realTime(), limit );
                     }
                     ThreadUtil::yield();

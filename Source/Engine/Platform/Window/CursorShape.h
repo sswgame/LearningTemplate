@@ -12,7 +12,7 @@
 namespace sw
 {
     /** @brief OS 커서 모양입니다. 플랫폼마다 표준 커서로 옮긴다(Win32 `IDC_*`, X11 `XC_*`). 리플렉션 열거(UI 문서의 위젯 `_cursorShape` 칸)입니다.
-     *  열거자의 글(`getEnumText`)이 브라우저 CSS `cursor` 이름이다(웹 창이 캔버스에 건다 — https://developer.mozilla.org/docs/Web/CSS/cursor). */
+     *  열거자의 글(`EnumNameCache::getEnumText`)이 브라우저 CSS `cursor` 이름이다(웹 창이 캔버스에 건다 — https://developer.mozilla.org/docs/Web/CSS/cursor). */
     ENUM()
     enum class CursorShape : uint8
     {

@@ -18,7 +18,7 @@ namespace sw
             };
             EngineTextureRole role{};
             if ( EnumTableUtil::tryGetEnumIf( [&isFieldOf]( EngineTextureRole candidate )
-            { return isFieldOf( kBindlessIndexFieldPrefix, string_view( getEnumName( candidate ) ) ); }, role ) )
+            { return isFieldOf( kBindlessIndexFieldPrefix, string_view( EnumNameCache::getEnumName( candidate ) ) ); }, role ) )
             {
                 outField = BindlessIndexField{ BindlessIndexField::Source::EngineTexture, static_cast<uint32>( role ) };
                 return true;

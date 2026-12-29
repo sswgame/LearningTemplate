@@ -27,7 +27,7 @@ namespace
     struct SQLiteLocalFixture
     {
         test::LocalStoreTestKey          _key{};
-        string                           _path{ test::makeScratchPath( SQLLocalStoreBackend::kDatabaseFileName ).str() };
+        string                           _path{ test::TestRunner::makeScratchPath( SQLLocalStoreBackend::kDatabaseFileName ).str() };
         unique_ptr<SQLLocalStoreBackend> _directStorage{};
         unique_ptr<ThreadedLocalStore>   _store{};
 
@@ -175,7 +175,7 @@ SW_TEST_CASE( SQLLocalStoreBackendTest, OversizedValueIsCorruptWithoutFetchingIt
 /** @brief 없는 폴더는 바닥이 만들고, 다시 열면 데이터가 남고 마이그레이션은 다시 돌지 않는다. */
 SW_TEST_CASE( SQLLocalStoreBackendTest, FileDatabaseSurvivesReopening )
 {
-    const AbsolutePath path = test::makeScratchPath( "nested" ).join( SQLLocalStoreBackend::kDatabaseFileName );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "nested" ).join( SQLLocalStoreBackend::kDatabaseFileName );
     {
         unique_ptr<SQLLocalStoreBackend> storage = SQLiteLocalFixture::open( path.str() );
         SW_REQUIRE_TRUE( storage->writeSlot( "kept", SQLLocalStoreBackendTestUtil::makeBytes( "v" ) ) == LocalStoreResult::Ok );

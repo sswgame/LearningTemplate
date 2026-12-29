@@ -138,7 +138,7 @@ namespace sw
                     { shardEmulation.startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) ); } );
                     return DevCommandReply::okFormat( "net emulation spike %# s", arguments[1] );
                 }
-                const optional<NetEmulationDirection> direction = tryParseEnumText<NetEmulationDirection>( verb );
+                const optional<NetEmulationDirection> direction = EnumNameCache::tryParseEnumText<NetEmulationDirection>( verb );
                 if ( direction.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 const bool             bUp           = *direction != NetEmulationDirection::Down;

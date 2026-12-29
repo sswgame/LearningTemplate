@@ -387,7 +387,7 @@ namespace sw
                 bValid = false;
                 continue;
             }
-            // 글은 철자 그대로 견준다(`tryParseEnumText`). 같은 글이 둘이면 되읽을 열거자가 정해지지 않는다.
+            // 글은 철자 그대로 견준다(`EnumNameCache::tryParseEnumText`). 같은 글이 둘이면 되읽을 열거자가 정해지지 않는다.
             if ( VectorUtil::contains( seenTexts, string_view( enumerator._text ) ) )
             {
                 SW_PARSER_LOG_ERROR_AT( "AstVisitor.ERRORENUMERATORTextRepeated", enumInfo._site, "'%#' gives the text '%#' to two enumerators - ENUMERATOR( Text ) is one spelling per enumerator.",

@@ -619,7 +619,7 @@ namespace sw
         // 실행 파일 경로를 못 얻으면 어느 루트도 정할 수 없다. 빈 글을 받은 쪽마다 따로 실패하지 않도록 빈 글로 물러나지 않고 멈춘다.
         string executablePath;
         if ( PlatformFileSystem::tryGetExecutablePath( executablePath ) == false || executablePath.empty() )
-            reportFatalError( "The executable path could not be queried from the OS" );
+            FatalFormat::reportFatalError( "The executable path could not be queried from the OS" );
         return toDiskPath( executablePath );
     }
 

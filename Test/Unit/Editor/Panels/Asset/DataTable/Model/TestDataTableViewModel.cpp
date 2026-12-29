@@ -39,8 +39,8 @@ namespace
         DataTableTestFiles()
             : _first{}
             , _second{}
-            , _firstFile{ test::makeScratchPath( "SwDataTableFirst.xml" ) }
-            , _secondFile{ test::makeScratchPath( "SwDataTableSecond.xml" ) }
+            , _firstFile{ test::TestRunner::makeScratchPath( "SwDataTableFirst.xml" ) }
+            , _secondFile{ test::TestRunner::makeScratchPath( "SwDataTableSecond.xml" ) }
         {
             _first._label         = "SwDataTableFirst.xml";
             _first._absolutePath  = _firstFile;
@@ -73,7 +73,7 @@ namespace
             if ( sheet._cultures.empty() )
             {
                 sheet._cultures.push_back( "ko" );
-                sheet._tablePaths.push_back( test::makeScratchPath( "strings.xml" ) );
+                sheet._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.xml" ) );
             }
             SW_EXPECT_TRUE( model.addKey( key ) );
             LocalizationRecord& record = sheet._records.back();
@@ -199,7 +199,7 @@ SW_TEST_CASE( DataTableViewModelTest, UnreadableFileKeepsTheOpenFile )
     SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_LOG( "DataTablePanel.CouldNotReadGame" );
     const DataTableTestFiles files;
-    const AbsolutePath       missingPath = test::makeScratchPath( "SwDataTableMissing.xml" );
+    const AbsolutePath       missingPath = test::TestRunner::makeScratchPath( "SwDataTableMissing.xml" );
     CommandStack             stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel       model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
     SW_REQUIRE_TRUE( model.loadDocument( files._first._absolutePath.str() ) == ReadResult::Read );
@@ -222,7 +222,7 @@ SW_TEST_CASE( DataTableViewModelTest, KeysAreUniqueAndNeedATable )
     SW_EXPECT_FALSE( model.addKey( "hello" ) ); // 표가 없다
     SW_EXPECT_FALSE( model.isLocalizationDirty() );
 
-    model.editSheet()._tablePaths.push_back( test::makeScratchPath( "strings.csv" ) );
+    model.editSheet()._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.csv" ) );
     model.editSheet()._cultures.push_back( "ko" );
     SW_EXPECT_FALSE( model.addKey( "" ) );
     SW_REQUIRE_TRUE( model.addKey( "hello" ) );
@@ -313,7 +313,7 @@ SW_TEST_CASE( DataTableViewModelTest, DeletedKeyIsRememberedForTheSave )
 {
     CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
-    model.editSheet()._tablePaths.push_back( test::makeScratchPath( "strings.csv" ) );
+    model.editSheet()._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.csv" ) );
     SW_REQUIRE_TRUE( model.addKey( "a" ) );
     SW_REQUIRE_TRUE( model.addKey( "b" ) );
     model.deleteRecord( 0 );
@@ -329,7 +329,7 @@ SW_TEST_CASE( DataTableViewModelTest, FilterLooksAtKeySourceAndTranslations )
 {
     CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
-    model.editSheet()._tablePaths.push_back( test::makeScratchPath( "strings.csv" ) );
+    model.editSheet()._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.csv" ) );
     model.editSheet()._cultures.push_back( "ko" );
     SW_REQUIRE_TRUE( model.addKey( "menu.start" ) );
     SW_REQUIRE_TRUE( model.addKey( "menu.quit" ) );
@@ -470,7 +470,7 @@ SW_TEST_CASE( DataTableViewModelTest, ConfirmOnlyTouchesStaleAndReview )
 SW_TEST_CASE( DataTableViewModelTest, ConfirmedTranslationIsSavedAsCurrent )
 {
     AssetWriter        writer{ AssetWriteBaseline::Captured };
-    const AbsolutePath folder      = test::makeScratchPath( "SwDataTableConfirm" );
+    const AbsolutePath folder      = test::TestRunner::makeScratchPath( "SwDataTableConfirm" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const string       oldHash     = HexUtil::encodeUint64( SourceTextEntry::computeSourceHash( "Older" ) );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
@@ -534,7 +534,7 @@ SW_TEST_CASE( DataTableViewModelTest, SaveRefusesATranslationChangedOutside )
 {
     SW_EXPECT_LOG( "AssetWriter.ChangedOnDisk" );
     AssetWriter        writer{ AssetWriteBaseline::Captured };
-    const AbsolutePath folder          = test::makeScratchPath( "SwDataTableOutside" );
+    const AbsolutePath folder          = test::TestRunner::makeScratchPath( "SwDataTableOutside" );
     const AbsolutePath projectPath     = folder.join( "t.locproject.xml" );
     const AbsolutePath translationPath = folder.join( "ko.translation.xml" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
@@ -567,7 +567,7 @@ SW_TEST_CASE( DataTableViewModelTest, SaveRefusesATranslationChangedOutside )
 SW_TEST_CASE( DataTableViewModelTest, FailedTranslationWriteRollsBackTheSourceTable )
 {
     AssetWriter        writer{ AssetWriteBaseline::Captured };
-    const AbsolutePath folder      = test::makeScratchPath( "SwDataTableRollback" );
+    const AbsolutePath folder      = test::TestRunner::makeScratchPath( "SwDataTableRollback" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const AbsolutePath tablePath   = folder.join( "t.strings.xml" );
     const string       tableText   = "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\" /></entries></SourceStringTable>";
@@ -603,7 +603,7 @@ SW_TEST_CASE( DataTableViewModelTest, RecordWithUnknownTableIsNotSaved )
     AssetWriter       writer{ AssetWriteBaseline::Captured };
     LocalizationSheet sheet;
     sheet._cultures.push_back( "ko" );
-    sheet._tablePaths.push_back( test::makeScratchPath( "SwDataTableUnknownTable.strings.xml" ) );
+    sheet._tablePaths.push_back( test::TestRunner::makeScratchPath( "SwDataTableUnknownTable.strings.xml" ) );
     LocalizationRecord& record = sheet._records.emplace_back();
     record._key                = "a";
     record._tableIndex         = 1;
@@ -687,15 +687,15 @@ SW_TEST_CASE( DataTableViewModelTest, SheetOfAnotherProjectIsDiscarded )
     SW_EXPECT_EQUAL( 1, model.getSelectedProjectIndex() );
 
     LocalizationSheet stale;
-    stale._projectPath = test::makeScratchPath( "a.locproject" );
+    stale._projectPath = test::TestRunner::makeScratchPath( "a.locproject" );
     SW_EXPECT_FALSE( model.acceptLoadedSheet( 0, std::move( stale ) ) );
     SW_EXPECT_FALSE( model.isLocalizationLoaded() );
 
     LocalizationSheet current;
-    current._projectPath = test::makeScratchPath( "b.locproject" );
+    current._projectPath = test::TestRunner::makeScratchPath( "b.locproject" );
     SW_EXPECT_TRUE( model.acceptLoadedSheet( 1, std::move( current ) ) );
     SW_EXPECT_TRUE( model.isLocalizationLoaded() );
-    SW_EXPECT_TRUE( model.getSheet()._projectPath == test::makeScratchPath( "b.locproject" ) );
+    SW_EXPECT_TRUE( model.getSheet()._projectPath == test::TestRunner::makeScratchPath( "b.locproject" ) );
 
     model.setLocalizationProjects( { "c.locproject" } ); // 고른 번호가 목록 밖이면 0 번이다
     SW_EXPECT_EQUAL( 0, model.getSelectedProjectIndex() );
@@ -706,7 +706,7 @@ SW_TEST_CASE( DataTableViewModelTest, ReloadEmptiesTheSheetUntilItIsRead )
 {
     CommandStack       stack{ test::EditorTestWorkspace::makeUndoLimit() };
     DataTableViewModel model{ test::EditorTestWorkspace::getIgnoredRecorder(), stack, SheetUtil::readFrom( kCommit ) };
-    model.editSheet()._tablePaths.push_back( test::makeScratchPath( "strings.xml" ) );
+    model.editSheet()._tablePaths.push_back( test::TestRunner::makeScratchPath( "strings.xml" ) );
     SW_REQUIRE_TRUE( model.addKey( "a" ) );
     model.reloadLocalization();
     SW_EXPECT_FALSE( model.isLocalizationDirty() );
@@ -742,7 +742,7 @@ SW_TEST_CASE( DataTableViewModelTest, GameDataEditNotifiesAndUndoTextRoundTrips 
 // 결함: 폴더 바로 아래만 훑어 묶음 폴더(`hub/`)로 나뉜 표가 목록에서 빠졌다.
 SW_TEST_CASE( DataTableViewModelTest, GameDataListNamesThePackOfEachTable )
 {
-    const AbsolutePath root = test::makeScratchPath( "SwDataTablePacks" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "SwDataTablePacks" );
     vector<string>     labels;
     for ( const string_view pack : { "packa", "packb" } )
     {

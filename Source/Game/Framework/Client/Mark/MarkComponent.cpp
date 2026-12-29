@@ -222,7 +222,7 @@ namespace sw
 
     bool MarkComponent::markAhead( const string& typeName )
     {
-        const optional<PingType> type = tryParseEnum<PingType>( typeName.c_str() );
+        const optional<PingType> type = EnumNameCache::tryParseEnum<PingType>( typeName.c_str() );
         if ( type.has_value() == false || *type == PingType::Count )
             return false;
         return placeAhead( *type );
@@ -336,7 +336,7 @@ namespace sw
         vector<string> labels;
         for ( int32 index = 0; index < static_cast<int32>( PingType::Count ); ++index )
         {
-            labels.push_back( string( getEnumName( static_cast<PingType>( index ) ) ) );
+            labels.push_back( string( EnumNameCache::getEnumName( static_cast<PingType>( index ) ) ) );
         }
         _screen = RadialMenuScreen::openOwned<&MarkComponent::selectType>( *pUI, _wheelDocument.path(), labels, *this );
         return _screen.isHeld();
@@ -353,7 +353,7 @@ namespace sw
         StringBuilder<constant::buffer::kMax256> builder;
         for ( const Mark& mark : _board.getMarks() )
         {
-            builder.appendFormat( "%#%#", builder.view().empty() ? "" : ",", getEnumName( mark._type ) );
+            builder.appendFormat( "%#%#", builder.view().empty() ? "" : ",", EnumNameCache::getEnumName( mark._type ) );
         }
         return builder.view().empty() ? string( "-" ) : builder.toString();
     }
@@ -425,7 +425,7 @@ namespace sw
         if ( pLabel != nullptr )
         {
             pLabel->setArrowColor( SRGBColor{ color._x, color._y, color._z, color._w } );
-            pLabel->setLabel( getEnumName( type ) );
+            pLabel->setLabel( EnumNameCache::getEnumName( type ) );
         }
         _markers.push_back( pObject->getHandle() );
     }

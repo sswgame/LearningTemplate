@@ -65,7 +65,7 @@ namespace sw
             template <typename TResultEnum>
             static string makeResultText( uint16 errorCode, TResultEnum result )
             {
-                return errorCode != OnlineError::kOk ? OnlineError::getName( errorCode ) : getEnumName( result );
+                return errorCode != OnlineError::kOk ? OnlineError::getName( errorCode ) : EnumNameCache::getEnumName( result );
             }
 
             template <typename TReply, string OnlineRequestState::* Slot>

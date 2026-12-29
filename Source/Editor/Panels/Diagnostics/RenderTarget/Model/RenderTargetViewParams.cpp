@@ -351,6 +351,6 @@ namespace sw::editor
 
     const utf8* RenderTargetViewParams::getChannelLabel( RenderTargetChannel channel )
     {
-        return channel < RenderTargetChannel::Count ? getEnumText( channel ) : "";
+        return channel < RenderTargetChannel::Count ? EnumNameCache::getEnumText( channel ) : "";
     }
 } // namespace sw::editor

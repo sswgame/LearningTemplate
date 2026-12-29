@@ -144,7 +144,7 @@ namespace sw::editor
             static hashed_string makeUniqueName( const AnimationGraphAsset& graph, AnimationParameterType type )
             {
                 StringBuilder<constant::buffer::kMax64> base;
-                base.appendFormat( "New%#", getEnumName( type ) );
+                base.appendFormat( "New%#", EnumNameCache::getEnumName( type ) );
                 return EditorNaming::makeUniqueInterned( base.view(), "", [&graph]( const hashed_string& candidate )
                 { return graph.findParameter( candidate ) != nullptr; } );
             }
@@ -194,7 +194,7 @@ namespace sw::editor
         if ( refusedCount > 0 )
         {
             SW_LOG_WARNING_ID( "AnimationGraphParameters.TypeRefusedByUses", "Parameter '%#' stays %# - %# field(s) that use it cannot read %# (pick another parameter there first)", name.c_str(),
-                               getEnumName( pEntry->_type ), refusedCount, getEnumName( type ) );
+                               EnumNameCache::getEnumName( pEntry->_type ), refusedCount, EnumNameCache::getEnumName( type ) );
             return;
         }
         pEntry->_type  = type;

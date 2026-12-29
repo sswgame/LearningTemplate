@@ -191,7 +191,7 @@ namespace sw
             const int32          index = pWidget->getBagSlot();
             const InventorySlot& item  = bag.getSlot( index );
             const ItemDef*       pDef  = item.isEmpty() == false ? catalog.find( item._itemID ) : nullptr;
-            TextWidget*          pText = castTo<TextWidget>( pWidget->getChild( 0 ) );
+            TextWidget*          pText = TypeCastUtil::castTo<TextWidget>( pWidget->getChild( 0 ) );
             if ( pText != nullptr )
                 pText->setText( pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, item._count ) : string{} );
             pWidget->setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, item ) : string{} );
@@ -208,7 +208,7 @@ namespace sw
                 const EquipmentSlot&      slot   = *match._pSlot;
                 InventoryEquipSlotWidget& button = *match._pButton;
                 const ItemDef*            pDef   = slot._item.isEmpty() == false ? catalog.find( slot._item._itemID ) : nullptr;
-                TextWidget*               pText  = button.getChildCount() > 0 ? castTo<TextWidget>( button.getChild( 0 ) ) : nullptr;
+                TextWidget*               pText  = button.getChildCount() > 0 ? TypeCastUtil::castTo<TextWidget>( button.getChild( 0 ) ) : nullptr;
                 if ( pText != nullptr )
                     pText->setText( SW_LOCALIZED_MESSAGE( "Inventory", "EquipLine" ).addKey( "slot", slot._name.c_str() ).addKey( "item", pDef != nullptr ? InventoryScreenInternal::makeItemLabel( *pDef, 1 ) : string( "-" ) ).str() );
                 button.setTooltip( pDef != nullptr ? InventoryScreenInternal::makeDetails( *pDef, slot._item ) : string{} );
@@ -258,7 +258,7 @@ namespace sw
         }
         _lastResult = *result;
         _commandCount.add();
-        SW_LOG_INFO_ID( "InventoryScreen.CommandApplied", "Inventory %#: %#", pCommand, getEnumName( _lastResult ) );
+        SW_LOG_INFO_ID( "InventoryScreen.CommandApplied", "Inventory %#: %#", pCommand, EnumNameCache::getEnumName( _lastResult ) );
         setStatus( LocalizedText::makeEnumKey( _lastResult ) );
         if ( pCharacter != nullptr )
         {
@@ -692,7 +692,7 @@ namespace sw
             return UIScreen::onUnhandledAction( action );
         if ( getUISubsystem() == nullptr )
             return false;
-        const InventorySlotWidget* pSlot = castTo<InventorySlotWidget>( findFocusedWidget() );
+        const InventorySlotWidget* pSlot = TypeCastUtil::castTo<InventorySlotWidget>( findFocusedWidget() );
         if ( pSlot == nullptr )
             return false;
         openActions( pSlot->getBagSlot() );

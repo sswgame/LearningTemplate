@@ -23,7 +23,7 @@ namespace
     struct XTestUtil
     {
         /** @brief 트리의 `flag.set` 잎이 쓰는 플래그를 선언합니다(선언되지 않은 이름은 읽기 오류다). */
-        static void declareFlags() { test::declareTestFlags( { "rested", "shouted", "slept", "fought" } ); }
+        static void declareFlags() { test::TestRunner::declareTestFlags( { "rested", "shouted", "slept", "fought" } ); }
 
         static constexpr const utf8* kBaseTree = R"XML(<BehaviorTree>
   <Selector id="root" name="Root">
@@ -58,12 +58,12 @@ SW_TEST_CASE( BehaviorTreeVariantTest, LeavesUseSharedConditions )
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( XTestUtil::kBaseTree, "base.bt.xml", source ) );
     GameFlags flags;
     XTestUtil::tickOnce( asset.getTree(), flags );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "rested" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::TestRunner::declareTestFlag( "rested" ) ) );
 
     GameFlags alarmed;
-    alarmed.setFlag( sw::test::declareTestFlag( "alarm" ) );
+    alarmed.setFlag( sw::test::TestRunner::declareTestFlag( "alarm" ) );
     XTestUtil::tickOnce( asset.getTree(), alarmed );
-    SW_EXPECT_EQUAL( 0, alarmed.getFlag( sw::test::declareTestFlag( "rested" ) ) );
+    SW_EXPECT_EQUAL( 0, alarmed.getFlag( sw::test::TestRunner::declareTestFlag( "rested" ) ) );
 }
 
 /** @brief [BehaviorTreeVariantTest] `_base` 트리에서 `id` 가 같은 노드만 바꾸고 새 가지를 앞에 끼운다. 모르는 동작은 로드 오류다 */
@@ -84,8 +84,8 @@ SW_TEST_CASE( BehaviorTreeVariantTest, BaseTreeReplacesBranchByID )
     SW_REQUIRE_TRUE( asset.loadFromDetachedText( kChild, "child.bt.xml", source ) );
     GameFlags flags;
     XTestUtil::tickOnce( asset.getTree(), flags );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "shouted" ) ) ); // 앞에 끼운 가지가 먼저 성공했다
-    SW_EXPECT_EQUAL( 0, flags.getFlag( sw::test::declareTestFlag( "rested" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::TestRunner::declareTestFlag( "shouted" ) ) ); // 앞에 끼운 가지가 먼저 성공했다
+    SW_EXPECT_EQUAL( 0, flags.getFlag( sw::test::TestRunner::declareTestFlag( "rested" ) ) );
 
     SW_EXPECT_LOG( "BehaviorTreeAsset.NamesUnknownTaskRegistered" );
     BehaviorTreeAsset broken;
@@ -105,7 +105,7 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
     SW_EXPECT_EQUAL( 2, expanded.getTree().getNodeCount() ); // 펼친 노드가 그 자리에 있다 — 실행에는 하위 트리 노드가 없다
     GameFlags flags;
     XTestUtil::tickOnce( expanded.getTree(), flags );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "rested" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::TestRunner::declareTestFlag( "rested" ) ) );
 
     SW_EXPECT_LOG( "BehaviorTreeAsset.SubTreeCycle" );
     BehaviorTreeAsset cycle;
@@ -125,7 +125,7 @@ SW_TEST_CASE( BehaviorTreeVariantTest, SubTreeExpandsAndSlotsFill )
     runner.setSlotTree( "combat", &fill.getTree() );
     Blackboard blackboard;
     SW_EXPECT_TRUE( runner.tick( blackboard, nullptr, 0.0f ) == ActionResult::Succeeded );
-    SW_EXPECT_EQUAL( 1, slotFlags.getFlag( sw::test::declareTestFlag( "fought" ) ) );
+    SW_EXPECT_EQUAL( 1, slotFlags.getFlag( sw::test::TestRunner::declareTestFlag( "fought" ) ) );
 }
 
 /**

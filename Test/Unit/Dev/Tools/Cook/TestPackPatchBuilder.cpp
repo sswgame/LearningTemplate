@@ -64,7 +64,7 @@ SW_TEST_CASE( PackPatchBuilderTest, BuildNameIsFileNameSafe )
 /** @brief [PackPatchBuilderTest] 내용 목록은 전체 가상 경로 사전순이고 내용 해시를 담는다 */
 SW_TEST_CASE( PackPatchBuilderTest, CollectsFullPathsInOrder )
 {
-    const AbsolutePath folder = test::makeScratchPath( "Base" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "Base" );
     SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
                                                                        {"z.txt", "zz"},
                                                                        {"a.txt", "aa"}
@@ -86,7 +86,7 @@ SW_TEST_CASE( PackPatchBuilderTest, CollectsFullPathsInOrder )
 /** @brief [PackPatchBuilderTest] DLC 팩(AppID > 0)의 파일은 빌드 내용에 들지 않고, 뒤따르는 본편 팩은 그대로 센다 — 패치 팩에 담기면 사지 않은 플레이어에게도 붙는다 */
 SW_TEST_CASE( PackPatchBuilderTest, DLCPacksStayOutOfTheBuild )
 {
-    const AbsolutePath folder    = test::makeScratchPath( "WithDLC" );
+    const AbsolutePath folder    = test::TestRunner::makeScratchPath( "WithDLC" );
     const AbsolutePath dlcFolder = folder.join( PackFolderLayout::findDomainFolder( "dlc/winter" ) );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( dlcFolder ).has_value() );
     PackWriterDesc desc = PackTestUtil::makeDesc( "dlc/winter" );
@@ -109,7 +109,7 @@ SW_TEST_CASE( PackPatchBuilderTest, DLCPackWithoutAnAppIDStopsTheBuild )
     SW_EXPECT_LOG( "PackReader.DLCAppIDMismatch" );
     SW_EXPECT_LOG( "PackReader.FailedLoadFATIndex" );
     SW_EXPECT_LOG( "PackPatchBuilder.PackCouldNotOpened" );
-    const AbsolutePath folder = test::makeScratchPath( "WithUnmarkedDLC" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "WithUnmarkedDLC" );
     SW_REQUIRE_TRUE( Util::writePack( folder, "dlc_winter.pack", "dlc/winter", {
                                                                                    { "a.txt", "d" }
     } ) );
@@ -121,7 +121,7 @@ SW_TEST_CASE( PackPatchBuilderTest, DLCPackWithoutAnAppIDStopsTheBuild )
 SW_TEST_CASE( PackPatchBuilderTest, SamePathInTwoPacksIsRejected )
 {
     SW_EXPECT_LOG( "PackPatchBuilder.PathMoreOnePack" );
-    const AbsolutePath folder = test::makeScratchPath( "Dup" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "Dup" );
     SW_REQUIRE_TRUE( Util::writePack( folder, "one.pack", "game", {
                                                                       { "a.txt", "1" }
     } ) );
@@ -138,9 +138,9 @@ SW_TEST_CASE( PackPatchBuilderTest, RefusesFoldersThatAreNotABaseBuild )
     SW_EXPECT_LOG( "PackPatchBuilder.PackFolderDoesNot" );
     SW_EXPECT_LOG( "PackPatchBuilder.PackFolderHoldsPatch" );
     vector<PackContentEntry> entries;
-    SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( test::makeScratchPath( "NoSuchFolder" ), entries ) );
+    SW_EXPECT_FALSE( PackPatchBuilder::collectBuildEntries( test::TestRunner::makeScratchPath( "NoSuchFolder" ), entries ) );
 
-    const AbsolutePath folder = test::makeScratchPath( "Patched" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "Patched" );
     SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
                                                                        { "a.txt", "1" }
     } ) );
@@ -151,7 +151,7 @@ SW_TEST_CASE( PackPatchBuilderTest, RefusesFoldersThatAreNotABaseBuild )
 /** @brief [PackPatchBuilderTest] 두 빌드의 차이가 패치가 되고, 기본 팩에 얹으면 새 빌드의 내용이 보인다 */
 SW_TEST_CASE( PackPatchBuilderTest, PatchTurnsTheOldBuildIntoTheNewOne )
 {
-    const AbsolutePath root       = test::makeScratchPath( "Chain" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "Chain" );
     const AbsolutePath oldFolder  = root.join( "old" );
     const AbsolutePath newFolder  = root.join( "new" );
     const AbsolutePath output     = root.join( "out" );
@@ -203,7 +203,7 @@ SW_TEST_CASE( PackPatchBuilderTest, FailedListWriteRemovesThePatchPack )
 {
     SW_EXPECT_LOG( "File.WriteFailed" );
     SW_EXPECT_LOG( "PackPatchBuilder.PatchFilesCouldNot" );
-    const AbsolutePath root       = test::makeScratchPath( "ListBlocked" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "ListBlocked" );
     const AbsolutePath oldFolder  = root.join( "old" );
     const AbsolutePath newFolder  = root.join( "new" );
     const AbsolutePath output     = root.join( "out" );
@@ -227,7 +227,7 @@ SW_TEST_CASE( PackPatchBuilderTest, FailedListWriteRemovesThePatchPack )
 SW_TEST_CASE( PackPatchBuilderTest, SameContentIsRejected )
 {
     SW_EXPECT_LOG( "PackPatchBuilder.BuildsSameContentNothing" );
-    const AbsolutePath root       = test::makeScratchPath( "Same" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "Same" );
     const AbsolutePath folder     = root.join( "packs" );
     const AbsolutePath recordPath = root.join( "1.packbuild" );
     SW_REQUIRE_TRUE( Util::writePack( folder, "game.pack", "game", {
@@ -246,7 +246,7 @@ SW_TEST_CASE( PackPatchBuilderTest, BadInputIsRejected )
     SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_LOG( "PackPatchBuilder.PreviousBuildRecordSays" );
     SW_EXPECT_LOG( "PackPatchBuilder.MakingPatchNeedsNew" );
-    const AbsolutePath root       = test::makeScratchPath( "Bad" );
+    const AbsolutePath root       = test::TestRunner::makeScratchPath( "Bad" );
     const AbsolutePath folder     = root.join( "packs" );
     const AbsolutePath output     = root.join( "out" );
     const AbsolutePath recordPath = root.join( "1.packbuild" );

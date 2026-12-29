@@ -85,7 +85,7 @@ namespace sw
                 }
                 writer.addLine( "ai target", string_view{ pController->getOwnerName().c_str() } );
                 writer.addLine( "state", pController->getStateName().empty() == false ? string_view{ pController->getStateName().c_str() } : string_view( "-" ) );
-                writer.addLine( "move", string_view{ getEnumName( pController->getMoveStatus() ) } );
+                writer.addLine( "move", string_view{ EnumNameCache::getEnumName( pController->getMoveStatus() ) } );
                 if ( const BehaviorTreeRunner* pRunner = pController->getBehaviorTreeRunner() )
                 {
                     const utf8* pLeaf = pRunner->getActiveLeafName();
@@ -109,7 +109,7 @@ namespace sw
                     // 값이 없으면 종류 None 인 빈 값이 "-" 로 서식된다.
                     const fixed_string<constant::buffer::kMax128> text = ( pValue != nullptr ? *pValue : BlackboardValue{} ).formatText();
                     fixed_string<constant::buffer::kMax128>       label;
-                    formatTruncated( label, "bb %#", key.c_str() );
+                    formatstring( label, "bb %#", key.c_str() );
                     writer.addLine( label.view(), text.view() );
                 }
             }

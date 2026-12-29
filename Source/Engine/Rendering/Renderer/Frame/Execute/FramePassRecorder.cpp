@@ -105,7 +105,7 @@ namespace sw
     {
         // 셰이더 메시지 링은 PSO 보다 먼저 만든다 — 메시지 변형 PSO 는 이 버퍼 없이는 돌릴 수 없으므로 만들지 못하면 멈춘다(폴백 없음).
         if ( _state._gpuMessages.initialize( _pDevice ) == false )
-            reportFatalError( "GPU messages are on but the message ring could not be created - see the log above" );
+            FatalFormat::reportFatalError( "GPU messages are on but the message ring could not be created - see the log above" );
         // 정렬 디스패치의 t2 자리표 — 순번 표가 없는 뷰도 빈 슬롯으로 디스패치하지 않는다(DX12 는 빈 디스크립터를 읽으면 폴트).
         constexpr uint32 kZeroRank = 0;
         if ( _transparentRankPlaceholder.ensureCapacity( _pDevice, sizeof( uint32 ), 1, RHIBufferUsage::ShaderResource, true, false, &kZeroRank ) == false )
@@ -238,7 +238,7 @@ namespace sw
         const PassExecutor executor = findPassExecutor( type );
         // 로드 검증(`RenderPipelineAsset::validate`)이 프레임 패스 목록에 다른 종류를 받지 않는다. 그 종류의 줄이 적은 원형 이름이 등록부에 없으면 기록할 함수가 없다 — 건너뛰지 않고 멈춘다.
         if ( executor == nullptr )
-            reportFatalError( "프레임 패스 종류 '%#' 이 적은 실행 원형이 프레임 패스 원형 등록부에 없다(FramePassExecutorRegistration) - 패스 종류 표의 _executor 철자를 본다", type );
+            FatalFormat::reportFatalError( "프레임 패스 종류 '%#' 이 적은 실행 원형이 프레임 패스 원형 등록부에 없다(FramePassExecutorRegistration) - 패스 종류 표의 _executor 철자를 본다", type );
         executor( FramePassExecuteContext{ *this, _state, _psoManager, graphContext } );
     }
 

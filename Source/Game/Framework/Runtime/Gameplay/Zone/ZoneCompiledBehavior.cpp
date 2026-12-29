@@ -216,7 +216,7 @@ namespace sw
                     // 식이 값을 내지 못하면 칸을 적지 않은 것과 같게 기본값을 쓴다(중력 배율 · 마찰의 기본값 1 은 0 과 뜻이 반대다).
                     const bool bNumberDefault = info._type == ZoneParamType::Number && info._pDefault != nullptr;
                     if ( bNumberDefault && StringUtil::parseFloat( info._pDefault, param._missingValue ) == false )
-                        reportFatalError( "지역 모듈 종류 '%#' 가 수치 칸 '%#' 의 기본값을 수가 아닌 '%#' 로 선언했다", def._type.c_str(), info._pName, info._pDefault );
+                        FatalFormat::reportFatalError( "지역 모듈 종류 '%#' 가 수치 칸 '%#' 의 기본값을 수가 아닌 '%#' 로 선언했다", def._type.c_str(), info._pName, info._pDefault );
                     outModule._params.push_back( std::move( param ) );
                 }
                 // 표 밖의 이름 — 할 일 모듈이면 동작이 읽는 값(식), 아니면 오타다.

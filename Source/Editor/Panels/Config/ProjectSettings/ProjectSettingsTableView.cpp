@@ -285,7 +285,7 @@ namespace sw::editor
     void ProjectSettingsTableView::applyDraftResult( const expected<bool>& result )
     {
         if ( result.has_value() == false )
-            _status = toString( result.error() );
+            _status = StringUtil::toString( result.error() );
         else if ( *result )
             _bEdited = 1;
     }

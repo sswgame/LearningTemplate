@@ -71,7 +71,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax64> folderName;
             folderName.appendFormat( "PackWrite%#", entryCount );
-            const AbsolutePath folder = test::makeScratchPath( folderName.view() );
+            const AbsolutePath folder = test::TestRunner::makeScratchPath( folderName.view() );
             const Stopwatch    writeWatch;
             const bool         bWritten    = writeBuild( folder, entryCount, 0, 0 );
             const int64        writeMicros = writeWatch.getElapsed().toMicroseconds();
@@ -99,7 +99,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax64> folderName;
             folderName.appendFormat( "Unchanged%#", outputCount );
-            const AbsolutePath root      = test::makeScratchPath( folderName.view() );
+            const AbsolutePath root      = test::TestRunner::makeScratchPath( folderName.view() );
             const AbsolutePath inputPath = root.join( "Source/a.txt" );
             if ( FileUtil::writeFile( inputPath, "one" ).has_value() == false )
                 return false;
@@ -152,7 +152,7 @@ namespace
         {
             StringBuilder<constant::buffer::kMax64> folderName;
             folderName.appendFormat( "Patch%#", entryCount );
-            const AbsolutePath root         = test::makeScratchPath( folderName.view() );
+            const AbsolutePath root         = test::TestRunner::makeScratchPath( folderName.view() );
             const AbsolutePath oldFolder    = root.join( "old" );
             const AbsolutePath newFolder    = root.join( "new" );
             const AbsolutePath recordPath   = root.join( "1.packbuild" );

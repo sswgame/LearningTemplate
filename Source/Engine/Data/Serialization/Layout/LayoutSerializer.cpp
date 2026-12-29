@@ -161,7 +161,7 @@ namespace sw
                     case LayoutScalarType::Float64:
                         break;
                 }
-                reportFatalError( "layout field descriptor has a floating-point type in an integer slot (%#)", static_cast<int32>( type ) );
+                FatalFormat::reportFatalError( "layout field descriptor has a floating-point type in an integer slot (%#)", static_cast<int32>( type ) );
             }
 
             template <typename Target, typename T>
@@ -194,7 +194,7 @@ namespace sw
                 {
                     pScope = pScope->_pParent;
                     if ( pScope == nullptr )
-                        reportFatalError( "layout bound names scope depth %# that does not enclose the field", static_cast<int32>( bound._scopeDepth ) );
+                        FatalFormat::reportFatalError( "layout bound names scope depth %# that does not enclose the field", static_cast<int32>( bound._scopeDepth ) );
                 }
                 const void* const pField = static_cast<const uint8*>( pScope->_pObject ) + bound._fieldOffset;
                 if ( bound._fieldType == LayoutScalarType::Float32 )
@@ -261,7 +261,7 @@ namespace sw
                 const TypeInfo*                 pType      = dependency._cache.find( dependency._fullyQualifiedName );
                 const LayoutSchema*             pNested    = pType != nullptr ? static_cast<const LayoutSchema*>( pType->_pLayoutSchema ) : nullptr;
                 if ( pNested == nullptr || pNested->isEligible() == false )
-                    reportFatalError( "'%#' has no layout schema: nested schema is missing although its owner was checked (module unloaded?)", dependency._fullyQualifiedName.c_str() );
+                    FatalFormat::reportFatalError( "'%#' has no layout schema: nested schema is missing although its owner was checked (module unloaded?)", dependency._fullyQualifiedName.c_str() );
                 return *pNested;
             }
             static const LayoutSchema& requireDependency( LayoutSchema&& schema, uint32 dependencyIndex ) = delete; ///< 임시 값을 받으면 돌려준 참조가 끊긴다
@@ -1053,7 +1053,7 @@ namespace sw
     void LayoutSerializer::stopForMissingSchema( const hashed_string& fullyQualifiedName, const Error& reason )
     {
         // 대체 값(0 해시, 빈 결과)을 돌려주면 그 값이 핸드셰이크 해시나 롤백 상태에 섞입니다. 고칠 곳은 선언이므로 멈춥니다.
-        reportFatalError( "'%#' has no layout schema: %#", fullyQualifiedName.c_str(), reason );
+        FatalFormat::reportFatalError( "'%#' has no layout schema: %#", fullyQualifiedName.c_str(), reason );
     }
 
     bool LayoutSerializer::writeWithSchema( const LayoutSchema& schema, const void* pObject, BitWriter& writer )

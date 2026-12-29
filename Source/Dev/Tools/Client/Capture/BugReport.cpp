@@ -89,9 +89,6 @@ namespace sw
                 {kKeyConfigHash,         &BugReport::_configHash,  true},
             };
 
-            /** @brief 초 값의 서식입니다(소수 세 자리, C 로캘). */
-            static constexpr Format kSecondsFormat{ 3 };
-
             /** @brief 씬 원본 바이트의 해시입니다. 원본 경로는 에셋 id 이거나 절대 경로다(`Scene::getSourcePath`). 못 읽으면 빈 값. */
             static string computeSceneHash( string_view scenePath )
             {
@@ -117,8 +114,8 @@ namespace sw
             static fixed_string<constant::buffer::kMax128> formatFloat3( const float3& value )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text, "%# %# %#", Fmt( value._x, Format().precision( 5 ) ), Fmt( value._y, Format().precision( 5 ) ),
-                              Fmt( value._z, Format().precision( 5 ) ) );
+                formatstring( text, "%.5f %.5f %.5f", value._x, value._y,
+                              value._z );
                 return text;
             }
 
@@ -248,7 +245,7 @@ namespace sw
         text.appendFormat( "%# = %#\n", Internal::kKeyPosition, Internal::formatFloat3( _cameraPosition ) );
         text.appendFormat( "%# = %#\n", Internal::kKeyRotation, Internal::formatFloat3( _cameraRotationDegrees ) );
         text.appendFormat( "%# = %#\n", Internal::kKeyInputFrames, _inputFrameCount );
-        text.appendFormat( "%# = %#\n", Internal::kKeyInputSeconds, Fmt( _inputSeconds, Internal::kSecondsFormat ) );
+        text.appendFormat( "%# = %.3f\n", Internal::kKeyInputSeconds, _inputSeconds );
         return FileUtil::writeFile( folder.join( kInfoFileName ), text.view() ).has_value();
     }
 
@@ -445,7 +442,7 @@ namespace sw
             if ( inputs._pInputRecording->saveToFile( directory.join( kInputFileName ) ) == false )
                 SW_LOG_WARNING_ID( "BugReport.BugreportInputCould", "bugreport: the input recording could not be saved" );
             else
-                SW_LOG_INFO_ID( "BugReport.InputSaved", "bugreport: input recording saved (%# frames, %# s)", report._inputFrameCount, Fmt( report._inputSeconds, BugReportInternal::kSecondsFormat ) );
+                SW_LOG_INFO_ID( "BugReport.InputSaved", "bugreport: input recording saved (%# frames, %.3f s)", report._inputFrameCount, report._inputSeconds );
         }
         if ( inputs._pSceneManager != nullptr )
         {

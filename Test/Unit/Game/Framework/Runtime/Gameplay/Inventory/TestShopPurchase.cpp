@@ -74,7 +74,7 @@ namespace
   <Item id="key" name="Key" category="Key" maxStack="1" weight="0.1" value="5"/>
 </ItemCatalog>)",
                                                           "ShopPurchaseTest" ) );
-            sw::test::declareTestFlags( { "hasMasterKey" } );
+            sw::test::TestRunner::declareTestFlags( { "hasMasterKey" } );
             SW_EXPECT_TRUE( shops.loadFromDetachedText( R"xml(<ShopCatalog><Shop id="general" currency="Gold" buybackLimit="0">
   <Stock item="potion" price="20"/>
   <Stock item="sword" count="1"/>

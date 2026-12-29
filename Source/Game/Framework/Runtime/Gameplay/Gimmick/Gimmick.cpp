@@ -141,8 +141,8 @@ namespace sw
         if ( nodeDefs.size() > GimmickState::kMaxNodeCount )
         {
             utf8 buffers[constant::buffer::kMax256]{};
-            formatTruncated( buffers, constant::buffer::kMax256, "%#: %# nodes, more than the %# a circuit state holds", def.describeSource().c_str(),
-                             static_cast<uint64>( nodeDefs.size() ), GimmickState::kMaxNodeCount );
+            formatstring( buffers, constant::buffer::kMax256, "%#: %# nodes, more than the %# a circuit state holds", def.describeSource().c_str(),
+                          static_cast<uint64>( nodeDefs.size() ), GimmickState::kMaxNodeCount );
             GimmickInternal::addError( context, hashed_string{}, buffers );
             return false;
         }

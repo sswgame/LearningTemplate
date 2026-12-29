@@ -86,9 +86,9 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax64> format;
                 if ( pUnit != nullptr && pUnit[0] != '\0' )
-                    formatTruncated( format, "%# %#", pBaseFormat, pUnit );
+                    formatstring( format, "%# %#", pBaseFormat, pUnit );
                 else
-                    formatTruncated( format, "%#", pBaseFormat );
+                    formatstring( format, "%#", pBaseFormat );
                 return format;
             }
 

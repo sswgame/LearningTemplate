@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Platform/Input/Core/GamepadButton.h"
+#include "Engine/Platform/Input/Core/InputKeyTable.h"
 #include "Engine/Platform/Input/Core/Key.h"
 #include "Engine/Platform/Input/Device/GamepadDevice.h"
 #include "Engine/Platform/Input/Device/MouseDevice.h"
@@ -30,15 +31,15 @@ namespace sw
     {
         struct IInputDeviceInternal
         {
-            static string makeKeyName( uint16 controlIndex ) { return getEnumName( static_cast<Key>( controlIndex ) ); }
+            static string makeKeyName( uint16 controlIndex ) { return EnumNameCache::getEnumName( static_cast<Key>( controlIndex ) ); }
 
-            static string makeMouseButtonName( uint16 controlIndex ) { return getEnumName( static_cast<MouseButton>( controlIndex ) ); }
+            static string makeMouseButtonName( uint16 controlIndex ) { return EnumNameCache::getEnumName( static_cast<MouseButton>( controlIndex ) ); }
 
             static string makeGamepadControlName( uint16 controlIndex )
             {
                 // 방아쇠를 버튼으로 읽는 컨트롤은 버튼 열거 밖의 번호다 — 축 이름으로 적는다
                 const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( controlIndex );
-                return triggerAxis.has_value() ? getEnumName( *triggerAxis ) : getEnumName( static_cast<GamepadButton>( controlIndex ) );
+                return triggerAxis.has_value() ? EnumNameCache::getEnumName( *triggerAxis ) : EnumNameCache::getEnumName( static_cast<GamepadButton>( controlIndex ) );
             }
 
             static string makeTouchName( uint16 controlIndex )
@@ -50,7 +51,7 @@ namespace sw
 
             static optional<InputKey> findKeyControl( string_view name, uint8 /*padIndex*/ )
             {
-                const Key key = findKeyByName( name );
+                const Key key = InputKeyTable::findKeyByName( name );
                 if ( key == Key::Unknown )
                     return nullopt;
                 return InputKey::fromKey( key );
@@ -58,7 +59,7 @@ namespace sw
 
             static optional<InputKey> findMouseControl( string_view name, uint8 /*padIndex*/ )
             {
-                const optional<MouseButton> button = findMouseButtonByName( name );
+                const optional<MouseButton> button = InputKeyTable::findMouseButtonByName( name );
                 if ( button.has_value() == false )
                     return nullopt;
                 return InputKey::fromMouseButton( *button );
@@ -66,11 +67,11 @@ namespace sw
 
             static optional<InputKey> findGamepadControl( string_view name, uint8 padIndex )
             {
-                const optional<GamepadButton> button = findGamepadButtonByName( name );
+                const optional<GamepadButton> button = InputKeyTable::findGamepadButtonByName( name );
                 if ( button.has_value() )
                     return InputKey::fromGamepadButton( *button, padIndex );
                 // 방아쇠는 눌림 문턱을 넘으면 버튼으로 읽는다(`GamepadDevice::isControlDown`). 이름은 축 이름이다(`LeftTrigger` · `RightTrigger`)
-                const optional<GamepadDevice::Axis> axis = tryParseEnum<GamepadDevice::Axis>( name );
+                const optional<GamepadDevice::Axis> axis = EnumNameCache::tryParseEnum<GamepadDevice::Axis>( name );
                 if ( axis.has_value() == false )
                     return nullopt;
                 const optional<uint16> control = GamepadDevice::findTriggerControl( *axis );
@@ -92,20 +93,20 @@ namespace sw
             static string makeKeyGlyph( uint16 controlIndex, InputGlyphStyle /*style*/ )
             {
                 const Key key = static_cast<Key>( controlIndex );
-                return key != Key::Unknown ? getEnumName( key ) : "?";
+                return key != Key::Unknown ? EnumNameCache::getEnumName( key ) : "?";
             }
 
             static string makeMouseButtonGlyph( uint16 controlIndex, InputGlyphStyle /*style*/ )
             {
                 const MouseButton button = static_cast<MouseButton>( controlIndex );
-                return button != MouseButton::Count ? getEnumName( button ) : "?";
+                return button != MouseButton::Count ? EnumNameCache::getEnumName( button ) : "?";
             }
 
             static string makeGamepadControlGlyph( uint16 controlIndex, InputGlyphStyle style )
             {
                 const optional<GamepadDevice::Axis> triggerAxis = GamepadDevice::findTriggerAxis( controlIndex );
                 if ( triggerAxis.has_value() )
-                    return getEnumName( *triggerAxis );
+                    return EnumNameCache::getEnumName( *triggerAxis );
                 const GamepadButton button = static_cast<GamepadButton>( controlIndex );
                 if ( button == GamepadButton::Count )
                     return "?";
@@ -118,7 +119,7 @@ namespace sw
                     return kPlayStationFaces[faceIndex];
                 if ( bFaceButton && style == InputGlyphStyle::GamepadSwitch )
                     return kSwitchFaces[faceIndex];
-                return getEnumName( button );
+                return EnumNameCache::getEnumName( button );
             }
 
             static bool tryMakeKeyEvent( const InputKey& slot, int32 /*pointerX*/, int32 /*pointerY*/, bool bDown, RawInputEvent& outEvent )

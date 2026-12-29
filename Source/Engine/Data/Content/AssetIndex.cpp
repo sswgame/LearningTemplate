@@ -125,7 +125,7 @@ namespace sw
             if ( checked.has_value() == false )
             {
                 fixed_string<constant::buffer::kMax512> detail;
-                formatTruncated( detail, "%#: %#", layer._sourceName, checked.error().detail() );
+                formatstring( detail, "%#: %#", layer._sourceName, checked.error().detail() );
                 return unexpected( Error{ checked.error().type(), checked.error().messageText(), detail } );
             }
             for ( const AssetIndexEntry& entry : layer._entries )

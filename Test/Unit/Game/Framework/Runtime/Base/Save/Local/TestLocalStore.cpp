@@ -44,7 +44,7 @@ namespace
     struct FileLocalFixture
     {
         test::LocalStoreSealParts      _seal{};
-        AbsolutePath                   _root{ test::makeScratchPath( "local_store_file" ) };
+        AbsolutePath                   _root{ test::TestRunner::makeScratchPath( "local_store_file" ) };
         FileLocalStoreBackend          _directStorage{ _root }; ///< 같은 폴더의 두 번째 바닥 — 저장소가 쉬는 동안 봉투를 직접 본다
         unique_ptr<ThreadedLocalStore> _store{};
 
@@ -71,7 +71,7 @@ namespace
     void expectUnreadableKeyFileIsReplaced( string_view caseName, const string& keyBytes )
     {
         OpenSSLNetSecurityProvider provider;
-        const AbsolutePath         keyPath = test::makeScratchPath( caseName ).join( LocalDeviceKeyProvider::kKeyFileName );
+        const AbsolutePath         keyPath = test::TestRunner::makeScratchPath( caseName ).join( LocalDeviceKeyProvider::kKeyFileName );
         SW_REQUIRE_TRUE( FileUtil::writeFile( keyPath, keyBytes ).has_value() );
 
         uint8 keys[ILocalStoreKeyProvider::kKeySize]{};
@@ -127,7 +127,7 @@ SW_TEST_CASE( LocalStoreMemoryTest, SlotNameRules )
 /** @brief [LocalStoreFileTest] 슬롯은 뿌리 아래 `<슬롯>.swls` 파일이고, 나열은 슬롯 파일만 본다(옆의 임시 꼴 사용자 파일은 슬롯이 아니고 지우지도 않는다) */
 SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRoot )
 {
-    const AbsolutePath root = test::makeScratchPath( "local_store_layout" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "local_store_layout" );
     {
         FileLocalStoreBackend storage{ root };
         const vector<uint8>   envelopeBytes{ 1, 2, 3 };
@@ -151,7 +151,7 @@ SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRoot )
  */
 SW_TEST_CASE( LocalStoreFileTest, OversizedSlotFileIsCorruptWithoutReadingIt )
 {
-    const AbsolutePath    root = test::makeScratchPath( "local_store_oversized" );
+    const AbsolutePath    root = test::TestRunner::makeScratchPath( "local_store_oversized" );
     FileLocalStoreBackend storage{ root };
     const vector<uint8>   oversized( LocalSealContext::kMaxEnvelopeSize + 1, uint8{ 0 } );
     SW_REQUIRE_TRUE( storage.writeSlot( "save/huge", oversized ) == LocalStoreResult::Ok );
@@ -166,7 +166,7 @@ SW_TEST_CASE( LocalStoreFileTest, FactoryBuildsFileAndMemoryAndRefusesUnknownBac
 {
     test::LocalStoreSealParts    seal;
     const LocalSealContext       context  = seal.makeSealContext();
-    const AbsolutePath           root     = test::makeScratchPath( "local_store_factory" );
+    const AbsolutePath           root     = test::TestRunner::makeScratchPath( "local_store_factory" );
     const optional<AbsolutePath> rootPath = AbsolutePath::tryMake( root.str() );
     SW_REQUIRE_TRUE( rootPath.has_value() );
     LocalStoreDesc                    settings{ LocalStoreBackendDesc::kFileBackendName, LocalStoreLocation::absolute( *rootPath ) };

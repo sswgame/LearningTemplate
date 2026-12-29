@@ -70,7 +70,7 @@ namespace
 
         static bool loadTable( SurfaceTypeCatalog& outTable )
         {
-            const AbsolutePath path = test::makeScratchPath( "reaction.surfacetypes.xml" );
+            const AbsolutePath path = test::TestRunner::makeScratchPath( "reaction.surfacetypes.xml" );
             return FileUtil::writeFile( path, kTableXML ).has_value() && outTable.loadFromFile( path );
         }
 

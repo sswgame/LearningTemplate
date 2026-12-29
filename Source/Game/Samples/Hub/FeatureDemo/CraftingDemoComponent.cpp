@@ -91,7 +91,7 @@ namespace sw
         if ( _pCommandBag == nullptr )
             return submitCommand( SW_CURRENT_FUNCTION_NAME, recipeID.view(), count );
         const CraftResult enqueued = requireCrafter().enqueue( recipeID, *_pCommandBag, _station, _level, count );
-        _lastResult                = hashed_string( getEnumName( enqueued ) );
+        _lastResult                = hashed_string( EnumNameCache::getEnumName( enqueued ) );
         return enqueued;
     }
 

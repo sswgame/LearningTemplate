@@ -40,7 +40,7 @@ SW_TEST_CASE( UserDataPathTest, LocalStoreLocationKeepsTheChosenType )
     SW_EXPECT_FALSE( LocalStoreLocation::tryUnderUserData( FileUtil::getCurrentPath().str() ).has_value() );
     SW_EXPECT_TRUE( LocalStoreLocation::tryUnderUserData( "SaveGames/..hidden" ).has_value() ); // `..` 로 시작할 뿐인 이름은 마디 `..` 가 아니다
 
-    const AbsolutePath       absolutePath = test::makeScratchPath( "elsewhere/SaveGames" );
+    const AbsolutePath       absolutePath = test::TestRunner::makeScratchPath( "elsewhere/SaveGames" );
     const LocalStoreLocation absolute     = LocalStoreLocation::absolute( absolutePath );
     SW_EXPECT_TRUE( absolute.getType() == LocalStoreLocation::Type::Absolute );
     SW_EXPECT_TRUE( absolute.resolveDiskPath( "Hub" ) == absolutePath );
@@ -57,7 +57,7 @@ SW_TEST_CASE( UserDataPathTest, RootOverrideVariableMovesDataAndConfigTogether )
     SW_REQUIRE_TRUE( Process::tryUnsetEnvironment( kUserDataRootVariable ) );
     const string osRuleFolder = UserDataPath::getConfigFolder( "Hub" ).str();
 
-    const AbsolutePath overrideRoot = test::makeScratchPath( "sw_override_root" );
+    const AbsolutePath overrideRoot = test::TestRunner::makeScratchPath( "sw_override_root" );
     SW_REQUIRE_TRUE( Process::trySetEnvironment( kUserDataRootVariable, overrideRoot.str() ) );
     const AbsolutePath expected = overrideRoot.join( "hub" );
     SW_EXPECT_TRUE( UserDataPath::getDataFolder( "Hub" ) == expected );
@@ -98,7 +98,7 @@ SW_TEST_CASE( UserDataPathTest, RelativeOSFolderVariableIsTreatedAsUnset )
 SW_TEST_CASE( UserDataPathTest, EnvironmentFolderTakesOnlyAnAbsoluteValue )
 {
     const utf8* const  pName        = "SW_TEST_ENVIRONMENT_FOLDER";
-    const AbsolutePath absoluteRoot = test::makeScratchPath( "environment_folder" );
+    const AbsolutePath absoluteRoot = test::TestRunner::makeScratchPath( "environment_folder" );
     const test::ScopedEnvironmentVariable variable{ pName, absoluteRoot.str() };
     SW_EXPECT_TRUE( UserDataPath::findEnvironmentFolder( pName, nullptr ) == absoluteRoot );
 

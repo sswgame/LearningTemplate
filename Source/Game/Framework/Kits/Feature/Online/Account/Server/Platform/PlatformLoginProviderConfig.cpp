@@ -246,7 +246,7 @@ namespace sw
     expected<void> PlatformLoginProviderConfig::readEntry( const OnlineProviderEntry& entry, PlatformLoginProviderConfig& outSettings )
     {
         using Internal                                 = PlatformLoginProviderConfigInternal;
-        const optional<PlatformLoginProviderType> type = tryParseEnum<PlatformLoginProviderType>( entry._type );
+        const optional<PlatformLoginProviderType> type = EnumNameCache::tryParseEnum<PlatformLoginProviderType>( entry._type );
         if ( type.has_value() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "the login provider has an unknown type (see PlatformLoginProviderType)", entry._type } );
         outSettings._type = *type;

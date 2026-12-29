@@ -103,6 +103,15 @@ namespace sw
             return _onDestroyed.add( SW_DELEGATE_METHOD( DestroyedFunction, &IUIViewModelListener::onViewModelDestroyed, &listener ) );
         }
 
+        /**
+         * @brief HUD 장식의 보임 여부를 보임 칸 값으로 바꿉니다. 보이면 클릭을 받지 않고(`HitTestInvisible`), 숨으면 공간도 차지하지 않습니다(`Collapsed`).
+         * @details 뷰모델마다 같은 삼항식을 복사하지 않게 열거형 옆에 한 벌 둔다(언리얼 MVVM 의 bool → ESlateVisibility 변환 함수 자리).
+         */
+        [[nodiscard]] static constexpr WidgetVisibility toHUDVisibility( const bool bShown )
+        {
+            return bShown ? WidgetVisibility::HitTestInvisible : WidgetVisibility::Collapsed;
+        }
+
     private:
         /** @struct FieldChange @brief 필드 하나의 마지막 알림 번호입니다. */
         struct FieldChange

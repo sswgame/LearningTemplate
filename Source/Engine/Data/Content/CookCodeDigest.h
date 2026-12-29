@@ -21,7 +21,7 @@ namespace sw
 
     /**
      * @brief 쿠킹 작업 · 임포터 하나입니다. 작업 키의 쿠커 이름과 코드 지문을 찾는 입력 목록의 키가 여기서 나온다(`CookCodeDigest::getName` · `find`).
-     * @details 글 이름을 받으면 오타가 실행 중 계약 위반으로만 드러났다. 열거라 컴파일이 막는다. 열거자와 이름(`getName`)은 아래 표 하나에서 나온다 — `getEnumName` 은 타입 표가 서기 전(정적 등록) · 엔진 없이 "Unknown" 이다.
+     * @details 글 이름을 받으면 오타가 실행 중 계약 위반으로만 드러났다. 열거라 컴파일이 막는다. 열거자와 이름(`getName`)은 아래 표 하나에서 나온다 — `EnumNameCache::getEnumName` 은 타입 표가 서기 전(정적 등록) · 엔진 없이 "Unknown" 이다.
      *          `PackDependency`(팩에 담을 파일 고르기)와 `PackGameRules`(게임 쿠킹 규칙 합치기)의 코드 지문은 `Pack` 의 것이다. `Shader` 의 코드 지문 입력은 `ShaderCompiler` 줄이고,
      *          작업 키에는 도구 지문을 쓴다(`CookJobDesc::makeShader`).
      */

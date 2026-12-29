@@ -98,7 +98,7 @@ namespace sw
                     cache._hour        = localTime._hour;
                 }
                 // 밀리초는 줄마다 다르다 — 미룬 줄이 같은 초 안의 다른 줄보다 먼저 남았는지 글에서도 보인다(언리얼 로그 줄의 밀리초와 같다).
-                formatTruncated( dateText._text, "%#.%03d", cache._dates, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
+                formatstring( dateText._text, "%#.%03d", cache._dates, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
                 dateText._year  = cache._year;
                 dateText._month = cache._month;
                 dateText._day   = cache._day;
@@ -111,7 +111,7 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax32> tickTag{};
                 if ( metadata._bHasClock )
-                    formatTruncated( tickTag, ( metadata._clock == LogClock::Frame ) ? "[frame=%#] " : "[tick=%#] ", metadata._clockNumber );
+                    formatstring( tickTag, ( metadata._clock == LogClock::Frame ) ? "[frame=%#] " : "[tick=%#] ", metadata._clockNumber );
                 return tickTag;
             }
 
@@ -123,7 +123,7 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax128> idTag{};
                 if ( StringUtil::isNullOrEmpty( pID ) == false )
-                    formatTruncated( idTag, "%#%#%#", LogIDTag::kOpen, pID, LogIDTag::kClose );
+                    formatstring( idTag, "%#%#%#", LogIDTag::kOpen, pID, LogIDTag::kClose );
                 return idTag;
             }
 
@@ -135,8 +135,8 @@ namespace sw
                                     const utf8* pContextTag, const utf8* pIDTag, const utf8* pMessage, const utf8* pFile, int32 line )
             {
                 const utf8* pHeader = ParsedLogLine::getLevelLabel( level ); // 읽는 쪽(`ParsedLogLine::tryParse`)과 같은 표
-                (void)formatTruncated( outBuffer, constant::buffer::kMax8192, "[%#] [%#] [%#] %#%#%#%#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag,
-                                       pContextTag, ParsedLogLine::kMessageSeparator, pIDTag, pMessage, pFile, line );
+                (void)formatstring( outBuffer, constant::buffer::kMax8192, "[%#] [%#] [%#] %#%#%#%#%#\n -> %#:%#\n", dateText._text.c_str(), pTag, pHeader, pTickTag,
+                                    pContextTag, ParsedLogLine::kMessageSeparator, pIDTag, pMessage, pFile, line );
             }
 
             /** @brief 본문에 텍스트 줄의 모양을 바꾸는 글자(줄바꿈 · 탭 밖의 제어 문자)가 있으면 true 입니다. */

@@ -34,7 +34,7 @@ namespace sw::editor
             /** @brief 컴포넌트의 월드 위치입니다. 씬 컴포넌트면 그것, 아니면 오브젝트의 주 씬 컴포넌트입니다. */
             [[nodiscard]] static bool tryGetWorldPosition( GameObject& object, Component& component, float3& outPosition )
             {
-                const SceneComponent* pScene = isA<SceneComponent>( &component ) ? static_cast<const SceneComponent*>( &component ) : object.getPrimarySceneComponent();
+                const SceneComponent* pScene = TypeCastUtil::isA<SceneComponent>( &component ) ? static_cast<const SceneComponent*>( &component ) : object.getPrimarySceneComponent();
                 if ( pScene == nullptr )
                     return false;
                 outPosition = pScene->getWorldPosition();

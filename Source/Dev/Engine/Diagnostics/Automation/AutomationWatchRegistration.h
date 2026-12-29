@@ -19,7 +19,7 @@ namespace sw
 {
     /**
      * @brief 감시 값 · 시나리오 단계가 무엇을 따라 읽는가입니다. 등록 매크로(`SW_AUTOMATION_WATCH` 계열 · `SW_AUTOMATION_STEP`)의 마지막 인자(`Simulation` · `HostFrame` · `Render` · `DrawnFrame`)로 꼭 적는다. 빠뜨리면 매크로 인자 수가 맞지 않아 컴파일되지 않는다.
-     * @details `<WaitUntil>` 은 `Simulation` · `HostFrame` 감시 값을 그리지 않는 프레임(`FrameSkipSubsystem`, `<AdvanceSimulation>` 과 같은 길)으로 기다리고, `Render` · `DrawnFrame` 감시 값만 그리며 기다린다(`needsDrawnFrame`).
+     * @details `<WaitUntil>` 은 `Simulation` · `HostFrame` 감시 값을 그리지 않는 프레임(`FrameSkipSubsystem`, `<AdvanceSimulation>` 과 같은 길)으로 기다리고, `Render` · `DrawnFrame` 감시 값만 그리며 기다린다(`AutomationWatchRegistration::needsDrawnFrame`).
      *          뒤에 `Render` 단계가 있어도 그리며 기다린다(`AutomationRunner::canWaitWithoutDrawing`).
      *          그리지 않는 프레임에도 게임 스레드 프레임(입력 · 씬 틱 · UI 레이아웃 · ImGui 프레임 · 패킷 짓기의 LOD · 그려진 화면비)은 그대로 돈다. 렌더 스레드가 패스를 기록하거나 GPU 가 돌아야
      *          바뀌는 것(GPU 판독 · 시간 · 정착 · 그린 프레임 수 · 컬링 통계 · 글리프 배치 · 미리보기 장면 · 굽기 · 화면과 창 캡처 · 뷰포트 고르기)을 읽으면 `Render` 다. 애매하면 `Render` 로 둔다.
@@ -37,12 +37,6 @@ namespace sw
         Render,     ///< 렌더 스레드 · GPU 가 낸 것(그린 화면 포함) — 백엔드마다 다를 수 있다
         DrawnFrame, ///< 그린 프레임에서만 바뀌지만 CPU 가 셈해 백엔드마다 같은 값
     };
-
-    /** @brief @p source 의 값이 그린 프레임에서만 바뀌는가입니다 — 그 값의 대기는 그리며 기다리고, 읽는 단계 앞 프레임은 그린다. */
-    [[nodiscard]] constexpr bool needsDrawnFrame( AutomationReadSource source )
-    {
-        return source == AutomationReadSource::Render || source == AutomationReadSource::DrawnFrame;
-    }
 
     class AutomationWatchQuery;
     class GameObjectManager;
@@ -230,6 +224,12 @@ namespace sw
          *        게임 스레드와 모듈 등록에서만 만진다.
          */
         SW_DEV_ENGINE_API static RegistrationList<const AutomationWatchRegistration>& getEntries();
+
+        /** @brief @p source 의 값이 그린 프레임에서만 바뀌는가입니다 — 그 값의 대기는 그리며 기다리고, 읽는 단계 앞 프레임은 그린다. */
+        [[nodiscard]] static constexpr bool needsDrawnFrame( AutomationReadSource source )
+        {
+            return source == AutomationReadSource::Render || source == AutomationReadSource::DrawnFrame;
+        }
     };
 
     /** @brief `SW_AUTOMATION_WATCH` 가 두는 정적 등록자입니다. 등록이 거절됐으면 내릴 때 빼지 않습니다(앞 등록을 지우지 않게). */

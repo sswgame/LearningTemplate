@@ -50,8 +50,8 @@ namespace sw::test
             if ( params.parse( json.view(), "test project fields" ) == false )
             {
                 fixed_string<constant::buffer::kMax1024> message;
-                formatTruncated( message, "test project fields are not JSON: %#", json.view() );
-                reportFailure( message );
+                formatstring( message, "test project fields are not JSON: %#", json.view() );
+                TestRunner::reportFailure( message );
                 return projectPath;
             }
             XMLDocument   document;
@@ -70,8 +70,8 @@ namespace sw::test
             if ( FileUtil::ensureFolderExists( folder ).has_value() == false || FileUtil::writeFile( projectPath, document.saveToString() ).has_value() == false )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                formatTruncated( message, "could not write %#", projectPath.str() );
-                reportFailure( message );
+                formatstring( message, "could not write %#", projectPath.str() );
+                TestRunner::reportFailure( message );
             }
             return projectPath;
         }
@@ -84,7 +84,7 @@ namespace sw::test
             JSONDocument entries;
             if ( entries.parse( entriesText.view(), "test source entries" ) == false )
             {
-                reportFailure( "test source entries are not JSON" );
+                TestRunner::reportFailure( "test source entries are not JSON" );
                 return;
             }
             SourceStringTable table;
@@ -114,7 +114,7 @@ namespace sw::test
             JSONDocument entries;
             if ( entries.parse( entriesText.view(), "test translation entries" ) == false )
             {
-                reportFailure( "test translation entries are not JSON" );
+                TestRunner::reportFailure( "test translation entries are not JSON" );
                 return;
             }
             TranslationTable table;
@@ -130,8 +130,8 @@ namespace sw::test
                 if ( hash.isValid() && Hash::tryParseText( hash.asString(), entry._sourceHash ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    formatTruncated( message, "test translation has a bad sourceHash: %#", hash.asString() );
-                    reportFailure( message );
+                    formatstring( message, "test translation has a bad sourceHash: %#", hash.asString() );
+                    TestRunner::reportFailure( message );
                 }
             }
             StringBuilder<constant::buffer::kMax64> fileName;
@@ -150,8 +150,8 @@ namespace sw::test
             if ( bSaved == false )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                formatTruncated( message, "could not write %#", path.str() );
-                reportFailure( message );
+                formatstring( message, "could not write %#", path.str() );
+                TestRunner::reportFailure( message );
             }
         }
     };

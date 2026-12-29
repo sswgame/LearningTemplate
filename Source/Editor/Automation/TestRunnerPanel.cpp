@@ -342,7 +342,7 @@ namespace sw::editor
                     return;
                 const TestRunCaseResult&                result = _unitTestResults[itResult->second];
                 StringBuilder<constant::buffer::kMax64> text;
-                text.appendFormat( "%# %# ms", result.getStateText(), Fmt( result._milliseconds, Format( 1 ) ) );
+                text.appendFormat( "%# %.1f ms", result.getStateText(), result._milliseconds );
                 ImGui::SameLine();
                 drawResultText( result.isPassed(), text.c_str() );
             } );

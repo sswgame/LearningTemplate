@@ -34,24 +34,24 @@ namespace sw
             , _location{ location }
         {
         }
+
+        /**
+         * @brief 이어 갈 수 없는 결함을 한 줄로 남기고 모든 구성에서 멈춥니다(언리얼 `UE_LOG(Fatal)` · LLVM `report_fatal_error` 자리).
+         * @details 서식은 `SW_LOG_*` 와 같은 `formatstring` 서식(`%#`)입니다. 줄은 stderr 에 먼저 동기로 쓰이고 로그로도 가며, 비동기 백엔드를 비운 뒤
+         *          `std::abort` 합니다(`sw::internal::LowLevelReportUtil::reportFatal`). 로그 수준 필터 · 컴파일 제외를 타지 않습니다. 로그보다 아래 층은 `SW_LOW_LEVEL_FATAL`.
+         *          버퍼를 부르는 쪽 프레임에 두지 않게 줄 밖에 둔다(`internal::LogFormatUtil::writeFormattedLog` 와 같은 까닭).
+         */
+        template <typename... Args>
+        [[noreturn]] static SW_NOINLINE void reportFatalError( const FatalFormat format, const Args&... args ) noexcept
+            SW_COMPILE_ERROR_IF( FormatString::countPlaceholders( format._format ) != sizeof...( Args ), "fatal error format: the number of placeholders and arguments differ" )
+                SW_COMPILE_ERROR_IF( FormatString::hasBareConversion( format._format ), "fatal error format: write %# instead of a bare %d, %i, %u or %s" );
     };
 
-    /**
-     * @brief 이어 갈 수 없는 결함을 한 줄로 남기고 모든 구성에서 멈춥니다(언리얼 `UE_LOG(Fatal)` · LLVM `report_fatal_error` 자리).
-     * @details 서식은 `SW_LOG_*` 와 같은 `formatInto` 서식(`%#`)입니다. 줄은 stderr 에 먼저 동기로 쓰이고 로그로도 가며, 비동기 백엔드를 비운 뒤
-     *          `std::abort` 합니다(`sw::internal::LowLevelReportUtil::reportFatal`). 로그 수준 필터 · 컴파일 제외를 타지 않습니다. 로그보다 아래 층은 `SW_LOW_LEVEL_FATAL`.
-     *          버퍼를 부르는 쪽 프레임에 두지 않게 줄 밖에 둔다(`internal::LogFormatUtil::writeFormattedLog` 와 같은 까닭).
-     */
     template <typename... Args>
-    [[noreturn]] SW_NOINLINE void reportFatalError( const FatalFormat format, Args&&... args ) noexcept
-        SW_COMPILE_ERROR_IF( FormatString::countPlaceholders( format._format ) != sizeof...( Args ), "fatal error format: the number of placeholders and arguments differ" )
-            SW_COMPILE_ERROR_IF( FormatString::hasBareConversion( format._format ), "fatal error format: write %# instead of a bare %d, %i, %u or %s" );
-
-    template <typename... Args>
-    [[noreturn]] SW_NOINLINE void reportFatalError( const FatalFormat format, Args&&... args ) noexcept
+    SW_NOINLINE void FatalFormat::reportFatalError( const FatalFormat format, const Args&... args ) noexcept
     {
         utf8 messages[constant::buffer::kMax8192];
-        formatTruncated( messages, constant::buffer::kMax8192, format._format, std::forward<Args>( args )... );
+        formatstring( messages, constant::buffer::kMax8192, format._format, args... );
         internal::LowLevelReportUtil::reportFatal( messages, format._location );
     }
 } // namespace sw

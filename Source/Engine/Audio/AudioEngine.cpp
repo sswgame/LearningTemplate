@@ -33,7 +33,7 @@ namespace sw
             static void appendError( vector<string>& outErrors, string_view format, Args&&... args )
             {
                 utf8 lines[constant::buffer::kMax512]{};
-                formatTruncated( lines, sizeof( lines ), format, std::forward<Args>( args )... );
+                formatstring( lines, sizeof( lines ), format, std::forward<Args>( args )... );
                 outErrors.emplace_back( lines );
             }
 

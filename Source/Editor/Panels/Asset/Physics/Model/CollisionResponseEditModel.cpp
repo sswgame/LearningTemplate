@@ -72,7 +72,7 @@ namespace sw::editor
             return unexpected( SW_LOCKEY( "EdStatus", "PhysicsSettingsReadFailed" ) );
         expected<CollisionResponseDocument> parsed = parseText( std::move( text ) );
         if ( parsed.has_value() == false )
-            return unexpected( SW_LOCKEYFORMAT( "EdStatus", "PhysicsSettingsUnreadable", TextArgumentList().addText( "reason", toString( parsed.error() ) ) ) );
+            return unexpected( SW_LOCKEYFORMAT( "EdStatus", "PhysicsSettingsUnreadable", TextArgumentList().addText( "reason", StringUtil::toString( parsed.error() ) ) ) );
         outStaged = std::move( *parsed );
         return ReadResult::Read;
     }
@@ -159,7 +159,7 @@ namespace sw::editor
         optional<int32>  elements    = Internal::findElement( xml, profileElement, Internal::kResponseList, {}, {} );
         optional<int32>  lineElement = elements.has_value() ? Internal::findElement( xml, elements, "CollisionResponseDef", Internal::kResponseChannel, channel._name.view() ) : nullopt;
         expected<string> edited      = string{};
-        const string     value       = string( getEnumName( response ) ); // 파일에 적는 철자는 반사 열거 이름이다
+        const string     value       = string( EnumNameCache::getEnumName( response ) ); // 파일에 적는 철자는 반사 열거 이름이다
         if ( lineElement.has_value() )
         {
             edited = bWritten ? CatalogXMLText::setAttributeValue( _text, xml.getElement( *lineElement ), Internal::kResponseValue, value ) : CatalogXMLText::removeElement( _text, xml.getElement( *lineElement ) );
@@ -197,7 +197,7 @@ namespace sw::editor
 
     bool CollisionResponseEditModel::parseResponse( string_view text, CollisionResponse& outResponse )
     {
-        const optional<CollisionResponse> response = tryParseEnum<CollisionResponse>( StringUtil::trim( text ) );
+        const optional<CollisionResponse> response = EnumNameCache::tryParseEnum<CollisionResponse>( StringUtil::trim( text ) );
         if ( response.has_value() == false )
             return false;
         outResponse = *response;
@@ -230,7 +230,7 @@ namespace sw::editor
         expected<CollisionResponseDocument> parsed = parseText( std::move( text ) );
         if ( parsed.has_value() == false )
         {
-            _status = SW_LOCKEYFORMAT( "EdStatus", "PhysicsSettingsUnreadable", TextArgumentList().addText( "reason", toString( parsed.error() ) ) );
+            _status = SW_LOCKEYFORMAT( "EdStatus", "PhysicsSettingsUnreadable", TextArgumentList().addText( "reason", StringUtil::toString( parsed.error() ) ) );
             return false;
         }
         applyDocument( {}, std::move( *parsed ), ReadResult::Read );

@@ -42,7 +42,7 @@ namespace sw::editor
                 return;
             }
 #endif
-            reportFatalError( "Editor state is read off the editor thread - look the service up on the editor thread and pass it by value (see findEditorScope)" );
+            FatalFormat::reportFatalError( "Editor state is read off the editor thread - look the service up on the editor thread and pass it by value (see findEditorScope)" );
         }
     } // namespace
 

@@ -104,9 +104,9 @@ namespace sw
         _pScenePhysics->registerComponent( this );
         _bBodyCreated = false;
         // 3D 캐릭터 · 강체는 지역 같은 공간 질의의 후보다 — 씬을 훑지 않게 등록 동안 공간 색인에 올린다(점, 반 크기 0).
-        const SpatialGridLayerDesc* pLayer = castTo<CharacterControllerComponent>( this ) != nullptr ? &getCharacterSpatialLayer()
-                                           : castTo<RigidBodyComponent>( this ) != nullptr           ? &getBodySpatialLayer()
-                                                                                                     : nullptr;
+        const SpatialGridLayerDesc* pLayer = TypeCastUtil::castTo<CharacterControllerComponent>( this ) != nullptr ? &getCharacterSpatialLayer()
+                                           : TypeCastUtil::castTo<RigidBodyComponent>( this ) != nullptr           ? &getBodySpatialLayer()
+                                                                                                                   : nullptr;
         if ( pLayer != nullptr )
             _spatialEntry = manager.getSubsystem<SceneSpatialGridSubsystem>().add( *pLayer, *this, *this, 0.0f );
     }
@@ -178,7 +178,7 @@ namespace sw
             case PhysicsComponentPhase::Count:
                 break;
         }
-        reportFatalError( "PhysicsComponent: unknown physics phase %#", static_cast<uint32>( _phase ) );
+        FatalFormat::reportFatalError( "PhysicsComponent: unknown physics phase %#", static_cast<uint32>( _phase ) );
         return TickPhase::Early;
     }
 

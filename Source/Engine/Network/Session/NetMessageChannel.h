@@ -54,7 +54,7 @@ namespace sw
             const expected<const LayoutSchema*> schema = LayoutSerializer::findSchema<T>();
             if ( schema.has_value() == false )
             {
-                logMissingSchema( typeFullyQualifiedName<T>(), schema.error() );
+                logMissingSchema( ReflectTypeName::typeFullyQualifiedName<T>(), schema.error() );
                 return false;
             }
             return addEntry( EntryRole::Message, type.getValue(), LayoutSerializer::getSchemaHash<T>() );
@@ -69,7 +69,7 @@ namespace sw
             const expected<const LayoutSchema*> schema = ReplicatedLayout::findSchema<T>();
             if ( schema.has_value() == false )
             {
-                logMissingSchema( typeFullyQualifiedName<T>(), schema.error() );
+                logMissingSchema( ReflectTypeName::typeFullyQualifiedName<T>(), schema.error() );
                 return false;
             }
             return addEntry( EntryRole::Replicated, static_cast<uint8>( type.getValue() ), ReplicatedLayout::getSchemaHash<T>() ); // 표가 1 ~ 255 를 지킨다

@@ -23,7 +23,7 @@ namespace sw
     {
         struct UIBindingValueInternal
         {
-            /** @brief 종류 하나의 경로 필드 읽기 · 쓰기입니다(종류 이름은 `getEnumName`). @p owner 는 잎 프로퍼티를 가진 객체, @p value 는 잎 필드 주소, @p builtinIndex 는 잎의 내장 타입 자리입니다. */
+            /** @brief 종류 하나의 경로 필드 읽기 · 쓰기입니다(종류 이름은 `EnumNameCache::getEnumName`). @p owner 는 잎 프로퍼티를 가진 객체, @p value 는 잎 필드 주소, @p builtinIndex 는 잎의 내장 타입 자리입니다. */
             struct TypeOps
             {
                 bool _bScalar;  ///< 수 · 불리언으로 읽는 값(수 칸에 쓸 수 있다)

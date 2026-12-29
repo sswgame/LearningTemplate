@@ -162,7 +162,7 @@ namespace sw
                     const uint64 bytes = pProfiler->getStats( tags[index] )._currentAllocatedBytes;
                     if ( bytes == 0 )
                         break;
-                    writer.addLineFormat( getMemoryTagName( tags[index] ), "%.1f MB", DebugHUDSectionWriter::toMegabytes( bytes ) );
+                    writer.addLineFormat( Memory::getMemoryTagName( tags[index] ), "%.1f MB", DebugHUDSectionWriter::toMegabytes( bytes ) );
                 }
             }
 
@@ -264,20 +264,20 @@ namespace sw
                     writer.addLine( "scenario", status._scenarioName );
                 writer.addLineFormat( "step", "%# %#", status._stepNumber, status._stepType.empty() ? "-" : status._stepType.c_str() );
                 const bool bRunning = status._result == AutomationResult::Running;
-                const bool bGood    = isPassedOrSkipped( status._result );
+                const bool bGood    = AutomationRunResult::isPassedOrSkipped( status._result );
                 // 진행 중의 실패는 이미 적혀 끝에서 Failed 가 된다 — 진행 중이어도 경고색이다.
                 const bool bWarn = ( bRunning == false && bGood == false ) || status._failureCount > 0;
-                writer.addLine( "state", bRunning ? "running" : getEnumName( status._result ), bWarn ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
+                writer.addLine( "state", bRunning ? "running" : EnumNameCache::getEnumName( status._result ), bWarn ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
                 // 끝난 단계는 판정 값 한 줄(종류 · 까닭)을 낸다 — 끝 줄 · 보고와 같은 값이다.
                 if ( bRunning == false && status._resultLine.empty() == false )
-                    writer.addLine( "result", FormatString::truncateWithEllipsis( status._resultLine, kFailureLineBytes ), bGood ? DebugHUDLineStyle::Neutral : DebugHUDLineStyle::Warning );
+                    writer.addLine( "result", StringUtil::truncateWithEllipsis( status._resultLine, kFailureLineBytes ), bGood ? DebugHUDLineStyle::Neutral : DebugHUDLineStyle::Warning );
                 if ( status._failureCount > 0 )
                 {
                     // 첫 실패 줄만 — HUD 한 줄 폭에 맞춰 자른다(전문은 로그 · 보고에 있다).
                     StringBuilder<constant::buffer::kMax256> failureBuilder;
                     failureBuilder.appendFormat( "%# - %#", status._failureCount, status._firstFailure.c_str() );
                     const string failure = failureBuilder.toString();
-                    writer.addLine( "failures", FormatString::truncateWithEllipsis( failure, kFailureLineBytes ), DebugHUDLineStyle::Warning );
+                    writer.addLine( "failures", StringUtil::truncateWithEllipsis( failure, kFailureLineBytes ), DebugHUDLineStyle::Warning );
                 }
                 // 진행 중에는 모은 Warning · Error 수(허용 판정 전 — 중립), 끝나면 로그 게이트가 처리하지 않은 줄 수(있으면 경고색).
                 const bool                             bUnhandledLog = bRunning == false && status._warningErrorCount > 0;
@@ -287,13 +287,13 @@ namespace sw
                 writer.addLineFormat( "frame", "%#", status._frame );
                 if ( status._previousStageName.empty() == false )
                 {
-                    const bool                               bPreviousGood = isPassedOrSkipped( status._previousStageResult );
+                    const bool                               bPreviousGood = AutomationRunResult::isPassedOrSkipped( status._previousStageResult );
                     StringBuilder<constant::buffer::kMax256> previousBuilder;
-                    previousBuilder.appendFormat( "%# %#", status._previousStageName.c_str(), getEnumName( status._previousStageResult ) );
+                    previousBuilder.appendFormat( "%# %#", status._previousStageName.c_str(), EnumNameCache::getEnumName( status._previousStageResult ) );
                     if ( bPreviousGood == false && status._previousStageResultLine.empty() == false )
                         previousBuilder.appendFormat( ": %#", status._previousStageResultLine.c_str() );
                     const string previous = previousBuilder.toString();
-                    writer.addLine( "previous", FormatString::truncateWithEllipsis( previous, kFailureLineBytes ), bPreviousGood ? DebugHUDLineStyle::Neutral : DebugHUDLineStyle::Warning );
+                    writer.addLine( "previous", StringUtil::truncateWithEllipsis( previous, kFailureLineBytes ), bPreviousGood ? DebugHUDLineStyle::Neutral : DebugHUDLineStyle::Warning );
                 }
             }
 
@@ -349,18 +349,18 @@ namespace sw
                 {
                     const string_view                      name = stats._agentType.empty() ? string_view( "default" ) : string_view( stats._agentType.c_str() );
                     fixed_string<constant::buffer::kMax64> label;
-                    formatTruncated( label, "%# tiles", name );
+                    formatstring( label, "%# tiles", name );
                     writer.addLineFormat( label, "%# / %# loaded, %# loading", stats._loadedTileCount, stats._streamTileCount, stats._loadingTileCount );
                     if ( stats._failedTileCount > 0 )
                     {
                         fixed_string<constant::buffer::kMax32> failedCount;
-                        formatTruncated( label, "%# failed tiles", name );
+                        formatstring( label, "%# failed tiles", name );
                         formatstring( failedCount, "%#", static_cast<uint64>( stats._failedTileCount ) );
                         writer.addLine( label, failedCount, DebugHUDLineStyle::Warning );
                     }
-                    formatTruncated( label, "%# clusters", name );
+                    formatstring( label, "%# clusters", name );
                     writer.addLineFormat( label, "%# nodes, %# edges", stats._clusterCount, stats._clusterEdgeCount );
-                    formatTruncated( label, "%# routes", name );
+                    formatstring( label, "%# routes", name );
                     writer.addLineFormat( label, "%# coarse, %# virtual, %# replans", stats._coarseRouteAgentCount, stats._virtualAgentCount, stats._replanCount );
                 }
                 writer.addLineFormat( "path requests waiting", "%#", navigation.getPendingPathRequestCount() );

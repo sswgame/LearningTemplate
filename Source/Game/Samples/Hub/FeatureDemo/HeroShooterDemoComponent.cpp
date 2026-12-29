@@ -310,7 +310,7 @@ namespace sw
         _heroText = seats.toString();
 
         StringBuilder<constant::buffer::kMax128> text;
-        text.appendFormat( "%# %# tier %#", getEnumName( _publicEvent.getPhase() ), _publicEvent.getProgress(),
+        text.appendFormat( "%# %# tier %#", EnumNameCache::getEnumName( _publicEvent.getPhase() ), _publicEvent.getProgress(),
                            _publicEvent.computeRewardTier( _eventRules, 0 ) );
         _eventText = text.toString();
 
@@ -342,7 +342,7 @@ namespace sw
         bool                                     bAnyDowned = false;
         for ( const HeroSeatLife& life : _seatLives )
         {
-            lives.appendFormat( "%#%#:%#", lives.size() > 0 ? " " : "", getEnumText( life._health.getState() ), life._reviveCharge );
+            lives.appendFormat( "%#%#:%#", lives.size() > 0 ? " " : "", EnumNameCache::getEnumText( life._health.getState() ), life._reviveCharge );
             bAnyDowned = bAnyDowned || life._health.isDowned();
         }
         _lifeText = lives.toString();

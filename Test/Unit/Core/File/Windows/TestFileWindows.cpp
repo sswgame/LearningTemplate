@@ -104,7 +104,7 @@ namespace
 /** @brief [FileWindowsTest] 정션은 링크다 — 지우면 정션만 사라지고 대상 폴더 안은 남는다. 대상이 없어진 정션도 지워진다. */
 SW_TEST_CASE( FileWindowsTest, RemovingAJunctionKeepsTheTarget )
 {
-    const sw::AbsolutePath root   = sw::test::makeScratchPath( "junction" );
+    const sw::AbsolutePath root   = sw::test::TestRunner::makeScratchPath( "junction" );
     const sw::AbsolutePath target = root.join( "target" );
     const sw::AbsolutePath link   = root.join( "link" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( target ).has_value() );
@@ -128,7 +128,7 @@ SW_TEST_CASE( FileWindowsTest, RemovingAJunctionKeepsTheTarget )
  */
 SW_TEST_CASE( FileWindowsTest, MissingPathUnderAJunctionToOutsideIsNotInside )
 {
-    const sw::AbsolutePath root    = sw::test::makeScratchPath( "junctionoutside" );
+    const sw::AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "junctionoutside" );
     const sw::AbsolutePath folder  = root.join( "allowed" );
     const sw::AbsolutePath outside = root.join( "outside" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( folder ).has_value() );
@@ -159,7 +159,7 @@ SW_TEST_CASE( FileWindowsTest, MissingPathUnderAJunctionToOutsideIsNotInside )
  */
 SW_TEST_CASE( FileWindowsTest, SwappingAJunctionAfterTheCheckKeepsChangesInside )
 {
-    const sw::AbsolutePath root    = sw::test::makeScratchPath( "junctionswap" );
+    const sw::AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "junctionswap" );
     const sw::AbsolutePath inside  = root.join( "inside" );
     const sw::AbsolutePath outside = root.join( "outside" );
     const sw::AbsolutePath link    = root.join( "link" );
@@ -198,7 +198,7 @@ SW_TEST_CASE( FileWindowsTest, SwappingAJunctionAfterTheCheckKeepsChangesInside 
  */
 SW_TEST_CASE( FileWindowsTest, ResolvedJunctionFolderKeepsItsRealPath )
 {
-    const sw::AbsolutePath root    = sw::test::makeScratchPath( "junctionguard" );
+    const sw::AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "junctionguard" );
     const sw::AbsolutePath content = root.join( "content" );
     const sw::AbsolutePath other   = root.join( "other" );
     const sw::AbsolutePath guarded = root.join( "guarded" ); // 지킬 폴더 — `content` 를 가리키는 정션
@@ -227,7 +227,7 @@ SW_TEST_CASE( FileWindowsTest, ResolvedJunctionFolderKeepsItsRealPath )
  */
 SW_TEST_CASE( FileWindowsTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInside )
 {
-    const sw::AbsolutePath root    = sw::test::makeScratchPath( "heldmove" );
+    const sw::AbsolutePath root    = sw::test::TestRunner::makeScratchPath( "heldmove" );
     const sw::AbsolutePath inside  = root.join( "inside" );
     const sw::AbsolutePath moved   = root.join( "moved" );
     const sw::AbsolutePath outside = root.join( "outside" );
@@ -263,7 +263,7 @@ SW_TEST_CASE( FileWindowsTest, MovingTheHeldFolderAfterTheCheckKeepsChildOpsInsi
  */
 SW_TEST_CASE( FileWindowsTest, RemovingADirectorySymlinkKeepsTheTarget )
 {
-    const sw::AbsolutePath root   = sw::test::makeScratchPath( "symlink" );
+    const sw::AbsolutePath root   = sw::test::TestRunner::makeScratchPath( "symlink" );
     const sw::AbsolutePath target = root.join( "target" );
     const sw::AbsolutePath link   = root.join( "link" );
     SW_REQUIRE_TRUE( sw::FileUtil::ensureFolderExists( target ).has_value() );
@@ -299,7 +299,7 @@ SW_TEST_CASE( FileWindowsTest, ProcessUsesUTF8AnsiCodePage )
  */
 SW_TEST_CASE( FileWindowsTest, LongPathBeyondMaxPathIsWrittenAndRead )
 {
-    sw::string dir = sw::test::makeScratchPath( "SwLongPathRoot" ).str();
+    sw::string dir = sw::test::TestRunner::makeScratchPath( "SwLongPathRoot" ).str();
     while ( dir.size() < 300 )
     {
         dir += "/segment_padding_for_long_path";
@@ -317,7 +317,7 @@ SW_TEST_CASE( FileWindowsTest, LongPathBeyondMaxPathIsWrittenAndRead )
     SW_EXPECT_TRUE( sw::PlatformFileUtil::toWindowsFilePath( "C:/short/x.txt" ) == sw::wstring( L"C:\\short\\x.txt" ) );
 
     // 접두는 들어가는 쪽 표기다 — 나오는 경로에는 없어 짧은 폴더 아래의 긴 파일도 그 폴더 안으로 판정된다.
-    const sw::AbsolutePath shortRoot = sw::test::makeScratchPath( "SwLongPathRoot" );
+    const sw::AbsolutePath shortRoot = sw::test::TestRunner::makeScratchPath( "SwLongPathRoot" );
     sw::string             relativePath;
     SW_REQUIRE_TRUE( sw::FileUtil::tryMakeRelativePath( shortRoot, filePath, relativePath ) );
     SW_EXPECT_EQUAL( filePath.str().substr( shortRoot.str().size() + 1 ), sw::PathUtil::normalizeSeparators( relativePath ) );
@@ -329,7 +329,7 @@ SW_TEST_CASE( FileWindowsTest, LongPathBeyondMaxPathIsWrittenAndRead )
  */
 SW_TEST_CASE( FileWindowsTest, PathQueriesBeyond4096CharactersSucceed )
 {
-    sw::string dir = sw::test::makeScratchPath( "SwVeryLongPathRoot" ).str();
+    sw::string dir = sw::test::TestRunner::makeScratchPath( "SwVeryLongPathRoot" ).str();
     while ( dir.size() < 4300 )
     {
         dir += "/segment_padding_for_a_path_longer_than_the_old_fixed_buffer";

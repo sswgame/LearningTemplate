@@ -32,14 +32,14 @@ namespace sw::editor
             static string formatDistanceRange( float64 minDistance, float64 maxDistance )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text, "%# .. %# m", Fmt( minDistance, Format().precision( 2 ) ), Fmt( maxDistance, Format().precision( 2 ) ) );
+                formatstring( text, "%.2f .. %.2f m", minDistance, maxDistance );
                 return text.toString();
             }
 
             static string formatFade( Duration fadeInSeconds, Duration fadeOutSeconds )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                formatstring( text, "in %# s / out %# s", Fmt( fadeInSeconds.toSeconds(), Format().precision( 2 ) ), Fmt( fadeOutSeconds.toSeconds(), Format().precision( 2 ) ) );
+                formatstring( text, "in %.2f s / out %.2f s", fadeInSeconds.toSeconds(), fadeOutSeconds.toSeconds() );
                 return text.toString();
             }
 
@@ -47,9 +47,9 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax128> text;
                 if ( low == high )
-                    formatTruncated( text, "%# %#", Fmt( low, Format().precision( 2 ) ), pUnit );
+                    formatstring( text, "%.2f %#", low, pUnit );
                 else
-                    formatTruncated( text, "%# .. %# %#", Fmt( low, Format().precision( 2 ) ), Fmt( high, Format().precision( 2 ) ), pUnit );
+                    formatstring( text, "%.2f .. %.2f %#", low, high, pUnit );
                 return text.toString();
             }
 
@@ -191,17 +191,17 @@ namespace sw::editor
             radius += ")";
             outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldRadius" ), radius } );
         }
-        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldContainer" ), string{ getEnumName( eventDesc._container ) } } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldContainer" ), string{ EnumNameCache::getEnumName( eventDesc._container ) } } );
         outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldClipCount" ), to_string( static_cast<uint32>( eventDesc._clips.size() ) ) } );
         outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldMaxInstances" ),
                                                eventDesc._maxInstances == 0 ? string{ "-" } : to_string( eventDesc._maxInstances ) } );
-        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldSteal" ), string{ getEnumName( eventDesc._steal ) } } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldSteal" ), string{ EnumNameCache::getEnumName( eventDesc._steal ) } } );
         outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldPriority" ), to_string( eventDesc._priority ) } );
-        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVirtual" ), string{ getEnumName( eventDesc._virtual ) } } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldVirtual" ), string{ EnumNameCache::getEnumName( eventDesc._virtual ) } } );
         outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldCooldown" ), Internal::formatRange( eventDesc._cooldown.toSecondsFloat32(), eventDesc._cooldown.toSecondsFloat32(), "s" ) } );
         outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldFade" ),
                                                Internal::formatFade( eventDesc._fadeIn, eventDesc._fadeOut ) } );
-        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldLoop" ), string{ getEnumName( eventDesc._loopMode ) } } );
+        outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldLoop" ), string{ EnumNameCache::getEnumName( eventDesc._loopMode ) } } );
         outRows.push_back( AudioEventFieldRow{ SW_LOCKEY( "EditorAudioEvents", "FieldParameterCount" ), to_string( static_cast<uint32>( eventDesc._parameterMaps.size() ) ) } );
     }
 
@@ -250,7 +250,7 @@ namespace sw::editor
         if ( seconds < 0.0f )
             return string{ SW_LOCKEY( "EditorAudioEvents", "RemainingLoop" ) };
         fixed_string<constant::buffer::kMax32> text;
-        formatstring( text, "%# s", Fmt( seconds, Format().precision( 2 ) ) );
+        formatstring( text, "%.2f s", seconds );
         return text.toString();
     }
 

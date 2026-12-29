@@ -15,7 +15,7 @@ namespace sw
     {
         // 이름이 고정이라 거절은 같은 이름을 다른 종류로 올린 조립 실수뿐이다 — 세지 않고 서지 않는다.
         if ( _pRejected == nullptr )
-            reportFatalError( "OnlinePushRelayLog could not register online_push_relay_rejected_total (the name is taken by another metric type)" );
+            FatalFormat::reportFatalError( "OnlinePushRelayLog could not register online_push_relay_rejected_total (the name is taken by another metric type)" );
     }
 
     void OnlinePushRelayLog::recordRejected( const OnlinePushRelay& relay, const utf8* pReason ) const
@@ -48,9 +48,9 @@ namespace sw
         Subscription subscription = NamedEntryRegistry<OnlinePushRelayEntry>::subscribeEntry( pEntry );
         if ( subscription.isActive() )
             return subscription;
-        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭으로 모든 구성에서 멈춘다(정적 초기화 중이라도 `reportFatalError` 는 표준 오류에 먼저 쓴다).
+        // 겹친 이름은 목록 정책이 이미 멈췄다. 남은 것은 이름 없는 항목이고 같은 까닭으로 모든 구성에서 멈춘다(정적 초기화 중이라도 `FatalFormat::reportFatalError` 는 표준 오류에 먼저 쓴다).
         // 이미 올라 있는 줄(`AlreadyPresent`)은 오지 않는다. 등록자는 항목의 멤버라 하나뿐이고, 다시 붙일 때는 앞 구독을 먼저 놓는다.
-        reportFatalError( "Online push relay entry could not be registered (missing name)" );
+        FatalFormat::reportFatalError( "Online push relay entry could not be registered (missing name)" );
     }
 
     bool OnlinePushRelayEntry::matches( const OnlinePushRelay& relay ) const

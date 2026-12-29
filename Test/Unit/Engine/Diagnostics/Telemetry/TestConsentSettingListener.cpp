@@ -30,7 +30,7 @@ SW_TEST_CASE( ConsentLinkTest, NotifiesAppliedValueOnly )
     SW_REQUIRE_TRUE( settings.loadSchemaFromDetachedText( kSchemaXML, "test" ) );
 
     vector<CrashReportConsent>      consents;
-    ConsentSettingListener<CrashReportConsent> link{ CrashReportSubsystem::kConsentSettingID, &parseCrashReportConsent, CrashReportConsent::Local,
+    ConsentSettingListener<CrashReportConsent> link{ CrashReportSubsystem::kConsentSettingID, &CrashReportSubsystem::parseCrashReportConsent, CrashReportConsent::Local,
                                           [&consents]( CrashReportConsent consent ) { consents.push_back( consent ); } };
     link.link( settings );
     SW_REQUIRE_TRUE( consents.size() == 1 );

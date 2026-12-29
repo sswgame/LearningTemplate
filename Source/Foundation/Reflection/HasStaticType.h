@@ -68,7 +68,7 @@ namespace sw
     template <typename T>
     inline constexpr bool HasFindCachedTypeInfo_v = HasFindCachedTypeInfo<T>::value;
 
-    /** @brief `castTo` · `isA` 가 쓰는 정적 타입 조회와 파생 검사입니다. */
+    /** @brief `TypeCastUtil::castTo` · `TypeCastUtil::isA` 가 쓰는 정적 타입 조회와 파생 검사입니다. */
     struct TypeCastUtil
     {
         /** @brief 조상 표가 없는 쪽이 있을 때의 파생 검사입니다(`TypeInfo::isDerivedFromSlow` — 표를 만들거나 부모를 따라간다). 둘 다 nullptr 이 아니어야 한다. */
@@ -104,77 +104,77 @@ namespace sw
             else
                 return nullptr;
         }
-    };
 
-    /**
-     * @brief To 의 TypeInfo 를 밖에서 받아 To* 로 캐스트합니다. 실패하면 nullptr 입니다. 조회 루프용입니다.
-     * @details 업캐스트(To 가 From 의 기반)는 컴파일 타임에 끝나 런타임 비용이 0 입니다. 다운캐스트는 `getTypeInfo()` 가
-     *          준 동적 타입의 조상 표를 한 번 봅니다(`TypeCastUtil::isTypeDerivedFrom`). 잠금 · 할당 · 이름 비교 · 걷기가 없습니다.
-     *          To 에 정적 타입이 없으면 pToType 은 무시되고, To 가 From 의 파생이면 검사 없이 내려갑니다(리플렉션 밖 타입의
-     *          규칙). 정적 타입 폴백은 `getTypeInfo()` 가 nullptr 일 때만 합니다. 동적 타입이 To 의 자손이 아니면
-     *          그보다 위인 정적 타입도 자손일 리 없기 때문입니다.
-     */
-    template <typename To, typename From>
-    To* castTo( From* pSource, [[maybe_unused]] const TypeInfo* pToType )
-    {
-        if constexpr ( std::is_same_v<To, From> || std::is_base_of_v<To, From> )
+        /**
+         * @brief To 의 TypeInfo 를 밖에서 받아 To* 로 캐스트합니다. 실패하면 nullptr 입니다. 조회 루프용입니다.
+         * @details 업캐스트(To 가 From 의 기반)는 컴파일 타임에 끝나 런타임 비용이 0 입니다. 다운캐스트는 `getTypeInfo()` 가
+         *          준 동적 타입의 조상 표를 한 번 봅니다(`TypeCastUtil::isTypeDerivedFrom`). 잠금 · 할당 · 이름 비교 · 걷기가 없습니다.
+         *          To 에 정적 타입이 없으면 pToType 은 무시되고, To 가 From 의 파생이면 검사 없이 내려갑니다(리플렉션 밖 타입의
+         *          규칙). 정적 타입 폴백은 `getTypeInfo()` 가 nullptr 일 때만 합니다. 동적 타입이 To 의 자손이 아니면
+         *          그보다 위인 정적 타입도 자손일 리 없기 때문입니다.
+         */
+        template <typename To, typename From>
+        static To* castTo( From* pSource, [[maybe_unused]] const TypeInfo* pToType )
         {
-            return pSource;
-        }
-        else if constexpr ( HasStaticType_v<To> == false )
-        {
-            if constexpr ( std::is_base_of_v<From, To> )
-                return static_cast<To*>( pSource );
+            if constexpr ( std::is_same_v<To, From> || std::is_base_of_v<To, From> )
+            {
+                return pSource;
+            }
+            else if constexpr ( HasStaticType_v<To> == false )
+            {
+                if constexpr ( std::is_base_of_v<From, To> )
+                    return static_cast<To*>( pSource );
+                else
+                    return nullptr;
+            }
             else
-                return nullptr;
+            {
+                if ( pSource == nullptr || pToType == nullptr )
+                    return nullptr;
+
+                // 동적 타입. 이름 캐시가 있으면 가상 호출 없이(Component), 없으면 가상 getTypeInfo() 로 얻는다.
+                const TypeInfo* pSourceType = nullptr;
+                if constexpr ( HasFindCachedTypeInfo_v<From> )
+                    pSourceType = pSource->getCachedTypeInfo();
+                else if constexpr ( HasGetTypeInfo_v<From> )
+                    pSourceType = pSource->getTypeInfo();
+                if ( pSourceType == nullptr )
+                    pSourceType = TypeCastUtil::findStaticType<From>();
+
+                // 파생 검사는 조상 표의 인라인 비교다(`TypeCastUtil::isTypeDerivedFrom`). 측정(2026-10-30, Release, 엔진 컴포넌트): 이 판 약 1.2–1.4 ns,
+                // `castTo<T>( p )` 약 2 ns(인라인 `StaticType()` 포함 — 처음 줄 밖 호출 셋일 때는 3.2 · 5.4 ns). 핫패스의 개별 캐스트에 써도 된다.
+                // "타입 T 인 것을 모두 돌기" 는 캐스트가 싸도 전체 수에 비례하므로 등록부(`PrimitiveRegistry` 등)를 쓴다.
+                if ( TypeCastUtil::isTypeDerivedFrom( pSourceType, pToType ) == false )
+                    return nullptr;
+                // C++ 상속이 없는 두 타입 사이를 주소 그대로 옮기면 다중 상속 교차 캐스트에서 오프셋이 틀린다. TypeInfo 가 파생이라 답해도 C++ 관계가 있어야 한다.
+                static_assert( std::is_void_v<From> || std::is_base_of_v<From, To>, "castTo needs To to derive from From in C++ - a cross cast between unrelated bases keeps the wrong address" );
+                return static_cast<To*>( pSource );
+            }
         }
-        else
+
+        /** @brief TypeInfo 상속 체인을 보고 To* 로 캐스트합니다. 실패하면 nullptr 입니다. 규칙은 위의 버전과 같습니다. */
+        template <typename To, typename From>
+        static To* castTo( From* pSource )
         {
-            if ( pSource == nullptr || pToType == nullptr )
-                return nullptr;
-
-            // 동적 타입. 이름 캐시가 있으면 가상 호출 없이(Component), 없으면 가상 getTypeInfo() 로 얻는다.
-            const TypeInfo* pSourceType = nullptr;
-            if constexpr ( HasFindCachedTypeInfo_v<From> )
-                pSourceType = pSource->getCachedTypeInfo();
-            else if constexpr ( HasGetTypeInfo_v<From> )
-                pSourceType = pSource->getTypeInfo();
-            if ( pSourceType == nullptr )
-                pSourceType = TypeCastUtil::findStaticType<From>();
-
-            // 파생 검사는 조상 표의 인라인 비교다(`TypeCastUtil::isTypeDerivedFrom`). 측정(2026-10-30, Release, 엔진 컴포넌트): 이 판 약 1.2–1.4 ns,
-            // `castTo<T>( p )` 약 2 ns(인라인 `StaticType()` 포함 — 처음 줄 밖 호출 셋일 때는 3.2 · 5.4 ns). 핫패스의 개별 캐스트에 써도 된다.
-            // "타입 T 인 것을 모두 돌기" 는 캐스트가 싸도 전체 수에 비례하므로 등록부(`PrimitiveRegistry` 등)를 쓴다.
-            if ( TypeCastUtil::isTypeDerivedFrom( pSourceType, pToType ) == false )
-                return nullptr;
-            // C++ 상속이 없는 두 타입 사이를 주소 그대로 옮기면 다중 상속 교차 캐스트에서 오프셋이 틀린다. TypeInfo 가 파생이라 답해도 C++ 관계가 있어야 한다.
-            static_assert( std::is_void_v<From> || std::is_base_of_v<From, To>, "castTo needs To to derive from From in C++ - a cross cast between unrelated bases keeps the wrong address" );
-            return static_cast<To*>( pSource );
+            if constexpr ( std::is_same_v<To, From> || std::is_base_of_v<To, From> )
+                return pSource;
+            else
+                return castTo<To>( pSource, TypeCastUtil::findStaticType<To>() );
         }
-    }
 
-    /** @brief TypeInfo 상속 체인을 보고 To* 로 캐스트합니다. 실패하면 nullptr 입니다. 규칙은 위의 버전과 같습니다. */
-    template <typename To, typename From>
-    To* castTo( From* pSource )
-    {
-        if constexpr ( std::is_same_v<To, From> || std::is_base_of_v<To, From> )
-            return pSource;
-        else
-            return castTo<To>( pSource, TypeCastUtil::findStaticType<To>() );
-    }
+        /** @brief TypeInfo 상속 체인을 보고 const To* 로 캐스트합니다. 실패하면 nullptr 입니다. */
+        template <typename To, typename From>
+        static const To* castTo( const From* pSource )
+        {
+            return castTo<To>( const_cast<From*>( pSource ) );
+        }
 
-    /** @brief TypeInfo 상속 체인을 보고 const To* 로 캐스트합니다. 실패하면 nullptr 입니다. */
-    template <typename To, typename From>
-    const To* castTo( const From* pSource )
-    {
-        return castTo<To>( const_cast<From*>( pSource ) );
-    }
-
-    /** @brief pSource가 To 타입이거나 To로부터 파생되었는지 검사합니다. */
-    template <typename To, typename From>
-    bool isA( const From* pSource )
-    {
-        return castTo<To>( pSource ) != nullptr;
-    }
+        /** @brief pSource가 To 타입이거나 To로부터 파생되었는지 검사합니다. */
+        template <typename To, typename From>
+        static bool isA( const From* pSource )
+        {
+            return castTo<To>( pSource ) != nullptr;
+        }
+    };
 
 } // namespace sw

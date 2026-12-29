@@ -24,10 +24,10 @@ namespace
         static UndoAssetRef roundTrip( const UndoAssetRef& value )
         {
             Archive archive;
-            writeUndoArgument( archive, value );
+            editor::UndoStep::writeUndoArgument( archive, value );
             Archive      reader( archive.getData(), archive.getSize() );
             UndoAssetRef loaded;
-            SW_EXPECT_TRUE( readUndoArgument( reader, loaded ) );
+            SW_EXPECT_TRUE( editor::UndoStep::readUndoArgument( reader, loaded ) );
             return loaded;
         }
     };

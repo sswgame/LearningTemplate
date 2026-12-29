@@ -17,7 +17,7 @@
 
 namespace sw
 {
-    /** @brief 성장 기록 한 줄의 종류입니다. 이름은 리플렉션이 준다(`getEnumName`). */
+    /** @brief 성장 기록 한 줄의 종류입니다. 이름은 리플렉션이 준다(`EnumNameCache::getEnumName`). */
     ENUM()
     enum class GrowthEventType : uint8
     {

@@ -9,6 +9,7 @@
 
 #include "Engine/Base/EngineMinimal.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingLayout.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
 
 namespace sw
@@ -45,6 +46,16 @@ namespace sw
 
         /// @brief 계약 테이블입니다. 예약 리소스 모두를 담습니다(테스트와 문서용).
         static const vector<ShaderReservedBinding>& getReservedBindings();
+
+        /** @brief GL 이 보고한 프래그먼트 · 결합 텍스처 유닛 수로 이 백엔드를 쓸 수 있는지 봅니다(OpenGLRHIDevice 초기화 — 단위 테스트가 같은 함수를 부른다). */
+        [[nodiscard]] static constexpr shaderslot::gl::TextureUnitCheck validateTextureUnits( int32 maxFragmentTextureUnit, int32 maxCombinedTextureUnit )
+        {
+            if ( maxCombinedTextureUnit < static_cast<int32>( shaderslot::gl::kCombinedTextureUnitCount ) )
+                return shaderslot::gl::TextureUnitCheck::Combined;
+            if ( maxFragmentTextureUnit < static_cast<int32>( shaderslot::gl::kFragmentTextureUnitBudget ) )
+                return shaderslot::gl::TextureUnitCheck::Fragment;
+            return shaderslot::gl::TextureUnitCheck::None;
+        }
     };
 
     /// @brief 예약 리소스가 한 백엔드에서 있어야 할 위치입니다. `_bDeclared == false` 면 그 백엔드에는 선언 자체가 없어야 합니다.

@@ -198,7 +198,7 @@ namespace sw
                 if ( bMissing || pReputation->isOpen() == false )
                     return false;
                 const FarmTendResult result = _state.tendAnimal( *pAnimal, pReputation->requireReputation(), *pBag, day, computeYield( LifeSkillType::Taming ) - 1 );
-                SW_LOG_INFO_ID( "FarmLife.Tended", "[Farm] %#: %#", spotID.c_str(), getEnumName( result ) );
+                SW_LOG_INFO_ID( "FarmLife.Tended", "[Farm] %#: %#", spotID.c_str(), EnumNameCache::getEnumName( result ) );
                 if ( result == FarmTendResult::Nothing )
                     return false;
                 gainLifeXP( LifeSkillType::Taming );
@@ -247,7 +247,7 @@ namespace sw
                 if ( pFair == nullptr || pState->getFlags().hasFlag( pFair->_flag ) )
                     return false;
                 const FarmFairResult result = FarmLifeState::enterFair( *pFair, _state._heldItem, *pBag, season, clock.getDayOfSeason(), clock.getWholeHour() );
-                SW_LOG_INFO_ID( "FarmLife.FairEntry", "[Farm] 품평회 %#: %#", spotID.c_str(), getEnumName( result ) );
+                SW_LOG_INFO_ID( "FarmLife.FairEntry", "[Farm] 품평회 %#: %#", spotID.c_str(), EnumNameCache::getEnumName( result ) );
                 if ( result != FarmFairResult::Won )
                     return false;
                 pState->getFlags().setFlag( pFair->_flag );
@@ -267,7 +267,7 @@ namespace sw
     {
         LifeSkillComponent* const pLifeSkill = findOnPlayerState<LifeSkillComponent>();
         if ( pLifeSkill != nullptr && pLifeSkill->gain( type, _lifeXPPerAction ) > 0 )
-            SW_LOG_INFO_ID( "FarmLife.LifeLevelUp", "[Farm] %# 생활 레벨 %#", getEnumName( type ), pLifeSkill->getLevel( type ) );
+            SW_LOG_INFO_ID( "FarmLife.LifeLevelUp", "[Farm] %# 생활 레벨 %#", EnumNameCache::getEnumName( type ), pLifeSkill->getLevel( type ) );
     }
 
     bool FarmLifeGameModeComponent::useMine( const hashed_string& spotID, int32 day, Inventory& bag )
@@ -345,7 +345,7 @@ namespace sw
         if ( bNoOwner || pReputation->isOpen() == false )
             return false;
         const FarmGiftResult result = _state.give( _pLife->getFamily(), *npc, _state._heldItem, pReputation->requireReputation(), *pBag, pState->getClock().getDay() );
-        SW_LOG_INFO_ID( "FarmLife.Gift", "[Farm] %# 에게 %#: %#", npc->c_str(), _state._heldItem.c_str(), getEnumName( result ) );
+        SW_LOG_INFO_ID( "FarmLife.Gift", "[Farm] %# 에게 %#: %#", npc->c_str(), _state._heldItem.c_str(), EnumNameCache::getEnumName( result ) );
         return result != FarmGiftResult::Refused;
     }
 

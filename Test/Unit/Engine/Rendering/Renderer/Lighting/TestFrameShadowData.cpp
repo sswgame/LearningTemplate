@@ -16,6 +16,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/GPUTestLight.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 
 SW_TEST_FILE_BEGIN( TestFrameShadowData )
 using namespace sw;
@@ -967,10 +968,10 @@ SW_TEST_CASE( ShadowSetupTest, DirectionalAndLocalShadowsUseSeparateTextures )
     // 그림자 역할은 첨부가 적은 `_role` 이 정한다(로드가 모든 첨부에 역할을 요구한다). 두 역할 글은 첨부 역할로 읽힌다.
     sw::EngineTextureRole directionalRole{ sw::EngineTextureRole::Invalid };
     sw::EngineTextureRole localRole{ sw::EngineTextureRole::Invalid };
-    SW_EXPECT_TRUE( sw::tryParseAttachmentRole( "ShadowMap", directionalRole ) && directionalRole == sw::EngineTextureRole::ShadowMap );
-    SW_EXPECT_TRUE( sw::tryParseAttachmentRole( "LocalShadowMap", localRole ) && localRole == sw::EngineTextureRole::LocalShadowMap );
+    SW_EXPECT_TRUE( sw::RenderPassInputSignature::tryParseAttachmentRole( "ShadowMap", directionalRole ) && directionalRole == sw::EngineTextureRole::ShadowMap );
+    SW_EXPECT_TRUE( sw::RenderPassInputSignature::tryParseAttachmentRole( "LocalShadowMap", localRole ) && localRole == sw::EngineTextureRole::LocalShadowMap );
     // 두 그림자 역할은 에뮬 엔진 칸도 따로 쓴다(셰이더의 g_<이름>Index 가 다른 칸에서 읽는다).
-    SW_EXPECT_TRUE( sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::ShadowMap ) != sw::shaderslot::emulated::getSlot( sw::EngineTextureRole::LocalShadowMap ) );
+    SW_EXPECT_TRUE( sw::RHITextureParameter( sw::EngineTextureRole::ShadowMap ).getEmulatedRegister() != sw::RHITextureParameter( sw::EngineTextureRole::LocalShadowMap ).getEmulatedRegister() );
 }
 
 /**

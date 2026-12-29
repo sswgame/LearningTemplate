@@ -20,7 +20,7 @@ SW_TEST_CASE( CollisionResponseEditModelTest, ResponseTextRoundTrips )
     for ( const CollisionResponse response : { CollisionResponse::Ignore, CollisionResponse::Overlap, CollisionResponse::Block } )
     {
         CollisionResponse parsed = response == CollisionResponse::Block ? CollisionResponse::Ignore : CollisionResponse::Block;
-        SW_EXPECT_TRUE( CollisionResponseEditModel::parseResponse( getEnumName( response ), parsed ) );
+        SW_EXPECT_TRUE( CollisionResponseEditModel::parseResponse( EnumNameCache::getEnumName( response ), parsed ) );
         SW_EXPECT_TRUE( parsed == response );
     }
     CollisionResponse parsed = CollisionResponse::Overlap;

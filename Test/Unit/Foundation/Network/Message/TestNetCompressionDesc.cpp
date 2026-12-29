@@ -226,7 +226,7 @@ SW_TEST_CASE( NetCompressionTest, InflatedFramesCountTowardTheTotalPendingBudget
         pair.step( 2 );
         for ( int32 index = 0; index < 16; ++index )
         {
-            SW_EXPECT_TRUE( isQueued( pair._client.sendMessage( pair._clientHandle, messageBytes.data(), 2000 ) ) );
+            SW_EXPECT_TRUE( IStreamTransport::isQueued( pair._client.sendMessage( pair._clientHandle, messageBytes.data(), 2000 ) ) );
         }
         (void)pair._serverTransport->pollIO( 0 );
         SW_EXPECT_EQUAL( 2, pair._server.poll( serverRecord ) );
@@ -258,7 +258,7 @@ SW_TEST_CASE( NetCompressionTest, InflatedFramesCountTowardTheTotalPendingBudget
         SW_EXPECT_LOG( "Stream.ClosedForError" );
         for ( const StreamConnectionHandle client : clients )
         {
-            SW_EXPECT_TRUE( isQueued( pair._client.sendMessage( client, messageBytes.data(), 4000 ) ) );
+            SW_EXPECT_TRUE( IStreamTransport::isQueued( pair._client.sendMessage( client, messageBytes.data(), 4000 ) ) );
         }
         for ( int32 round = 0; round < 3; ++round ) // 서버는 poll 하지 않고 전송만 돈다
         {

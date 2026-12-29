@@ -189,7 +189,7 @@ namespace sw::editor
             const GimmickNodeCategory categories[] = { GimmickNodeCategory::Trigger, GimmickNodeCategory::Operator, GimmickNodeCategory::Actuator };
             for ( const GimmickNodeCategory category : categories )
             {
-                ImGui::TextDisabled( "%s", getEnumName( category ) );
+                ImGui::TextDisabled( "%s", EnumNameCache::getEnumName( category ) );
                 for ( const GimmickNodeType* pType : GameInstanceSubsystem::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry().getTypes() )
                 {
                     const GimmickNodeType& type = *pType;
@@ -331,7 +331,7 @@ namespace sw::editor
         outTypes.clear();
         for ( size_t typeIndex = 0; typeIndex < registryTypes.size(); ++typeIndex )
         {
-            outTypes.push_back( EditorGraphNodeType{ registryTypes[typeIndex]->_name.c_str(), getEnumName( registryTypes[typeIndex]->_category ), static_cast<uint32>( typeIndex ) } );
+            outTypes.push_back( EditorGraphNodeType{ registryTypes[typeIndex]->_name.c_str(), EnumNameCache::getEnumName( registryTypes[typeIndex]->_category ), static_cast<uint32>( typeIndex ) } );
         }
     }
 
@@ -700,7 +700,7 @@ namespace sw::editor
         const expected<uint32> wireID = _model.addWire( fromNode, fromPort, toNode, toPort );
         if ( wireID.has_value() == false )
         {
-            _statusText = toString( wireID.error() );
+            _statusText = StringUtil::toString( wireID.error() );
             return;
         }
         commitEdit( "Add Gimmick Wire" );
@@ -711,7 +711,7 @@ namespace sw::editor
         const expected<void> renamed = _model.renameNode( nodeID, hashed_string( newID ) );
         if ( renamed.has_value() == false )
         {
-            _statusText = toString( renamed.error() );
+            _statusText = StringUtil::toString( renamed.error() );
             return;
         }
         commitEdit( "Rename Gimmick Node" );

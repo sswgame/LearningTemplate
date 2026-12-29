@@ -32,7 +32,7 @@ namespace sw
             {
                 if ( widget.getName().empty() == false )
                     widget.setName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( prefix, widget.getName().c_str() ) ) );
-                PanelWidget* pPanel = castTo<PanelWidget>( &widget );
+                PanelWidget* pPanel = TypeCastUtil::castTo<PanelWidget>( &widget );
                 if ( pPanel == nullptr )
                     return;
                 for ( uint32 index = 0; index < pPanel->getChildCount(); ++index )

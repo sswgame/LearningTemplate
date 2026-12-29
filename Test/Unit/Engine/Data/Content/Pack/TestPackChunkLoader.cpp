@@ -43,7 +43,7 @@ namespace
 SW_TEST_CASE( PackChunkLoaderTest, FetchThatNeverFinishesTimesOutAndGivesUp )
 {
     PackFolderScan scan;
-    scan._packsFolder             = test::makeScratchPath( "ChunkLoaderPacks" ); // 기동 팩 하나만 있다. 청크 팩은 모두 받아야 한다
+    scan._packsFolder             = test::TestRunner::makeScratchPath( "ChunkLoaderPacks" ); // 기동 팩 하나만 있다. 청크 팩은 모두 받아야 한다
     const AbsolutePath enginePack = scan._packsFolder.join( "engine" ).join( "engine.pack" );
     PackChunkManifest  manifest;
     SW_REQUIRE_TRUE( manifest.addChunk( PackChunkFiles{ "game_a.scene_one", { { "game_a.scene_one.0.pack" } } }, "test" ) );

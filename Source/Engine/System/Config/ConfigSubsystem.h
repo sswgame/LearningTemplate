@@ -78,7 +78,7 @@ namespace sw
         [[nodiscard]] static ConfigSource makeFromBaked( const utf8* pJSON, const utf8* pOverrideJSON = nullptr )
         {
             if ( pJSON == nullptr )
-                reportFatalError( "ConfigSource::makeFromBaked got no baked JSON (the generated constant is missing)" );
+                FatalFormat::reportFatalError( "ConfigSource::makeFromBaked got no baked JSON (the generated constant is missing)" );
             return ConfigSource( true, string(), string(), pJSON, pOverrideJSON );
         }
 

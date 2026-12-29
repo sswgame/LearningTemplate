@@ -22,16 +22,16 @@ namespace sw
         using Internal = VehicleLampInternal;
         uint32 flags   = 0;
         if ( _bDark )
-            flags |= toVehicleLampFlag( VehicleLamp::Headlight ) | toVehicleLampFlag( VehicleLamp::Tail );
+            flags |= VehicleLampInput::toVehicleLampFlag( VehicleLamp::Headlight ) | VehicleLampInput::toVehicleLampFlag( VehicleLamp::Tail );
 
         const bool bPullBack  = _throttle < -Internal::kInputDeadZone;
         const bool bForward   = _forwardSpeed > Internal::kMovingSpeed;
         const bool bBraking   = _brake > Internal::kInputDeadZone;
         const bool bSlowsDown = bPullBack && bForward;
         if ( bBraking || bSlowsDown )
-            flags |= toVehicleLampFlag( VehicleLamp::Brake );
+            flags |= VehicleLampInput::toVehicleLampFlag( VehicleLamp::Brake );
         if ( bPullBack && bForward == false )
-            flags |= toVehicleLampFlag( VehicleLamp::Reverse );
+            flags |= VehicleLampInput::toVehicleLampFlag( VehicleLamp::Reverse );
 
         int32      turn       = _turnIntent;
         const bool bSharp     = MathUtil::abs( _steer ) >= Internal::kTurnSteer;
@@ -40,9 +40,9 @@ namespace sw
         if ( bAutomatic && bSlow )
             turn = _steer > 0.0f ? 1 : -1;
         if ( turn < 0 || _bHazard )
-            flags |= toVehicleLampFlag( VehicleLamp::TurnLeft );
+            flags |= VehicleLampInput::toVehicleLampFlag( VehicleLamp::TurnLeft );
         if ( turn > 0 || _bHazard )
-            flags |= toVehicleLampFlag( VehicleLamp::TurnRight );
+            flags |= VehicleLampInput::toVehicleLampFlag( VehicleLamp::TurnRight );
         return flags;
     }
 } // namespace sw

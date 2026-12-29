@@ -126,7 +126,7 @@ namespace sw
         const SocialMood shownMood  = bHasMemory ? SocialMood::Annoyed : getMoodState();
         ItemStackList    shown;
         if ( shownMood != SocialMood::Neutral )
-            (void)shown.addItem( hashed_string( getEnumText( shownMood ) ), 1 );
+            (void)shown.addItem( hashed_string( EnumNameCache::getEnumText( shownMood ) ), 1 );
         pDisplay->setItems( shown );
     }
 } // namespace sw

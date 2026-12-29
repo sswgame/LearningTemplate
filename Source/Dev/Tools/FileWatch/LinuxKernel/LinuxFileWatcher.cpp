@@ -160,7 +160,7 @@ namespace sw
                 if ( errno == EINTR )
                     continue;
                 fixed_string<constant::buffer::kMax256> reason;
-                formatTruncated( reason, "poll 이 실패했다: %#", strerror( errno ) );
+                formatstring( reason, "poll 이 실패했다: %#", strerror( errno ) );
                 reportWatchLost( reason.view() );
                 _bIsWatching = false;
                 return;
@@ -200,7 +200,7 @@ namespace sw
                 if ( errno == EINTR )
                     continue;
                 fixed_string<constant::buffer::kMax256> reason;
-                formatTruncated( reason, "inotify read failed: %#", strerror( errno ) );
+                formatstring( reason, "inotify read failed: %#", strerror( errno ) );
                 reportWatchLost( reason.view() );
                 return false;
             }

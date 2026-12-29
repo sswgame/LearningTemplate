@@ -262,10 +262,10 @@ namespace sw
         Widget*   pEntry  = pScreen != nullptr ? pScreen->getTree().findWidgetByID( entry._widget ) : nullptr;
         if ( pEntry == nullptr )
             return; // 아직 기다리는 중이다
-        TextWidget* pMessage = castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kMessageName ) ) );
+        TextWidget* pMessage = TypeCastUtil::castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kMessageName ) ) );
         if ( pMessage != nullptr )
             pMessage->setText( entry._desc._text );
-        TextWidget* pCount = castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kCountName ) ) );
+        TextWidget* pCount = TypeCastUtil::castTo<TextWidget>( pEntry->findDescendant( getEntryWidgetName( entry._order, Internal::kCountName ) ) );
         if ( pCount != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> textBuilder;

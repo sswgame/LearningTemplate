@@ -13,7 +13,7 @@ namespace sw
         : _pAssetManager{ pAssetManager }
     {
         if ( _pAssetManager == nullptr )
-            reportFatalError( "AndroidAssetFileReader: the activity has no asset manager - packs in the APK cannot be read" );
+            FatalFormat::reportFatalError( "AndroidAssetFileReader: the activity has no asset manager - packs in the APK cannot be read" );
     }
 
     AsyncFileHandle AndroidAssetFileReader::open( string_view bundledName ) const

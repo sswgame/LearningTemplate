@@ -64,12 +64,6 @@ namespace sw::editor
             return static_cast<DXGI_FORMAT>( TextureImportFormatTable::getDXGIFormat( format, bSRGB ) );
         }
 
-        /** @brief DirectXTex 함수가 돌려준 @p hr 의 로그 표기(8 자리 16 진)입니다. */
-        [[nodiscard]] FormattedValue<uint32> formatHResultInternal( HRESULT hr )
-        {
-            return Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() );
-        }
-
         /** @brief RGBA8 이미지 @p rawImage 를 빌려 형식 @p format 으로 읽는 DirectXTex 기본 이미지입니다(행 사이 틈 없음). */
         [[nodiscard]] DirectX::Image makeBaseImageInternal( RawImageData& rawImage, DXGI_FORMAT format )
         {
@@ -201,7 +195,7 @@ namespace sw::editor
             const HRESULT            hrSave = DirectX::SaveToDDSMemory( finalImage.GetImages(), finalImage.GetImageCount(), finalImage.GetMetadata(), saveFlags, fileBytes );
             if ( FAILED( hrSave ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.DirectXSaveToDDSMemoryFailedHr", "DirectX::SaveToDDSMemory failed (hr=0x%#) for %#", formatHResultInternal( hrSave ),
+                SW_LOG_ERROR_ID( "TextureImporter.DirectXSaveToDDSMemoryFailedHr", "DirectX::SaveToDDSMemory failed (hr=0x%08x) for %#", static_cast<uint32>( hrSave ),
                                  outputPath.str() );
                 return false;
             }
@@ -297,7 +291,7 @@ namespace sw::editor
             }
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.MipCoverageFailed", "Mip coverage scaling failed (hr=0x%#) for %#", formatHResultInternal( hr ), sourcePath );
+                SW_LOG_ERROR_ID( "TextureImporter.MipCoverageFailed", "Mip coverage scaling failed (hr=0x%08x) for %#", static_cast<uint32>( hr ), sourcePath );
                 return false;
             }
             return true;
@@ -419,7 +413,7 @@ namespace sw::editor
             }
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessFailed", "Normal roughness failed (hr=0x%#) for %#", formatHResultInternal( hr ), sourcePath.str() );
+                SW_LOG_ERROR_ID( "TextureImporter.NormalRoughnessFailed", "Normal roughness failed (hr=0x%08x) for %#", static_cast<uint32>( hr ), sourcePath.str() );
                 return false;
             }
             return true;
@@ -443,8 +437,8 @@ namespace sw::editor
                 const HRESULT hrResize = DirectX::Resize( baseImage, alignedWidth, alignedHeight, kMipFilterFlags, alignedImage );
                 if ( FAILED( hrResize ) )
                 {
-                    SW_LOG_ERROR_ID( "TextureImporter.BlockAlignResizeFailed", "DirectX::Resize to %#x%# failed (hr=0x%#) for %#", static_cast<uint32>( alignedWidth ), static_cast<uint32>( alignedHeight ),
-                                     formatHResultInternal( hrResize ), sourcePath );
+                    SW_LOG_ERROR_ID( "TextureImporter.BlockAlignResizeFailed", "DirectX::Resize to %#x%# failed (hr=0x%08x) for %#", static_cast<uint32>( alignedWidth ), static_cast<uint32>( alignedHeight ),
+                                     static_cast<uint32>( hrResize ), sourcePath );
                     return false;
                 }
                 SW_LOG_INFO_ID( "TextureImporter.BlockAlignResized", "%# is %#x%# - resampled to %#x%# for block compression", sourcePath, static_cast<uint32>( baseImage.width ),
@@ -455,8 +449,8 @@ namespace sw::editor
             const HRESULT hr = bGenerateMips ? DirectX::GenerateMipMaps( *pBaseImage, kMipFilterFlags, 0, outMipChain ) : outMipChain.InitializeFromImage( *pBaseImage );
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.FailedHrX", "%# failed (hr=0x%#) for %#", bGenerateMips ? "DirectX::GenerateMipMaps" : "DirectX::InitializeFromImage",
-                                 formatHResultInternal( hr ), sourcePath );
+                SW_LOG_ERROR_ID( "TextureImporter.FailedHrX", "%# failed (hr=0x%08x) for %#", bGenerateMips ? "DirectX::GenerateMipMaps" : "DirectX::InitializeFromImage",
+                                 static_cast<uint32>( hr ), sourcePath );
                 return false;
             }
             const bool bPreserveCoverage = bGenerateMips && rule._bPreserveMipCoverage == SW_TRUE;
@@ -487,7 +481,7 @@ namespace sw::editor
                 hr = BandCompressJob::compress( mipChain, targetFormat, compressFlags, pTaskManager, outFinalImage );
                 if ( FAILED( hr ) )
                 {
-                    SW_LOG_ERROR_ID( "TextureImporter.DirectXCompressFailedHr", "DirectX::Compress failed (hr=0x%#) for format %# (%#)", formatHResultInternal( hr ),
+                    SW_LOG_ERROR_ID( "TextureImporter.DirectXCompressFailedHr", "DirectX::Compress failed (hr=0x%08x) for format %# (%#)", static_cast<uint32>( hr ),
                                      static_cast<uint32>( targetFormat ), sourcePath );
                     return false;
                 }
@@ -504,7 +498,7 @@ namespace sw::editor
                                                                              outFinalImage );
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.DirectXConvertFailedHr", "DirectX::Convert failed (hr=0x%#) for format %# (%#)", formatHResultInternal( hr ),
+                SW_LOG_ERROR_ID( "TextureImporter.DirectXConvertFailedHr", "DirectX::Convert failed (hr=0x%08x) for format %# (%#)", static_cast<uint32>( hr ),
                                  static_cast<uint32>( targetFormat ), sourcePath );
                 return false;
             }
@@ -534,7 +528,7 @@ namespace sw::editor
             HRESULT               hr = DirectX::LoadFromHDRMemory( bytes.data(), bytes.size(), &metadata, sourceImage );
             if ( FAILED( hr ) )
             {
-                SW_LOG_ERROR_ID( "TextureImporter.DirectXLoadFromHDRMemoryFailedHr", "DirectX::LoadFromHDRMemory failed (hr=0x%#) for %#", formatHResultInternal( hr ),
+                SW_LOG_ERROR_ID( "TextureImporter.DirectXLoadFromHDRMemoryFailedHr", "DirectX::LoadFromHDRMemory failed (hr=0x%08x) for %#", static_cast<uint32>( hr ),
                                  sourcePath.str() );
                 return false;
             }
@@ -832,7 +826,7 @@ namespace sw::editor
         if ( bSRGB && srgbFormat.has_value() == false )
         {
             SW_LOG_ERROR_ID( "TextureImporter.VariantNoSRGBPair", "Texture format family '%#' picks %# which has no sRGB pair, but the rule reads the texture as sRGB: %#", family._name,
-                             getEnumName( familyFormat ), sourcePath.str() );
+                             EnumNameCache::getEnumName( familyFormat ), sourcePath.str() );
             return false;
         }
         const RHIFormat format = bSRGB ? *srgbFormat : familyFormat;
@@ -844,7 +838,7 @@ namespace sw::editor
         const optional<uint32> dxgiFormat = DDSFormat::findDXGIFormatOf( format );
         if ( dxgiFormat.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, getEnumName( format ), sourcePath.str() );
+            SW_LOG_ERROR_ID( "TextureImporter.VariantDDSFormat", "Texture format family '%#' picks %# which has no DDS number: %#", family._name, EnumNameCache::getEnumName( format ), sourcePath.str() );
             return false;
         }
         vector<uint8> payload;
@@ -902,7 +896,7 @@ namespace sw::editor
         const ImageContentType content = rawImage.classifyContent();
         if ( rule.isMismatchedContent( content ) )
         {
-            SW_LOG_WARNING_ID( "TextureImporter.TypeContentMismatch", ".meta 가 선언한 쓰임 %# 이 원본 내용과 어긋납니다 - 내용은 탄젠트 공간 노멀 맵%#: %#", getEnumName( rule._type ),
+            SW_LOG_WARNING_ID( "TextureImporter.TypeContentMismatch", ".meta 가 선언한 쓰임 %# 이 원본 내용과 어긋납니다 - 내용은 탄젠트 공간 노멀 맵%#: %#", EnumNameCache::getEnumName( rule._type ),
                                content == ImageContentType::NormalMap ? "입니다" : "이 아닙니다", sourcePath.str() );
         }
         return importTextureImage( rawImage, sourcePath, outputPath, rule, pTaskManager );

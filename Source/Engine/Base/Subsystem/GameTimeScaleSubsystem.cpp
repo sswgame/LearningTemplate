@@ -60,7 +60,7 @@ namespace sw
     void GameTimeScaleSubsystem::releasePauseRequest( uint64 reason )
     {
         if ( reason >= kGamePauseReasonCount )
-            reportFatalError( "GameTimeScaleSubsystem: pause subscription carries reason %# outside GamePauseReason", reason );
+            FatalFormat::reportFatalError( "GameTimeScaleSubsystem: pause subscription carries reason %# outside GamePauseReason", reason );
         releaseCount( _pauseRequestCounts[reason], "pause request" );
     }
 
@@ -71,7 +71,7 @@ namespace sw
         do
         {
             if ( current == 0 )
-                reportFatalError( "GameTimeScaleSubsystem: a %# is released more often than it was added", pWhat );
+                FatalFormat::reportFatalError( "GameTimeScaleSubsystem: a %# is released more often than it was added", pWhat );
         } while ( count.compare_exchange_weak( current, current - 1, std::memory_order_relaxed, std::memory_order_relaxed ) == false );
     }
 
@@ -108,7 +108,7 @@ namespace sw
 #if !defined( SW_DO_CHECKS )
         // 단언이 없는 구성에서도 적지 않은 값(-1)을 경과로 내보내지 않는다 — 음수 경과는 움직임을 조용히 멈추거나 거꾸로 돌린다.
         if ( _unscaledDeltaSeconds < 0.0f )
-            reportFatalError( "GameTimeScaleSubsystem::getUnscaledDeltaTime before setUnscaledDeltaTime (Engine::beginFrame or the test must set it)" );
+            FatalFormat::reportFatalError( "GameTimeScaleSubsystem::getUnscaledDeltaTime before setUnscaledDeltaTime (Engine::beginFrame or the test must set it)" );
 #endif
         return RealSeconds{ _unscaledDeltaSeconds };
     }

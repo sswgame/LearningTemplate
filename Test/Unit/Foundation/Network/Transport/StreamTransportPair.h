@@ -109,7 +109,7 @@ namespace sw::test
         template <typename TPredicate>
         bool runUntil( TPredicate&& predicate, int64 timeoutMilli = 10000 )
         {
-            return waitUntil( [this, &predicate]()
+            return TestRunner::waitUntil( [this, &predicate]()
             {
                 if ( predicate() )
                     return true;

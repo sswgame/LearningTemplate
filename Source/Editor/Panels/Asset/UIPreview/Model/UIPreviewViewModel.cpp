@@ -649,7 +649,7 @@ namespace sw::editor
     void UIPreviewViewModel::dropLayoutHandle( WidgetTree& tree, Widget& widget, const float2& point )
     {
         PanelWidget* pParent = widget.getParent();
-        if ( const BoxPanel* pBox = castTo<const BoxPanel>( pParent ) )
+        if ( const BoxPanel* pBox = TypeCastUtil::castTo<const BoxPanel>( pParent ) )
         {
             // 상자: 분리해 다시 끼운다 — 구조 편집이라 부모 번호와 자식 번호로 되돌린다.
             uint32 fromIndex{ 0 };
@@ -658,7 +658,7 @@ namespace sw::editor
                 reorderChild( UIPreviewLogic::findWidgetOrdinal( tree, pParent->getID() ).value(), fromIndex, toIndex ); // 트리 안 위젯의 부모라 늘 있다
             return;
         }
-        const GridPanel*    pGrid     = castTo<const GridPanel>( pParent );
+        const GridPanel*    pGrid     = TypeCastUtil::castTo<const GridPanel>( pParent );
         const PropertyInfo* pSlotProp = UIPreviewLogic::findWidgetProperty( widget, Widget::getLayoutSlotPropertyName().get() );
         if ( pGrid == nullptr || pSlotProp == nullptr )
             return;
@@ -903,7 +903,7 @@ namespace sw::editor
         _watchValues._widgetCount = static_cast<uint32>( _watchWidgets.size() );
         for ( const Widget* pWidget : _watchWidgets )
         {
-            const TextWidget* pText = castTo<const TextWidget>( pWidget );
+            const TextWidget* pText = TypeCastUtil::castTo<const TextWidget>( pWidget );
             if ( pText != nullptr )
             {
                 _watchValues._firstTextBytes = static_cast<uint32>( pText->getDisplayText().size() );

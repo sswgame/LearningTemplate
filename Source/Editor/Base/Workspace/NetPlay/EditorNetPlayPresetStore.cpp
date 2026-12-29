@@ -39,7 +39,7 @@ namespace sw::editor
             return EditorUserFileResult::Loaded;
         }
         // 깨진 사용자 파일은 치우고 새로 쓴다. 치우지 못했으면 경로를 비워 뒤이은 commitFile 이 그 파일을 덮지 못하게 한다.
-        if ( EditorUserFile::quarantineCorruptFile( filePath, toString( consistent.error() ) ) == false )
+        if ( EditorUserFile::quarantineCorruptFile( filePath, StringUtil::toString( consistent.error() ) ) == false )
         {
             _filePath = AbsolutePath{};
             return EditorUserFileResult::Failed;

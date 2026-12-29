@@ -118,7 +118,7 @@ namespace sw
         Tonemap,      ///< 노출을 거는 톤맵 패스(`RenderGraphPassDesc::usesTonemap`). 표시 부호화만 하는 패스는 노출을 걸지 않으므로 맞지 않는다.
     };
 
-    /** @brief 보기 모드 하나의 테이블 항목입니다. 셰이더 define, PSO 조정, 후처리가 한 항목에 들어 있습니다. 이름은 리플렉션 열거자 이름(`getEnumName`)이다. */
+    /** @brief 보기 모드 하나의 테이블 항목입니다. 셰이더 define, PSO 조정, 후처리가 한 항목에 들어 있습니다. 이름은 리플렉션 열거자 이름(`EnumNameCache::getEnumName`)이다. */
     struct SW_API RenderViewModeInfo
     {
         const utf8* _pShaderDefine{ nullptr };  ///< nullptr 이면 셰이더를 바꾸지 않는다(Lit, Wireframe). `.hlsl` 의 `#if defined(...)` 와 이름이 같아야 한다.

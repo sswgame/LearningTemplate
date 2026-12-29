@@ -227,7 +227,7 @@ namespace sw::editor
         if ( pSelected != nullptr )
         {
             _pendingPlayParams = *pSelected;
-            SW_LOG_INFO_ID( "NetPlay.MultiplayerPresetRestoredPlayer", "Multiplayer preset '%#' restored - %#, %# player(s)", _presetStore.getSelectedPresetName(), getEnumName( _pendingPlayParams._mode ), _pendingPlayParams._clientCount );
+            SW_LOG_INFO_ID( "NetPlay.MultiplayerPresetRestoredPlayer", "Multiplayer preset '%#' restored - %#, %# player(s)", _presetStore.getSelectedPresetName(), EnumNameCache::getEnumName( _pendingPlayParams._mode ), _pendingPlayParams._clientCount );
         }
         return SubsystemInitResult::Succeeded;
     }
@@ -452,7 +452,7 @@ namespace sw::editor
         const bool bNoClient = playParams._clientCount < 1 && _bReplayServer == false;
         if ( playParams._mode == EditorNetMode::Standalone || bNoClient )
         {
-            SW_LOG_WARNING_ID( "NetPlay.NetModePlayerNeeds", "Net mode %# with %# player(s) needs no processes - play in the editor instead", getEnumName( playParams._mode ), playParams._clientCount );
+            SW_LOG_WARNING_ID( "NetPlay.NetModePlayerNeeds", "Net mode %# with %# player(s) needs no processes - play in the editor instead", EnumNameCache::getEnumName( playParams._mode ), playParams._clientCount );
             return false;
         }
         // 프리셋 파일 · 명령은 바깥 입력이다 — 손으로 고친 수만큼 프로세스를 띄우지 않는다(위젯 · 명령줄 읽기와 같은 상한).
@@ -507,7 +507,7 @@ namespace sw::editor
         StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=127.0.0.1:%#", SW_GLOBAL_VARIABLE_NAME( gv_netConnectAddress ), _port );
         StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=1", SW_GLOBAL_VARIABLE_NAME( gv_standardInputCommands ) );
         StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_stateHashHistory ), kServerStateHashHistoryTicks );
-        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_framePacing ), getEnumName( FramePacingRequest::FullSpeed ) );
+        StringBuilder<>::emplaceFormatTo( clientArguments, "-%#=%#", SW_GLOBAL_VARIABLE_NAME( gv_framePacing ), EnumNameCache::getEnumName( FramePacingRequest::FullSpeed ) );
         clientArguments.insert( clientArguments.end(), userClientArguments.begin(), userClientArguments.end() );
         // 모든 프로세스가 같은 씬으로 시작한다 — 서버와 클라이언트가 다른 씬을 열면 복제할 것이 맞지 않는다.
         StringBuilder<constant::buffer::kMax256> sceneArgument;
@@ -571,7 +571,7 @@ namespace sw::editor
             requestStop(); // 띄운 프로세스는 끈다(거두기는 프레임마다 `update` 가 잇는다). 합칠 트레이스는 없다
             return false;
         }
-        SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStartedPlayer", "Multiplayer session started - %#, %# player(s), UDP port %#, traces %#", getEnumName( playParams._mode ), playParams._clientCount, _port,
+        SW_LOG_INFO_ID( "NetPlay.MultiplayerSessionStartedPlayer", "Multiplayer session started - %#, %# player(s), UDP port %#, traces %#", EnumNameCache::getEnumName( playParams._mode ), playParams._clientCount, _port,
                         _traceFolder.empty() ? string( "off" ) : _traceFolder.str() );
         return true;
     }

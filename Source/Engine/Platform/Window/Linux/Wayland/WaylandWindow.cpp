@@ -445,7 +445,7 @@ namespace sw
                     return;
                 pEntry->_position = int2{ x, y };
                 utf8 names[constant::buffer::kMax128]{};
-                formatTruncated( names, constant::buffer::kMax128, "%# %#", pMake != nullptr ? pMake : "", pModel != nullptr ? pModel : "" );
+                formatstring( names, constant::buffer::kMax128, "%# %#", pMake != nullptr ? pMake : "", pModel != nullptr ? pModel : "" );
                 pEntry->_name = names;
             }
 

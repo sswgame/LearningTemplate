@@ -1416,7 +1416,7 @@ namespace sw
         const LayoutReadResult result = LayoutSerializer::read( buffer.data(), static_cast<int32>( buffer.size() ), *this );
         if ( result != LayoutReadResult::Ok )
         {
-            SW_LOG_WARNING_ID( "FightingMatch.FightingRollbackStateRejected", "Fighting rollback state was rejected (%#) - the match keeps its current state", getEnumName( result ) );
+            SW_LOG_WARNING_ID( "FightingMatch.FightingRollbackStateRejected", "Fighting rollback state was rejected (%#) - the match keeps its current state", EnumNameCache::getEnumName( result ) );
             return false;
         }
         completeLoad();

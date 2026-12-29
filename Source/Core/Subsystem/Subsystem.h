@@ -27,12 +27,6 @@ namespace sw
         All  = 0xFF,
     };
 
-    /** @brief 두 마스크가 한 비트라도 겹치면 true 입니다(이 호스트에서 도는가). */
-    constexpr bool overlapsHostMask( SubsystemHostMask lhs, SubsystemHostMask rhs )
-    {
-        return ( static_cast<uint8>( lhs ) & static_cast<uint8>( rhs ) ) != 0;
-    }
-
     class Subsystem;
     struct SubsystemSimulationRestoreContext;
 
@@ -281,6 +275,12 @@ namespace sw
         static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::ScopeOnly;
         /** @brief 컬렉션이 넣을 때 붙인 형식의 `kSimulationState` 입니다. 선언하지 않은 형식(프로세스 수명)은 `Process` 종류다. 키가 엔진 · 게임 범위를 걸을 때 읽는다. */
         SubsystemSimulationState getSimulationState() const { return _simulationState; }
+
+        /** @brief 두 마스크가 한 비트라도 겹치면 true 입니다(이 호스트에서 도는가). */
+        static constexpr bool overlapsHostMask( SubsystemHostMask lhs, SubsystemHostMask rhs )
+        {
+            return ( static_cast<uint8>( lhs ) & static_cast<uint8>( rhs ) ) != 0;
+        }
 
     protected:
         /** @brief 한 형식이 여러 용도를 맡는 서브시스템(`DelegateSubsystem`)이 인스턴스의 할당 용도를 정합니다. 형식 상수 `kSubsystemMemoryTag` 보다 앞선다. */

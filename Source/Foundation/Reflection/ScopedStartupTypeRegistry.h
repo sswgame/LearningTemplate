@@ -23,7 +23,7 @@ namespace sw
     class SW_API ScopedStartupTypeRegistry
     {
     public:
-        /** @brief @p structFullyQualifiedNames 은 이 범위에서 읽고 쓸 구조체의 이름(`typeFullyQualifiedName<T>()`)입니다. 등록자가 없는 이름이면 멈춥니다. */
+        /** @brief @p structFullyQualifiedNames 은 이 범위에서 읽고 쓸 구조체의 이름(`ReflectTypeName::typeFullyQualifiedName<T>()`)입니다. 등록자가 없는 이름이면 멈춥니다. */
         ScopedStartupTypeRegistry( std::initializer_list<hashed_string> structFullyQualifiedNames );
         ~ScopedStartupTypeRegistry();
 

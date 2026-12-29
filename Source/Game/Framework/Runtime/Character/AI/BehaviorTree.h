@@ -59,7 +59,7 @@ namespace sw
     };
 #undef SW_BEHAVIOR_NODE_TYPE_ENUMERATOR
 
-    /** @brief 자식 규칙으로 가른 노드 종류의 분류입니다(`BehaviorTree::getCategory`). 이름은 에디터 노드 목록의 분류 글이고, 글(`getEnumText`)은 자식 수 규칙을 어긴 노드에 보인다. */
+    /** @brief 자식 규칙으로 가른 노드 종류의 분류입니다(`BehaviorTree::getCategory`). 이름은 에디터 노드 목록의 분류 글이고, 글(`EnumNameCache::getEnumText`)은 자식 수 규칙을 어긴 노드에 보인다. */
     ENUM()
     enum class BehaviorNodeCategory : uint8
     {

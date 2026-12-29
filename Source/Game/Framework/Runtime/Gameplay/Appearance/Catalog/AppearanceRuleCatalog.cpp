@@ -313,7 +313,7 @@ namespace sw
                         if ( bConflict )
                         {
                             context.addError( "Appearance.RuleConflict", "%#: rules '%#' and '%#' both %# '%#' differently at priority %# - give one a higher priority", source._path, lhs._id.c_str(), rhs._id.c_str(),
-                                              getEnumName( left._type ), left._target.empty() ? left._name.c_str() : left._target.c_str(), lhs._priority );
+                                              EnumNameCache::getEnumName( left._type ), left._target.empty() ? left._name.c_str() : left._target.c_str(), lhs._priority );
                         }
                     }
                 }

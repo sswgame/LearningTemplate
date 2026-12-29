@@ -173,10 +173,10 @@ namespace sw
         /** @brief 컴파일 요청 @p desc 의 바이너리 파일 이름(확장자 포함)입니다. 로드 · 리플렉션 매니페스트 조회가 쿠커와 같은 이름을 짓는 유일한 길이다. */
         [[nodiscard]] static string computeBinaryFileName( const ShaderCompileDesc& desc );
 
-        /** @brief 타깃 포맷의 바이너리 서브폴더 이름(쿠킹 테이블의 `shader_folder`)입니다. 모르는 값(`Count` · 범위 밖)은 `reportFatalError` 입니다. */
+        /** @brief 타깃 포맷의 바이너리 서브폴더 이름(쿠킹 테이블의 `shader_folder`)입니다. 모르는 값(`Count` · 범위 밖)은 `FatalFormat::reportFatalError` 입니다. */
         static string_view getSubfolderForFormat( RHIBackend format );
 
-        /** @brief 타깃 포맷에 해당하는 확장자(형식 표 `ShaderTargetFormatTable` 의 `_pExtension`)를 반환합니다. 모르는 값은 `reportFatalError` 입니다. */
+        /** @brief 타깃 포맷에 해당하는 확장자(형식 표 `ShaderTargetFormatTable` 의 `_pExtension`)를 반환합니다. 모르는 값은 `FatalFormat::reportFatalError` 입니다. */
         static string_view getExtensionForFormat( RHIBackend format );
 
         /** @brief 쿠킹 테이블의 셰이더 폴더 이름(`RHIBackendInfo::_pShaderFolder`)으로 RHIBackend 를 역으로 구합니다. 모르는 이름 · 빈 이름이면 비어 있습니다. */

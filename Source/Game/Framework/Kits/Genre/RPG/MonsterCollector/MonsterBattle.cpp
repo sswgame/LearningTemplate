@@ -564,7 +564,7 @@ namespace sw
             target._statusTurns = _random.nextInt( 1, getRules()._maxSleepTurns );
         else if ( status == MonsterStatus::Toxic )
             target._statusTurns = 1;
-        pushEvent( MonsterBattleEvent::Type::StatusApplied, targetPosition, static_cast<int32>( status ), hashed_string( getEnumName( status ) ) );
+        pushEvent( MonsterBattleEvent::Type::StatusApplied, targetPosition, static_cast<int32>( status ), hashed_string( EnumNameCache::getEnumName( status ) ) );
     }
 
     void MonsterBattle::applyStatChange( int32 targetPosition, MonsterStat stat, int32 stages )
@@ -575,7 +575,7 @@ namespace sw
         const int32 before = stage;
         stage              = MathUtil::clamp( stage + stages, kMinStage, kMaxStage );
         pushEvent( MonsterBattleEvent::Type::StatChanged, targetPosition, stage - before,
-                   hashed_string( getEnumName( stat ) ) );
+                   hashed_string( EnumNameCache::getEnumName( stat ) ) );
     }
 
     void MonsterBattle::applyDamage( int32 position, int32 amount, MonsterBattleEvent::Type type, const hashed_string& id, float32 multiplier )
@@ -730,7 +730,7 @@ namespace sw
                     statusDamage         = maxHP * counter / rules._toxicDivisor;
                 }
                 if ( statusDamage.has_value() )
-                    applyDamage( position, MathUtil::max( 1, *statusDamage ), MonsterBattleEvent::Type::StatusDamage, hashed_string( getEnumName( monster._status ) ) );
+                    applyDamage( position, MathUtil::max( 1, *statusDamage ), MonsterBattleEvent::Type::StatusDamage, hashed_string( EnumNameCache::getEnumName( monster._status ) ) );
             }
             if ( getActive( position ).isFainted() )
             {

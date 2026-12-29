@@ -79,7 +79,7 @@ namespace
             // 데이터가 쓰는 테스트 전용 태그다 — 엔진 태그 표에 없으므로 읽기 전에 선언한다.
             for ( const utf8* pTag : { "Weapon.Rifle", "Weapon.Shield", "Faction.Army", "Tidy" } )
             {
-                (void)test::declareTestTag( pTag );
+                (void)test::TestRunner::declareTestTag( pTag );
             }
             load( kSlotsXML );
             load( kVisualsXML );
@@ -150,7 +150,7 @@ SW_TEST_CASE( EquipmentSetCatalogTest, VariantDuplicatesAreRefused )
 // 태그 수 효과의 단계는 그 태그를 단 아이템을 받는 칸의 수를 넘지 못하고, 같은 태그의 <TagSet> 은 하나다.
 SW_TEST_CASE( EquipmentSetCatalogTest, TagSetTiersAreCheckedAgainstTheSlots )
 {
-    (void)test::declareTestTag( "EquipmentSetCatalogTest.Ember" );
+    (void)test::TestRunner::declareTestTag( "EquipmentSetCatalogTest.Ember" );
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
         <Item id="ember_helm" slot="Head" tags="EquipmentSetCatalogTest.Ember"/><Item id="ember_ring" slot="Ring" tags="EquipmentSetCatalogTest.Ember"/><Item id="blade" slot="MainHand"/>

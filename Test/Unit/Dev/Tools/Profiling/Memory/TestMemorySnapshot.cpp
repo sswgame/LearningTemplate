@@ -212,7 +212,7 @@ SW_TEST_CASE( MemorySnapshotTest, SheetTableSplitsBytesAndWritesUnderKoreanFolde
     SW_EXPECT_EQUAL( string( "0.004" ), table._rows[0][3] );
     SW_EXPECT_EQUAL( string( "1.000" ), MemorySnapshotExport::formatMegabytes( 1048576 ) );
 
-    const AbsolutePath folder = test::makeScratchPath( "메모리 내보내기" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "메모리 내보내기" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
     const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( snapshot, folder );
     SW_REQUIRE_TRUE( result.has_value() );
@@ -284,7 +284,7 @@ SW_TEST_CASE( MemorySnapshotTest, PolicyNeedsBothKeysInRange )
  */
 SW_TEST_CASE( MemorySnapshotTest, LatestFolderComparesSuffixNumbers )
 {
-    const AbsolutePath root = test::makeScratchPath( "LatestFolder" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "LatestFolder" );
     for ( const utf8* pName : { "20261216-101010", "20261216-101010-2", "20261216-101010-9", "20261216-101010-10" } )
     {
         SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( pName ) ).has_value() );

@@ -84,7 +84,7 @@ namespace sw::editor
             static void drawLevelChip( bool& bInOutEnabled, const utf8* pName, size_t count, const Color* pSignalColor, const utf8* pTooltip, const utf8* pMark )
             {
                 fixed_string<constant::buffer::kMax32> label;
-                formatTruncated( label, "%# (%#)", pName, static_cast<uint64>( count ) );
+                formatstring( label, "%# (%#)", pName, static_cast<uint64>( count ) );
                 bool bClicked = false;
                 {
                     ScopedEditorStyle textColor;
@@ -716,7 +716,7 @@ namespace sw::editor
         // (`<AllowLog>` 는 나와도 되는 줄일 뿐 기대한 줄이 아니라 경고색 그대로다). 언리얼 Automation 의 `AddExpectedError` 도 기대 오류를 로그 출력에서 따로 표시한다.
         const bool bScenarioDeclared = _pScenarioLogPolicy != nullptr &&
                                        _pScenarioLogPolicy->classify( entry._level, entry._pID != nullptr ? string_view{ entry._pID } : string_view{} ) == LogCheckResult::Declared;
-        consoleEntry._bExpected      = bScenarioDeclared || ( LogCheck::isCheckedLevel( entry._level ) && test::isExpectedLog( entry._pID ) );
+        consoleEntry._bExpected      = bScenarioDeclared || ( LogCheck::isCheckedLevel( entry._level ) && test::TestRunner::isExpectedLog( entry._pID ) );
         ScopedLock<mutex> lock{ _entriesMutex };
         if ( entry._level == LogLevel::Error && consoleEntry._bExpected == false )
             ++_errorSerial; // 오류 때 멈춤은 진짜 오류에만

@@ -88,7 +88,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         for ( const string& define : request._permutations )
         {
             fixed_string<constant::buffer::kMax512> message;
-            formatTruncated( message, "%# [%#] is cooked with the material tag %# - tags split no shader variant", request._shaderPath, request._entryPoint, define );
+            formatstring( message, "%# [%#] is cooked with the material tag %# - tags split no shader variant", request._shaderPath, request._entryPoint, define );
             SW_EXPECT_FALSE_MSG( MaterialPermutation::isMaterialTag( define ), message );
         }
         if ( request._shaderPath == "engine/shaders/lighting/gtao.hlsl" )
@@ -129,7 +129,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             const bool                              bHasPixel = ContainerUtil::containsIf( requests, [&request]( const ShaderCookRequest& other )
                                          { return other._stage == ShaderStage::Pixel && other._permutationHash == request._permutationHash && other._shaderPath == request._shaderPath; } );
             fixed_string<constant::buffer::kMax512> message;
-            formatTruncated( message, "%# depth variant of %# has no pixel shader request", passDefine, request._shaderPath );
+            formatstring( message, "%# depth variant of %# has no pixel shader request", passDefine, request._shaderPath );
             SW_EXPECT_TRUE_MSG( bHasPixel, message );
         }
         SW_EXPECT_TRUE( discardVariantCount > 0u ); // 불투명 머티리얼마다 등장 디더 변형을 굽는다(4 단계)
@@ -170,7 +170,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             {
                 const bool bMaterialDefine = StringUtil::startsWith( define, "MATERIAL_" ) && define != passTextureCountDefine;
                 fixed_string<constant::buffer::kMax512> message;
-                formatTruncated( message, "%# is cooked with the material define %# although the pass shader holds no material code", request._shaderPath, define );
+                formatstring( message, "%# is cooked with the material define %# although the pass shader holds no material code", request._shaderPath, define );
                 SW_EXPECT_FALSE_MSG( bMaterialDefine, message );
             }
         }
@@ -183,7 +183,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
         for ( uint32 quality = 0; quality < 3u; ++quality )
         {
             fixed_string<constant::buffer::kMax64> define;
-            formatTruncated( define, "MATERIAL_QUALITY=%#", quality );
+            formatstring( define, "MATERIAL_QUALITY=%#", quality );
             qualityRequestCounts[quality] += VectorUtil::contains( request._permutations, define.toString() ) ? 1u : 0u;
         }
         for ( const MeshPassDefine& meshPass : meshPassDefines )
@@ -192,7 +192,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
                 continue;
             opaqueListVariantCount += meshPass._pInfo->usesTransparentBatch() ? 0u : 1u;
             fixed_string<constant::buffer::kMax512> message;
-            formatTruncated( message, "%# is cooked for the pass define %# although that pass never draws this material's batch list", request._shaderPath, meshPass._define );
+            formatstring( message, "%# is cooked for the pass define %# although that pass never draws this material's batch list", request._shaderPath, meshPass._define );
             SW_EXPECT_TRUE_MSG( meshPass._pInfo->shouldDrawBatchListOf( &request._permutations ), message );
             // 8) 엔진 슬롯이 없는 종류의 변형은 출처 묶음마다 그 패스를 선언한 파이프라인이 있다.
             if ( meshPass._pInfo->hasEngineGraphicsSlot( true ) )
@@ -201,7 +201,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             for ( const ShaderCookRequest::OriginAssets& pOrigin : request._origins )
             {
                 const bool bFromPipeline = ContainerUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".xml" ); } );
-                formatTruncated( message, "%# with the pass define %# is cooked without a pipeline origin - no pipeline pass draws it", request._shaderPath, meshPass._define );
+                formatstring( message, "%# with the pass define %# is cooked without a pipeline origin - no pipeline pass draws it", request._shaderPath, meshPass._define );
                 SW_EXPECT_TRUE_MSG( bFromPipeline, message );
             }
         }
@@ -231,7 +231,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             bCooked = bCooked || request._shaderPath == normPath;
         }
         fixed_string<constant::buffer::kMax512> message;
-        formatTruncated( message, "%# (%#) is not in the shader cook requests", name, normPath );
+        formatstring( message, "%# (%#) is not in the shader cook requests", name, normPath );
         SW_EXPECT_TRUE_MSG( bCooked, message );
     }
     SW_EXPECT_TRUE( shaderFieldCount > 10u );
@@ -295,7 +295,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
             continue;
         ++materialRequestCount;
         fixed_string<constant::buffer::kMax512> message;
-        formatTruncated( message, "%# [%#] is requested for a material without %#", request._shaderPath, request._entryPoint, kMaterialTextureCountDefine );
+        formatstring( message, "%# [%#] is requested for a material without %#", request._shaderPath, request._entryPoint, kMaterialTextureCountDefine );
         SW_EXPECT_TRUE_MSG( MaterialPermutation::hasDefineName( request._permutations, kMaterialTextureCountDefine ), message );
     }
     SW_EXPECT_TRUE( materialRequestCount > 0u );

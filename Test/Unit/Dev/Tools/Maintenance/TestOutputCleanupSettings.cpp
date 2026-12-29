@@ -144,9 +144,9 @@ SW_TEST_CASE( OutputCleanupSettingsTest, FoldersOutsideOutputAndNegativeAgeAreRe
 SW_TEST_CASE( OutputCleanupTrashTest, EndedSessionTrashIsRemovedOnlyByTheClaimHolder )
 {
     using Access                        = OutputCleanupTestAccess;
-    const AbsolutePath trash            = test::makeScratchPath( ".Trash" );
-    const AbsolutePath sessionsRoot     = test::makeScratchPath( "Sessions" );
-    const AbsolutePath outsidePile      = test::makeScratchPath( "Outside/pile" );
+    const AbsolutePath trash            = test::TestRunner::makeScratchPath( ".Trash" );
+    const AbsolutePath sessionsRoot     = test::TestRunner::makeScratchPath( "Sessions" );
+    const AbsolutePath outsidePile      = test::TestRunner::makeScratchPath( "Outside/pile" );
     FileSession        live;
     FileSession        ended;
     SW_REQUIRE_TRUE( live.open( sessionsRoot ).has_value() );

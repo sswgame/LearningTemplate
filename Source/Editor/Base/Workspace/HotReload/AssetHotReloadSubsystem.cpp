@@ -300,7 +300,7 @@ namespace sw::editor
             return;
         Archive archive;
         archive.writeFormatHeader( AssetHotReloadSubsystemInternal::kPendingFormat );
-        writeUndoArgument( archive, paths );
+        editor::UndoStep::writeUndoArgument( archive, paths );
         store.store( AssetHotReloadSubsystemInternal::kPendingStoreKey, archive.releaseBytes() );
     }
 
@@ -311,7 +311,7 @@ namespace sw::editor
         if ( store.take( AssetHotReloadSubsystemInternal::kPendingStoreKey, bytes ) == false )
             return;
         Archive archive( bytes.data(), bytes.size() );
-        if ( archive.validateFormatHeader( AssetHotReloadSubsystemInternal::kPendingFormat ).has_value() == false || readUndoArgument( archive, outPaths ) == false )
+        if ( archive.validateFormatHeader( AssetHotReloadSubsystemInternal::kPendingFormat ).has_value() == false || editor::UndoStep::readUndoArgument( archive, outPaths ) == false )
         {
             outPaths.clear();
             SW_LOG_WARNING_ID( "AssetHotReloadSubsystem.PendingPathsUnreadable", "The changed files the previous editor instance left could not be read - they are handled when they change again" );

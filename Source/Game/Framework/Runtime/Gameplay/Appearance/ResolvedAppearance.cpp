@@ -126,7 +126,7 @@ namespace sw
             static void addTrace( ResolvedAppearance& outValue, AppearanceTraceStep step, const hashed_string& source, string_view format, Args&&... args )
             {
                 utf8 buffers[constant::buffer::kMax512];
-                formatTruncated( buffers, constant::buffer::kMax512, format, std::forward<Args>( args )... );
+                formatstring( buffers, constant::buffer::kMax512, format, std::forward<Args>( args )... );
                 AppearanceTraceEntry entry;
                 entry._step    = step;
                 entry._source  = source;
@@ -298,7 +298,7 @@ namespace sw
                     for ( const BodyChannelLayerDef& layer : entry._pVisual->_bodyChannels )
                     {
                         layers.push_back( layer );
-                        addTrace( outValue, AppearanceTraceStep::Output, entry._owner, "'%#' sets body channel '%#' (%# %#)", entry._pVisual->_id.c_str(), layer._name.c_str(), getEnumName( layer._blend ), layer._value );
+                        addTrace( outValue, AppearanceTraceStep::Output, entry._owner, "'%#' sets body channel '%#' (%# %#)", entry._pVisual->_id.c_str(), layer._name.c_str(), EnumNameCache::getEnumName( layer._blend ), layer._value );
                     }
                 }
                 if ( layers.empty() )
@@ -475,14 +475,14 @@ namespace sw
                         continue;
                     if ( rule._priority > decision._pRule->_priority )
                     {
-                        addTrace( outValue, AppearanceTraceStep::Rule, decision._pRule->_id, "%# overridden by rule '%#' (priority %# > %#)", getEnumName( action._type ), rule._id.c_str(),
+                        addTrace( outValue, AppearanceTraceStep::Rule, decision._pRule->_id, "%# overridden by rule '%#' (priority %# > %#)", EnumNameCache::getEnumName( action._type ), rule._id.c_str(),
                                   rule._priority, decision._pRule->_priority );
                         decision._pAction = &action;
                         decision._pRule   = &rule;
                     }
                     else
                     {
-                        addTrace( outValue, AppearanceTraceStep::Rule, rule._id, "%# overridden by rule '%#'", getEnumName( action._type ), decision._pRule->_id.c_str() );
+                        addTrace( outValue, AppearanceTraceStep::Rule, rule._id, "%# overridden by rule '%#'", EnumNameCache::getEnumName( action._type ), decision._pRule->_id.c_str() );
                     }
                     return;
                 }

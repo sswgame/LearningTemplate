@@ -215,7 +215,7 @@ namespace sw
     {
         // 스크래치는 칠하는 쪽이 소유해 넘기는 필수 값이다. 없으면 z 순서 패널을 칠할 수 없으므로 멈춘다.
         if ( context._pScratch == nullptr )
-            reportFatalError( "UIPaintContext::paint needs UIPaintContext::_pScratch - the painting owner must pass its scratch" );
+            FatalFormat::reportFatalError( "UIPaintContext::paint needs UIPaintContext::_pScratch - the painting owner must pass its scratch" );
         // 지난 순회 뒤 트리에 무효화가 하나도 없고 배율과 아틀라스도 그대로면 순회하지 않고 지난 목록을 낸다(멈춘 HUD 나 메뉴는 위젯 수와 무관하게 이어 붙이기 한 번으로 끝난다).
         const bool bReusePaintOutput = canReuseOutput( tree, context, outCanvas._targetSize );
         const bool bScaleChanged     = tree._paintUIScale != context._uiScale;
@@ -279,7 +279,7 @@ namespace sw
             // 모으기는 직렬이다 — 글 해석과 면 열기(`prepareTextLayout`)는 공유 상태를 고친다. 연 연쇄는 요청에 실려 본문이 글꼴 서비스에서 다시 찾지 않는다.
             for ( const UIPaintRepaintItem& item : pass._repaints )
             {
-                const TextWidget*   pText = castTo<TextWidget>( item._pWidget );
+                const TextWidget*   pText = TypeCastUtil::castTo<TextWidget>( item._pWidget );
                 UITextLayoutRequest request{};
                 if ( pText == nullptr || pText->prepareTextLayout( context, request ) == false )
                     continue;
@@ -316,7 +316,7 @@ namespace sw
         SW_PROFILE_SCOPE( "Job.UI.Paint.Glyphs" );
         for ( const UIPaintRepaintItem& item : pass._repaints )
         {
-            if ( const TextWidget* pText = castTo<TextWidget>( item._pWidget ) )
+            if ( const TextWidget* pText = TypeCastUtil::castTo<TextWidget>( item._pWidget ) )
                 pText->prepareGlyphs( context );
         }
     }

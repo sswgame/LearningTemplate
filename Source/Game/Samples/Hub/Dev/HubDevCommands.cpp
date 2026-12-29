@@ -167,7 +167,7 @@ namespace sw
                 if ( bKnownVerb == false || bWrongCount )
                     return DevCommandFailure::invalidArguments();
                 // join 의 게임 종류는 열거자 이름 그대로다(없으면 셰딩 카드 게임).
-                const optional<HubCardGameType> type = bJoin && arguments.size() > 1 ? tryParseEnum<HubCardGameType>( arguments[1] ) : optional<HubCardGameType>( HubCardGameType::Shedding );
+                const optional<HubCardGameType> type = bJoin && arguments.size() > 1 ? EnumNameCache::tryParseEnum<HubCardGameType>( arguments[1] ) : optional<HubCardGameType>( HubCardGameType::Shedding );
                 if ( type.has_value() == false )
                     return DevCommandFailure::invalidArguments();
                 HubCardTableComponent* const pTable = findTable();

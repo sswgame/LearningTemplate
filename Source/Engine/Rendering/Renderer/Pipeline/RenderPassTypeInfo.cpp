@@ -58,7 +58,7 @@ namespace sw
 
     void RenderPassTypeInfo::reportUnknownType( NameHash nameHash )
     {
-        reportFatalError( "패스 종류 표에 없는 종류 이름을 찾았다(이름 해시 %#) - 코드가 적은 이름의 오타이거나 로드 검증을 지나지 않은 패스 서술이다", nameHash );
+        FatalFormat::reportFatalError( "패스 종류 표에 없는 종류 이름을 찾았다(이름 해시 %#) - 코드가 적은 이름의 오타이거나 로드 검증을 지나지 않은 패스 서술이다", nameHash );
     }
 
     const DataPath* RenderPassTypeInfo::findDefaultShader( const EngineDefaultAssets& engineDefaultAssets ) const
@@ -302,8 +302,8 @@ namespace sw
             {
                 for ( const EngineTextureRole role : *pRoles )
                 {
-                    if ( isAttachmentRole( role ) == false )
-                        context.addError( "RenderPassTypeTable.RuleBroken", "패스 종류 '%#': 입력 계약의 역할 '%#' 은 첨부가 맡을 수 없는 칸이다", row._name, getEngineTextureRoleName( role ) );
+                    if ( RenderPassInputSignature::isAttachmentRole( role ) == false )
+                        context.addError( "RenderPassTypeTable.RuleBroken", "패스 종류 '%#': 입력 계약의 역할 '%#' 은 첨부가 맡을 수 없는 칸이다", row._name, RenderPassInputSignature::getEngineTextureRoleName( role ) );
                 }
             }
             // 일반 풀스크린 실행은 선언한 입력을 계약대로 건다.

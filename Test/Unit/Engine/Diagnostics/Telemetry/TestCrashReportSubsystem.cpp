@@ -34,8 +34,8 @@ namespace
 
         CrashReportSubsystemTest()
             : _service{}
-            , _crashFolder{ test::makeScratchPath( "crash" ) }
-            , _reportsFolder{ test::makeScratchPath( "reports" ) }
+            , _crashFolder{ test::TestRunner::makeScratchPath( "crash" ) }
+            , _reportsFolder{ test::TestRunner::makeScratchPath( "reports" ) }
         {
             (void)FileUtil::ensureFolderExists( _crashFolder );
             _service.initialize( _crashFolder, _reportsFolder, "current" );
@@ -312,7 +312,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, UnreadableFileKeepsTheReportAndCountsA
 SW_TEST_CASE_F( CrashReportSubsystemTest, LogFileOutsideTheCrashFolderIsNotBundled )
 {
     SW_EXPECT_LOG( "CrashReport.LogFileOutsideCrashFolder" );
-    const AbsolutePath outsideFolder = test::makeScratchPath( "outside" );
+    const AbsolutePath outsideFolder = test::TestRunner::makeScratchPath( "outside" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( outsideFolder ).has_value() );
     const AbsolutePath outsideFile = outsideFolder.join( "secret.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( outsideFile, "secret" ).has_value() );
@@ -455,11 +455,11 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, BrokenManifestIsReportedAndSkipped )
 SW_TEST_CASE( CrashReportSubsystemTest, ConsentTextParses )
 {
     CrashReportConsent consent = CrashReportConsent::Local;
-    SW_EXPECT_TRUE( parseCrashReportConsent( "send", consent ) );
+    SW_EXPECT_TRUE( CrashReportSubsystem::parseCrashReportConsent( "send", consent ) );
     SW_EXPECT_TRUE( consent == CrashReportConsent::Send );
-    SW_EXPECT_TRUE( parseCrashReportConsent( toString( CrashReportConsent::Ask ), consent ) );
+    SW_EXPECT_TRUE( CrashReportSubsystem::parseCrashReportConsent( CrashReportSubsystem::toString( CrashReportConsent::Ask ), consent ) );
     SW_EXPECT_TRUE( consent == CrashReportConsent::Ask );
-    SW_EXPECT_FALSE( parseCrashReportConsent( "yes", consent ) );
+    SW_EXPECT_FALSE( CrashReportSubsystem::parseCrashReportConsent( "yes", consent ) );
 }
 
 SW_TEST_FILE_END()

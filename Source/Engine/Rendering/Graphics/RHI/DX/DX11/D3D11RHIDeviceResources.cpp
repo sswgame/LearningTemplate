@@ -138,7 +138,7 @@ namespace sw
         bufferDesc.BindFlags = D3D11_BIND_CONSTANT_BUFFER;
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
-        if ( isHrSuccess( _device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer (constant buffer page)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer (constant buffer page)" ) == false )
             return nullptr;
         return storeBuffer( std::move( buffer ) );
     }
@@ -187,7 +187,7 @@ namespace sw
         bufferDesc.StructureByteStride = desc._elementSize;
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
-        if ( isHrSuccess( _device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
             return nullptr;
 
         // 그래픽스 VS/PS 가 StructuredBuffer 로 읽을 수 있도록 SRV 를 만들어 둔다 (GPUScene 인스턴스 버퍼 등).
@@ -220,7 +220,7 @@ namespace sw
         }
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
-        if ( isHrSuccess( _device->CreateBuffer( &bufferDesc, pInitData, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateBuffer( &bufferDesc, pInitData, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.CreateBufferFailedCreateIndirect", "createBuffer: failed to create the raw buffer (%# bytes, indirect args %#)", sizeBytes, bIndirectArgs );
             return nullptr;
@@ -288,7 +288,7 @@ namespace sw
         init.pSysMem = pData;
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
-        if ( isHrSuccess( _device->CreateBuffer( &bufferDesc, &init, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateBuffer( &bufferDesc, &init, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
             return nullptr;
 
         return storeBuffer( std::move( buffer ) );
@@ -321,7 +321,7 @@ namespace sw
         bufferDesc.StructureByteStride = desc._elementSize;
 
         Microsoft::WRL::ComPtr<ID3D11Buffer> buffer;
-        if ( isHrSuccess( _device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateBuffer( &bufferDesc, nullptr, buffer.GetAddressOf() ), "CreateBuffer" ) == false )
             return nullptr;
         return storeBuffer( std::move( buffer ) );
     }
@@ -339,7 +339,7 @@ namespace sw
         // 잠금은 Map 과 Unmap 호출에만 잡고 복사는 밖에서 한다(takeTextureReadback 과 같다). 부르는 쪽(`AsyncBufferReadback`)은 읽기가 끝날 때까지
         // 이 칸을 InFlight 로 두어 다음 복사의 목적지로 내주지 않으므로, 사이에 다른 스레드가 내는 즉시 컨텍스트 명령은 이 버퍼를 건드리지 않는다.
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        if ( isHrSuccess( D3D11RHIDeviceResourcesInternal::mapForRead( _immediateContext, pBuffer, mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( D3D11RHIDeviceResourcesInternal::mapForRead( _immediateContext, pBuffer, mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false )
             return false;
         Memory::copy( pDestination, mapped.pData, sizeBytes );
         D3D11RHIDeviceResourcesInternal::unmapRead( _immediateContext, pBuffer );
@@ -501,7 +501,7 @@ namespace sw
         stagingDesc.CPUAccessFlags       = D3D11_CPU_ACCESS_READ;
         stagingDesc.MiscFlags            = 0;
         D3D11RHIDevice::TextureReadbackRecord readback;
-        if ( isHrSuccess( _device->CreateTexture2D( &stagingDesc, nullptr, readback._staging.GetAddressOf() ), "CreateTexture2D" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateTexture2D( &stagingDesc, nullptr, readback._staging.GetAddressOf() ), "CreateTexture2D" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.SubmitTextureReadbackFailedCreateStaging", "submitTextureReadback: failed to create the staging texture (%#x%#)", outLayout._width, outLayout._height );
             return RHITransferSubmit::makeRejected();
@@ -574,7 +574,7 @@ namespace sw
         D3D11RHIDevice::TextureRecord record{};
         record._info = RHITextureInfo::fromDesc( desc );
 
-        if ( isHrSuccess( _device->CreateTexture2D( &textureDesc, nullptr, record._texture.GetAddressOf() ), "CreateTexture2D" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateTexture2D( &textureDesc, nullptr, record._texture.GetAddressOf() ), "CreateTexture2D" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.FailedCreateTexture2D", "Failed to create Texture2D (%#×%#).", desc._width, desc._height );
             return nullptr;
@@ -596,7 +596,7 @@ namespace sw
                 rtvDesc.Texture2DArray.FirstArraySlice = slice;
                 rtvDesc.Texture2DArray.ArraySize       = 1;
                 Microsoft::WRL::ComPtr<ID3D11RenderTargetView> rtv;
-                if ( isHrSuccess( _device->CreateRenderTargetView( record._texture.Get(), &rtvDesc, rtv.GetAddressOf() ), "CreateRenderTargetView" ) == false )
+                if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateRenderTargetView( record._texture.Get(), &rtvDesc, rtv.GetAddressOf() ), "CreateRenderTargetView" ) == false )
                 {
                     SW_LOG_ERROR_ID( "D3D11.FailedCreateRTVTexture2D", "Failed to create RTV for Texture2D (slice %#).", slice );
                     return nullptr;
@@ -620,7 +620,7 @@ namespace sw
                 dsvDesc.Texture2DArray.FirstArraySlice = slice;
                 dsvDesc.Texture2DArray.ArraySize       = 1;
                 Microsoft::WRL::ComPtr<ID3D11DepthStencilView> dsv;
-                if ( isHrSuccess( _device->CreateDepthStencilView( record._texture.Get(), &dsvDesc, dsv.GetAddressOf() ), "CreateDepthStencilView" ) == false )
+                if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateDepthStencilView( record._texture.Get(), &dsvDesc, dsv.GetAddressOf() ), "CreateDepthStencilView" ) == false )
                 {
                     SW_LOG_ERROR_ID( "D3D11.FailedCreateDSVTexture2D", "Failed to create DSV for Texture2D (slice %#).", slice );
                     return nullptr;
@@ -661,7 +661,7 @@ namespace sw
                     break;
                 }
             }
-            if ( isHrSuccess( _device->CreateShaderResourceView( record._texture.Get(), &srvDesc, record._srv.GetAddressOf() ), "CreateShaderResourceView" ) == false )
+            if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateShaderResourceView( record._texture.Get(), &srvDesc, record._srv.GetAddressOf() ), "CreateShaderResourceView" ) == false )
             {
                 SW_LOG_ERROR_ID( "D3D11.FailedCreateSRVTexture2D", "Failed to create SRV for Texture2D." );
                 return nullptr;
@@ -767,7 +767,7 @@ namespace sw
         }
 
         Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> uav;
-        if ( isHrSuccess( _device->CreateUnorderedAccessView( pResource, &uavDesc, uav.GetAddressOf() ), "CreateUnorderedAccessView" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateUnorderedAccessView( pResource, &uavDesc, uav.GetAddressOf() ), "CreateUnorderedAccessView" ) == false )
             return kInvalidDescriptorIndex;
 
         return registerUAVView( uav.Get(), RHIBindlessOwner{ buffer, 0 } );
@@ -781,7 +781,7 @@ namespace sw
 
         // 텍스처 UAV: bindComputeUAV( index, kComputeTextureUAV0 + 서수 ) 가 CSSetUnorderedAccessViews 로 바인딩한다.
         Microsoft::WRL::ComPtr<ID3D11UnorderedAccessView> uav;
-        if ( isHrSuccess( _device->CreateUnorderedAccessView( pRecord->_texture.Get(), nullptr, uav.GetAddressOf() ), "CreateUnorderedAccessView" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateUnorderedAccessView( pRecord->_texture.Get(), nullptr, uav.GetAddressOf() ), "CreateUnorderedAccessView" ) == false )
             return kInvalidDescriptorIndex;
 
         return registerUAVView( uav.Get(), RHIBindlessOwner{ 0, texture } );
@@ -808,31 +808,31 @@ namespace sw
         // 셰이더 객체를 만들지 못하면 PSO 도 만들지 않는다(핸들 0). 주의: 실패를 그릴 때 "PS 가 없으면 건너뛴다" 로 삼키면 원래 PS 가 없는
         // 깊이 전용 PSO(그림자, 깊이 프리패스)의 드로우까지 버려진다(bindGraphicsPipelineForDraw 참고).
         const vector<uint8>& vsBytecode            = stages._vertex._bytecode;
-        const bool           bShaderCreationFailed = isHrSuccess( _device->CreateVertexShader( vsBytecode.data(), vsBytecode.size(), nullptr, pso._vs.GetAddressOf() ), "CreateVertexShader" ) == false ||
+        const bool           bShaderCreationFailed = D3DInfoQueueUtil::isHrSuccess( _device->CreateVertexShader( vsBytecode.data(), vsBytecode.size(), nullptr, pso._vs.GetAddressOf() ), "CreateVertexShader" ) == false ||
                                                      ( stages._pixel.isPresent() &&
-                                                       isHrSuccess( _device->CreatePixelShader( stages._pixel._bytecode.data(), stages._pixel._bytecode.size(), nullptr, pso._ps.GetAddressOf() ), "CreatePixelShader" ) == false );
+                                                       D3DInfoQueueUtil::isHrSuccess( _device->CreatePixelShader( stages._pixel._bytecode.data(), stages._pixel._bytecode.size(), nullptr, pso._ps.GetAddressOf() ), "CreatePixelShader" ) == false );
         if ( bShaderCreationFailed )
         {
             SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateShaderCreateFailed", "createPipelineState: shader object creation failed '%#'", desc._vertexShaderPath.c_str() );
             return nullptr;
         }
         const bool bOptionalFailed =
-            ( stages._geometry.isPresent() && isHrSuccess( _device->CreateGeometryShader( stages._geometry._bytecode.data(), stages._geometry._bytecode.size(), nullptr, pso._gs.GetAddressOf() ), "CreateGeometryShader" ) == false ) ||
-            ( stages._hull.isPresent() && ( isHrSuccess( _device->CreateHullShader( stages._hull._bytecode.data(), stages._hull._bytecode.size(), nullptr, pso._hs.GetAddressOf() ), "CreateHullShader" ) == false ||
-                                            isHrSuccess( _device->CreateDomainShader( stages._domain._bytecode.data(), stages._domain._bytecode.size(), nullptr, pso._ds.GetAddressOf() ), "CreateDomainShader" ) == false ) );
+            ( stages._geometry.isPresent() && D3DInfoQueueUtil::isHrSuccess( _device->CreateGeometryShader( stages._geometry._bytecode.data(), stages._geometry._bytecode.size(), nullptr, pso._gs.GetAddressOf() ), "CreateGeometryShader" ) == false ) ||
+            ( stages._hull.isPresent() && ( D3DInfoQueueUtil::isHrSuccess( _device->CreateHullShader( stages._hull._bytecode.data(), stages._hull._bytecode.size(), nullptr, pso._hs.GetAddressOf() ), "CreateHullShader" ) == false ||
+                                            D3DInfoQueueUtil::isHrSuccess( _device->CreateDomainShader( stages._domain._bytecode.data(), stages._domain._bytecode.size(), nullptr, pso._ds.GetAddressOf() ), "CreateDomainShader" ) == false ) );
         if ( bOptionalFailed )
         {
             SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateOptionalStageFailed", "createPipelineState: optional stage create failed (%#)", desc._vertexShaderPath.c_str() );
             return nullptr;
         }
         pso._topology = stages._hull.isPresent() ? D3D11_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
-        // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX12 와 같은 함수, Vulkan · GL 도 같은 규칙).
+        // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`DXGIFormatRow::fillDXGIInputElements` — DX12 와 같은 함수, Vulkan · GL 도 같은 규칙).
         // 정점 입력이 없는 셰이더(SV_VertexID 로 정점을 만든다)는 빈 레이아웃이라 정점 버퍼 없이 그린다.
         D3D11_INPUT_ELEMENT_DESC inputElements[constant::render::kVertexAttributeCount]{};
-        const uint32             elementCount = fillDXGIInputElements<D3D11_INPUT_PER_VERTEX_DATA, D3D11_INPUT_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, inputElements );
+        const uint32             elementCount = DXGIFormatRow::fillDXGIInputElements<D3D11_INPUT_PER_VERTEX_DATA, D3D11_INPUT_PER_INSTANCE_DATA>( desc._meshVertexFormat, stages._consumedAttributeMask, inputElements );
         pso._vertexLayout                     = RHIVertexLayout{ stages._vertexSlotMask, desc._meshVertexFormat };
         if ( elementCount > 0 &&
-             isHrSuccess( _device->CreateInputLayout( inputElements, elementCount, vsBytecode.data(), vsBytecode.size(), pso._inputLayout.GetAddressOf() ), "CreateInputLayout" ) == false )
+             D3DInfoQueueUtil::isHrSuccess( _device->CreateInputLayout( inputElements, elementCount, vsBytecode.data(), vsBytecode.size(), pso._inputLayout.GetAddressOf() ), "CreateInputLayout" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateCreateInputLayoutFailed", "createPipelineState: CreateInputLayout failed '%#'", desc._vertexShaderPath.c_str() );
             return nullptr;
@@ -845,7 +845,7 @@ namespace sw
         // setScissorRect 를 부르지 않은 드로우는 지금과 같다(언리얼 D3D11 래스터라이저 상태와 같은 방식).
         rasterizerDesc.ScissorEnable = TRUE;
         // 상태 객체를 못 만들면 PSO 를 만들지 않는다(핸들 0). 빈 상태로 등록하면 앞 드로우의 래스터 · 블렌드 · 깊이 상태가 남아 그 상태로 그린다.
-        if ( isHrSuccess( _device->CreateRasterizerState( &rasterizerDesc, pso._rasterizerState.GetAddressOf() ), "CreateRasterizerState" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateRasterizerState( &rasterizerDesc, pso._rasterizerState.GetAddressOf() ), "CreateRasterizerState" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateCreateRasterizerStateFailed", "createPipelineState: CreateRasterizerState failed '%#'", desc._vertexShaderPath.c_str() );
             return nullptr;
@@ -863,8 +863,8 @@ namespace sw
             D3D11_DEPTH_STENCIL_DESC dsDesc{};
             RHIDxRenderState::fillDepthStencil( renderState, dsDesc );
             pso._stencilRef         = renderState._stencilRef;
-            const bool bStateFailed = isHrSuccess( _device->CreateBlendState( &blendDesc, pso._blendState.GetAddressOf() ), "CreateBlendState" ) == false ||
-                                      isHrSuccess( _device->CreateDepthStencilState( &dsDesc, pso._depthStencilState.GetAddressOf() ), "CreateDepthStencilState" ) == false;
+            const bool bStateFailed = D3DInfoQueueUtil::isHrSuccess( _device->CreateBlendState( &blendDesc, pso._blendState.GetAddressOf() ), "CreateBlendState" ) == false ||
+                                      D3DInfoQueueUtil::isHrSuccess( _device->CreateDepthStencilState( &dsDesc, pso._depthStencilState.GetAddressOf() ), "CreateDepthStencilState" ) == false;
             if ( bStateFailed )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateCreateBlendStateCreateDepthStencilStateFailed", "createPipelineState: CreateBlendState/CreateDepthStencilState failed '%#'", desc._vertexShaderPath.c_str() );
@@ -878,7 +878,7 @@ namespace sw
     RHIPipelineStateHandle D3D11RHIDevice::createComputePipelineStateNative( const RHICompiledShaderStage& computeStage, string_view label )
     {
         D3D11RHIDevice::D3D11PipelineStateRecord pso{};
-        if ( isHrSuccess( _device->CreateComputeShader( computeStage._bytecode.data(), computeStage._bytecode.size(), nullptr, pso._cs.GetAddressOf() ), "CreateComputeShader" ) == false )
+        if ( D3DInfoQueueUtil::isHrSuccess( _device->CreateComputeShader( computeStage._bytecode.data(), computeStage._bytecode.size(), nullptr, pso._cs.GetAddressOf() ), "CreateComputeShader" ) == false )
         {
             SW_LOG_ERROR_ID( "D3D11.CreateComputePipelineStateFailed", "createComputePipelineState: CreateComputeShader failed '%#'", label );
             return nullptr;

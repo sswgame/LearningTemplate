@@ -12,7 +12,7 @@
 
 namespace sw
 {
-    /** @brief 램프 종류입니다. 깃발은 `toVehicleLampFlag` 입니다. */
+    /** @brief 램프 종류입니다. 깃발은 `VehicleLampInput::toVehicleLampFlag` 입니다. */
     ENUM()
     enum class VehicleLamp : uint8
     {
@@ -23,12 +23,6 @@ namespace sw
         TurnLeft,      ///< 왼쪽 방향지시등(비상등이면 함께 켜진다)
         TurnRight,     ///< 오른쪽 방향지시등
     };
-
-    /** @brief 램프 하나의 깃발 비트입니다. */
-    [[nodiscard]] constexpr uint32 toVehicleLampFlag( VehicleLamp lamp )
-    {
-        return 1u << static_cast<uint32>( lamp );
-    }
 
     /** @struct VehicleLampInput @brief 램프를 정하는 값입니다. 운전 입력은 −1..1(앞 · 오른쪽이 +), 브레이크는 0..1 입니다. */
     struct VehicleLampInput
@@ -43,6 +37,12 @@ namespace sw
 
         /** @brief 켜야 할 램프의 깃발(`toVehicleLampFlag` 의 합)입니다. */
         [[nodiscard]] SW_GAME_API uint32 computeFlags() const;
+
+        /** @brief 램프 하나의 깃발 비트입니다. */
+        [[nodiscard]] static constexpr uint32 toVehicleLampFlag( VehicleLamp lamp )
+        {
+            return 1u << static_cast<uint32>( lamp );
+        }
     };
 
 } // namespace sw

@@ -56,7 +56,7 @@ namespace sw
                 if ( result._errorCode != OnlineError::kOk )
                     state->recordResult( OnlineError::getName( result._errorCode ) );
                 else
-                    state->recordResult( getEnumName( result._reply._result ) );
+                    state->recordResult( EnumNameCache::getEnumName( result._reply._result ) );
             }
 
             /**

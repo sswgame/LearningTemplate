@@ -182,21 +182,21 @@ namespace sw
 
     } // namespace
 
-    const utf8* toString( LoadBotAction action )
+    const utf8* LoadBotStep::toString( LoadBotAction action )
     {
         if ( action >= LoadBotAction::Count )
             return "unknown";
         return LoadBotScenarioInternal::getRow( action )._name.data();
     }
 
-    const utf8* toString( LoadBotPacing pacing )
+    const utf8* LoadBotScenario::toString( LoadBotPacing pacing )
     {
-        return getEnumText( pacing );
+        return EnumNameCache::getEnumText( pacing );
     }
 
-    const utf8* toString( LoadBotExecutor executor )
+    const utf8* LoadBotScenario::toString( LoadBotExecutor executor )
     {
-        return getEnumText( executor );
+        return EnumNameCache::getEnumText( executor );
     }
 
     expected<void> LoadBotScenarioInternal::readStepList( const vector<LoadBotStepHeader>& headers, vector<LoadBotStep>& outSteps, uint32 depth, bool bWeighted )
@@ -277,7 +277,7 @@ namespace sw
 
     expected<void> LoadBotScenarioInternal::readExecutor( const LoadBotScenarioRoot& root, LoadBotScenario& inoutScenario )
     {
-        const optional<LoadBotExecutor> executor = tryParseEnumText<LoadBotExecutor>( root._executor );
+        const optional<LoadBotExecutor> executor = EnumNameCache::tryParseEnumText<LoadBotExecutor>( root._executor );
         if ( executor.has_value() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "_executor must be \"per_vu_iterations\" or \"constant_arrival_rate\"", root._executor } );
         inoutScenario._executor = *executor;
@@ -328,7 +328,7 @@ namespace sw
         scenario._seed     = head._seed;
         scenario._region   = head._region;
         // 보내기 방식은 시나리오가 정한다. 같은 수치도 닫힌 루프인지 열린 루프인지에 따라 부하 결과가 달라진다.
-        const optional<LoadBotPacing> pacing = tryParseEnumText<LoadBotPacing>( head._pacing );
+        const optional<LoadBotPacing> pacing = EnumNameCache::tryParseEnumText<LoadBotPacing>( head._pacing );
         if ( pacing.has_value() == false )
             return unexpected( Error{ ErrorType::InvalidArgument, "_pacing must be \"closed\" or \"open\"", head._pacing } );
         scenario._pacing              = *pacing;

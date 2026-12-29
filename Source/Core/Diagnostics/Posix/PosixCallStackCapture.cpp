@@ -213,7 +213,7 @@ namespace sw
             {
                 const ptrdiff_t frameOffset =
                     static_cast<const utf8*>( ppFrame[frameIndex] ) - static_cast<const utf8*>( info.dli_saddr );
-                sb.appendFormat( " + 0x%#", Fmt( static_cast<uint64>( frameOffset ), Format().hex() ) );
+                sb.appendFormat( " + 0x%x", static_cast<uint64>( frameOffset ) );
             }
             sb.append( "\n" );
         }

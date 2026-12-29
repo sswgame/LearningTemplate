@@ -47,7 +47,7 @@ namespace
     /** @brief `kLoadoutXML` 을 읽습니다. 능력의 플래그 칸이 읽는 플래그를 먼저 선언한다. */
     bool loadLoadoutCatalog( sw::MetroidvaniaCatalog& catalog, const utf8* pSourceName )
     {
-        sw::test::declareTestFlags( { "ability.dash", "ability.wall", "ability.jump", "ability.curse" } );
+        sw::test::TestRunner::declareTestFlags( { "ability.dash", "ability.wall", "ability.jump", "ability.curse" } );
         return catalog.loadFromDetachedText( kLoadoutXML, pSourceName );
     }
 
@@ -132,7 +132,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
     SW_EXPECT_LOG( "MetroidvaniaCatalog.AbilityChangesUnknownMotor" );
     SW_EXPECT_LOG( "MetroidvaniaCatalog.BossNeedsFlagSet" );
 
-    sw::test::declareTestFlags( { "f", "g" } );
+    sw::test::TestRunner::declareTestFlags( { "f", "g" } );
     sw::MetroidvaniaCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Defense><Parry><Window grade="Perfect"/></Parry></Defense>
@@ -154,7 +154,7 @@ SW_TEST_CASE( MetroidvaniaCatalogTest, BrokenElementsAreSkipped )
 SW_TEST_CASE( MetroidvaniaCatalogTest, PickupNamingAnUnknownGrantFailsTheLoad )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    sw::test::declareTestFlags( { "g" } );
+    sw::test::TestRunner::declareTestFlags( { "g" } );
     sw::MetroidvaniaCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<Metroidvania><BaseMotor halfExtents="0.35,0.45" runSpeed="7" groundAcceleration="70" airAcceleration="40" jumpHeight="3.2" timeToApex="0.38" fallGravityScale="1.6" jumpCutRatio="0.45" maxFallSpeed="18" coyoteTime="0.1" jumpBufferTime="0.12" wallSlideSpeed="2.5" wallJumpSpeedX="7.5" wallJumpSpeedY="12" wallJumpLockTime="0.15" dashSpeed="18" dashDuration="0.15" dashCooldown="0.3" climbSpeed="4" dropThroughTime="0.25" dashEndSpeedScale="0.4" climbJumpScale="0.8" climbSideScale="0.5" moveDeadzone="0.1" extraJumpCount="0" airDashCount="1" wallJump="true"/>
   <Defense><Parry><Window grade="Perfect"/></Parry></Defense>
@@ -219,7 +219,7 @@ SW_TEST_CASE( MetroidvaniaAbilitySetTest, AbilitiesUnlockTheLockedBase )
 
     sw::GameFlags flags;
     SW_EXPECT_TRUE( abilities.grantAbility( kDash, flags ) );
-    SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "ability.dash" ) ) );
+    SW_EXPECT_TRUE( flags.hasFlag( sw::test::TestRunner::declareTestFlag( "ability.dash" ) ) );
     SW_EXPECT_FALSE( abilities.grantAbility( kDash, flags ) );
     SW_EXPECT_FALSE( abilities.grantAbility( sw::hashed_string( "ghost" ), flags ) );
     SW_EXPECT_TRUE( abilities.grantAbility( kWall, flags ) );

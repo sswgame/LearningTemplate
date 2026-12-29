@@ -71,7 +71,7 @@ namespace sw
         static void appendAnimationSuffix( string& inoutName, FacingDirection facing )
         {
             inoutName += '_';
-            inoutName += getEnumName( facing );
+            inoutName += EnumNameCache::getEnumName( facing );
         }
         /** @brief (방향, 움직임) 짝의 번호입니다. 방향 애니메이션을 트는 뷰가 프레임마다 이름을 짓고 견주지 않게 지금 트는 것을 이 번호로 든다. */
         static constexpr int32 makeAnimationKey( FacingDirection facing, bool bMoving ) { return static_cast<int32>( facing ) * 2 + ( bMoving ? 1 : 0 ); }

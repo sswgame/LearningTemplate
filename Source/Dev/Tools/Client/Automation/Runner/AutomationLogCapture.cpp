@@ -145,7 +145,7 @@ namespace sw
     void AutomationLogCapture::onLogWritten( const LogEntry& entry )
     {
         // 시나리오 안에서 도는 단위 테스트(에디터 자체 테스트 `<EditorSelfTest>`)의 케이스가 기대한 줄은 그 케이스가 판정한다 — 두 번 세지 않는다.
-        if ( test::isExpectedLog( entry._pID ) )
+        if ( test::TestRunner::isExpectedLog( entry._pID ) )
             return;
         // 실행기 자신의 줄([Scenario])도 모은다. ExpectLog 는 id 로 세므로 실패 줄(Automation.EvaluationWarning)이 단언 문구를 되풀이해도 다른 id 를 맞추지 않고,
         // 실행기 사건(Automation.HeldClockFrame)은 셀 수 있어야 한다. 로그 게이트는 이 줄도 id 로 판정한다(`AutomationLogPolicy::kRunnerDeclaredIDs`).

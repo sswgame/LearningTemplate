@@ -130,7 +130,7 @@ namespace
         const vector<uint8> chunk     = makePattern( 32 * 1024, 9u );
         int32               sentBytes = 0;
         bool                bSawHigh  = false;
-        const bool          bSawFull  = test::waitUntil( [&]()
+        const bool          bSawFull  = test::TestRunner::waitUntil( [&]()
         {
             const StreamSendResult result = fixture._client->send( clientHandle, chunk.data(), static_cast<int32>( chunk.size() ) );
             if ( result == StreamSendResult::QueueFull )
@@ -251,7 +251,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformReadBudgetSplitsABurstAcrossRounds )
     const vector<uint8> payload    = makePattern( totalBytes, 11u );
     SW_REQUIRE_TRUE( fixture._client->send( clientHandle, payload.data(), totalBytes ) != StreamSendResult::Closed );
     int32 maxRoundBytes = 0;
-    (void)test::waitUntil( [&]()
+    (void)test::TestRunner::waitUntil( [&]()
     {
         if ( fixture._serverRecorder.getReceivedCount() >= totalBytes )
             return true;
@@ -344,7 +344,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformShutdownDuringAcceptsClosesEveryOpene
             (void)client->connect( serverAddress );
         }
         // 첫 연결이 열린 때 내린다 — 나머지 수락이 돌아오는 도중이다.
-        SW_REQUIRE_TRUE( test::waitUntil( [&serverRecorder]()
+        SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&serverRecorder]()
         { return serverRecorder.getOpenedCount() > 0; } ) );
         server->shutdown();
         SW_EXPECT_EQUAL( serverRecorder.getOpenedCount(), serverRecorder.getClosedCount() );
@@ -425,7 +425,7 @@ SW_TEST_CASE( StreamTransportTest, PlatformSendStallClosesAPeerThatStopsReading 
 
     // 커널 버퍼가 찰 때까지 보낸다. 그 뒤로는 줄에서 한 바이트도 나가지 않아 멈춤 시한이 흐른다.
     const vector<uint8> chunk   = makePattern( 64 * 1024, 13u );
-    const bool          bClosed = test::waitUntil( [&]()
+    const bool          bClosed = test::TestRunner::waitUntil( [&]()
     {
         for ( int32 index = 0; index < 4; ++index )
         {

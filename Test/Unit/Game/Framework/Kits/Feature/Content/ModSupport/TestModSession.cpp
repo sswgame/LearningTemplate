@@ -128,7 +128,7 @@ SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath      root    = test::makeScratchPath( "ModRoot" );
+    const AbsolutePath      root    = test::TestRunner::makeScratchPath( "ModRoot" );
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
 
@@ -158,7 +158,7 @@ SW_TEST_CASE( ModSessionTest, OverrideKeepingTheBaseMetaApplies )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeAsset( domain.makeDiskPath( "data/welcome.xml" ), "5b0f3c1e2d6a4f7e9c8b1a2d3e4f5a6b", "base" ) );
-    const AbsolutePath      root    = test::makeScratchPath( "ModGUIDRoot" );
+    const AbsolutePath      root    = test::TestRunner::makeScratchPath( "ModGUIDRoot" );
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     const AbsolutePath content = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
@@ -178,7 +178,7 @@ SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath      root    = test::makeScratchPath( "ModRoot" );
+    const AbsolutePath      root    = test::TestRunner::makeScratchPath( "ModRoot" );
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     const AbsolutePath content = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
@@ -188,7 +188,7 @@ SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
     SW_REQUIRE_TRUE( Internal::writeAsset( content.join( "mods/lantern/data/tags.xml" ), "40f758a563414b3a84b901ae4e14d56b", R"(<Tags><Tag name="ModSessionTest"><Tag name="Glow"/></Tag></Tags>)" ) );
     SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/lantern.pack.xml" ),
                                           R"(<ContentPack><Data type="tags" asset="40f758a563414b3a84b901ae4e14d56b"/><Data type="flags" asset="3d222b2018984a0da9b8133581c56c1f"/></ContentPack>)" ) );
-    (void)test::declareTestFlag( "modSessionTest.shared" ); // 기본 팩이 선언한 이름의 자리
+    (void)test::TestRunner::declareTestFlag( "modSessionTest.shared" ); // 기본 팩이 선언한 이름의 자리
 
     {
         ModSession session( engine::EngineScopeUtil::getSubsystem<AssetManager>() );
@@ -208,7 +208,7 @@ SW_TEST_CASE( ModSessionTest, PackedModMatchesItsSourceHash )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath      root    = test::makeScratchPath( "ModRoot" );
+    const AbsolutePath      root    = test::TestRunner::makeScratchPath( "ModRoot" );
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     const AbsolutePath      modDir  = request._installFolder.join( "lantern" );
     const AbsolutePath      source  = modDir.join( ModPackBuilder::kSourceFolderName );
@@ -264,7 +264,7 @@ SW_TEST_CASE( ModSessionTest, DedicatedServerRequiresAnAllowList )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath root    = test::makeScratchPath( "ModServerRoot" );
+    const AbsolutePath root    = test::TestRunner::makeScratchPath( "ModServerRoot" );
     ModSessionRequest  request = Internal::makeRequest( root, { "lantern" } );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     request._role = ModSessionRole::DedicatedServer;
@@ -287,7 +287,7 @@ SW_TEST_CASE( ModSessionTest, RejectsUntrustedFolders )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath root     = test::makeScratchPath( "ModRoot" );
+    const AbsolutePath root     = test::TestRunner::makeScratchPath( "ModRoot" );
     AssetManager&      assets   = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     const auto         tryApply = [&assets, &root]( vector<string> ids )
     {
@@ -360,7 +360,7 @@ SW_TEST_CASE( ModSessionTest, RejectsPackWhoseUnpackedSumIsTooLarge )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath      root          = test::makeScratchPath( "ModUnpackedRoot" );
+    const AbsolutePath      root          = test::TestRunner::makeScratchPath( "ModUnpackedRoot" );
     const ModSessionRequest request       = Internal::makeRequest( root, { "bulky" } );
     const string            bulk( 3000, 'x' );
     SW_REQUIRE_TRUE( Internal::writeManifest( request._installFolder, "bulky" ) );
@@ -403,7 +403,7 @@ SW_TEST_CASE( ModSessionTest, RefusesClipsOfACodecThatTrustsItsBlob )
         clipPath.appendFormat( "mods/%#/animation/wave.animclip", id );
         return Internal::writeSourceMod( installFolder, id ) && clip.saveToFile( installFolder.join( id ).join( ModPackBuilder::kSourceFolderName ).join( clipPath.view() ) );
     };
-    const AbsolutePath root   = test::makeScratchPath( "ModClipRoot" );
+    const AbsolutePath root   = test::TestRunner::makeScratchPath( "ModClipRoot" );
     AssetManager&      assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     {
         const ModSessionRequest checkedRequest = Internal::makeRequest( root, { "rawclips" } );
@@ -428,7 +428,7 @@ SW_TEST_CASE( ModSessionTest, LayerModAddsEntriesAndReleases )
     const string              basePath = "testproject/data/quests.xml";
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/quests.xml" ),
                                           R"(<QuestCatalog><Quest id="base_quest"><Stage id="done" complete="true"/></Quest></QuestCatalog>)" ) );
-    const AbsolutePath                       root    = test::makeScratchPath( "ModRoot" );
+    const AbsolutePath                       root    = test::TestRunner::makeScratchPath( "ModRoot" );
     const ModSessionRequest                  request = Internal::makeRequest( root, { "tide" } );
     const AbsolutePath                       modDir  = request._installFolder.join( "tide" );
     const AbsolutePath                       content = modDir.join( ModPackBuilder::kSourceFolderName );
@@ -471,7 +471,7 @@ SW_TEST_CASE( ModSessionTest, NoModsChangesNothing )
 {
     AssetManager& assets = engine::EngineScopeUtil::getSubsystem<AssetManager>();
     ModSession    session( assets );
-    SW_EXPECT_TRUE( session.apply( ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( test::makeScratchPath( "ModRoot" ), {} ), ModSessionTestInternal::makeSettings() ) );
+    SW_EXPECT_TRUE( session.apply( ContentPreparationTestAccess::getToken(), ModSessionTestInternal::makeRequest( test::TestRunner::makeScratchPath( "ModRoot" ), {} ), ModSessionTestInternal::makeSettings() ) );
     SW_EXPECT_EQUAL( uint64{ 0 }, session.getDigest()._configHash );
     SW_EXPECT_FALSE( assets.getPackManager().hasPatchPacks() );
 }
@@ -484,7 +484,7 @@ SW_TEST_CASE( ModSessionTest, ModAssetsResolveByGUIDWhileApplied )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath      root    = test::makeScratchPath( "ModIndexRoot" );
+    const AbsolutePath      root    = test::TestRunner::makeScratchPath( "ModIndexRoot" );
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     const AbsolutePath      source  = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
@@ -509,7 +509,7 @@ SW_TEST_CASE( ModSessionTest, ModIndexCannotRedirectAKnownGUID )
     SW_EXPECT_LOG( "ModSession.IndexRedirectsAsset" );
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath      root    = test::makeScratchPath( "ModIndexRedirectRoot" );
+    const AbsolutePath      root    = test::TestRunner::makeScratchPath( "ModIndexRedirectRoot" );
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     const AbsolutePath      source  = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
@@ -535,7 +535,7 @@ SW_TEST_CASE( ModSessionTest, TwoModsCannotClaimOneGUID )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath      root    = test::makeScratchPath( "ModGUIDClaimRoot" );
+    const AbsolutePath      root    = test::TestRunner::makeScratchPath( "ModGUIDClaimRoot" );
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern", "torch" } );
     const AbsolutePath      torch   = request._installFolder.join( "torch" );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
@@ -561,7 +561,7 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
     using Internal = ModSessionTestInternal;
     test::ScopedScratchDomain domain;
     SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), "base" ) );
-    const AbsolutePath      root    = test::makeScratchPath( "ModMaterialIndexRoot" );
+    const AbsolutePath      root    = test::TestRunner::makeScratchPath( "ModMaterialIndexRoot" );
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     const AbsolutePath      source  = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
@@ -596,7 +596,7 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
 SW_TEST_CASE( ModSessionTest, ModPackStoresTexturesUncompressed )
 {
     using Internal                 = ModSessionTestInternal;
-    const AbsolutePath root        = test::makeScratchPath( "ModPackStorage" );
+    const AbsolutePath root        = test::TestRunner::makeScratchPath( "ModPackStorage" );
     const AbsolutePath source      = root.join( ModPackBuilder::kSourceFolderName );
     const AbsolutePath packPath    = root.join( ModPackBuilder::kPackFileName );
     const string       texturePath = "mods/stone/textures/stone.dds";

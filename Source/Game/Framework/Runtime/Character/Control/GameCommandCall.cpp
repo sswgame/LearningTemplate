@@ -102,7 +102,7 @@ namespace sw
         }
         const ReflectCallResult called = ReflectionInvoke::call( *pFunction, pInstance, arguments, &outResult );
         if ( called != ReflectCallResult::Ok )
-            SW_LOG_ERROR_ID( "GameCommand.CallFailed", "명령 함수 %#::%# 을 부르지 못했습니다: %#", type._name.c_str(), pFunction->_name.c_str(), getEnumName( called ) );
+            SW_LOG_ERROR_ID( "GameCommand.CallFailed", "명령 함수 %#::%# 을 부르지 못했습니다: %#", type._name.c_str(), pFunction->_name.c_str(), EnumNameCache::getEnumName( called ) );
         return called == ReflectCallResult::Ok;
     }
 } // namespace sw

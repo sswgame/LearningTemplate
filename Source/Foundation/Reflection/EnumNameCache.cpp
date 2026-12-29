@@ -45,7 +45,7 @@ namespace sw
         const utf8* pReason = "the value is not a declared enumerator or the enum gives no ENUMERATOR( Text )";
         if ( pInfo == nullptr )
             pReason = TypeRegistry::findBound() != nullptr ? "it has no ENUM() registration" : "this process has not bound engine services (TypeRegistry)";
-        reportFatalError( "enum '%#' has no text for value %# - %#", enumTypeFullyQualifiedName.c_str(), value, pReason );
+        FatalFormat::reportFatalError( "enum '%#' has no text for value %# - %#", enumTypeFullyQualifiedName.c_str(), value, pReason );
         return pText;
     }
 

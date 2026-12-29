@@ -182,7 +182,7 @@ namespace sw
         if ( tamer.getHandle() != _tamer || isObedient() == false )
             return false;
         _order = EnumRange<PartyOrder>::getNextWrapped( _order );
-        SW_LOG_INFO_ID( "Taming.OrderChanged", "'%#' 명령 %#", getOwner().getName().c_str(), getEnumName( _order ) );
+        SW_LOG_INFO_ID( "Taming.OrderChanged", "'%#' 명령 %#", getOwner().getName().c_str(), EnumNameCache::getEnumName( _order ) );
         return true;
     }
 
@@ -258,7 +258,7 @@ namespace sw
 
     string TameableComponent::describeLastResult() const
     {
-        return string( getEnumName( _lastResult ) );
+        return string( EnumNameCache::getEnumName( _lastResult ) );
     }
 
     int32 TameableComponent::getDrivenValue() const
@@ -484,7 +484,7 @@ namespace sw
     bool TameableComponent::finish( TamingResult result )
     {
         _lastResult = result;
-        SW_LOG_INFO_ID( "Taming.Result", "'%#' 테이밍 결과 %# (호감 %#, 충성도 %#)", getOwner().getName().c_str(), getEnumName( result ), _affinity, _loyalty );
+        SW_LOG_INFO_ID( "Taming.Result", "'%#' 테이밍 결과 %# (호감 %#, 충성도 %#)", getOwner().getName().c_str(), EnumNameCache::getEnumName( result ), _affinity, _loyalty );
         return result == TamingResult::Tamed || result == TamingResult::Fed;
     }
 } // namespace sw

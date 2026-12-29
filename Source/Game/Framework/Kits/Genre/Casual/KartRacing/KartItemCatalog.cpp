@@ -28,7 +28,7 @@ namespace sw
         *this = fragment;
         if ( isProjectile() && _projectileID.empty() )
         {
-            context.addError( "KartItems.ItemNeedsProjectile", "<KartItem type=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - the item is skipped", getEnumName( _type ) );
+            context.addError( "KartItems.ItemNeedsProjectile", "<KartItem type=\"%#\"> flies or is dropped and needs projectile=\"...\" (a ProjectileCatalog id) - the item is skipped", EnumNameCache::getEnumName( _type ) );
             return false;
         }
         return true;

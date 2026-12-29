@@ -99,7 +99,7 @@ namespace sw
             template <typename TChoice>
             static optional<uint8> parseChoice( const utf8* pName )
             {
-                const optional<TChoice> type = tryParseEnum<TChoice>( pName );
+                const optional<TChoice> type = EnumNameCache::tryParseEnum<TChoice>( pName );
                 if ( type.has_value() == false )
                     return {};
                 return static_cast<uint8>( *type );

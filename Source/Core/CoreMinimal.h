@@ -23,6 +23,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ReadLimits.h" // 읽기 상한 — 문서 입구 · 자산 · 리플렉션 사슬 헤더(TypeInfo.h)가 함께 써서 pch 에 둔다

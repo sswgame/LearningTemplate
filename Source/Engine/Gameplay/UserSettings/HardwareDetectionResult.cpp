@@ -70,7 +70,7 @@ namespace sw
                     string text;
                     utf8   paths[constant::buffer::kMax128]{};
                     // 잘린 경로는 다른 파일이다
-                    if ( formatInto( paths, constant::buffer::kMax128, "/sys/class/drm/card%#/device/mem_info_vram_total", cardIndex ).isTruncated() )
+                    if ( formatstring( paths, constant::buffer::kMax128, "/sys/class/drm/card%#/device/mem_info_vram_total", cardIndex ).isTruncated() )
                         continue;
                     if ( Process::readKernelFile( paths, text ) != ReadResult::Read ) // 없는 카드는 오류가 아니라 건너뜀
                         continue;

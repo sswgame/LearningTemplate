@@ -42,10 +42,10 @@ namespace sw
                 if ( difference.has_value() == false )
                     return 0;
                 SW_LOG_ERROR_ID( "MeshVertexCheck.Mismatch",
-                                 "Mesh '%#' (%# vertices): the %# differs from the CPU vertices - %# stream, vertex %#, byte %# of the copy (%# bytes differ): expected word 0x%#, got 0x%#", name,
+                                 "Mesh '%#' (%# vertices): the %# differs from the CPU vertices - %# stream, vertex %#, byte %# of the copy (%# bytes differ): expected word 0x%08X, got 0x%08X", name,
                                  vertexCount, pWhich, difference->_bAttribute != SW_FALSE ? "attribute" : "position", difference->_vertexIndex, difference->_byteOffset,
-                                 difference->_differingByteCount, Fmt( readWord( pExpected, difference->_byteOffset ), Format( 8, Format::Padding::Zero ).hexUpper() ),
-                                 Fmt( readWord( pActual, difference->_byteOffset ), Format( 8, Format::Padding::Zero ).hexUpper() ) );
+                                 difference->_differingByteCount, readWord( pExpected, difference->_byteOffset ),
+                                 readWord( pActual, difference->_byteOffset ) );
                 return difference->_differingByteCount;
             }
 
@@ -60,8 +60,8 @@ namespace sw
                     if ( expected == actual )
                         continue;
                     ++reportedCount;
-                    SW_LOG_INFO_ID( "MeshVertexCheck.Word", "  byte %#: expected 0x%#, got 0x%#", byteOffset, Fmt( expected, Format( 8, Format::Padding::Zero ).hexUpper() ),
-                                    Fmt( actual, Format( 8, Format::Padding::Zero ).hexUpper() ) );
+                    SW_LOG_INFO_ID( "MeshVertexCheck.Word", "  byte %#: expected 0x%08X, got 0x%08X", byteOffset, expected,
+                                    actual );
                 }
             }
 

@@ -171,7 +171,7 @@ SW_TEST_CASE( ImportConfigReadTest, TextureTypeTableMustBeComplete )
  */
 SW_TEST_CASE( ImportConfigReadTest, MissingRuleFilesAreErrors )
 {
-    const sw::AbsolutePath missing = sw::test::makeScratchPath( "NoImportConfig.json" );
+    const sw::AbsolutePath missing = sw::test::TestRunner::makeScratchPath( "NoImportConfig.json" );
     SW_EXPECT_LOG( "TextureImportConfig.FailedReadTextureImportConfigFile" );
     sw::editor::TextureImportConfig textureConfig;
     SW_EXPECT_FALSE( textureConfig.loadFromFile( missing ) );

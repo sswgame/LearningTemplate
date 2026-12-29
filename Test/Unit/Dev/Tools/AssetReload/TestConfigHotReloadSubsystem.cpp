@@ -68,7 +68,7 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, SavedFileIsRecordedOnceAndItsWatchEc
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
     CountingConfigReloadHandler        reloadHandler;
-    reloadHandler._path = test::makeScratchPath( "probe.json" );
+    reloadHandler._path = test::TestRunner::makeScratchPath( "probe.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( reloadHandler._path, "{ \"_value\": 1 }" ).has_value() );
     const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &reloadHandler ) );
 
@@ -110,7 +110,7 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideWriteDuringTheReloadIsReadAga
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
     CountingConfigReloadHandler        reloadHandler;
-    reloadHandler._path        = test::makeScratchPath( "raced.json" );
+    reloadHandler._path        = test::TestRunner::makeScratchPath( "raced.json" );
     reloadHandler._outsideText = "{ \"_value\": 2 }";
     SW_REQUIRE_TRUE( FileUtil::writeFile( reloadHandler._path, "{ \"_value\": 1 }" ).has_value() );
     const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &reloadHandler ) );
@@ -127,7 +127,7 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, OutsideSaveOfTheSameContentIsReadAga
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
     CountingConfigReloadHandler        reloadHandler;
-    reloadHandler._path   = test::makeScratchPath( "resaved.json" );
+    reloadHandler._path   = test::TestRunner::makeScratchPath( "resaved.json" );
     reloadHandler._result = ReloadResult::Failed;
     SW_REQUIRE_TRUE( FileUtil::writeFile( reloadHandler._path, "{ \"_value\": 1 }" ).has_value() );
     const Subscription handler = configReload.registerFileHandler( SW_DELEGATE_METHOD( ConfigFileReloadDelegate, &CountingConfigReloadHandler::reload, &reloadHandler ) );
@@ -156,7 +156,7 @@ SW_TEST_CASE( ConfigHotReloadSubsystemTest, UnhandledFileIsNotRecorded )
     SW_REQUIRE_NOT_NULL( pTracker );
     FileChangeWatcher        fileWatch;
     ConfigHotReloadSubsystem configReload( requireConfig(), fileWatch );
-    const AbsolutePath       path = test::makeScratchPath( "unhandled.json" );
+    const AbsolutePath       path = test::TestRunner::makeScratchPath( "unhandled.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "{}" ).has_value() );
 
     const uint32 attemptsBefore = pTracker->getAttemptCount( HotReloadType::Config );

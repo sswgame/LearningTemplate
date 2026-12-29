@@ -89,6 +89,12 @@ namespace sw::test
             return nullptr;
         }
 
+
+    /**
+     * @brief 지금 도는 단계형 케이스의 컨텍스트입니다. 도는 단계형 케이스가 없으면 nullptr 입니다.
+     * @details 케이스 밖에서 불리는 콜백(함수 포인터라 상태를 못 받는 ImGui 플랫폼 콜백 같은 것)이 `findTestState<T>()` 로 그 케이스의 프로브 상태를 찾는 길이다.
+     */
+    [[nodiscard]] static TestStepContext* findRunningStepContext();
     private:
         struct StateSlot
         {
@@ -104,9 +110,4 @@ namespace sw::test
     /** @brief 단계형 케이스의 본문입니다. 호스트 프레임마다 한 번 불리고, `Done` 을 돌려주면 끝납니다. */
     using TestStepFunction = TestStep ( * )( TestStepContext& context );
 
-    /**
-     * @brief 지금 도는 단계형 케이스의 컨텍스트입니다. 도는 단계형 케이스가 없으면 nullptr 입니다.
-     * @details 케이스 밖에서 불리는 콜백(함수 포인터라 상태를 못 받는 ImGui 플랫폼 콜백 같은 것)이 `findTestState<T>()` 로 그 케이스의 프로브 상태를 찾는 길이다.
-     */
-    [[nodiscard]] SW_API TestStepContext* findRunningStepContext();
 } // namespace sw::test

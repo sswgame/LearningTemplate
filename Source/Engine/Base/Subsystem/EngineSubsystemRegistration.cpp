@@ -95,7 +95,7 @@ namespace sw::engine
                 return {};
             }
             // 이 호스트에서 만들지 않는 타입(목록에서 걸러졌다)을 받으면 "제가 넣은 것" 으로 넘어가지 않고 받는 자리에서 멈춘다.
-            if ( overlapsHostMask( pTarget->_host, _build._host ) == false )
+            if ( Subsystem::overlapsHostMask( pTarget->_host, _build._host ) == false )
                 return unexpected( Error{ ErrorType::NotFound, "엔진 서브시스템 공장이 이 호스트에서 만들지 않는 타입을 받는다", record._pTypeName }.appendDetail( " <- " ).appendDetail( pTarget->_pTypeName ) );
             if ( pTarget->_stage != _stage )
             {
@@ -210,7 +210,7 @@ namespace sw::engine
     {
         const expected<void> resolved = resolveDependencyOf( typeHash, lookupHash );
         if ( resolved.has_value() == false )
-            reportFatalError( "엔진 서브시스템 공장의 받기(%#): %#", pLookup, resolved.error() );
+            FatalFormat::reportFatalError( "엔진 서브시스템 공장의 받기(%#): %#", pLookup, resolved.error() );
     }
 
     EngineSubsystemLinkResult EngineRegistrationList::linkSubsystemSlots( const ISubsystemLocator& subsystems )
@@ -311,12 +311,12 @@ namespace sw::engine
         vector<const EngineSubsystemRegistration*> records;
         const expected<void>                       collected = collectStageSubsystems( stage, records );
         if ( collected.has_value() == false )
-            reportFatalError( "엔진 서브시스템 등록: %#", collected.error() );
+            FatalFormat::reportFatalError( "엔진 서브시스템 등록: %#", collected.error() );
         if ( build._host == SubsystemHostMask::None )
-            reportFatalError( "엔진 서브시스템 등록: 호스트가 비어 있다(EngineSubsystemFactoryContext::_host)" );
+            FatalFormat::reportFatalError( "엔진 서브시스템 등록: 호스트가 비어 있다(EngineSubsystemFactoryContext::_host)" );
         // 이 호스트에서 서지 않는 형식은 공장을 부르지 않는다(공장이 역할을 보고 거르지 않는다). 받는 쪽은 `resolve` 가 막는다.
         VectorUtil::removeIf( records, [&build]( const EngineSubsystemRegistration* pRecord )
-        { return overlapsHostMask( pRecord->_host, build._host ) == false; } );
+        { return Subsystem::overlapsHostMask( pRecord->_host, build._host ) == false; } );
         EngineSubsystemPhaseState state{ *this, stage, std::move( records ), scope, build };
         state.runAll();
     }

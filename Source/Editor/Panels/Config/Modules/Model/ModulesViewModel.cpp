@@ -113,7 +113,7 @@ namespace sw::editor
         else
         {
             _catalog   = ModuleCatalog{}; // 앞 줄만 읽힌 카탈로그를 남기지 않는다
-            _loadError = toString( loaded.error() );
+            _loadError = StringUtil::toString( loaded.error() );
             SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the module table could not be read - %#", _loadError.c_str() );
         }
         _bLoaded     = SW_TRUE;

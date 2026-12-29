@@ -268,7 +268,7 @@ namespace sw
         const expected<void> loaded = _scenario.loadFromPath( assetID, loadRequest );
         if ( loaded.has_value() == false )
         {
-            const string error = toString( loaded.error() );
+            const string error = StringUtil::toString( loaded.error() );
             SW_LOG_ERROR_ID( "Automation.CouldNotLoad", "[Scenario] could not load '%#': %#", scenarioPath, error );
             finish( AutomationRunResult::failed( AutomationFailureType::LoadError, error, {} ) );
             return;
@@ -338,7 +338,7 @@ namespace sw
             const expected<void> prepared = AutomationScratchWorkspace::prepare( folder );
             if ( prepared.has_value() == false )
             {
-                const string error = toString( prepared.error() );
+                const string error = StringUtil::toString( prepared.error() );
                 SW_LOG_ERROR_ID( "Automation.ScratchFolderCouldNot", "[Scenario] %#: scratch folder %# could not be prepared: %#", _scenario.getName().c_str(), folder._scratchID.c_str(), error );
                 finish( AutomationRunResult::failed( AutomationFailureType::LoadError, error, {} ) );
                 return false;
@@ -770,7 +770,7 @@ namespace sw
         const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
         if ( policy.has_value() == false )
         {
-            finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) ) );
+            finish( AutomationRunResult::failedFormat( AutomationFailureType::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", StringUtil::toString( policy.error() ) ) );
             return;
         }
         // 부하 측정은 그린 프레임의 시간을 재므로 끝 프레임을 늘 그린다. 이 함수는 구간의 첫 프레임에 불린다(`onFrameBegin`).
@@ -1139,7 +1139,7 @@ namespace sw
                                                    .and_then( [&]
         { return AutomationStepValidation::validateComparedScreenshotStability( _scenario ); } );
         if ( scenarioChecked.has_value() == false )
-            return unexpected( toString( scenarioChecked.error() ) );
+            return unexpected( StringUtil::toString( scenarioChecked.error() ) );
         for ( const AutomationStep& step : _scenario.getSteps() )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._type );
@@ -1175,7 +1175,7 @@ namespace sw
         if ( waitingFor.empty() == false )
             _run._waitingFor = waitingFor;
         else if ( _run._waitingFor.empty() )
-            reportFatalError( "waitUntilReady: the first held frame of '%#' has no waitingFor text", step.describe() );
+            FatalFormat::reportFatalError( "waitUntilReady: the first held frame of '%#' has no waitingFor text", step.describe() );
         // 이 프레임은 시나리오 프레임으로 세지 않는다. 다음 프레임에 낼 입력 이벤트부터 한 프레임씩 밀어 시나리오 프레임과 맞춘다.
         _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         return AutomationStepReadiness::Wait;
@@ -1390,7 +1390,7 @@ namespace sw
     bool AutomationRunner::canWaitWithoutDrawing( const AutomationStep& step ) const
     {
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::findRegistrationForStep( step );
-        const bool                         bReadsState   = pRegistration != nullptr && needsDrawnFrame( pRegistration->_source ) == false;
+        const bool                         bReadsState   = pRegistration != nullptr && AutomationWatchRegistration::needsDrawnFrame( pRegistration->_source ) == false;
         // 벽시계 실행(고정 델타 없음)에서 그리기를 건너뛰면 프레임 시간이 바뀌어 결과가 달라진다. 부하 측정은 그린 프레임의 시간을 잰다.
         const bool bWallClockOrLoad = DeterministicRunUtil::getRunPolicy().getFixedFrameDelta() <= Duration::zero() || isLoadMeasured();
         if ( bReadsState == false || bWallClockOrLoad )
@@ -1405,7 +1405,7 @@ namespace sw
             const expected<AutomationRunPolicy> runPolicy = AutomationRunPolicy::load();
             if ( runPolicy.has_value() == false )
             {
-                finish( AutomationRunResult::failed( AutomationFailureType::LoadError, toString( runPolicy.error() ), step.describe() ) );
+                finish( AutomationRunResult::failed( AutomationFailureType::LoadError, StringUtil::toString( runPolicy.error() ), step.describe() ) );
                 return nullptr;
             }
             _runPolicy = *runPolicy;
@@ -1502,10 +1502,10 @@ namespace sw
             // 진 실행의 처리하지 않은 줄은 `failures` 에 섞지 않고 보고의 `unhandledLogs` 에 둔다 — 로그에는 있다는 사실만 적는다.
             if ( result != AutomationResult::UnhandledLog && _evaluator.getUnhandledLogs().empty() == false )
                 detail.appendFormat( "\n    (%# unhandled Warning/Error log line(s) also remain - see unhandledLogs in the report)", static_cast<uint32>( _evaluator.getUnhandledLogs().size() ) );
-            SW_LOG_ERROR_ID( "Automation.Finished", "[Scenario] %# %# at frame %#: %#", getEnumName( result ), _scenario.getName().c_str(), _run._frameIndex, detail.c_str() );
+            SW_LOG_ERROR_ID( "Automation.Finished", "[Scenario] %# %# at frame %#: %#", EnumNameCache::getEnumName( result ), _scenario.getName().c_str(), _run._frameIndex, detail.c_str() );
         }
         // 결과마다 말씨가 다른 위 줄과 별개로, 시작 줄(`started after`)과 짝이 되는 같은 모양의 끝 줄을 남긴다(grep 한 번으로 시작 · 끝을 묶는다).
-        SW_LOG_INFO_ID( "Automation.FinishedFrames", "[Scenario] %# finished %# frames %#", _scenario.getName().c_str(), getEnumName( result ), _run._frameIndex );
+        SW_LOG_INFO_ID( "Automation.FinishedFrames", "[Scenario] %# finished %# frames %#", _scenario.getName().c_str(), EnumNameCache::getEnumName( result ), _run._frameIndex );
         SW_LOG_INFO_ID( "Automation.Timeline", "[Scenario] %# timeline: %#", _scenario.getName().c_str(), _wallProfile.describe().c_str() );
         // 배속을 받은 시나리오만 남긴다 — 판정이 1 배속(`-gv_scenarioTimeScale=1`)과 같은지 견줄 대상이다.
         if ( _run._packedStepCount > 0 )
@@ -1515,7 +1515,7 @@ namespace sw
         }
         AutomationReportParams report{};
         report._scenarioName         = _scenario.getName();
-        report._pResultName          = getEnumName( result );
+        report._pResultName          = EnumNameCache::getEnumName( result );
         report._exitCode             = AutomationExitCodeUtil::getExitStatus( result );
         report._frameCount           = _run._frameIndex;
         report._pRunResult           = &runResult;
@@ -1544,7 +1544,7 @@ namespace sw
         report._pTimeline             = &_wallProfile;
         report.write( _reportPath );
         StringBuilder<constant::buffer::kMax64> endNote;
-        endNote.appendFormat( "ended %#", getEnumName( result ) );
+        endNote.appendFormat( "ended %#", EnumNameCache::getEnumName( result ) );
         updateCrashContext( endNote.view() );
     }
 } // namespace sw

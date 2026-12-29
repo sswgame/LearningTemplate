@@ -94,7 +94,7 @@ namespace sw
             bool failFormat( string_view format, Args&&... args )
             {
                 fixed_string<constant::buffer::kMax256> reason;
-                formatTruncated( reason, format, std::forward<Args>( args )... );
+                formatstring( reason, format, std::forward<Args>( args )... );
                 return fail( reason );
             }
 
@@ -105,7 +105,7 @@ namespace sw
                 if ( _error.empty() == false )
                     return;
                 fixed_string<constant::buffer::kMax256> reason;
-                formatTruncated( reason, format, std::forward<Args>( args )... );
+                formatstring( reason, format, std::forward<Args>( args )... );
                 _error = reason.toString();
             }
 

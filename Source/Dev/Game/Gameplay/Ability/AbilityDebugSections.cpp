@@ -52,7 +52,7 @@ namespace sw
                     if ( pEffect->_bInhibited == SW_TRUE )
                         value.append( " (inhibited)" );
                     fixed_string<constant::buffer::kMax128> label;
-                    formatTruncated( label, "effect %#", pEffect->_spec._pDef->_id.c_str() );
+                    formatstring( label, "effect %#", pEffect->_spec._pDef->_id.c_str() );
                     writer.addLine( label.view(), value.view() );
                 }
                 string tags;
@@ -66,7 +66,7 @@ namespace sw
                     fixed_string<constant::buffer::kMax32> label;
                     formatstring( label, "t %#", it->_time );
                     fixed_string<constant::buffer::kMax256> value;
-                    formatTruncated( value, "%# %# from %#", getEnumName( it->_type ), it->_effectID.c_str(), formatSource( it->_sourceName ) );
+                    formatstring( value, "%# %# from %#", EnumNameCache::getEnumName( it->_type ), it->_effectID.c_str(), formatSource( it->_sourceName ) );
                     writer.addLine( label.view(), value.view() );
                 }
             }

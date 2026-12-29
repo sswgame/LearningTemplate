@@ -393,7 +393,7 @@ namespace sw
                     if ( undeclared.has_value() )
                     {
                         SW_LOG_ERROR_ID( "ShaderCooker.PipelineFeatureUndeclared", "Shader cook: pipeline '%#' has no pass for %# - add the pass or list it in _unsupportedFeatures", xmlPath.str(),
-                                         getEnumName( *undeclared ) );
+                                         EnumNameCache::getEnumName( *undeclared ) );
                         bAllRead = false;
                     }
 
@@ -570,7 +570,7 @@ namespace sw
                 variant._shaderPath = material.getShaderPath();
                 variant._origins    = { originID };
                 // 불투명 머티리얼은 등장 디더 변형도 쿠킹한다 — 로드가 끝나 서서히 나타나는 메시가 그 변형으로 그려진다(`GPUMaterialRegistry::computePermutationHashFor`).
-                const bool bCooksAppearanceDither = supportsFadeDither( material.getBlendMode() );
+                const bool bCooksAppearanceDither = RenderState::supportsFadeDither( material.getBlendMode() );
                 for ( vector<string>& defines : runtimeDefines )
                 {
                     variant._defines = std::move( defines );

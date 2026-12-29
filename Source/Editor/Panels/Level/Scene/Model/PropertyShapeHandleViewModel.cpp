@@ -71,7 +71,7 @@ namespace sw::editor
                 return ContainerUtil::containsIf( types, [&]( PropertyShapeType type )
                 {
                     return ContainerUtil::containsIf( info._enumerators, [&]( const EnumeratorInfo& enumerator )
-                    { return tryParseEnum<PropertyShapeType>( enumerator._name.view() ) == type; } ) == false;
+                    { return EnumNameCache::tryParseEnum<PropertyShapeType>( enumerator._name.view() ) == type; } ) == false;
                 } ) == false;
             }
 
@@ -178,7 +178,7 @@ namespace sw::editor
             /** @brief 컴포넌트의 모양 틀입니다 — 씬 컴포넌트면 그것, 아니면 오브젝트의 주 씬 컴포넌트의 월드 위치 · 회전(배율 없이). 없으면 없음입니다. */
             static optional<PropertyShapeFrame> findFrame( const Component& component )
             {
-                const SceneComponent* pScene = isA<SceneComponent>( &component ) ? static_cast<const SceneComponent*>( &component ) : nullptr;
+                const SceneComponent* pScene = TypeCastUtil::isA<SceneComponent>( &component ) ? static_cast<const SceneComponent*>( &component ) : nullptr;
                 if ( pScene == nullptr )
                     pScene = component.getOwner().getPrimarySceneComponent();
                 if ( pScene == nullptr )
@@ -426,7 +426,7 @@ namespace sw::editor
             vector<PropertyShapeType> types;
             for ( const string_view part : StringUtil::split( *pShape, Internal::kTypeSeparator ) )
             {
-                const optional<PropertyShapeType> shapeType = tryParseEnum<PropertyShapeType>( StringUtil::trim( part ) );
+                const optional<PropertyShapeType> shapeType = EnumNameCache::tryParseEnum<PropertyShapeType>( StringUtil::trim( part ) );
                 if ( shapeType.has_value() == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "unknown Shape (a PropertyShapeType enumerator name)", prop._name.view() } );
                 if ( Internal::getValueOps( *shapeType )._isAccepted( prop ) == false )
@@ -476,7 +476,7 @@ namespace sw::editor
             const string* pAxes = prop.findCustomMeta( s_axesKey );
             if ( pAxes != nullptr )
             {
-                const optional<PropertyShapeAxes> axes = tryParseEnum<PropertyShapeAxes>( *pAxes );
+                const optional<PropertyShapeAxes> axes = EnumNameCache::tryParseEnum<PropertyShapeAxes>( *pAxes );
                 if ( axes.has_value() == false )
                     return unexpected( Error{ ErrorType::InvalidArgument, "ShapeAxes is Local, World or Yaw", prop._name.view() } );
                 decl._axes = *axes;
@@ -510,7 +510,7 @@ namespace sw::editor
             const string* pScale = prop.findCustomMeta( s_scaleKey );
             if ( pScale != nullptr )
             {
-                const optional<PropertyShapeScaleRule> rule      = tryParseEnum<PropertyShapeScaleRule>( *pScale );
+                const optional<PropertyShapeScaleRule> rule      = EnumNameCache::tryParseEnum<PropertyShapeScaleRule>( *pScale );
                 const bool                             bScalable = ContainerUtil::containsIf( types, []( PropertyShapeType shapeType )
                 { return PropertyShapeTypeInfo::find( shapeType )._bAcceptsScale == false; } ) == false;
                 const bool                             bPoints   = ContainerUtil::containsIf( types, &Internal::isPointsShapeType );
@@ -540,7 +540,7 @@ namespace sw::editor
         if ( pValue == nullptr )
             return nullopt;
         const hashed_string         name = _pSelectorEnum->getNameByValue( _pSelectorEnum->readValueFromMemory( pValue ) );
-        optional<PropertyShapeType> type = tryParseEnum<PropertyShapeType>( name.view() );
+        optional<PropertyShapeType> type = EnumNameCache::tryParseEnum<PropertyShapeType>( name.view() );
         if ( type.has_value() == false || ( _typeMask & PropertyShapeHandleViewModelInternal::toTypeBit( *type ) ) == 0 )
             return nullopt;
         return type;

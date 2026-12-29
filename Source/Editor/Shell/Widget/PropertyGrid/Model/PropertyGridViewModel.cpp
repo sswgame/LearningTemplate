@@ -359,20 +359,20 @@ namespace sw::editor
                     case PropertyGridValueWidget::Vector2:
                     {
                         const float2& value = *static_cast<const float2*>( pValue );
-                        formatstring( textBuffer, "(%#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ) );
+                        formatstring( textBuffer, "(%.2f, %.2f)", value._x, value._y );
                         break;
                     }
                     case PropertyGridValueWidget::Vector3:
                     {
                         const float3 shown = *static_cast<const float3*>( pValue ) * scale;
-                        formatstring( textBuffer, "(%#, %#, %#)", Fmt( shown._x, Format( 2 ) ), Fmt( shown._y, Format( 2 ) ), Fmt( shown._z, Format( 2 ) ) );
+                        formatstring( textBuffer, "(%.2f, %.2f, %.2f)", shown._x, shown._y, shown._z );
                         break;
                     }
                     case PropertyGridValueWidget::Vector4:
                     {
                         const float4& value = *static_cast<const float4*>( pValue );
-                        formatstring( textBuffer, "(%#, %#, %#, %#)", Fmt( value._x, Format( 2 ) ), Fmt( value._y, Format( 2 ) ), Fmt( value._z, Format( 2 ) ),
-                                      Fmt( value._w, Format( 2 ) ) );
+                        formatstring( textBuffer, "(%.2f, %.2f, %.2f, %.2f)", value._x, value._y, value._z,
+                                      value._w );
                         break;
                     }
                     default:
@@ -722,7 +722,7 @@ namespace sw::editor
             if ( pContainer == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> text;
-                formatTruncated( text, "컨테이너를 읽을 수 없습니다 (%#)", prop._typeName.c_str() );
+                formatstring( text, "컨테이너를 읽을 수 없습니다 (%#)", prop._typeName.c_str() );
                 row._valueText = text.c_str();
                 return;
             }
@@ -738,7 +738,7 @@ namespace sw::editor
                 }
                 row._type         = PropertyRowType::Map;
                 row._elementCount = static_cast<uint32>( pMap->getSize( pContainer ) );
-                formatTruncated( header, "[%# -> %#] (%# entries)", prop._container._keyTypeName.c_str(), prop._container._elementTypeName.c_str(), row._elementCount );
+                formatstring( header, "[%# -> %#] (%# entries)", prop._container._keyTypeName.c_str(), prop._container._elementTypeName.c_str(), row._elementCount );
                 // 열거자마다 한 칸인 맵(`EnumArray`)은 항목을 더하거나 지울 수 없다 — 값만 고친다.
                 row._bCanAddRemove = ( bReadOnly == false && pMap->isFixedSize() == false ) ? SW_TRUE : SW_FALSE;
             }
@@ -753,9 +753,9 @@ namespace sw::editor
                 // optional 은 원소 하나가 곧 값이다. 머리에 "값 있음" 체크를 두고 값 행을 펼쳐 둔다(언리얼 디테일 패널의 TOptional 체크와 같은 꼴).
                 row._bOptional = pSeq->isOptional() ? SW_TRUE : SW_FALSE;
                 if ( row._bOptional != SW_FALSE )
-                    formatTruncated( header, row._elementCount != 0 ? "[%#]" : "[%#] (unset)", prop._container._elementTypeName.c_str() );
+                    formatstring( header, row._elementCount != 0 ? "[%#]" : "[%#] (unset)", prop._container._elementTypeName.c_str() );
                 else
-                    formatTruncated( header, "[%#] (%# elements)", prop._container._elementTypeName.c_str(), row._elementCount );
+                    formatstring( header, "[%#] (%# elements)", prop._container._elementTypeName.c_str(), row._elementCount );
             }
             row._valueText = header.c_str();
         }
@@ -771,7 +771,7 @@ namespace sw::editor
                 return;
             row._type = PropertyRowType::Struct;
             fixed_string<constant::buffer::kMax128> header;
-            formatTruncated( header, "[%#]", prop._typeName.c_str() );
+            formatstring( header, "[%#]", prop._typeName.c_str() );
             row._valueText = header.c_str();
         }
 
@@ -1577,7 +1577,7 @@ namespace sw::editor
         {
             fixed_string<constant::buffer::kMax512> text;
             if ( pTargetType == nullptr )
-                formatTruncated( text, "(unknown component type '%#')", targetTypeName.c_str() );
+                formatstring( text, "(unknown component type '%#')", targetTypeName.c_str() );
             else
                 formatstring( text, "(no scene: cannot pick a component)" );
             return unexpected<string>( text.c_str() );

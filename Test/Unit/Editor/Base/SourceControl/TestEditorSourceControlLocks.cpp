@@ -19,7 +19,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorSourceControlLocksTest, FindsTheLockOfARepositoryFile )
 {
-    const AbsolutePath           root = test::makeScratchPath( "repo" );
+    const AbsolutePath           root = test::TestRunner::makeScratchPath( "repo" );
     EditorSourceControlSubsystem sourceControl{ root.str() };
     sourceControl.setLocks( {
         SourceControlLock{ "Content/hero.prefab.xml", "alice", "7" }
@@ -39,7 +39,7 @@ SW_TEST_CASE( EditorSourceControlLocksTest, FindsTheLockOfARepositoryFile )
     const AbsolutePath otherPath = root.join( "Content/other.prefab.xml" );
     SW_EXPECT_NULL( sourceControl.findLock( otherPath ) );
     SW_EXPECT_TRUE( sourceControl.describeStatus( otherPath, false ).empty() );
-    SW_EXPECT_NULL( sourceControl.findLock( test::makeScratchPath( "elsewhere/hero.prefab.xml" ) ) );
+    SW_EXPECT_NULL( sourceControl.findLock( test::TestRunner::makeScratchPath( "elsewhere/hero.prefab.xml" ) ) );
 }
 
 /**
@@ -47,7 +47,7 @@ SW_TEST_CASE( EditorSourceControlLocksTest, FindsTheLockOfARepositoryFile )
  */
 SW_TEST_CASE( EditorSourceControlLocksTest, ChangingTheProviderDropsTheLocks )
 {
-    const AbsolutePath           root = test::makeScratchPath( "repo" );
+    const AbsolutePath           root = test::TestRunner::makeScratchPath( "repo" );
     EditorSourceControlSubsystem sourceControl{ root.str() };
     sourceControl.setLocks( {
         SourceControlLock{ "Content/hero.prefab.xml", "alice", "7" }
@@ -61,7 +61,7 @@ SW_TEST_CASE( EditorSourceControlLocksTest, ChangingTheProviderDropsTheLocks )
  */
 SW_TEST_CASE( EditorSourceControlLocksTest, QueuedOperationWithoutCommandIsReportedAsFailed )
 {
-    const AbsolutePath           root = test::makeScratchPath( "repo" );
+    const AbsolutePath           root = test::TestRunner::makeScratchPath( "repo" );
     EditorSourceControlSubsystem sourceControl{ root.str() };
     sourceControl.setProvider( make_unique<GitLfsSourceControlProvider>() );
     SW_REQUIRE_TRUE( sourceControl.requestLock( root.join( "Content/hero.prefab.xml" ) ) );

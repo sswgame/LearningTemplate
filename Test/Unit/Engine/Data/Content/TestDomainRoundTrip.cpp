@@ -57,8 +57,8 @@ namespace
                 if ( FileUtil::ensureFolderExists( folder ).has_value() == false || FileUtil::writeFile( folder.join( "shared.txt" ), domain ).has_value() == false )
                 {
                     fixed_string<constant::buffer::kMax512> text;
-                    formatTruncated( text, "could not write the shared file under %#", folder.str() );
-                    test::reportFailure( text );
+                    formatstring( text, "could not write the shared file under %#", folder.str() );
+                    test::TestRunner::reportFailure( text );
                 }
             }
         }

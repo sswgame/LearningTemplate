@@ -9,6 +9,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 
 SW_TEST_FILE_BEGIN( TestRHIRecordingBindings )
 
@@ -312,7 +313,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, EngineRoleTextureBindsTheRoleSlot )
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( context.bindTextureParameter( EngineTextureRole::SourceColor, RHITextureSRVIndex{ 9 } ) ) );
     const vector<pair<uint32, RHIDescriptorIndex>> changes = takeChanges( slots, RHIShaderSlotType::ShaderResource );
     SW_REQUIRE_TRUE( changes.size() == 1 );
-    SW_EXPECT_EQUAL( shaderslot::emulated::getSlot( EngineTextureRole::SourceColor ), changes[0].first );
+    SW_EXPECT_EQUAL( RHITextureParameter( EngineTextureRole::SourceColor ).getEmulatedRegister(), changes[0].first );
     SW_EXPECT_TRUE( changes[0].second == RHIDescriptorIndex{ 9 } );
 }
 
@@ -322,7 +323,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, EngineRoleTextureBindsTheRoleSlot )
  */
 SW_TEST_CASE( RHIRecordingBindingsTest, RolePastSixtyFourSlotsBinds )
 {
-    constexpr uint32            kSlot = shaderslot::emulated::getSlot( EngineTextureRole::WaterRipple );
+    constexpr uint32            kSlot = RHITextureParameter( EngineTextureRole::WaterRipple ).getEmulatedRegister();
     test::FakeRHIDevice         device;
     test::FakeRHICommandContext context{ device };
     RHIShaderSlots&             slots = context.getBindings().getSlots( RHIBindPoint::Graphics );
@@ -357,7 +358,7 @@ SW_TEST_CASE( RHIRecordingBindingsTest, ShaderIndexFollowsTheParameterType )
     constexpr RHITextureParameter kMaterial = RHITextureParameter::makeMaterialSlot( 3 );
     static_assert( kRole.getShaderIndex( true, kSRV ) == 41u && kMaterial.getShaderIndex( true, kSRV ) == 41u, "네이티브는 SRV 번호다" );
     static_assert( kRole.getShaderIndex( false, kSRV ) == 0u && kMaterial.getShaderIndex( false, kSRV ) == 3u, "에뮬은 머티리얼 칸만 서수다" );
-    static_assert( kRole.getEmulatedRegister() == shaderslot::emulated::getSlot( EngineTextureRole::SceneDepth ), "엔진 역할은 역할 칸에 건다" );
+    static_assert( kRole.getEmulatedRegister() == RHITextureParameter( EngineTextureRole::SceneDepth ).getEmulatedRegister(), "엔진 역할은 역할 칸에 건다" );
     static_assert( kMaterial.getEmulatedRegister() == shaderslot::kMaterialTexture0 + 3u, "머티리얼 칸" );
     SW_EXPECT_EQUAL( 41u, kRole.getShaderIndex( true, kSRV ) ); // static_assert 만 있으면 테스트가 비어 보고된다
 }

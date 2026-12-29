@@ -154,7 +154,7 @@ namespace sw::editor
                             for ( uint32 modeIndex = 0; modeIndex < kEnumCount<RenderViewMode>; ++modeIndex )
                             {
                                 const RenderViewMode mode  = static_cast<RenderViewMode>( modeIndex );
-                                const utf8*          pName = getEnumName( mode );
+                                const utf8*          pName = EnumNameCache::getEnumName( mode );
                                 // 이 디바이스 · 파이프라인이 그리지 못하는 모드(2D 의 노출 False Color 같은)는 회색으로 끈다. 언리얼도 지원하지 않는 버퍼 보기를 메뉴에서 끈다.
                                 const bool bSupported = ( state._supportedViewModeMask & ( 1u << modeIndex ) ) != 0u;
                                 {
@@ -213,7 +213,7 @@ namespace sw::editor
                     fixed_string<constant::buffer::kMax256> tooltip;
                     // 등록은 키(`SW_LOCKEYREF`)를 든다 — 지금 언어로 풀어 보이고, 버튼 ID 는 시각화 id 로 고정한다.
                     const utf8* const pLabel = LocalizedText::find( visualizer._pToggleLabel, visualizer._pToggleLabel );
-                    formatTruncated( tooltip, "%#: %#", pLabel, LocalizedText::find( visualizer._pTooltip, visualizer._pTooltip ) );
+                    formatstring( tooltip, "%#: %#", pLabel, LocalizedText::find( visualizer._pTooltip, visualizer._pTooltip ) );
                     const bool bPressed =
                         visualizer._pIconName.isEmpty() == false
                             ? EditorWidgets::drawButton( { EditorButtonType::Icon, "##visualizer", bOn, EditorIconGlyphTable::findGlyphByName( visualizer._pIconName ), tooltip.c_str() } )
@@ -241,7 +241,7 @@ namespace sw::editor
                     {
                         const EditorViewportOverlayViewState::BookmarkRow& bookmark = state._bookmarks[slot];
                         fixed_string<constant::buffer::kMax64>             labels;
-                        formatTruncated( labels, "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
+                        formatstring( labels, "Slot %#: %#", slot + 1, bookmark._bValid ? bookmark._name.c_str() : "<Empty>" );
                         if ( EditorWidgets::drawSelectable( { labels.c_str() } ) && bookmark._bValid )
                             overlayBars._requestedBookmarkSlot = slot;
                         if ( ImGui::IsItemHovered() && bookmark._bValid )

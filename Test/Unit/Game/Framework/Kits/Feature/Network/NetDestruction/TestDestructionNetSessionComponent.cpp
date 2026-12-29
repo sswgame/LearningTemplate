@@ -308,7 +308,7 @@ SW_TEST_CASE( DestructionReplicationTest, RepeatedSnapshotRequestWaitsOutTheInte
     GameObjectManager manager;
     GameObject*       pWall = manager.createGameObject( hashed_string( "Wall2D" ) );
     SW_REQUIRE_NOT_NULL( pWall );
-    FractureBaseComponent* pFracture = castTo<FractureBaseComponent>( manager.addComponentByName( pWall, hashed_string( "Fracture2DComponent" ) ) );
+    FractureBaseComponent* pFracture = TypeCastUtil::castTo<FractureBaseComponent>( manager.addComponentByName( pWall, hashed_string( "Fracture2DComponent" ) ) );
     SW_REQUIRE_NOT_NULL( pFracture );
     pFracture->setProfilePath( "engine/destruction/wood.destruction.xml" );
     manager.beginPlay();

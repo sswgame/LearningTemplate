@@ -73,7 +73,7 @@ namespace sw
         WidgetType* findWidget( const hashed_string& name ) const
         {
             Widget* pWidget = findWidgetByName( name );
-            return pWidget != nullptr ? castTo<WidgetType>( pWidget ) : nullptr;
+            return pWidget != nullptr ? TypeCastUtil::castTo<WidgetType>( pWidget ) : nullptr;
         }
         /** @brief 번호로 찾습니다. 떨어졌거나 지워졌으면 nullptr 입니다. */
         Widget* findWidgetByID( const WidgetID& id ) const;

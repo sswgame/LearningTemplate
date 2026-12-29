@@ -77,7 +77,7 @@ namespace
                 renderRequest( brightness );
                 SW_EXPECT_TRUE( update() );
             }
-            SW_EXPECT_TRUE( test::waitUntil( [this, updateCount]() { return update() && _capture.getUpdateCount() != updateCount; } ) );
+            SW_EXPECT_TRUE( test::TestRunner::waitUntil( [this, updateCount]() { return update() && _capture.getUpdateCount() != updateCount; } ) );
         }
     };
 } // namespace

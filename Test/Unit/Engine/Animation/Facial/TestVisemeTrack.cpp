@@ -200,7 +200,7 @@ SW_TEST_CASE( LipSyncTest, TrackRoundTripsThroughXMLAndAFile )
     SW_EXPECT_TRUE( parsed._visemes == track._visemes );
     SW_EXPECT_TRUE( parsed._weights == track._weights );
 
-    const AbsolutePath path = test::makeScratchPath( "line.visemes.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "line.visemes.xml" );
     SW_REQUIRE_TRUE( track.saveToFile( path ) );
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );

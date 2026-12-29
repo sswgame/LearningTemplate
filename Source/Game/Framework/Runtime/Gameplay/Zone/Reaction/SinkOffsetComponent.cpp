@@ -91,7 +91,7 @@ namespace sw
             /** @brief 자기 오브젝트의 메시를 핸들로 찾습니다. 내리는 메시는 늘 자기 것이라 매니저(남의 오브젝트 찾기, 틱에서는 읽기 전용)를 거치지 않는다. */
             static MeshComponent* findOwnMesh( const GameObject& self, TComponentHandle<MeshComponent> mesh )
             {
-                return castTo<MeshComponent>( self.findComponentByID( mesh.getComponentID() ) );
+                return TypeCastUtil::castTo<MeshComponent>( self.findComponentByID( mesh.getComponentID() ) );
             }
         };
     } // namespace
@@ -181,7 +181,7 @@ namespace sw
     {
         for ( const SceneComponent* pParent = component.getParent(); pParent != nullptr; pParent = pParent->getParent() )
         {
-            if ( isA<MeshComponent>( pParent ) )
+            if ( TypeCastUtil::isA<MeshComponent>( pParent ) )
                 return true;
         }
         return false;

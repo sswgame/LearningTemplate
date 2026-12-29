@@ -494,7 +494,7 @@ SW_TEST_CASE( IntentRewindTest, ReplayFromAnotherBuildIsReadWithAWarning )
 {
     const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
     SW_REQUIRE_TRUE( buildID.has_value() );
-    const AbsolutePath path = test::makeScratchPath( "anotherbuild.swreplay" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "anotherbuild.swreplay" );
     SW_REQUIRE_TRUE( ReplayFile{ *buildID }.writeFile( path ).has_value() );
     SW_EXPECT_TRUE( ReplaySubsystem::readFile( path ).has_value() );
 

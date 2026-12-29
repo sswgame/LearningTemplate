@@ -54,7 +54,7 @@ namespace
 
 SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
 {
-    const AbsolutePath root = test::makeScratchPath( "tree" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "tree" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "a/b/c" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "a/one.txt" ), "1" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "a/b/c/two.txt" ), "22" ).has_value() );
@@ -85,7 +85,7 @@ SW_TEST_CASE( FileSystemTest, CreatesWalksAndRemovesATree )
 
 SW_TEST_CASE( FileSystemTest, WriteTimeRoundTrips )
 {
-    const AbsolutePath file = test::makeScratchPath( "stamp.txt" );
+    const AbsolutePath file = test::TestRunner::makeScratchPath( "stamp.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "x" ).has_value() );
     const int64 ticks = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, ticks ).has_value() );
@@ -97,7 +97,7 @@ SW_TEST_CASE( FileSystemTest, WriteTimeRoundTrips )
 // 순회가 준 도장은 파일에 물은 도장과 같다 — 트리 훑기의 캐시(`AssetScanCache`)가 파일마다 다시 묻지 않고 이 값으로 바뀐 파일을 가린다.
 SW_TEST_CASE( FileSystemTest, DirectoryEntryCarriesTheFileStat )
 {
-    const AbsolutePath root = test::makeScratchPath( "walkstamp" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "walkstamp" );
     const AbsolutePath file = root.join( "sub/stamp.txt" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "sub" ) ).has_value() && FileUtil::writeFile( file, "stamp" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( file, FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond ).has_value() );
@@ -122,7 +122,7 @@ SW_TEST_CASE( FileSystemTest, DirectoryEntryCarriesTheFileStat )
 
 SW_TEST_CASE( FileSystemTest, RelativePathIsTextual )
 {
-    const AbsolutePath root = test::makeScratchPath( "rel" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "rel" );
     string             relative;
     SW_REQUIRE_TRUE( FileUtil::tryMakeRelativePath( root, root.join( "x/y.txt" ), relative ) );
     SW_EXPECT_EQUAL( string( "x/y.txt" ), relative );
@@ -134,7 +134,7 @@ SW_TEST_CASE( FileSystemTest, RelativePathIsTextual )
 
 SW_TEST_CASE( FileSystemTest, OptionalReadTellsMissingFromFailed )
 {
-    const AbsolutePath file = test::makeScratchPath( "record.txt" );
+    const AbsolutePath file = test::TestRunner::makeScratchPath( "record.txt" );
     string             text;
     SW_EXPECT_TRUE( FileUtil::readOptionalTextFile( file, text ) == ReadResult::Missing ); // 로그 없음 - 오류 로그가 나면 케이스가 진다
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "abc" ).has_value() );
@@ -149,7 +149,7 @@ SW_TEST_CASE( FileSystemTest, OptionalReadOfAFileAppearingMeanwhileIsNotAnError 
     vector<AbsolutePath> files;
     for ( uint32 index = 0; index < kFileCount; ++index )
     {
-        files.push_back( test::makeScratchPath( sw::to_string( index ) ) );
+        files.push_back( test::TestRunner::makeScratchPath( sw::to_string( index ) ) );
     }
     atomic<uint32> readingIndex{ 0 };
     atomic<bool>   bWriteFailed{ false };
@@ -186,7 +186,7 @@ SW_TEST_CASE( FileSystemTest, OptionalReadOfAFileAppearingMeanwhileIsNotAnError 
 /** @brief [FileSystemTest] 상한을 준 읽기는 상한까지 읽고, 넘는 파일은 할당하지 않고 진다 */
 SW_TEST_CASE( FileSystemTest, CappedReadRefusesLargerFiles )
 {
-    const AbsolutePath file = test::makeScratchPath( "capped.txt" );
+    const AbsolutePath file = test::TestRunner::makeScratchPath( "capped.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "abcd" ).has_value() );
     string        text;
     vector<uint8> bytes;
@@ -210,7 +210,7 @@ SW_TEST_CASE( FileSystemTest, RelativePathsDoNotReachTheOS )
  */
 SW_TEST_CASE( FileSystemTest, ToDiskPathNormalizesAndEmptyFails )
 {
-    const AbsolutePath file     = test::makeScratchPath( "disk-path.txt" );
+    const AbsolutePath file     = test::TestRunner::makeScratchPath( "disk-path.txt" );
     string             text     = file.str(); // 글 입구를 본다
     const AbsolutePath diskPath = FileUtil::toDiskPath( text );
     SW_REQUIRE_FALSE( diskPath.empty() );

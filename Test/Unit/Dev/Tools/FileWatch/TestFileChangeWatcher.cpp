@@ -36,7 +36,7 @@ namespace
     /** @brief 케이스 폴더 아래 절대 경로입니다. */
     AbsolutePath makeFolder( string_view relative )
     {
-        return test::makeScratchPath( relative );
+        return test::TestRunner::makeScratchPath( relative );
     }
 
     /** @brief 받은 사건을 모으는 구독자입니다. */

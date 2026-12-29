@@ -84,7 +84,7 @@ namespace sw
                     return index;
                 }
             }
-            reportFatalError( "Enum %# has no sentinel enumerator '%#' - the reflection parser checks this", desc._pFullyQualifiedName, pSentinelName );
+            FatalFormat::reportFatalError( "Enum %# has no sentinel enumerator '%#' - the reflection parser checks this", desc._pFullyQualifiedName, pSentinelName );
             return desc._entries.size();
         };
         const size_t invalidIndex = findSentinel( desc._pInvalidName, info._invalidValue );
@@ -104,7 +104,7 @@ namespace sw
             EnumeratorInfo* const pEnumerator = VectorUtil::findIf( info._enumerators, [&text]( const EnumeratorInfo& enumerator )
             { return enumerator._value == text._value && enumerator._text.empty(); } );
             if ( pEnumerator == nullptr )
-                reportFatalError( "Enum %# gives the text '%#' to a value that is not one of its enumerators - the reflection parser checks this", desc._pFullyQualifiedName, text._pName );
+                FatalFormat::reportFatalError( "Enum %# gives the text '%#' to a value that is not one of its enumerators - the reflection parser checks this", desc._pFullyQualifiedName, text._pName );
             pEnumerator->_text = text._pName;
         }
 

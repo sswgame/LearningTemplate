@@ -334,7 +334,7 @@ namespace sw::editor
         for ( const BufferViewScalar scalar : EnumRange<BufferViewScalar>{} )
         {
             ImGui::SameLine();
-            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, getEnumText( scalar ), nullptr, state._bufferLayout._scalar == scalar } ) )
+            if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, EnumNameCache::getEnumText( scalar ), nullptr, state._bufferLayout._scalar == scalar } ) )
                 _viewModel.setBufferScalar( scalar );
         }
         if ( state._buffers.empty() )
@@ -501,7 +501,7 @@ namespace sw::editor
             {
                 ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                ImGui::Text( "%s %u", getEnumName( view._type ), view._index );
+                ImGui::Text( "%s %u", EnumNameCache::getEnumName( view._type ), view._index );
                 drawNumber( view._visibleInstances );
                 drawNumber( view._frustumCulled );
                 drawNumber( view._occluded );

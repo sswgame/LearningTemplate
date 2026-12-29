@@ -46,7 +46,7 @@ namespace sw
      * @enum RenderGraphAccess
      * @brief 패스가 자원을 쓰는 방식입니다 — 그래프가 이것에서 RHI 상태를 정한다(SRV → 셰이더 읽기, UAV → UAV, 간접 인자 → IndirectArgument …).
      * @details 언리얼 RDG 의 `ERHIAccess`(SRVCompute · UAVCompute · RTV · DSVRead · DSVWrite · IndirectArgs · CopySrc · CopyDestination), Adria `RGResourceAccess` 자리다.
-     *          쓰기 접근(`isRenderGraphWriteAccess`)은 컴파일의 출력이고 나머지는 입력이다.
+     *          쓰기 접근(`RenderGraphResourceAccess::isRenderGraphWriteAccess`)은 컴파일의 출력이고 나머지는 입력이다.
      */
     ENUM()
     enum class RenderGraphAccess : uint8
@@ -62,25 +62,6 @@ namespace sw
         CopyDestination,     ///< 복사 대상
         Count,               ///< 접근 수(상태 표 크기)
     };
-
-    /** @brief @p access 가 내용을 바꾸면 true 입니다(UAV · 렌더 타깃 · 깊이 쓰기 · 복사 대상). */
-    constexpr bool isRenderGraphWriteAccess( RenderGraphAccess access )
-    {
-        return access == RenderGraphAccess::UnorderedAccess || access == RenderGraphAccess::RenderTarget || access == RenderGraphAccess::DepthWrite ||
-               access == RenderGraphAccess::CopyDestination;
-    }
-
-    /** @brief @p access 를 그래픽스 큐만 받으면 true 입니다(첨부) — 비동기 컴퓨트 패스는 선언할 수 없다. */
-    constexpr bool isRenderGraphGraphicsOnlyAccess( RenderGraphAccess access )
-    {
-        return access == RenderGraphAccess::RenderTarget || access == RenderGraphAccess::DepthRead || access == RenderGraphAccess::DepthWrite;
-    }
-
-    // 그래프 접근 → RHI 상태 표입니다. 레벨 배리어 · 패스 안 전이 · 버퍼 보기의 되돌릴 상태가 이 표 하나를 본다.
-    /** @brief 버퍼 RHI 상태입니다. 첨부 접근(렌더 타깃 · 깊이)은 버퍼에 없다 — 없음입니다. */
-    SW_API optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access );
-    /** @brief 텍스처 RHI 상태입니다(깊이는 형식이 DSV · 깊이 읽기 전용을 고른다). 복사 · 간접 인자는 없음 — 복사는 `blitTexture` 가 스스로 옮긴다. */
-    SW_API optional<RHITextureState> findRenderGraphTextureState( RenderGraphAccess access );
 
     /**
      * @struct RenderGraphBufferDesc
@@ -100,6 +81,25 @@ namespace sw
         hashed_string     _resource;
         RenderGraphAccess _access{ RenderGraphAccess::ShaderRead };
         RHIViewableType   _viewable{ RHIViewableType::Texture };
+
+        /** @brief @p access 가 내용을 바꾸면 true 입니다(UAV · 렌더 타깃 · 깊이 쓰기 · 복사 대상). */
+        static constexpr bool isRenderGraphWriteAccess( RenderGraphAccess access )
+        {
+            return access == RenderGraphAccess::UnorderedAccess || access == RenderGraphAccess::RenderTarget || access == RenderGraphAccess::DepthWrite ||
+                   access == RenderGraphAccess::CopyDestination;
+        }
+
+        /** @brief @p access 를 그래픽스 큐만 받으면 true 입니다(첨부) — 비동기 컴퓨트 패스는 선언할 수 없다. */
+        static constexpr bool isRenderGraphGraphicsOnlyAccess( RenderGraphAccess access )
+        {
+            return access == RenderGraphAccess::RenderTarget || access == RenderGraphAccess::DepthRead || access == RenderGraphAccess::DepthWrite;
+        }
+
+        // 그래프 접근 → RHI 상태 표입니다. 레벨 배리어 · 패스 안 전이 · 버퍼 보기의 되돌릴 상태가 이 표 하나를 본다.
+        /** @brief 버퍼 RHI 상태입니다. 첨부 접근(렌더 타깃 · 깊이)은 버퍼에 없다 — 없음입니다. */
+        SW_API static optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access );
+        /** @brief 텍스처 RHI 상태입니다(깊이는 형식이 DSV · 깊이 읽기 전용을 고른다). 복사 · 간접 인자는 없음 — 복사는 `blitTexture` 가 스스로 옮긴다. */
+        SW_API static optional<RHITextureState> findRenderGraphTextureState( RenderGraphAccess access );
     };
 
     /**
@@ -137,7 +137,7 @@ namespace sw
      * @details 그래프는 자기가 가진 상태와 비교해서 실제로 바뀌는 것만 낸다. 같은 자원을 여러 패스가 읽어도,
      *          이미 그 상태여도 다시 내지 않는다.
      *
-     *          읽기 · 쓰기 구분은 접근에서 나온다(`isRenderGraphWriteAccess`).
+     *          읽기 · 쓰기 구분은 접근에서 나온다(`RenderGraphResourceAccess::isRenderGraphWriteAccess`).
      */
     struct RenderGraphBarrier
     {
@@ -213,7 +213,7 @@ namespace sw
         template <RHIViewableType kViewable, RenderGraphAccess kAccess>
         void transition( RenderGraphHandle<kViewable, kAccess> handle, RenderGraphAccess access, uint32 slot = 0 ) const
         {
-            static_assert( isRenderGraphWriteAccess( kAccess ), "a pass transitions only resources it declared as written - the graph transitions read declarations" );
+            static_assert( RenderGraphResourceAccess::isRenderGraphWriteAccess( kAccess ), "a pass transitions only resources it declared as written - the graph transitions read declarations" );
             transitionDeclared( handle, access, slot );
         }
         /**

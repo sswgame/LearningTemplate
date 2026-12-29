@@ -267,13 +267,12 @@ namespace sw
 
     string DestructionNetSession::formatHashLine( NetPeerRole side, const DestructionHashBody& record, string_view objectName )
     {
-        constexpr int32                          kHashHexDigits = static_cast<int32>( sizeof( record._hash ) * 2 ); ///< 64 비트 해시의 16 진수 자리 수
         StringBuilder<constant::buffer::kMax256> text;
         string                                   escapedName;
         StringUtil::appendJSONEscaped( escapedName, objectName );
-        text.appendFormat( "{\"%#\":\"%#\",\"%#\":%#,\"%#\":%#,\"%#\":\"%#\",\"%#\":\"%#\"}", DestructionHashLineKey::kSide, side == NetPeerRole::Server ? "server" : "client", DestructionHashLineKey::kNetID,
+        text.appendFormat( "{\"%#\":\"%#\",\"%#\":%#,\"%#\":%#,\"%#\":\"%016x\",\"%#\":\"%#\"}", DestructionHashLineKey::kSide, side == NetPeerRole::Server ? "server" : "client", DestructionHashLineKey::kNetID,
                            record._netID, DestructionHashLineKey::kEvents, record._eventCount, DestructionHashLineKey::kHash,
-                           Fmt( record._hash, Format( kHashHexDigits, Format::Padding::Zero ).hex() ), DestructionHashLineKey::kName, escapedName );
+                           record._hash, DestructionHashLineKey::kName, escapedName );
         return string( text.c_str(), text.size() );
     }
 

@@ -110,7 +110,7 @@ namespace sw
                     return true;
                 }
                 StringBuilder<constant::buffer::kMax64> shotName;
-                shotName.appendFormat( "Screenshot(%#)", getEnumName( params._stability ) );
+                shotName.appendFormat( "Screenshot(%#)", EnumNameCache::getEnumName( params._stability ) );
                 vector<StableOrderEntry> entries; // 사진에서 거꾸로
                 string                   laterName = shotName.toString();
                 for ( size_t index = shotIndex; index > 0; --index )
@@ -165,7 +165,7 @@ namespace sw
             }
         }
 
-        // 입력 단계(`Tap` · `Press` · `Release`)의 검사 함수가 `slot` 의 키 · 버튼 이름을 리플렉션 enum 표(`findKeyByName` — 엔진 서비스의 TypeRegistry)에 묻는다.
+        // 입력 단계(`Tap` · `Press` · `Release`)의 검사 함수가 `slot` 의 키 · 버튼 이름을 리플렉션 enum 표(`InputKeyTable::findKeyByName` — 엔진 서비스의 TypeRegistry)에 묻는다.
         const expected<AutomationSlotParams> slot = step.readPart<AutomationSlotParams>();
         if ( slot.has_value() && engine::EngineScopeUtil::isEveryEngineSubsystemBound() == false )
         {

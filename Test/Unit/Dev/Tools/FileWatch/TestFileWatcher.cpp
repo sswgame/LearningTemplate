@@ -51,7 +51,7 @@ namespace
  */
 SW_TEST_CASE( FileWatcherTest, ConsecutiveDuplicatesCollapse )
 {
-    StubFileWatcher watcher{ sw::test::makeScratchPath( "root" ) };
+    StubFileWatcher watcher{ sw::test::TestRunner::makeScratchPath( "root" ) };
 
     watcher.push( sw::FileWatcherAction::Modified, "a.txt" );
     watcher.push( sw::FileWatcherAction::Modified, "a.txt" );
@@ -69,7 +69,7 @@ SW_TEST_CASE( FileWatcherTest, ConsecutiveDuplicatesCollapse )
  */
 SW_TEST_CASE( FileWatcherTest, NonConsecutiveDuplicatesAreKept )
 {
-    StubFileWatcher watcher{ sw::test::makeScratchPath( "root" ) };
+    StubFileWatcher watcher{ sw::test::TestRunner::makeScratchPath( "root" ) };
 
     watcher.push( sw::FileWatcherAction::Modified, "a.txt" );
     watcher.push( sw::FileWatcherAction::Modified, "b.txt" );
@@ -95,7 +95,7 @@ SW_TEST_CASE( FileWatcherTest, NonConsecutiveDuplicatesAreKept )
  */
 SW_TEST_CASE( FileWatcherTest, QueueCapCollapsesIntoSingleRescan )
 {
-    StubFileWatcher watcher{ sw::test::makeScratchPath( "root" ) };
+    StubFileWatcher watcher{ sw::test::TestRunner::makeScratchPath( "root" ) };
 
     // 상한보다 넉넉히 많이, 그리고 연속 중복으로 접히지 않게 서로 다른 이름으로 넣는다.
     constexpr uint32 kPushCount = 5000;
@@ -116,7 +116,7 @@ SW_TEST_CASE( FileWatcherTest, QueueCapCollapsesIntoSingleRescan )
     const sw::FileChangeEvent& rescanEvent = events.back();
     SW_EXPECT_TRUE_MSG( rescanEvent.isRescan(), "the synthetic rescan has a file name - consumers would read it as an ordinary change" );
     SW_EXPECT_TRUE( rescanEvent._action == sw::FileWatcherAction::Modified );
-    SW_EXPECT_EQUAL( sw::test::makeScratchPath( "root" ).str(), rescanEvent._folder );
+    SW_EXPECT_EQUAL( sw::test::TestRunner::makeScratchPath( "root" ).str(), rescanEvent._folder );
 
     // 리스캔은 한 번만 알린다 — 다음 폴링에는 남아 있지 않다.
     events.clear();
@@ -131,7 +131,7 @@ SW_TEST_CASE( FileWatcherTest, QueueCapCollapsesIntoSingleRescan )
  */
 SW_TEST_CASE( FileWatcherTest, SameNameInDifferentDirectoriesIsNotCollapsed )
 {
-    StubFileWatcher watcher{ sw::test::makeScratchPath( "assets" ) };
+    StubFileWatcher watcher{ sw::test::TestRunner::makeScratchPath( "assets" ) };
 
     watcher.pushFrom( sw::FileWatcherAction::Modified, "assets/ui", "config.json" );
     watcher.pushFrom( sw::FileWatcherAction::Modified, "assets/audio", "config.json" );
@@ -159,7 +159,7 @@ SW_TEST_CASE( FileWatcherTest, SameNameInDifferentDirectoriesIsNotCollapsed )
 SW_TEST_CASE( FileWatcherTest, WatchLostIsReportedOnceWithRescan )
 {
     SW_EXPECT_LOG( "FileWatch.WatchLost" ); // 감시를 잃으면 오류를 남긴다
-    StubFileWatcher watcher{ sw::test::makeScratchPath( "root" ) };
+    StubFileWatcher watcher{ sw::test::TestRunner::makeScratchPath( "root" ) };
 
     watcher.push( sw::FileWatcherAction::Modified, "a.txt" );
     watcher.loseWatch();

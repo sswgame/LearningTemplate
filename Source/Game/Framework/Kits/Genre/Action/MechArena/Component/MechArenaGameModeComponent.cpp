@@ -390,7 +390,7 @@ namespace sw
             const hashed_string sound = findEventSound( event );
             getSoundQueue().queueEvent( sound );
             if ( event._type != MechArenaEvent::Type::Fired && event._pilot.has_value() ) // 사격은 초마다 여러 번이라 남기지 않는다
-                SW_LOG_INFO_ID( "MechArena.Event", "[MechArena] %# - pilot %#, '%#', value %#", getEnumName( event._type ), *event._pilot, event._id.c_str(), event._value );
+                SW_LOG_INFO_ID( "MechArena.Event", "[MechArena] %# - pilot %#, '%#', value %#", EnumNameCache::getEnumName( event._type ), *event._pilot, event._id.c_str(), event._value );
             if ( event._type == MechArenaEvent::Type::Destroyed )
             {
                 SW_LOG_INFO_ID( "MechArena.Destroyed", "[MechArena] pilot %# destroyed, gauge %# against %#", event._pilot.value(), getPlayerGauge(), requireSimulation().getTeamGauge( kEnemyTeam ) );

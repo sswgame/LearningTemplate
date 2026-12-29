@@ -54,7 +54,7 @@ namespace
     {
         const PropertyInfo* pProp = getSampleType().findProperty( hashed_string( pName ) );
         if ( pProp == nullptr )
-            reportFatalError( "SerializerSample has no property '%#'", pName );
+            FatalFormat::reportFatalError( "SerializerSample has no property '%#'", pName );
         return *pProp;
     }
 

@@ -19,13 +19,13 @@ using namespace sw::editor;
 // 멀쩡한 문서는 저장되고, 읽어 보는 사본은 남지 않는다.
 SW_TEST_CASE( EditorToolAssetSaveTest, GoodDocumentIsSaved )
 {
-    const AbsolutePath path = test::makeScratchPath( "good.seq.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "good.seq.xml" );
     AssetWriter        writer{ AssetWriteBaseline::Captured };
     SequenceAsset      asset;
     asset._note = "written";
     SW_REQUIRE_TRUE( EditorToolAssetCommands::saveToolDocument( writer, asset, path.str() ) );
     fixed_string<constant::buffer::kMax512> checkPath;
-    formatTruncated( checkPath, "%#.savecheck", path.str() );
+    formatstring( checkPath, "%#.savecheck", path.str() );
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( checkPath ) ) );
 
     SequenceAsset read;
@@ -38,7 +38,7 @@ SW_TEST_CASE( EditorToolAssetSaveTest, DocumentThatCannotBeReadBackKeepsTheSaved
 {
     SW_EXPECT_LOG( "SequenceAsset.SequenceItemField" );
     SW_EXPECT_LOG( "EditorToolAssetCommands.WouldNotReadBack" );
-    const AbsolutePath path = test::makeScratchPath( "kept.seq.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "kept.seq.xml" );
     AssetWriter        writer{ AssetWriteBaseline::Captured };
     SequenceAsset      good;
     good._note = "kept";
@@ -50,7 +50,7 @@ SW_TEST_CASE( EditorToolAssetSaveTest, DocumentThatCannotBeReadBackKeepsTheSaved
     broken._items.push_back( item );
     SW_EXPECT_FALSE( EditorToolAssetCommands::saveToolDocument( writer, broken, path.str() ) );
     fixed_string<constant::buffer::kMax512> checkPath;
-    formatTruncated( checkPath, "%#.savecheck", path.str() );
+    formatstring( checkPath, "%#.savecheck", path.str() );
     SW_EXPECT_FALSE( FileUtil::exists( FileUtil::toDiskPath( checkPath ) ) );
 
     SequenceAsset read;

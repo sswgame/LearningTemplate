@@ -32,7 +32,7 @@ namespace
 /** @brief [BugReportViewModelTest] 폴더 이름 역순으로 줄을 세우고 메모를 읽으며, info.txt 없는 폴더는 메모가 빈 줄이다 */
 SW_TEST_CASE( BugReportViewModelTest, RowsAreNewestFirst )
 {
-    const AbsolutePath root = sw::test::makeScratchPath( "BugReports" );
+    const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "BugReports" );
     BugReportViewModelTestUtil::writeReport( root, "20260101-100000", "old" );
     BugReportViewModelTestUtil::writeReport( root, "20260301-090000", "new" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root.join( "20260201-120000" ) ).has_value() );
@@ -59,7 +59,7 @@ SW_TEST_CASE( BugReportViewModelTest, RowsAreNewestFirst )
 /** @brief [BugReportViewModelTest] 아직 한 번도 모으지 않은 루트(폴더 없음)는 빈 목록이다 */
 SW_TEST_CASE( BugReportViewModelTest, EmptyRootHasNoRows )
 {
-    const AbsolutePath root = sw::test::makeScratchPath( "NoBugReports" );
+    const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "NoBugReports" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
     BugReportViewModel model{ root };
     BugReportViewState state;
@@ -71,7 +71,7 @@ SW_TEST_CASE( BugReportViewModelTest, EmptyRootHasNoRows )
 /** @brief [BugReportViewModelTest] 다시 읽으라고 하면 모으기 세대가 올라 패널이 건너뛰지 않고, 그 전에는 같다 */
 SW_TEST_CASE( BugReportViewModelTest, RefreshRaisesGatherGeneration )
 {
-    BugReportViewModel model{ sw::test::makeScratchPath( "BugReportGeneration" ) };
+    BugReportViewModel model{ sw::test::TestRunner::makeScratchPath( "BugReportGeneration" ) };
     BugReportViewState state;
     model.gather( state );
     const uint64 gathered = model.getGatherGeneration();

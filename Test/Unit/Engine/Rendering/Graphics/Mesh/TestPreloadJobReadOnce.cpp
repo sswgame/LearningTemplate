@@ -107,7 +107,7 @@ SW_TEST_CASE( PreloadJobTest, PinnedAssetIsReadOnce )
     {
         PreloadJob preload{ vector<string>{ path }, Priority::Normal, 4 };
         preload.enablePinning( engine::EngineScopeUtil::getSubsystem<AssetManager>(), uint64{ 1 } << 20 );
-        SW_REQUIRE_TRUE( test::waitUntil( [&]()
+        SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&]()
         {
             preload.update( queue );
             queue.update();

@@ -792,7 +792,7 @@ namespace sw::editor
     {
         const RawInputEvent event = bDown ? RawInputEvent::makeKeyDown( key ) : RawInputEvent::makeKeyUp( key );
         if ( getInputSubsystem().postRawEvent( event ) == false )
-            SW_LOG_WARNING_ID( "InputMapViewModel.InjectQueueFull", "Input Map: the input queue is full - the injected key %# was dropped", getEnumName( key ) );
+            SW_LOG_WARNING_ID( "InputMapViewModel.InjectQueueFull", "Input Map: the input queue is full - the injected key %# was dropped", EnumNameCache::getEnumName( key ) );
     }
 
     void InputMapViewModel::setVirtualStick( float2 stick )

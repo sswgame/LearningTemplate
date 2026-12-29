@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
 #include "Unit/Engine/Rendering/Graphics/Shader/Binding/ShaderTestReflection.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 
 SW_TEST_FILE_BEGIN( TestShaderBindingValidator )
 
@@ -254,8 +255,8 @@ SW_TEST_CASE( ShaderBindingValidatorTest, ReservedTextureLocationNeedsTableName 
     using Util = ShaderBindingValidatorTestUtil;
     SW_EXPECT_LOG( Util::kViolationLogID );
 
-    const uint32 materialSlot = shaderslot::emulated::getSlot( MaterialTextureSlot::Slot3 );
-    const uint32 engineSlot   = shaderslot::emulated::getSlot( EngineTextureRole::SceneDepth );
+    const uint32 materialSlot = RHITextureParameter::makeMaterialSlot( static_cast<uint32>( MaterialTextureSlot::Slot3 ) ).getEmulatedRegister();
+    const uint32 engineSlot   = RHITextureParameter( EngineTextureRole::SceneDepth ).getEmulatedRegister();
     SW_EXPECT_EQUAL( 0u, Util::validateOne( RHIBackend::DirectX11, shaderslot::emulated::kMaterialTextureNames[MaterialTextureSlot::Slot3], "Texture", 0, materialSlot ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_SwMatTex3", "Texture", 0, materialSlot ) );
     SW_EXPECT_EQUAL( 1u, Util::validateOne( RHIBackend::DirectX11, "g_SwEngineTextureSceneDepth", "Texture", 0, engineSlot ) );

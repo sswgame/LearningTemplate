@@ -163,7 +163,7 @@ SW_TEST_CASE( SpinLockTest, SleepingWaitersAllWakeAfterALongHold )
         }
 #if defined( SW_DO_CHECKS )
         // 대기자 모두가 잠든 뒤에 푼다. 지면 `EXPECT` 라 잠금은 풀고 스레드를 거둔다. 검사를 끈 구성은 수가 없어 바로 푼다(깨움 순서만 덜 본다).
-        SW_EXPECT_TRUE( test::waitUntil( [&lock]()
+        SW_EXPECT_TRUE( test::TestRunner::waitUntil( [&lock]()
         { return lock.getSleepingWaiterCount() == static_cast<uint32>( kWaiterCount ); } ) );
 #endif
         SW_EXPECT_EQUAL( 0, acquiredCount.load( std::memory_order_relaxed ) );
@@ -405,7 +405,7 @@ SW_TEST_CASE( MutexTest, OutOfOrderReleaseKeepsTheHeldList )
 /** @brief 자식 역할: 인자의 방식대로 쥔 채 다시 잠근다. 멈춰야 하며 여기 끝까지 오면 진다. */
 SW_TEST_CHILD_ROLE( MutexTest, ReentryChild )
 {
-    ReentryTestUtil::runScenario( test::getChildRoleArgument() );
+    ReentryTestUtil::runScenario( test::TestRunner::getChildRoleArgument() );
     SW_EXPECT_TRUE( false ); // 여기까지 오면 멈추지 않은 것이다
 }
 
@@ -431,7 +431,7 @@ SW_TEST_CASE( MutexTest, ReentryOnTheSameThreadStops, ._pTags = "slow", ._timeou
     };
     for ( const Expectation& expectation : kExpectations )
     {
-        const test::ChildRunResult child = test::runChildRole( "MutexTest.ReentryChild", expectation._pScenario, Duration::fromSeconds( 120 ) );
+        const test::ChildRunResult child = test::ChildRunResult::runChildRole( "MutexTest.ReentryChild", expectation._pScenario, Duration::fromSeconds( 120 ) );
         SW_EXPECT_FALSE_MSG( child._bTimedOut, child.getOutputTail() );
         SW_EXPECT_TRUE_MSG( child._exitCode.has_value() && *child._exitCode != 0, child.getOutputTail() );
         SW_EXPECT_TRUE_MSG( StringUtil::contains( child._output, expectation._pMessage ), child.getOutputTail() );

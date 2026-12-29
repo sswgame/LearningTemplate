@@ -174,7 +174,7 @@ namespace sw
         _bPending                     = SW_FALSE;
         _pendingLabel                 = hashed_string{};
         if ( performSave( trigger, label ) == false )
-            SW_LOG_WARNING_ID( "Autosave.AutosaveFailedPreviousSlots", "Autosave (%#) failed - the previous slots are kept", getEnumName( trigger ) );
+            SW_LOG_WARNING_ID( "Autosave.AutosaveFailedPreviousSlots", "Autosave (%#) failed - the previous slots are kept", EnumNameCache::getEnumName( trigger ) );
     }
 
     void AutosaveController::requestSave( AutosaveTrigger trigger, const hashed_string& label )
@@ -379,7 +379,7 @@ namespace sw
         if ( completion._result != LocalStoreResult::Ok )
         {
             // 상태 슬롯은 원자 쓰기라 옛 상태가 남았는데 기록은 새 순번으로 쓰였을 수 있다 - 기록을 지워 그 칸을 빈 칸으로 둔다(옛 상태를 새것으로 되돌리지 않는다).
-            SW_LOG_WARNING_ID( "Autosave.WriteFailed", "Autosave (%#) to %# failed (local store result %#) - the previous slots are kept", getEnumName( info._trigger ), completion._slot.c_str(),
+            SW_LOG_WARNING_ID( "Autosave.WriteFailed", "Autosave (%#) to %# failed (local store result %#) - the previous slots are kept", EnumNameCache::getEnumName( info._trigger ), completion._slot.c_str(),
                                static_cast<int32>( completion._result ) );
             _slots[static_cast<size_t>( info._slot )] = AutosaveSlotRecord{};
             _infoRequest                              = _pStore->submitErase( _settings.makeInfoSlotName( info._slot ), SW_DELEGATE_METHOD( LocalStoreSubsystem::CompletionFunction, &AutosaveController::onInfoWritten, this ) );
@@ -390,7 +390,7 @@ namespace sw
         ++_saveCount;
         _lastSaveTime = _clock;
         _intervalTimer.start( _settings._interval ); // 간격은 마지막 저장부터 다시 잰다
-        SW_LOG_INFO_ID( "Autosave.Autosaved", "Autosaved (%#%#%#) to %#", getEnumName( info._trigger ), info._label.empty() ? "" : " ", info._label.c_str(), info._slotName.c_str() );
+        SW_LOG_INFO_ID( "Autosave.Autosaved", "Autosaved (%#%#%#) to %#", EnumNameCache::getEnumName( info._trigger ), info._label.empty() ? "" : " ", info._label.c_str(), info._slotName.c_str() );
         // 플레이어에게 알린다(UI 가 없는 서버 · 테스트는 건너뛴다) — 같은 알림이 떠 있으면 센다.
         if ( IPlayerNotificationSink* const pNotifications = GameInstanceSubsystem::findSubsystem<IPlayerNotificationSink>() )
             pNotifications->postNotification( SW_LOCALIZED_MESSAGE( "Notification", "GameSaved" ).str(), Duration::fromSeconds( 3 ), UINotificationType::Info );

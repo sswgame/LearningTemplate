@@ -75,7 +75,7 @@ namespace
  */
 SW_TEST_CASE_EACH( NetEmulationPresetTableTest, BrokenTableIsRejectedAtLoad, kBrokenPresetTables )
 {
-    const AbsolutePath path = test::makeScratchPath( "broken.presets.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "broken.presets.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, param._pXML ).has_value() );
     SW_EXPECT_LOG( param._pExpectedID );
     NetEmulationPresetTable table;

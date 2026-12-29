@@ -110,7 +110,7 @@ namespace sw
         {
             const Use* pUse = findImageUse( layout );
             if ( pUse == nullptr )
-                reportFatalError( "Vulkan image layout %# has no row in VulkanRHIBarrier::kImageUses", layout );
+                FatalFormat::reportFatalError( "Vulkan image layout %# has no row in VulkanRHIBarrier::kImageUses", layout );
             return *pUse;
         }
 

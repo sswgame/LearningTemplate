@@ -43,7 +43,7 @@ namespace
 
         static OverriddenProject makeProject( string_view caseName )
         {
-            const AbsolutePath root = test::makeScratchPath( caseName );
+            const AbsolutePath root = test::TestRunner::makeScratchPath( caseName );
             OverriddenProject  project;
             project._basePath     = root.join( "Config/Engine/EngineConfig.json" );
             project._overridePath = root.join( PlatformConfigOverride::makeEngineConfigPath( "Test" ) );
@@ -85,7 +85,7 @@ SW_TEST_CASE( ProjectSettingsDocumentTest, EveryGamePresetOpensEditsAndSaves )
     vector<AbsolutePath> paths;
     SW_REQUIRE_TRUE( FileUtil::collectFiles( ProcessRoots::get()._project.join( "Config/Game" ), ".json", paths, ScanDepth::TopOnly ) );
     SW_REQUIRE_FALSE( paths.empty() );
-    const AbsolutePath root = test::makeScratchPath( "settings_game_presets" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "settings_game_presets" );
     for ( const AbsolutePath& sourcePath : paths )
     {
         string text;

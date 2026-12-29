@@ -170,7 +170,7 @@ namespace sw
                     if ( SUCCEEDED( hrCo ) )
                         _bCoInit = SW_TRUE;
                     else if ( hrCo != RPC_E_CHANGED_MODE )
-                        SW_LOG_WARNING_ID( "XAudio2AudioBackend.CoInitializeExFailedX", "CoInitializeEx failed (0x%#).", Fmt( static_cast<uint32>( hrCo ), Format( 8, Format::Padding::Zero ).hex() ) );
+                        SW_LOG_WARNING_ID( "XAudio2AudioBackend.CoInitializeExFailedX", "CoInitializeEx failed (0x%08x).", static_cast<uint32>( hrCo ) );
 
                     const SystemAudioAPI& api = getSystemAudioAPI();
                     if ( api.hasMediaFoundation() == false )
@@ -179,7 +179,7 @@ namespace sw
                     if ( SUCCEEDED( hrMf ) )
                         _bMfInit = SW_TRUE;
                     else
-                        SW_LOG_WARNING_ID( "XAudio2AudioBackend.MFStartupFailedX", "MFStartup failed (0x%#).", Fmt( static_cast<uint32>( hrMf ), Format( 8, Format::Padding::Zero ).hex() ) );
+                        SW_LOG_WARNING_ID( "XAudio2AudioBackend.MFStartupFailedX", "MFStartup failed (0x%08x).", static_cast<uint32>( hrMf ) );
                 }
 
                 ~ScopedThreadComAndMf()
@@ -429,7 +429,7 @@ namespace sw
         HRESULT hr = api._pfnXAudio2Create( &_impl->_pXAudio, 0, XAUDIO2_DEFAULT_PROCESSOR );
         if ( FAILED( hr ) || _impl->_pXAudio == nullptr )
         {
-            SW_LOG_WARNING_ID( "XAudio2AudioBackend.XAudio2CreateFailedXRendering", "XAudio2Create failed (0x%#). Rendering offline.", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
+            SW_LOG_WARNING_ID( "XAudio2AudioBackend.XAudio2CreateFailedXRendering", "XAudio2Create failed (0x%08x). Rendering offline.", static_cast<uint32>( hr ) );
             _impl->_pXAudio = nullptr;
             closeDevice();
             return false;
@@ -443,9 +443,9 @@ namespace sw
         {
             // 출력 장치가 없는 기계(CI 러너, 서버, 원격 세션)는 고장이 아니다. 오프라인 렌더로 동작한다는 것만 알린다. 장치가 있는데 실패한 경우만 경고한다.
             if ( hr == HRESULT_FROM_WIN32( ERROR_NOT_FOUND ) )
-                SW_LOG_INFO_ID( "XAudio2AudioBackend.NoAudioOutputDevice", "No audio output device (0x%#). Rendering offline.", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
+                SW_LOG_INFO_ID( "XAudio2AudioBackend.NoAudioOutputDevice", "No audio output device (0x%08x). Rendering offline.", static_cast<uint32>( hr ) );
             else
-                SW_LOG_WARNING_ID( "XAudio2AudioBackend.CreateMasteringVoiceFailedXRendering", "CreateMasteringVoice failed (0x%#). Rendering offline.", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
+                SW_LOG_WARNING_ID( "XAudio2AudioBackend.CreateMasteringVoiceFailedXRendering", "CreateMasteringVoice failed (0x%08x). Rendering offline.", static_cast<uint32>( hr ) );
             _impl->_pMasterVoice = nullptr;
             closeDevice();
             return false;
@@ -457,7 +457,7 @@ namespace sw
             channelMask = 0; // 마스크를 모르는 장치는 Auto 에서 스테레오로, 명시 모드는 채널 수로만 판단한다
         outDevice._channelCount = details.InputChannels;
         outDevice._channelMask  = static_cast<uint32>( channelMask );
-        SW_LOG_INFO_ID( "XAudio2AudioBackend.AudioDeviceChannelsMask", "Audio device: %# channels (mask 0x%#).", outDevice._channelCount, Fmt( outDevice._channelMask, Format().hex() ) );
+        SW_LOG_INFO_ID( "XAudio2AudioBackend.AudioDeviceChannelsMask", "Audio device: %# channels (mask 0x%x).", outDevice._channelCount, outDevice._channelMask );
         return true;
     }
 
@@ -481,7 +481,7 @@ namespace sw
         HRESULT hr                         = _impl->_pXAudio->CreateSourceVoice( &_impl->_pStreamVoice, &format.Format, 0, XAUDIO2_DEFAULT_FREQ_RATIO, &_impl->_callback );
         if ( FAILED( hr ) || _impl->_pStreamVoice == nullptr )
         {
-            SW_LOG_WARNING_ID( "XAudio2AudioBackend.CreateSourceVoiceFailedXRendering", "CreateSourceVoice failed (0x%#). Rendering offline.", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
+            SW_LOG_WARNING_ID( "XAudio2AudioBackend.CreateSourceVoiceFailedXRendering", "CreateSourceVoice failed (0x%08x). Rendering offline.", static_cast<uint32>( hr ) );
             _impl->_pStreamVoice = nullptr;
             return false;
         }
@@ -505,7 +505,7 @@ namespace sw
         hr = _impl->_pStreamVoice->Start( 0 );
         if ( FAILED( hr ) )
         {
-            SW_LOG_WARNING_ID( "XAudio2AudioBackend.StartingXAudio2StreamFailed", "Starting the XAudio2 stream failed (0x%#).", Fmt( static_cast<uint32>( hr ), Format( 8, Format::Padding::Zero ).hex() ) );
+            SW_LOG_WARNING_ID( "XAudio2AudioBackend.StartingXAudio2StreamFailed", "Starting the XAudio2 stream failed (0x%08x).", static_cast<uint32>( hr ) );
             stopOutput();
             return false;
         }

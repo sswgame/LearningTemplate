@@ -507,7 +507,7 @@ namespace sw::editor
     uint32 MeshModifier::addParam( const MeshModifierParamDef& def )
     {
         if ( def.hasAcceptedRangeType() == false )
-            reportFatalError( "모디파이어 매개변수 '%#' 의 범위 종류를 그 값 종류로는 그릴 수 없다", def._pName );
+            FatalFormat::reportFatalError( "모디파이어 매개변수 '%#' 의 범위 종류를 그 값 종류로는 그릴 수 없다", def._pName );
         _paramDefs.push_back( def );
         MeshModifierParamValue value{};
         MeshModifierInternal::makeDefaultValue( def, value );

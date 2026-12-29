@@ -74,7 +74,7 @@ namespace sw
         }
         _plainBytes.secureZero();
         command.appendTo( _plainBytes );
-        const bool bWritten = isQueued( _peer->writePlain( transport, _plainBytes.data(), _plainBytes.size() ) );
+        const bool bWritten = IStreamTransport::isQueued( _peer->writePlain( transport, _plainBytes.data(), _plainBytes.size() ) );
         _plainBytes.secureZero(); // TLS 세션 · 전송이 바이트를 옮겼다
         if ( bWritten == false )
         {
@@ -110,7 +110,7 @@ namespace sw
         _state = NetConnectionState::Connected;
         // TLS 세션은 핸드셰이크 전의 평문을 모았다가 핸드셰이크가 끝나면 보낸다. 클라이언트 Hello 와 함께 지금 넘긴다.
         const SecretBuffer pendingBytes = std::move( _pendingSendBytes ); // 옮기면 원본은 빈다 — 이 함수를 벗어날 때 지운다
-        const bool         bWritten     = pendingBytes.empty() ? _peer->flushHandshake( transport ) : isQueued( _peer->writePlain( transport, pendingBytes.data(), pendingBytes.size() ) );
+        const bool         bWritten     = pendingBytes.empty() ? _peer->flushHandshake( transport ) : IStreamTransport::isQueued( _peer->writePlain( transport, pendingBytes.data(), pendingBytes.size() ) );
         if ( bWritten == false )
             abort( transport, "could not write the queued commands" );
         return true;
@@ -140,7 +140,7 @@ namespace sw
         if ( handle.isValid() == false || handle != getHandle() )
             return false;
         if ( _state != NetConnectionState::Disconnected )
-            SW_LOG_WARNING_ID( "RespConnection.RESPConnectionClosed", "RESP connection %# closed: %#", static_cast<uint32>( handle.index() ), getEnumName( reason ) );
+            SW_LOG_WARNING_ID( "RespConnection.RESPConnectionClosed", "RESP connection %# closed: %#", static_cast<uint32>( handle.index() ), EnumNameCache::getEnumName( reason ) );
         _state = NetConnectionState::Disconnected;
         failAwaitingTags();
         holdReconnect();

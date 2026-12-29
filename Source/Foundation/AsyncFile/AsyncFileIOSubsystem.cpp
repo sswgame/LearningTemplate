@@ -717,7 +717,7 @@ namespace sw
             }
             if ( backend == nullptr && settings._backendType != AsyncIOBackendType::Auto )
             {
-                SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.AsyncFileIOBackend", "Async file IO backend %# is not available on this platform", getEnumName( settings._backendType ) );
+                SW_LOG_ERROR_ID( "AsyncFileIOSubsystem.AsyncFileIOBackend", "Async file IO backend %# is not available on this platform", EnumNameCache::getEnumName( settings._backendType ) );
                 return false;
             }
         }
@@ -730,7 +730,7 @@ namespace sw
         }
         _backend = std::move( backend );
         _queue   = std::move( queue );
-        SW_LOG_INFO_ID( "AsyncFileIOSubsystem.AsyncFileIOStarted", "Async file IO started (backend %#)", getEnumName( _backend->getType() ) );
+        SW_LOG_INFO_ID( "AsyncFileIOSubsystem.AsyncFileIOStarted", "Async file IO started (backend %#)", EnumNameCache::getEnumName( _backend->getType() ) );
         return true;
     }
 

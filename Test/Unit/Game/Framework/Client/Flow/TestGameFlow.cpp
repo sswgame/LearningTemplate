@@ -219,7 +219,7 @@ SW_TEST_CASE( GameFlowTest, SavingIsBlockedOnTheTitleScene )
 
     const auto travel = [&]()
     {
-        return test::waitUntil( [&]()
+        return test::TestRunner::waitUntil( [&]()
         {
             sceneManager.updateTransitions();
             flow.update();
@@ -342,7 +342,7 @@ SW_TEST_CASE( GameFlowTest, ReplacedSceneContentStartsOnce )
 
     const auto travel = [&]()
     {
-        return test::waitUntil( [&]()
+        return test::TestRunner::waitUntil( [&]()
         {
             sceneManager.updateTransitions();
             flow.update();

@@ -61,7 +61,7 @@ namespace sw::test
         static bool waitCompletion( ILocalStore& store, uint64 requestID, LocalStoreCompletion& outCompletion )
         {
             vector<LocalStoreCompletion> completions;
-            return waitUntil( [&]()
+            return TestRunner::waitUntil( [&]()
             {
                 completions.clear();
                 (void)store.pollCompletions( completions );
@@ -277,7 +277,7 @@ namespace sw::test
                 requestIDs.push_back( index % 2 == 0 ? store.submitWrite( "order", vector<uint8>{ value }, LocalStoreWriteParams{} ) : store.submitRead( "order", LocalStoreSeal::None ) );
             }
             vector<LocalStoreCompletion> completions;
-            (void)waitUntil( [&]()
+            (void)TestRunner::waitUntil( [&]()
             {
                 (void)store.pollCompletions( completions );
                 return completions.size() >= requestIDs.size();

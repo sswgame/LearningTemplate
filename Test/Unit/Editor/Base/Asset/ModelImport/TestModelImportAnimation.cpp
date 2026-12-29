@@ -246,7 +246,7 @@ SW_TEST_CASE( ModelImportAnimationTest, ResampledStepChannelEndsOnTheLastKey )
  */
 SW_TEST_CASE_EACH( ModelImportAnimationTest, MalformedClipDataIsAnError, kMalformedClipDataArray )
 {
-    const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportClipData" ).join( "hero.glb" );
+    const AbsolutePath sourcePath = test::TestRunner::makeScratchPath( "ModelImportClipData" ).join( "hero.glb" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( ModelImporter::makeClipDataPath( sourcePath ), string_view{ param._pText } ).has_value() );
     unordered_map<string, ModelImportAnimation::ClipExtra> extraMap;
     SW_EXPECT_LOG( param._pLogID );
@@ -259,7 +259,7 @@ SW_TEST_CASE_EACH( ModelImportAnimationTest, MalformedClipDataIsAnError, kMalfor
  */
 SW_TEST_CASE( ModelImportAnimationTest, ClipDataIsRead )
 {
-    const AbsolutePath sourcePath = test::makeScratchPath( "ModelImportClipDataValid" ).join( "hero.glb" );
+    const AbsolutePath sourcePath = test::TestRunner::makeScratchPath( "ModelImportClipDataValid" ).join( "hero.glb" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( ModelImporter::makeClipDataPath( sourcePath ), string_view{ R"({ "clips": { "walk": {
         "loopMode": "Loop",
         "notifies": [ { "name": "Swing", "time": 0.2, "duration": 0.25 }, { "name": "Impact", "time": 0.5 } ],

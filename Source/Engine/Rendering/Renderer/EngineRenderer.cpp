@@ -319,7 +319,7 @@ namespace sw
             SW_LOG_INFO_ID( "RHI.ForcedHDROutputUnsupported", "%# does not take the forced HDR output (DX11 / DX12 only) - the display output follows the monitor", device.getBackendName() );
         if ( bTouchesSwapChain )
             device.refreshDisplayOutputSupport(); // 요청이나 모니터가 바뀐 때만 여기 온다 — SDR 인 동안 옮긴 창의 새 모니터도 이때 묻는다
-        const uint8       supportedMask = bTouchesSwapChain ? device.getCapabilities()._displayOutputSupport : makeColorSpaceBit( RHIColorSpace::SRGBNonLinear );
+        const uint8       supportedMask = bTouchesSwapChain ? device.getCapabilities()._displayOutputSupport : RHICapabilities::makeColorSpaceBit( RHIColorSpace::SRGBNonLinear );
         DisplayOutputDesc resolved      = DisplayOutputDesc::resolve( requested, supportedMask );
         // 같은 색 공간이면 장치가 HDR10 마스터링 값만 다시 알린다(스왑체인을 다시 만들지 않는다). 실패면 장치가 실제로 내는 색 공간을 따른다 — 렌더러 · 감시 값이 거짓 HDR 을 보지 않게.
         if ( bTouchesSwapChain && device.setBackBufferColorSpace( resolved._colorSpace, resolved.makeDisplayMetadata() ) == false )

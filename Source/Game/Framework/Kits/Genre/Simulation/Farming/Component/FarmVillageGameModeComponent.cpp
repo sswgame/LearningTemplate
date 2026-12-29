@@ -134,7 +134,7 @@ namespace sw
         if ( pState != nullptr && bHasReputation )
         {
             const BondResult result = pReputation->requireReputation().performRequired( npcID, BondRules::kTalkActivity, pState->getClock().getDay() );
-            SW_LOG_INFO_ID( "FarmVillageGameMode.TalkBond", "[Village] %# 호감 대화: %#", npcID.c_str(), getEnumName( result ) );
+            SW_LOG_INFO_ID( "FarmVillageGameMode.TalkBond", "[Village] %# 호감 대화: %#", npcID.c_str(), EnumNameCache::getEnumName( result ) );
         }
         return true;
     }

@@ -623,7 +623,7 @@ SW_TEST_CASE( TileMapViewModelTest, MissingFileStartsANewMap )
     SW_REQUIRE_TRUE( document.applyInputSize() );
     SW_REQUIRE_TRUE( document.addDataLayer( "Depth", 0 ) );
 
-    const AbsolutePath missingPath = test::makeScratchPath( "SwTileMapDocumentMissing.tilemap.xml" );
+    const AbsolutePath missingPath = test::TestRunner::makeScratchPath( "SwTileMapDocumentMissing.tilemap.xml" );
     SW_EXPECT_TRUE( document.loadDocument( missingPath.str() ) == ReadResult::Missing );
     SW_EXPECT_EQUAL( TileMapViewModel::kNewMapSide, document.getMap()._width );
     SW_EXPECT_TRUE( document.getMap()._dataLayers.empty() );
@@ -643,7 +643,7 @@ SW_TEST_CASE( TileMapViewModelTest, LongDocumentPathIsKeptWhole )
         relative += '/';
     }
     relative += "SwTileMapLongPath.tilemap.xml";
-    const AbsolutePath longPath = test::makeScratchPath( relative );
+    const AbsolutePath longPath = test::TestRunner::makeScratchPath( relative );
     SW_REQUIRE_TRUE( longPath.str().size() > 300 );
     SW_EXPECT_TRUE( document.loadDocument( longPath.str() ) == ReadResult::Missing );
     SW_EXPECT_TRUE( string_view( document.getPath() ) == string_view( longPath.str() ) );
@@ -651,7 +651,7 @@ SW_TEST_CASE( TileMapViewModelTest, LongDocumentPathIsKeptWhole )
 
 SW_TEST_CASE( TileMapViewModelTest, SaveAndLoadRoundTripWithStatus )
 {
-    const AbsolutePath path = test::makeScratchPath( "SwTileMapDocumentRoundTrip.tilemap.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "SwTileMapDocumentRoundTrip.tilemap.xml" );
     {
         TileMapViewModel document;
         document.setDocumentEditRecorder( test::EditorTestWorkspace::getIgnoredRecorder() );

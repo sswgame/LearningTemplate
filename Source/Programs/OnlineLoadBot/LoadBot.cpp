@@ -753,7 +753,7 @@ namespace sw
             case AsyncLoadState::Failed:
             {
                 _gameSession.stop(); // 센 실패를 뒤의 `game_disconnect` 가 다시 세지 않는다
-                finishStepFormat( "game.%#", getEnumName( _gameSession.getFailReason() ) );
+                finishStepFormat( "game.%#", EnumNameCache::getEnumName( _gameSession.getFailReason() ) );
                 return;
             }
             case AsyncLoadState::Idle:
@@ -910,7 +910,7 @@ namespace sw
         }
         if ( result != 0 )
         {
-            finishStepFormat( "%#.result%#", toString( _pendingAction ), static_cast<int32>( result ) );
+            finishStepFormat( "%#.result%#", LoadBotStep::toString( _pendingAction ), static_cast<int32>( result ) );
             return;
         }
         finishStep( string_view{} );

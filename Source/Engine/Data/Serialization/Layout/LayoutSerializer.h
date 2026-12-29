@@ -37,7 +37,7 @@ namespace sw
     class NetMessageChannel;
     struct ReplicatedLayout;
 
-    /** @brief 읽기 결과입니다. `Ok` 가 아니면 대상 객체는 바뀌지 않았습니다. 결과를 버리면 컴파일이 멈춥니다. 로그 이름은 `getEnumName` 입니다. */
+    /** @brief 읽기 결과입니다. `Ok` 가 아니면 대상 객체는 바뀌지 않았습니다. 결과를 버리면 컴파일이 멈춥니다. 로그 이름은 `EnumNameCache::getEnumName` 입니다. */
     ENUM()
     enum class [[nodiscard]] LayoutReadResult : uint8
     {
@@ -136,7 +136,7 @@ namespace sw
 
     /**
      * @brief 스키마 결합형 직렬화의 진입점입니다. 롤백, 넷 채널, 온라인 메서드 같은 등록 API 가 이것을 부릅니다.
-     * @details 타입은 컴파일러 시그니처의 정규 이름(`typeFullyQualifiedName<T>`)과 함수 지역 캐시로 한 번 찾습니다.
+     * @details 타입은 컴파일러 시그니처의 정규 이름(`ReflectTypeName::typeFullyQualifiedName<T>`)과 함수 지역 캐시로 한 번 찾습니다.
      *          스키마가 없거나 적격이 아니면 이유를 로그에 남기고 프로세스를 멈춥니다. 조용히 다른 형식이나 대체 값으로 바꾸지 않습니다.
      *          등록 API 는 기동 때 `findSchema` 로 미리 확인해 그 자리에서 이유를 보여 줍니다.
      */
@@ -170,7 +170,7 @@ namespace sw
         {
             const LayoutSchema&    schema    = requireSchema<T>();
             T                      temporary = inoutObject; // 스키마에 없는 필드는 이 복사본에서 이어집니다
-            const LayoutReadResult result    = readWithSchema( schema, typeFullyQualifiedName<T>(), reader, &temporary );
+            const LayoutReadResult result    = readWithSchema( schema, ReflectTypeName::typeFullyQualifiedName<T>(), reader, &temporary );
             if ( result == LayoutReadResult::Ok )
                 inoutObject = std::move( temporary );
             return result;
@@ -223,9 +223,9 @@ namespace sw
         [[nodiscard]] static expected<const LayoutSchema*> findSchemaWith( const SchemaLookupFunction find )
         {
             // 레지스트리를 이름으로 바로 찾는다 — `StaticType()` 은 DLL 밖으로 내보내지 않은 키트 타입에서 링크가 깨지고, 함수 정적 캐시는 감춘 싱글턴이다.
-            const TypeInfo* pType = TypeLookupCache{}.find( typeFullyQualifiedName<T>() );
+            const TypeInfo* pType = TypeLookupCache{}.find( ReflectTypeName::typeFullyQualifiedName<T>() );
             if ( pType == nullptr )
-                return unexpected( Error{ ErrorType::NotFound, "type is not registered", typeFullyQualifiedName<T>().c_str() } );
+                return unexpected( Error{ ErrorType::NotFound, "type is not registered", ReflectTypeName::typeFullyQualifiedName<T>().c_str() } );
             return find( *pType );
         }
 
@@ -235,7 +235,7 @@ namespace sw
         {
             const expected<const LayoutSchema*> schema = findSchemaWith<T>( find );
             if ( schema.has_value() == false )
-                stopForMissingSchema( typeFullyQualifiedName<T>(), schema.error() );
+                stopForMissingSchema( ReflectTypeName::typeFullyQualifiedName<T>(), schema.error() );
             return **schema;
         }
 
@@ -272,7 +272,7 @@ namespace sw
         [[nodiscard]] static LayoutReadResult readBody( const LayoutSchema& schema, BitReader& reader, T& inoutObject )
         {
             T                      temporary = inoutObject;
-            const LayoutReadResult result    = readBodyWithSchema( schema, typeFullyQualifiedName<T>(), reader, &temporary );
+            const LayoutReadResult result    = readBodyWithSchema( schema, ReflectTypeName::typeFullyQualifiedName<T>(), reader, &temporary );
             if ( result == LayoutReadResult::Ok )
                 inoutObject = std::move( temporary );
             return result;

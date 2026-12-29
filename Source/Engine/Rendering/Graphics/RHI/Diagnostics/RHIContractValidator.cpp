@@ -32,9 +32,9 @@ namespace sw
     {
         if ( _bufferUploads.isUsedByFrameOnOtherThread( buffer ) )
         {
-            reportFatalError( "%# of buffer %# from another thread while the render thread records a frame that uses it - the copy has no order against that frame's reads and transitions. "
-                              "Send the update to the render thread",
-                              pWhat, buffer.getPacked() );
+            FatalFormat::reportFatalError( "%# of buffer %# from another thread while the render thread records a frame that uses it - the copy has no order against that frame's reads and transitions. "
+                                           "Send the update to the render thread",
+                                           pWhat, buffer.getPacked() );
         }
         _bufferUploads.recordContent( buffer );
     }
@@ -43,15 +43,15 @@ namespace sw
     {
         if ( _textureUploads.hasRecordedUse( texture ) )
         {
-            reportFatalError( "%# of texture %# after this frame recorded a transition or a render pass of it - the transfer runs before those commands, against a state they have not set. "
-                              "Upload before the frame records (FrameRenderer::updateTextureUploads)",
-                              pWhat, texture.getPacked() );
+            FatalFormat::reportFatalError( "%# of texture %# after this frame recorded a transition or a render pass of it - the transfer runs before those commands, against a state they have not set. "
+                                           "Upload before the frame records (FrameRenderer::updateTextureUploads)",
+                                           pWhat, texture.getPacked() );
         }
         if ( _textureUploads.isUsedByFrameOnOtherThread( texture ) )
         {
-            reportFatalError( "%# of texture %# from another thread while the render thread records a frame that can read it - the transfer has no order against that frame. "
-                              "Queue the update for the render thread (TextureCache::requestRegionUpdate)",
-                              pWhat, texture.getPacked() );
+            FatalFormat::reportFatalError( "%# of texture %# from another thread while the render thread records a frame that can read it - the transfer has no order against that frame. "
+                                           "Queue the update for the render thread (TextureCache::requestRegionUpdate)",
+                                           pWhat, texture.getPacked() );
         }
         _textureUploads.recordContent( texture );
     }

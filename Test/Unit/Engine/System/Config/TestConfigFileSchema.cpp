@@ -54,7 +54,7 @@ namespace
             for ( const sw::string& key : echoKeys )
             {
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
-                formatTruncated( message, "%#: '%#' restates the default - write only values that differ", absolutePath.str(), key );
+                formatstring( message, "%#: '%#' restates the default - write only values that differ", absolutePath.str(), key );
                 SW_EXPECT_TRUE_MSG( false, message );
             }
             return true;
@@ -116,7 +116,7 @@ namespace
             for ( const sw::string& key : missingKeys )
             {
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
-                formatTruncated( message, "%#: '%#' is missing - this file is the base layer, the header has only the shape", absolutePath.str(), key );
+                formatstring( message, "%#: '%#' is missing - this file is the base layer, the header has only the shape", absolutePath.str(), key );
                 SW_EXPECT_TRUE_MSG( false, message );
             }
             return missingKeys.empty();
@@ -140,7 +140,7 @@ namespace
                 sw::ConfigSubsystem                             manager;
                 const bool                                      bRead = manager.loadHostConfig<sw::EngineConfig>( sw::ConfigSource::makeFromDisk( enginePath ).withRenderQuality( absolutePath.str(), tier ) ) != nullptr;
                 sw::fixed_string<sw::constant::buffer::kMax512> message;
-                formatTruncated( message, "%#: tier '%#' does not load over the engine config", absolutePath.str(), tier );
+                formatstring( message, "%#: tier '%#' does not load over the engine config", absolutePath.str(), tier );
                 SW_EXPECT_TRUE_MSG( bRead, message );
                 bAllRead = bAllRead && bRead;
             }
@@ -216,13 +216,13 @@ SW_TEST_CASE( ConfigFileSchemaTest, EveryConfigFileLoadsStrictly )
         }
         const ConfigFileSchemaTestInternal::ConfigType*     pType = ConfigFileSchemaTestInternal::findType( relative );
         sw::fixed_string<sw::constant::buffer::kMax512> typeMessage;
-        formatTruncated( typeMessage, "the config file is not in the type table: %#", relative );
+        formatstring( typeMessage, "the config file is not in the type table: %#", relative );
         SW_EXPECT_TRUE_MSG( pType != nullptr, typeMessage );
         if ( pType == nullptr || pType->_pLoad == nullptr )
             continue;
 
         sw::fixed_string<sw::constant::buffer::kMax512> loadMessage;
-        formatTruncated( loadMessage, "%# could not be read strictly (the reason is in the log above)", relative );
+        formatstring( loadMessage, "%# could not be read strictly (the reason is in the log above)", relative );
         SW_EXPECT_TRUE_MSG( pType->_pLoad( filePath ), loadMessage );
         ++loadedCount;
     }

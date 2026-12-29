@@ -34,7 +34,7 @@ SW_TEST_CASE( AutomationScratchWorkspaceTest, OnlyKnownGUIDTextsAreRebased )
  */
 SW_TEST_CASE( AutomationWriteGuardTest, ResolvedOnceGuardRefusesTrackedFoldersAndOpensTheRest )
 {
-    const AbsolutePath project = test::makeScratchPath( "writeguardproject" );
+    const AbsolutePath project = test::TestRunner::makeScratchPath( "writeguardproject" );
     const AbsolutePath content = project.join( "assets" ); // 콘텐츠 뿌리 자리 — 이름은 뿌리 표와 겹치지 않게 둔다
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( content ).has_value() );
     SW_REQUIRE_TRUE( FileWriteTarget::open( content.join( "common/asset.xml" ) ).has_value() ); // 게이트가 없으면 열린다 — 아래 거절은 지킬 폴더 판정이다

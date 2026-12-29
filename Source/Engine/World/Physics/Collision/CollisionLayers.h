@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    /** @brief 두 바디(또는 질의와 바디) 사이의 충돌 응답입니다(언리얼 `ECollisionResponse`). 값의 차례가 세기다 — 약한 쪽이 이긴다(`minResponse`). */
+    /** @brief 두 바디(또는 질의와 바디) 사이의 충돌 응답입니다(언리얼 `ECollisionResponse`). 값의 차례가 세기다 — 약한 쪽이 이긴다(`CollisionLayers::minResponse`). */
     ENUM()
     enum class CollisionResponse : uint8
     {
@@ -22,12 +22,6 @@ namespace sw
         Overlap ENUMERATOR( DisplayName = "Overlap" ),    ///< 막지 않고 겹침 이벤트만 낸다
         Block   ENUMERATOR( DisplayName = "Block" ),      ///< 막는다(접촉 이벤트)
     };
-
-    /** @brief 두 응답 중 약한 쪽입니다(무시 < 겹침 < 막음). */
-    inline CollisionResponse minResponse( CollisionResponse lhs, CollisionResponse rhs )
-    {
-        return static_cast<uint8>( lhs ) < static_cast<uint8>( rhs ) ? lhs : rhs;
-    }
 
     /**
      * @class CollisionLayers
@@ -66,6 +60,12 @@ namespace sw
             if ( layers.shouldCollide( layerA, layerB ) == false )
                 return false;
             return a.intersects( b );
+        }
+
+        /** @brief 두 응답 중 약한 쪽입니다(무시 < 겹침 < 막음). */
+        static CollisionResponse minResponse( CollisionResponse lhs, CollisionResponse rhs )
+        {
+            return static_cast<uint8>( lhs ) < static_cast<uint8>( rhs ) ? lhs : rhs;
         }
 
     private:

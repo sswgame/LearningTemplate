@@ -359,7 +359,7 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     dependencies._pScheduler        = &scheduler;
     ChatLogicDesc settings          = makeChatSettings();
     settings._ignoredCharactersPath = ProcessRoots::get()._project.join( "Config/Server/Online/ChatIgnoredCharacters.txt" );
-    settings._bannedWordsPath       = test::makeScratchPath( "missing_banned.txt" );
+    settings._bannedWordsPath       = test::TestRunner::makeScratchPath( "missing_banned.txt" );
     SW_EXPECT_FALSE( service.initialize( dependencies, settings ) ); // 한도를 서버 전체로 셀 캐시가 없다 — 서버마다 세는 갈래로 물러나지 않는다
 
     dependencies._pRouter = &cache._router;
@@ -543,7 +543,7 @@ SW_TEST_CASE( ChatLogicTest, PendingSendsAreBoundedAndFinished )
 /** @brief [ChatLogicTest] 도배 · 반복은 기다릴 시간과 함께 거절하고, 금칙어는 가려서 나간다. 거절 방식이면 Rejected 다 */
 SW_TEST_CASE( ChatLogicTest, SpamAndFilterApplyToSends )
 {
-    const AbsolutePath bannedPath = test::makeScratchPath( "banned.txt" );
+    const AbsolutePath bannedPath = test::TestRunner::makeScratchPath( "banned.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( bannedPath, "badword\n" ).has_value() );
 
     MemoryServiceDatabase database;

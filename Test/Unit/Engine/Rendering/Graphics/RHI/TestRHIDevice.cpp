@@ -710,7 +710,7 @@ SW_TEST_CASE( RHIDeviceTest, UITargetFormatStaysSDRUnderHDR )
 {
     test::FakeRHIDevice device;
     device._sdrBackBufferFormatForTest = RHIFormat::B8G8R8A8_UNORM;
-    device._displayOutputSupport       = static_cast<uint8>( makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
+    device._displayOutputSupport       = static_cast<uint8>( RHICapabilities::makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) | RHICapabilities::makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
     SW_EXPECT_TRUE( device.getUITargetFormat() == RHIFormat::B8G8R8A8_UNORM );
 
     SW_REQUIRE_TRUE( device.setBackBufferColorSpace( RHIColorSpace::HDR10ST2084, RHIDisplayMetadata{} ) );

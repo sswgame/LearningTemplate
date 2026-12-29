@@ -417,7 +417,7 @@ namespace sw::editor
                 static float32 fakeWindowDPIScale( ImGuiViewport* pViewport )
                 {
                     (void)pViewport;
-                    test::TestStepContext* pContext = test::findRunningStepContext();
+                    test::TestStepContext* pContext = test::TestStepContext::findRunningStepContext();
                     const DPITestState*    pTestState   = pContext != nullptr ? pContext->findTestState<DPITestState>() : nullptr;
                     return ::sw::internal::LowLevelReportUtil::requireNonNull( pTestState, SW_FUNCTION_SIGNATURE )._fakeScale; // 프로브가 사라지면 소멸자가 콜백을 되돌리므로, 걸려 있는 동안에는 항상 있다
                 }

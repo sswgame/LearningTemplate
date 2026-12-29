@@ -84,7 +84,7 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     SW_EXPECT_LOG( "PackManager.FailedOpenMountPack" );
     test::FakeNetSecurityProvider provider;
     provider._bHashOk           = SW_TRUE;
-    const AbsolutePath packPath = test::makeScratchPath( "patch_2.pack" );
+    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_2.pack" );
     const optional<PackWriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
@@ -119,7 +119,7 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     SW_EXPECT_LOG( "PackReader.BlockDigestMismatch" );
     test::FakeNetSecurityProvider provider;
     provider._bHashOk           = SW_TRUE;
-    const AbsolutePath packPath = test::makeScratchPath( "patch_3.pack" );
+    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_3.pack" );
     const optional<PackWriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
@@ -151,7 +151,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
 {
     test::FakeNetSecurityProvider provider;
     provider._bHashOk             = SW_TRUE;
-    const AbsolutePath folder     = test::makeScratchPath( "SignedChunkPacks" );
+    const AbsolutePath folder     = test::TestRunner::makeScratchPath( "SignedChunkPacks" );
     const AbsolutePath enginePack = folder.join( "engine" ).join( "engine.pack" );
     const string       chunkName  = "game_test.scene_one.0.pack";
     const AbsolutePath chunkPath  = folder.join( PackFolderLayout::kChunkFolder ).join( chunkName );
@@ -225,7 +225,7 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
 SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
 {
     SW_EXPECT_LOG( "PackReader.DigestProviderRetired" );
-    const AbsolutePath packPath = test::makeScratchPath( "patch_4.pack" );
+    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_4.pack" );
     const DiskContentFileSource diskSource;
     PackManager                 packs{ diskSource };
     vector<uint8>      bytes;
@@ -254,7 +254,7 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     SW_EXPECT_LOG( "PackReader.DigestProviderRetired" );
     test::FakeNetSecurityProvider provider;
     provider._bHashOk           = SW_TRUE;
-    const AbsolutePath packPath = test::makeScratchPath( "patch_6.pack" );
+    const AbsolutePath packPath = test::TestRunner::makeScratchPath( "patch_6.pack" );
     const optional<PackWriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
@@ -317,7 +317,7 @@ SW_TEST_CASE( PackPatchTest, IndexTrustAlwaysHasAProvider )
 SW_TEST_CASE( PackPatchTest, SecondTrustProviderIsRefusedUntilTheFirstRetires )
 {
     SW_EXPECT_LOG( "PackManager.SecondTrustProvider" );
-    const AbsolutePath            packPath = test::makeScratchPath( "patch_5.pack" );
+    const AbsolutePath            packPath = test::TestRunner::makeScratchPath( "patch_5.pack" );
     test::FakeNetSecurityProvider first;
     test::FakeNetSecurityProvider second;
     first._bHashOk     = SW_TRUE;
@@ -342,7 +342,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
 {
     test::FakeNetSecurityProvider provider;
     provider._bHashOk                = SW_TRUE;
-    const AbsolutePath packPath      = test::makeScratchPath( "patch_big.pack" );
+    const AbsolutePath packPath      = test::TestRunner::makeScratchPath( "patch_big.pack" );
     const uint64       payloadOffset = 5ull * constant::memory::kBytesPerGigabyte / 2; // 2.5 GiB
     const string       entryPath     = "game/data/test/far.xml";
     const string       payload       = "far away";

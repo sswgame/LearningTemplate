@@ -50,7 +50,7 @@ namespace sw
                     return pSame;
                 const PawnComponent* pPawn       = target.getComponent<PawnComponent>();
                 Component*           pController = pPawn != nullptr ? manager.resolveComponent( pPawn->getController() ) : nullptr;
-                return pController != nullptr ? castTo<AIControllerComponent>( pController ) : nullptr;
+                return pController != nullptr ? TypeCastUtil::castTo<AIControllerComponent>( pController ) : nullptr;
             }
         };
     } // namespace

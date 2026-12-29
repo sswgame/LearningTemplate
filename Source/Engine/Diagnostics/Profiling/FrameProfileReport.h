@@ -47,7 +47,7 @@ namespace sw
         REFLECT_BODY();
 
         PROPERTY()
-        string _name; ///< 태그 이름(`getMemoryTagName`, 예산 표 `_memoryBudget` 의 키)
+        string _name; ///< 태그 이름(`Memory::getMemoryTagName`, 예산 표 `_memoryBudget` 의 키)
         PROPERTY()
         int64 _peakBytes{ 0 }; ///< 측정 창에서 본 살아 있는 바이트의 최고치(창 시작에서 최고치를 되돌린다)
         PROPERTY()

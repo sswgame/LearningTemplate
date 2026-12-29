@@ -143,7 +143,7 @@ namespace
             if ( record._formatted.view().find( "TestLog.BlockHere" ) != sw::string::npos )
             {
                 _bHeld.store( true );
-                (void)sw::test::waitUntil( [this]()
+                (void)sw::test::TestRunner::waitUntil( [this]()
                 { return _bOpen.load(); } );
             }
             const size_t orderStart = record._formatted.view().find( "TestLog.LineOrder " );
@@ -195,7 +195,7 @@ namespace
         static sw::AbsolutePath makeProbeLogPath( const sw::FileLogOutput& output, int32 hour )
         {
             sw::fixed_string<sw::constant::buffer::kMax256> fileName;
-            formatTruncated( fileName, "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
+            formatstring( fileName, "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
             return output.getLogFolderPath().join( fileName.view() );
         }
     };
@@ -258,10 +258,10 @@ namespace
         }
     };
 
-    /** @brief 교착 시나리오 하나를 자식으로 돌린다 — 교착이면 시한에 자식이 죽고 `runChildRole` 이 실패를 적는다. */
+    /** @brief 교착 시나리오 하나를 자식으로 돌린다 — 교착이면 시한에 자식이 죽고 `ChildRunResult::runChildRole` 이 실패를 적는다. */
     sw::test::ChildRunResult runDeadlockScenario( const utf8* pScenario )
     {
-        return sw::test::runChildRole( "LogTest.DeadlockChildRunsAScenario", pScenario, kLogChildTimeout );
+        return sw::test::ChildRunResult::runChildRole( "LogTest.DeadlockChildRunsAScenario", pScenario, kLogChildTimeout );
     }
 } // namespace
 
@@ -549,7 +549,7 @@ SW_TEST_CASE( LogTest, DeferredLineKeepsTheMomentItWasLogged )
             SW_LOG_INFO_ID( "TestLog.DeferredMoment", "%#deferred", kCapturePrefix );
         }
         loggedTo = sw::WallClock::nowUnixMilliseconds();
-        SW_REQUIRE_TRUE( sw::test::waitUntil( [loggedTo]()
+        SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [loggedTo]()
         { return sw::WallClock::nowUnixMilliseconds() > loggedTo; } ) ); // 쓰는 순간의 시각이 남긴 순간과 갈린다
         sw::Logger::setClockNumber( sw::LogClock::Frame, 11 );
         sw::thread other( sw::ThreadTestAccess::getKey(), "TestWorker", []()
@@ -601,7 +601,7 @@ SW_TEST_CASE( LogTest, CrashFlushWritesDeferredLinesWithTheirOwnMoment )
  */
 SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
 {
-    sw::AsyncLogBackend                           logger( sw::test::makeScratchPath( "backend.log" ) );
+    sw::AsyncLogBackend                           logger( sw::test::TestRunner::makeScratchPath( "backend.log" ) );
     sw::unique_ptr<sw::test::FormattedLogCapture> output     = sw::make_unique<sw::test::FormattedLogCapture>();
     sw::test::FormattedLogCapture* const          pCapturing = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
@@ -754,7 +754,7 @@ SW_TEST_CASE( LogTest, ConcurrentListenerAttachDetach )
  */
 SW_TEST_CASE( LogTest, OutputsBeyondTheCapAreRejectedNotSilentlyIgnored )
 {
-    sw::AsyncLogBackend logger( sw::test::makeScratchPath( "backend.log" ) ); // 기본 파일 장치도 케이스 폴더에 쓴다
+    sw::AsyncLogBackend logger( sw::test::TestRunner::makeScratchPath( "backend.log" ) ); // 기본 파일 장치도 케이스 폴더에 쓴다
     logger.initialize();
 
     // 기본으로 콘솔·파일이 달려 있다. 남은 자리를 테스트용 장치로 채우고, 한 개 더 시도한다.
@@ -797,7 +797,7 @@ SW_TEST_CASE( LogTest, OutputsBeyondTheCapAreRejectedNotSilentlyIgnored )
  */
 SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
 {
-    sw::AsyncLogBackend logger( sw::test::makeScratchPath( "backend.log" ) ); // 기본 파일 장치도 케이스 폴더에 쓴다
+    sw::AsyncLogBackend logger( sw::test::TestRunner::makeScratchPath( "backend.log" ) ); // 기본 파일 장치도 케이스 폴더에 쓴다
     logger.initialize();
     sw::unique_ptr<sw::test::FormattedLogCapture> output   = sw::make_unique<sw::test::FormattedLogCapture>();
     sw::test::FormattedLogCapture*                pCapture = output.get();
@@ -822,7 +822,7 @@ SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
  */
 SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
 {
-    sw::FileLogOutput output{ sw::FileLogOutputFolder{ sw::test::makeScratchPath( "Logs" ) } };
+    sw::FileLogOutput output{ sw::FileLogOutputFolder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
     output.write( makeProbeRecord( 3, sw::LogLevel::Info, "dropped before open\n" ) );
     SW_REQUIRE_TRUE( output.open() );
 
@@ -853,7 +853,7 @@ SW_TEST_CASE_F( FileLogOutputTest, WritesTheFileOfItsHourAndSession )
 SW_TEST_CASE_F( FileLogOutputTest, FailedOpenIsNotRetriedOnEveryLine )
 {
     SW_EXPECT_LOG( "FileLogOutput.OpenFailed" ); // 실패는 한 번 알린다
-    sw::FileLogOutput output{ sw::FileLogOutputFolder{ sw::test::makeScratchPath( "Logs" ) } };
+    sw::FileLogOutput output{ sw::FileLogOutputFolder{ sw::test::TestRunner::makeScratchPath( "Logs" ) } };
     SW_REQUIRE_TRUE( output.open() );
     const sw::AbsolutePath blockedPath = makeProbeLogPath( output, 5 );
     const sw::AbsolutePath nextPath    = makeProbeLogPath( output, 6 );
@@ -882,14 +882,14 @@ SW_TEST_CASE_F( FileLogOutputTest, FailedOpenIsNotRetriedOnEveryLine )
  */
 SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
 {
-    const sw::string                       scenario = sw::test::getChildRoleArgument();
-    sw::AsyncLogBackend                    logger( sw::test::makeScratchPath( "backend.log" ) );
+    const sw::string                       scenario = sw::test::TestRunner::getChildRoleArgument();
+    sw::AsyncLogBackend                    logger( sw::test::TestRunner::makeScratchPath( "backend.log" ) );
     const sw::test::ScopedGlobalLogBackend globalBackendSwap{ logger }; // `SW_LOG_*` 가 이 백엔드로 들어가 백엔드가 자기 로그를 받는 길을 만든다
 
     if ( scenario == "initialize" )
     {
         // 길을 파일이 막은 폴더를 여는 장치 — 열다가 `FileUtil` 이 오류 로그를 남긴다. 장치를 락 안에서 열면 그 로그가 `initialize` 를 멈춘다.
-        const sw::AbsolutePath blocker = sw::test::makeScratchPath( "blocker" );
+        const sw::AbsolutePath blocker = sw::test::TestRunner::makeScratchPath( "blocker" );
         SW_REQUIRE_TRUE( sw::FileUtil::writeFile( blocker, "a file, not a folder" ).has_value() );
 
         sw::unique_ptr<BlockedFolderLogOutput> output   = sw::make_unique<BlockedFolderLogOutput>( blocker.join( "Logs" ) );
@@ -954,7 +954,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
     else
     {
         sw::fixed_string<sw::constant::buffer::kMax256> message;
-        formatTruncated( message, "unknown deadlock scenario %#", scenario );
+        formatstring( message, "unknown deadlock scenario %#", scenario );
         SW_EXPECT_TRUE_MSG( false, message.view() );
     }
 }
@@ -1004,7 +1004,7 @@ SW_TEST_CHILD_ROLE( LogTest, ConsoleChildWritesAMarker )
  */
 SW_TEST_CASE( LogTest, ConsoleLogOutputReachesStandardOutput, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.ConsoleChildWritesAMarker", {}, kLogChildTimeout );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "LogTest.ConsoleChildWritesAMarker", {}, kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() ); // 기다리지 못했으면 값이 없어 진다
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SW_CONSOLE_LOG_PROBE warning line" ), child.getOutputTail() );
 }
@@ -1015,7 +1015,7 @@ SW_TEST_CASE( LogTest, ConsoleLogOutputReachesStandardOutput, ._pTags = "slow", 
  */
 SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
 {
-    const sw::string role = sw::test::getChildRoleArgument();
+    const sw::string role = sw::test::TestRunner::getChildRoleArgument();
     if ( role == "nobackend" )
     {
         const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend();
@@ -1032,7 +1032,7 @@ SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
     else
     {
         sw::fixed_string<sw::constant::buffer::kMax256> message;
-        formatTruncated( message, "unknown stderr role %#", role );
+        formatstring( message, "unknown stderr role %#", role );
         SW_EXPECT_TRUE_MSG( false, message.view() );
     }
 }
@@ -1042,7 +1042,7 @@ SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
  */
 SW_TEST_CASE( LogTest, LineWithoutABackendReachesStandardError, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.StderrChildWritesMarkers", "nobackend", kLogChildTimeout );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "LogTest.StderrChildWritesMarkers", "nobackend", kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() ); // 기다리지 못했으면 값이 없어 진다
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SW_NOBACKEND_PROBE error line" ), child.getOutputTail() );
 }
@@ -1053,7 +1053,7 @@ SW_TEST_CASE( LogTest, LineWithoutABackendReachesStandardError, ._pTags = "slow"
  */
 SW_TEST_CHILD_ROLE( LogTest, BacklogChildReachesTheLogFile )
 {
-    const sw::AbsolutePath logPath = sw::test::makeScratchPath( "backlog.log" );
+    const sw::AbsolutePath logPath = sw::test::TestRunner::makeScratchPath( "backlog.log" );
     {
         const sw::Logger::GlobalBackendSuspension suspension = sw::Logger::suspendGlobalBackend();
         SW_LOG_INFO_ID( "TestLog.BacklogProbe", "SW_BACKLOG_PROBE line before the backend" );
@@ -1071,7 +1071,7 @@ SW_TEST_CHILD_ROLE( LogTest, BacklogChildReachesTheLogFile )
  */
 SW_TEST_CASE( LogTest, LineBeforeTheBackendReachesTheLogFile, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.BacklogChildReachesTheLogFile", {}, kLogChildTimeout );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "LogTest.BacklogChildReachesTheLogFile", {}, kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() );
 }
 
@@ -1091,7 +1091,7 @@ SW_TEST_CHILD_ROLE( LogTest, JSONChildWritesARecordWithoutStructuredText )
  */
 SW_TEST_CASE( LogTest, JSONLinesOutputKeepsALineQueuedBeforeItWasAttached, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.JSONChildWritesARecordWithoutStructuredText", {}, kLogChildTimeout );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "LogTest.JSONChildWritesARecordWithoutStructuredText", {}, kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "{\"level\":\"warning\",\"msg\":\"SW_JSON_FALLBACK_PROBE line\"}" ), child.getOutputTail() );
 }
@@ -1102,7 +1102,7 @@ SW_TEST_CASE( LogTest, JSONLinesOutputKeepsALineQueuedBeforeItWasAttached, ._pTa
  */
 SW_TEST_CASE( LogTest, FailedLogAssertWritesStandardErrorBeforeStopping, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.StderrChildWritesMarkers", "assert", kLogChildTimeout );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "LogTest.StderrChildWritesMarkers", "assert", kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() ); // 기다리지 못했으면 값이 없어 진다
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "[SW_LOG_ASSERT] bLogAssertProbeHolds" ), child.getOutputTail() );
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "SW_ASSERT_PROBE message" ), child.getOutputTail() );
@@ -1131,7 +1131,7 @@ SW_TEST_CHILD_ROLE( LogTest, ListenerWithoutABackendChild )
  */
 SW_TEST_CASE( LogTest, RegisteringAListenerWithoutABackendIsReported, ._pTags = "slow", ._timeout = sw::Duration::fromSeconds( 180 ) )
 {
-    const sw::test::ChildRunResult child = sw::test::runChildRole( "LogTest.ListenerWithoutABackendChild", {}, kLogChildTimeout );
+    const sw::test::ChildRunResult child = sw::test::ChildRunResult::runChildRole( "LogTest.ListenerWithoutABackendChild", {}, kLogChildTimeout );
     SW_EXPECT_TRUE_MSG( child._exitCode == 0, child.getOutputTail() ); // 기다리지 못했으면 값이 없어 진다
     SW_EXPECT_TRUE_MSG( sw::StringUtil::contains( child._output, "needs a global log backend" ), child.getOutputTail() );
 }
@@ -1142,14 +1142,14 @@ SW_TEST_CASE( LogTest, RegisteringAListenerWithoutABackendIsReported, ._pTags = 
  */
 SW_TEST_CASE( LogTest, CrashFlushDoesNotWaitOnAHeldOutputLock )
 {
-    sw::AsyncLogBackend               logger( sw::test::makeScratchPath( "crash.log" ) );
+    sw::AsyncLogBackend               logger( sw::test::TestRunner::makeScratchPath( "crash.log" ) );
     sw::unique_ptr<BlockingLogOutput> output    = sw::make_unique<BlockingLogOutput>();
     BlockingLogOutput* const          pBlocking = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     logger.initialize();
 
     logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::source_location::current() } );
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [pBlocking]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [pBlocking]()
     { return pBlocking->_bHeld.load(); } ) ); // 작업 스레드가 장치 락을 쥔 채 멈췄다
     logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "left in the queue", sw::source_location::current() } );
 
@@ -1169,14 +1169,14 @@ SW_TEST_CASE( LogTest, CrashFlushDoesNotWaitOnAHeldOutputLock )
 SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
 {
     sw::ConsoleLogOutput::setMuted( true ); // 5000 줄을 테스트 출력에 쏟지 않는다
-    sw::AsyncLogBackend               logger( sw::test::makeScratchPath( "order.log" ) );
+    sw::AsyncLogBackend               logger( sw::test::TestRunner::makeScratchPath( "order.log" ) );
     sw::unique_ptr<BlockingLogOutput> output    = sw::make_unique<BlockingLogOutput>();
     BlockingLogOutput* const          pBlocking = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     logger.initialize();
 
     logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::source_location::current() } );
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [pBlocking]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [pBlocking]()
     { return pBlocking->_bHeld.load(); } ) );
 
     constexpr uint32   kQueueCapacity = 4096; // `AsyncLogBackend` 의 큐 칸 수
@@ -1187,13 +1187,13 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
         utf8 lines[64]{};
         for ( uint32 index = 0; index < kLineCount; ++index )
         {
-            sw::formatTruncated( lines, static_cast<uint32>( sizeof( lines ) ), "TestLog.LineOrder %#", index );
+            sw::formatstring( lines, static_cast<uint32>( sizeof( lines ) ), "TestLog.LineOrder %#", index );
             startedCount.fetch_add( 1 );
             logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", lines, sw::source_location::current() } );
         }
     } );
     // 큐가 찬 뒤의 줄을 쓰기 시작할 때까지 문을 닫아 둔다. 작업 스레드가 장치 안에 붙잡혀 꺼내지 않으니 그 줄은 찬 큐를 만난다.
-    SW_EXPECT_TRUE( sw::test::waitUntil( [&startedCount]()
+    SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&startedCount]()
     { return startedCount.load() > kQueueCapacity; } ) );
     pBlocking->_bOpen.store( true );
     writer.join();
@@ -1236,7 +1236,7 @@ SW_TEST_CASE( LogTest, RecordLineTextKeepsShortLinesInline )
 }
 
 /**
- * @brief [LogTest] `reportFatalError` 의 서식은 부른 자리(파일 · 줄)를 함께 든다 — 매크로 없이도 멈춤 줄이 부른 줄을 가리킨다
+ * @brief [LogTest] `FatalFormat::reportFatalError` 의 서식은 부른 자리(파일 · 줄)를 함께 든다 — 매크로 없이도 멈춤 줄이 부른 줄을 가리킨다
  */
 SW_TEST_CASE( LogTest, FatalFormatCarriesTheCallSite )
 {

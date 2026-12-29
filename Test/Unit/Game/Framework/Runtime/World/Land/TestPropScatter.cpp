@@ -63,7 +63,7 @@ SW_TEST_CASE( PropScatterTest, SectionAndComponentMaterialAreExclusive )
 {
     sw::string                       error;
     sw::vector<sw::PropScatterModel> trees{ makeTree( "common/models/tree_a.mesh" ) };
-    error = sw::test::describeError( sw::PropScatterPlacement::validateModels( trees, "game/park/materials/palette.material" ) );
+    error = sw::test::TestRunner::describeError( sw::PropScatterPlacement::validateModels( trees, "game/park/materials/palette.material" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_FALSE( error.empty() );
 

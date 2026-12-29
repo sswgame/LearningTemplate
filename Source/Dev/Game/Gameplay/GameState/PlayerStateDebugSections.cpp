@@ -41,7 +41,7 @@ namespace sw
                 if ( pComponent != nullptr && pComponent->isOpen() == false )
                     pComponent = nullptr;
                 fixed_string<constant::buffer::kMax128> noneText;
-                formatTruncated( noneText, "none (no open %# in the active scene)", T::StaticType()->_name.c_str() );
+                formatstring( noneText, "none (no open %# in the active scene)", T::StaticType()->_name.c_str() );
                 GameplayDebugTarget::addTargetLine( writer, pComponent, noneText.c_str() );
                 return pComponent;
             }
@@ -72,14 +72,14 @@ namespace sw
                     for ( const GameFlagEntry& flag : flags )
                     {
                         fixed_string<constant::buffer::kMax256> label;
-                        formatTruncated( label, "flag %#", flag._name.c_str() );
+                        formatstring( label, "flag %#", flag._name.c_str() );
                         writer.addLineFormat( label.view(), "%#", flag._value );
                     }
                 }
                 for ( const WalletBalance& balance : pWallet->getWallet().getBalances() )
                 {
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "wallet %#", balance._currency.c_str() );
+                    formatstring( label, "wallet %#", balance._currency.c_str() );
                     writer.addLineFormat( label.view(), "%#", balance._amount );
                 }
                 if ( pBag != nullptr && pBag->isOpen() )

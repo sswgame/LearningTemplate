@@ -436,7 +436,7 @@ namespace sw
         {
             if ( meshSections.empty() )
                 return {};
-            formatTruncated( counts, constant::buffer::kMax64, "%# sections", static_cast<uint32>( meshSections.size() ) );
+            formatstring( counts, constant::buffer::kMax64, "%# sections", static_cast<uint32>( meshSections.size() ) );
             return unexpected( Error{ ErrorType::InvalidArgument, "the mesh has sections - list each one with its material (_sections)", counts } );
         }
         if ( meshSections.empty() )
@@ -446,7 +446,7 @@ namespace sw
             const MeshSectionMaterial& section = foliageMesh._sections[index];
             if ( section._sectionName.empty() || section._materialPath.empty() )
             {
-                formatTruncated( counts, constant::buffer::kMax64, "section %#", static_cast<uint32>( index ) );
+                formatstring( counts, constant::buffer::kMax64, "section %#", static_cast<uint32>( index ) );
                 return unexpected( Error{ ErrorType::InvalidArgument, "a section needs both a name and a material", counts } );
             }
             for ( size_t earlier = 0; earlier < index; ++earlier )
@@ -460,7 +460,7 @@ namespace sw
         // 이름이 모두 메시에 있고 겹치지 않으니 수가 같으면 모든 구간을 적은 것이다.
         if ( foliageMesh._sections.size() != meshSections.size() )
         {
-            formatTruncated( counts, constant::buffer::kMax64, "%# of %# sections", static_cast<uint32>( foliageMesh._sections.size() ), static_cast<uint32>( meshSections.size() ) );
+            formatstring( counts, constant::buffer::kMax64, "%# of %# sections", static_cast<uint32>( foliageMesh._sections.size() ), static_cast<uint32>( meshSections.size() ) );
             return unexpected( Error{ ErrorType::InvalidArgument, "not every mesh section is listed - list every section", counts } );
         }
         return {};

@@ -15,7 +15,7 @@
 
 namespace sw::editor
 {
-    /** @brief 놓은 파일을 거른 까닭입니다. 글(`getEnumText`)은 로그 · 상태 줄의 영어 한 줄입니다. */
+    /** @brief 놓은 파일을 거른 까닭입니다. 글(`EnumNameCache::getEnumText`)은 로그 · 상태 줄의 영어 한 줄입니다. */
     ENUM()
     enum class ContentBrowserFileDropRejection : uint8
     {

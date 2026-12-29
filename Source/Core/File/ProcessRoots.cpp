@@ -24,7 +24,7 @@ namespace sw
             {
                 const optional<AbsolutePath> absolute = AbsolutePath::tryMake( path );
                 if ( absolute.has_value() == false )
-                    reportFatalError( "ProcessRoots: the %# path '%#' is not absolute", pWhat, path );
+                    FatalFormat::reportFatalError( "ProcessRoots: the %# path '%#' is not absolute", pWhat, path );
                 return *absolute;
             }
 
@@ -34,7 +34,7 @@ namespace sw
             {
                 string appFolder;
                 if ( Process::tryReadEnvironmentNonEmpty( kAndroidAppFolderVariable, appFolder ) == false )
-                    reportFatalError( "ProcessRoots: %# is not set - AndroidMain must pass the app folder before anything asks for the roots", kAndroidAppFolderVariable );
+                    FatalFormat::reportFatalError( "ProcessRoots: %# is not set - AndroidMain must pass the app folder before anything asks for the roots", kAndroidAppFolderVariable );
                 return requireAbsolute( appFolder, "Android app" ); // `toDiskPath` 는 상대 경로에 로그를 남긴다 — 로그가 이 표를 다시 부른다
             }
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_WEB )
@@ -68,8 +68,8 @@ namespace sw
                 const AbsolutePath sourceRoot = requireAbsolute( string{ root }, "source tree" );
                 if ( FileUtil::isFolder( sourceRoot.join( constant::path::kContentFolder ) ) == false )
                 {
-                    reportFatalError( "ProcessRoots: 빌드에 적힌 소스 트리 '%#' 에 '%#' 폴더가 없다 - 소스 트리를 옮겼거나 사라졌다. 다시 configure 하고 빌드한다", sourceRoot.str(),
-                                      constant::path::kContentFolder );
+                    FatalFormat::reportFatalError( "ProcessRoots: 빌드에 적힌 소스 트리 '%#' 에 '%#' 폴더가 없다 - 소스 트리를 옮겼거나 사라졌다. 다시 configure 하고 빌드한다", sourceRoot.str(),
+                                                   constant::path::kContentFolder );
                 }
                 return sourceRoot;
             }
@@ -90,8 +90,8 @@ namespace sw
                     project = binary;
                 if ( project.empty() )
                 {
-                    reportFatalError( "ProcessRoots: 바이너리 폴더 '%#' 는 빌드의 `Bin`('%#')이 아니고 '%#' 폴더(패키지)도 없다", binary.str(), config::kBuildBinaryFolder,
-                                      constant::path::kPacksFolder );
+                    FatalFormat::reportFatalError( "ProcessRoots: 바이너리 폴더 '%#' 는 빌드의 `Bin`('%#')이 아니고 '%#' 폴더(패키지)도 없다", binary.str(), config::kBuildBinaryFolder,
+                                                   constant::path::kPacksFolder );
                 }
 
                 // 쓰는 뿌리 셋(실행 산출물 · `Cache` · `State`)을 소스 트리든 배포본이든 같은 규칙으로 정한다. 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어
@@ -140,8 +140,8 @@ namespace sw
         const AbsolutePath dataFolder = UserDataPath::findDataFolder( gameName );
         if ( dataFolder.empty() )
         {
-            reportFatalError( "ProcessRoots: the user data folder is unknown (no LOCALAPPDATA / XDG_DATA_HOME / HOME) - set %# to choose where an installed build writes",
-                              kUserDataRootVariable );
+            FatalFormat::reportFatalError( "ProcessRoots: the user data folder is unknown (no LOCALAPPDATA / XDG_DATA_HOME / HOME) - set %# to choose where an installed build writes",
+                                           kUserDataRootVariable );
         }
         return dataFolder;
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )

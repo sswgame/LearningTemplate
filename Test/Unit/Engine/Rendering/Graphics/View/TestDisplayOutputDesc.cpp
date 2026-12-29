@@ -4,6 +4,7 @@
 #include "Engine/Rendering/Graphics/View/DisplayOutputDesc.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
 
 SW_TEST_FILE_BEGIN( TestDisplayOutputDesc )
 
@@ -19,12 +20,12 @@ SW_TEST_CASE( DisplayOutputTest, ResolveFallsBackToSDROutsideCapabilities )
     requested._paperWhiteNits   = 250.0f;
     requested._maxLuminanceNits = 1500.0f;
 
-    const uint8             hdr10Only = makeColorSpaceBit( RHIColorSpace::HDR10ST2084 );
+    const uint8             hdr10Only = RHICapabilities::makeColorSpaceBit( RHIColorSpace::HDR10ST2084 );
     const DisplayOutputDesc kept      = DisplayOutputDesc::resolve( requested, hdr10Only );
     SW_EXPECT_TRUE( kept._colorSpace == RHIColorSpace::HDR10ST2084 );
 
     SW_EXPECT_LOG( "Display.OutputUnsupported" );
-    const DisplayOutputDesc fallen = DisplayOutputDesc::resolve( requested, makeColorSpaceBit( RHIColorSpace::ExtendedSRGBLinear ) );
+    const DisplayOutputDesc fallen = DisplayOutputDesc::resolve( requested, RHICapabilities::makeColorSpaceBit( RHIColorSpace::ExtendedSRGBLinear ) );
     SW_EXPECT_TRUE( fallen._colorSpace == RHIColorSpace::SRGBNonLinear );
     SW_EXPECT_EQUAL( 250.0f, fallen._paperWhiteNits );
     SW_EXPECT_EQUAL( 1500.0f, fallen._maxLuminanceNits );
@@ -71,7 +72,7 @@ SW_TEST_CASE( DisplayOutputTest, PaperWhiteNeverExceedsPeak )
     requested._colorSpace            = RHIColorSpace::HDR10ST2084;
     requested._paperWhiteNits        = 400.0f;
     requested._maxLuminanceNits      = 300.0f;
-    const DisplayOutputDesc resolved = DisplayOutputDesc::resolve( requested, makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
+    const DisplayOutputDesc resolved = DisplayOutputDesc::resolve( requested, RHICapabilities::makeColorSpaceBit( RHIColorSpace::HDR10ST2084 ) );
     SW_EXPECT_EQUAL( 300.0f, resolved._paperWhiteNits );
 }
 

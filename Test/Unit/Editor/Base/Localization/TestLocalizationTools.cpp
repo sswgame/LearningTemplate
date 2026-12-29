@@ -23,7 +23,7 @@ using namespace sw;
  */
 SW_TEST_CASE( LocalizationToolsTest, AnUnwrittenSourceTableIsAGatherError )
 {
-    const AbsolutePath folder      = test::makeScratchPath( "SwGatherRefusedTable" );
+    const AbsolutePath folder      = test::TestRunner::makeScratchPath( "SwGatherRefusedTable" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const AbsolutePath tablePath   = folder.join( "t.strings.xml" );
     const string       tableText   = "<SourceStringTable culture=\"en\"><entries><entry key=\"a\" source=\"Old\"><origins><item>Source/gone.cpp</item></origins></entry></entries></SourceStringTable>";
@@ -48,7 +48,7 @@ SW_TEST_CASE( LocalizationToolsTest, AnUnwrittenSourceTableIsAGatherError )
 /** @brief [LocalizationToolsTest] 수집은 표와 함께 있는 PO 를 다시 쓰고, 확인 모드는 낡은 PO 를 낡음으로 본다 — 표만 새것인 PO 는 출처 · 원문이 뒤처진 채 커밋됐다 */
 SW_TEST_CASE( LocalizationToolsTest, GatherRewritesTheExistingPortableObject )
 {
-    const AbsolutePath folder      = test::makeScratchPath( "SwGatherRefreshPo" );
+    const AbsolutePath folder      = test::TestRunner::makeScratchPath( "SwGatherRefreshPo" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const AbsolutePath poPath      = folder.join( "po/ko.po" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "po" ) ).has_value() );
@@ -73,7 +73,7 @@ SW_TEST_CASE( LocalizationToolsTest, GatherRewritesTheExistingPortableObject )
 /** @brief [LocalizationToolsTest] 결함: 번역가가 고친 PO 를 들이기 앞에 수집 · 내보내기를 돌리면 편집이 사라졌다. 이제 아무것도 쓰지 않고 멈추고, 들인 뒤에는 돈다 */
 SW_TEST_CASE( LocalizationToolsTest, PortableObjectEditIsKept )
 {
-    const AbsolutePath folder      = test::makeScratchPath( "SwKeepPoEdit" );
+    const AbsolutePath folder      = test::TestRunner::makeScratchPath( "SwKeepPoEdit" );
     const AbsolutePath projectPath = folder.join( "t.locproject.xml" );
     const AbsolutePath poPath      = folder.join( "po/ko.po" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "po" ) ).has_value() );

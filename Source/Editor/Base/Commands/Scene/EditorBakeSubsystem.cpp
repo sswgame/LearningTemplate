@@ -223,12 +223,12 @@ namespace sw::editor
         }
         else if ( bCanceled || _bakedCount < targetCount )
         {
-            formatTruncated( messages, constant::buffer::kMax512, "Baked %# of %# %# - %#", _bakedCount, targetCount, _text._pTargetLabel, _lastError.c_str() );
+            formatstring( messages, constant::buffer::kMax512, "Baked %# of %# %# - %#", _bakedCount, targetCount, _text._pTargetLabel, _lastError.c_str() );
             notification.push( { _text._pTitle, messages, bCanceled ? NotificationType::Warning : NotificationType::Error } );
         }
         else
         {
-            formatTruncated( messages, constant::buffer::kMax512, "Baked %# %# - save the scene to keep the paths", _bakedCount, _text._pTargetLabel );
+            formatstring( messages, constant::buffer::kMax512, "Baked %# %# - save the scene to keep the paths", _bakedCount, _text._pTargetLabel );
             notification.push( { _text._pTitle, messages, NotificationType::Success } );
         }
     }

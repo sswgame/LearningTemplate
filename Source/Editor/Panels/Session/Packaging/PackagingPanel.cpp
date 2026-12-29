@@ -204,12 +204,12 @@ namespace sw::editor
             }
             case RunState::Succeeded:
             {
-                formatTruncated( overlay, "Done - %#", StringUtil::formatByteSize( progress._byteCount ) );
+                formatstring( overlay, "Done - %#", StringUtil::formatByteSize( progress._byteCount ) );
                 break;
             }
             case RunState::Failed:
             {
-                formatTruncated( overlay, "Failed at %#", progress._stepName.c_str() );
+                formatstring( overlay, "Failed at %#", progress._stepName.c_str() );
                 break;
             }
             case RunState::Count:

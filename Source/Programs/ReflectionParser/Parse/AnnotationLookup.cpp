@@ -52,7 +52,7 @@ namespace sw
                 {
                     bool bFlag = true; // 값을 적지 않은 단독 토큰(`Flag`)은 켠다는 뜻이다. `X = 글` 의 글이 불리언이 아니면 `apply` 가 이미 거절했다
                     if ( value.empty() == false && StringUtil::tryParseBool( value, bFlag ) == false )
-                        reportFatalError( "애노테이션 불리언 값 '%#' 은 apply 가 먼저 거절해야 한다", value );
+                        FatalFormat::reportFatalError( "애노테이션 불리언 값 '%#' 은 apply 가 먼저 거절해야 한다", value );
                     return static_cast<uint8>( bFlag ? SW_TRUE : SW_FALSE );
                 }
                 else
@@ -628,7 +628,7 @@ namespace sw
     {
         // 철자는 머리 글로 찾은 것(`CursorReader::findAnnotateAttribute` · `readMarker`)만 온다. 머리가 맨 앞에 없으면 부른 쪽의 잘못이다.
         if ( StringUtil::startsWith( spelling, prefix ) == false )
-            reportFatalError( "애노테이션 '%#' 이 머리 글 '%#' 로 시작하지 않는다 - 머리 글로 찾은 철자만 넘긴다", spelling, prefix );
+            FatalFormat::reportFatalError( "애노테이션 '%#' 이 머리 글 '%#' 로 시작하지 않는다 - 머리 글로 찾은 철자만 넘긴다", spelling, prefix );
         return spelling.substr( prefix.size() );
     }
 

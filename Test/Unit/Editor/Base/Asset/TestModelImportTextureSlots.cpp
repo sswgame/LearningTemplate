@@ -359,7 +359,7 @@ SW_TEST_CASE( ModelImportTextureSlotsTest, SeparateOcclusionIsPackedIntoORM )
  */
 SW_TEST_CASE( ModelImportTextureSlotsTest, SourceHashFollowsRepackedImages )
 {
-    const AbsolutePath root = test::makeScratchPath( "ModelImportTextureSlotsHash" );
+    const AbsolutePath root = test::TestRunner::makeScratchPath( "ModelImportTextureSlotsHash" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/ao.png" ), "one" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( root.join( "Content/engine/raw/textures/mr.png" ), "one" ).has_value() );
     const string_view    json = R"({ "asset": { "version": "2.0" }, "images": [ { "uri": "../textures/ao.png" }, { "uri": "../textures/mr.png" } ], "textures": [ { "source": 0 }, { "source": 1 } ],

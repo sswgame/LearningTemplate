@@ -202,7 +202,7 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
     SW_EXPECT_LOG( "Schedule.FlagsInvalid" );
     SW_EXPECT_LOG( "ConditionExpr.Invalid" ); // 식을 읽는 쪽이 어디가 틀렸는지 먼저 알린다
     sw::XMLDocument brokenFlags;
-    sw::test::declareTestFlags( { "bridgeFixed" } );
+    sw::test::TestRunner::declareTestFlags( { "bridgeFixed" } );
     SW_EXPECT_TRUE( brokenFlags.parse( R"(<Routine id="broken" flags="bridgeFixed &amp;&amp;"/>)" ) );
     sw::ScheduleCondition brokenCondition;
     SW_EXPECT_FALSE( brokenCondition.load( brokenFlags.getRoot(), conditionSchema, issues, "broken" ) );
@@ -227,7 +227,7 @@ SW_TEST_CASE( ScheduleConditionTest, ReadsAttributesAndRejectsBrokenData )
  */
 SW_TEST_CASE( ScheduleConditionTest, FlagNamesMustBeDeclared )
 {
-    sw::test::declareTestFlags( { "bridgeFixed", "festival" } );
+    sw::test::TestRunner::declareTestFlags( { "bridgeFixed", "festival" } );
     sw::ScheduleConditionSchema conditionSchema;
     sw::ValidationContext       issues( "test" );
 
@@ -239,7 +239,7 @@ SW_TEST_CASE( ScheduleConditionTest, FlagNamesMustBeDeclared )
     sw::ScheduleConditionContext context = makeSpringContext( getSeasonOrder() );
     context._pFlags                      = &flags;
     SW_EXPECT_FALSE( declaredCondition.matches( context ) );
-    flags.setFlag( sw::test::declareTestFlag( "bridgeFixed" ) );
+    flags.setFlag( sw::test::TestRunner::declareTestFlag( "bridgeFixed" ) );
     SW_EXPECT_TRUE( declaredCondition.matches( context ) );
 
     SW_EXPECT_LOG( "Schedule.FlagsInvalid" );

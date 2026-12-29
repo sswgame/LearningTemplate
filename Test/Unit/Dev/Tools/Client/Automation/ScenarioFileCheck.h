@@ -56,7 +56,7 @@ namespace sw::test
         /** @brief `ScenarioFileCheck::makeFailureText` 의 결과 형식 판입니다. */
         static string makeFailureText( const expected<void>& result, string_view prefix )
         {
-            return result.has_value() ? string() : makeFailureText( false, prefix, toString( result.error() ) );
+            return result.has_value() ? string() : makeFailureText( false, prefix, StringUtil::toString( result.error() ) );
         }
 
         /** @brief @p scenario 의 `needsModule` 이 모두 켜졌으면 true 입니다 — 실행기(`AutomationRunner::skipIfThisBuildCannotRun`)와 같은 판정이다. 호스트가 없으면(nullptr) 꺼짐으로 본다. */

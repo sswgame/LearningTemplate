@@ -38,7 +38,7 @@ namespace sw
             vector<string> resultNames;
             for ( const TResult value : EnumRange<TResult>{} )
             {
-                resultNames.push_back( getEnumName( value ) );
+                resultNames.push_back( EnumNameCache::getEnumName( value ) );
             }
             initializeWithNames( registry, pServiceName, methodNames, resultNames );
         }

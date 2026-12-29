@@ -38,7 +38,7 @@ namespace sw
             static string makePercentText( int64 basisPoints )
             {
                 utf8 buffers[constant::buffer::kMax32];
-                formatTruncated( buffers, constant::buffer::kMax32, "%#.%#%#", basisPoints / constant::ratio::kPercent<int64>, (basisPoints % constant::ratio::kPercent<int64>) / kDecimalBase, basisPoints % kDecimalBase );
+                formatstring( buffers, constant::buffer::kMax32, "%#.%#%#", basisPoints / constant::ratio::kPercent<int64>, (basisPoints % constant::ratio::kPercent<int64>) / kDecimalBase, basisPoints % kDecimalBase );
                 return string( buffers );
             }
 
@@ -65,8 +65,8 @@ namespace sw
             static string makeMillisecondText( int64 microseconds )
             {
                 utf8 buffers[constant::buffer::kMax32];
-                formatTruncated( buffers, constant::buffer::kMax32, "%#.%#", microseconds / constant::time::kMicrosecondsPerMillisecond,
-                                 ( microseconds % constant::time::kMicrosecondsPerMillisecond ) / kMicrosecondsPerTenth );
+                formatstring( buffers, constant::buffer::kMax32, "%#.%#", microseconds / constant::time::kMicrosecondsPerMillisecond,
+                              ( microseconds % constant::time::kMicrosecondsPerMillisecond ) / kMicrosecondsPerTenth );
                 return string( buffers );
             }
         };
@@ -135,7 +135,7 @@ namespace sw
                 continue;
             VectorUtil::sort( sortedList );
             LoadBotActionSummary& summary = outSummaries.emplace_back();
-            summary._actionName           = toString( static_cast<LoadBotAction>( actionIndex ) );
+            summary._actionName           = LoadBotStep::toString( static_cast<LoadBotAction>( actionIndex ) );
             // 빈 표본은 위에서 건너뛰었다 — 백분위는 늘 있다.
             summary._p50Us      = *SampleStats::findNearestRankPercentile( sortedList, SampleStats::kPercentMedian );
             summary._p95Us      = *SampleStats::findNearestRankPercentile( sortedList, SampleStats::kPercentHigh );
@@ -173,22 +173,22 @@ namespace sw
         const int64 elapsedMs      = elapsed.toMilliseconds(); // 표의 글 칸
         const int64 perSecond      = elapsedMs > 0 ? completedCount * constant::time::kMillisecondsPerSecond / elapsedMs : 0;
         utf8        lines[constant::buffer::kMax512];
-        formatTruncated( lines, constant::buffer::kMax512, "elapsed %# ms, %# actions (%#/s), errors %#, connections opened %# failed %# closed %#, matches %#\n",
-                         elapsedMs, completedCount, perSecond, getTotalErrorCount(), _openedCount, _failedCount, _disconnectCount, getDistinctMatchCount() );
+        formatstring( lines, constant::buffer::kMax512, "elapsed %# ms, %# actions (%#/s), errors %#, connections opened %# failed %# closed %#, matches %#\n",
+                      elapsedMs, completedCount, perSecond, getTotalErrorCount(), _openedCount, _failedCount, _disconnectCount, getDistinctMatchCount() );
         text += lines;
         const int64 busyCount = getBusyCount();
-        formatTruncated( lines, constant::buffer::kMax512, "kBusy %# (%# percent of actions), dropped arrivals %#\n", busyCount,
-                         Internal::makePercentText( Internal::computeBasisPoints( busyCount, completedCount ) ).c_str(), _droppedArrivalCount );
+        formatstring( lines, constant::buffer::kMax512, "kBusy %# (%# percent of actions), dropped arrivals %#\n", busyCount,
+                      Internal::makePercentText( Internal::computeBasisPoints( busyCount, completedCount ) ).c_str(), _droppedArrivalCount );
         text += lines;
         const LoadBotServerStats& server = _serverStats;
         if ( server._bRead == SW_TRUE )
         {
-            formatTruncated( lines, constant::buffer::kMax512, "store commits %# conflicts %# (conflict retry %# percent), ledger %# (assets %# unbalanced %# journals %# negative escrows %# unreadable %#)\n",
-                             server._commitCount, server._conflictCount, Internal::makePercentText( Internal::computeBasisPoints( server._conflictCount, server._commitCount ) ).c_str(),
-                             server._bBalanced == SW_TRUE ? "balanced" : "NOT BALANCED", server._assetCount, server._mismatchedAssetCount, server._journalCount,
-                             server._negativeEscrowCount, server._unreadableRecordCount );
+            formatstring( lines, constant::buffer::kMax512, "store commits %# conflicts %# (conflict retry %# percent), ledger %# (assets %# unbalanced %# journals %# negative escrows %# unreadable %#)\n",
+                          server._commitCount, server._conflictCount, Internal::makePercentText( Internal::computeBasisPoints( server._conflictCount, server._commitCount ) ).c_str(),
+                          server._bBalanced == SW_TRUE ? "balanced" : "NOT BALANCED", server._assetCount, server._mismatchedAssetCount, server._journalCount,
+                          server._negativeEscrowCount, server._unreadableRecordCount );
             text += lines;
-            formatTruncated( lines, constant::buffer::kMax512, "상주 메모리(봇 포함) 처음 %# 바이트, 끝 %# 바이트\n", server._residentStartBytes, server._residentEndBytes );
+            formatstring( lines, constant::buffer::kMax512, "상주 메모리(봇 포함) 처음 %# 바이트, 끝 %# 바이트\n", server._residentStartBytes, server._residentEndBytes );
             text += lines;
         }
         else
@@ -197,12 +197,12 @@ namespace sw
         }
         for ( const auto& [errorKey, count] : _errorKeyToCount )
         {
-            formatTruncated( lines, constant::buffer::kMax512, "error %# x%#\n", errorKey.c_str(), count );
+            formatstring( lines, constant::buffer::kMax512, "error %# x%#\n", errorKey.c_str(), count );
             text += lines;
         }
         for ( const auto& [pushType, count] : _pushTypeToCount )
         {
-            formatTruncated( lines, constant::buffer::kMax512, "push %# x%#\n", static_cast<uint32>( pushType ), count );
+            formatstring( lines, constant::buffer::kMax512, "push %# x%#\n", static_cast<uint32>( pushType ), count );
             text += lines;
         }
         return text;
@@ -214,7 +214,7 @@ namespace sw
         LoadBotReport report;
         report._scenario  = scenario._name;
         report._botCount  = scenario._botCount;
-        report._pacing    = toString( scenario._pacing );
+        report._pacing    = LoadBotScenario::toString( scenario._pacing );
         report._elapsedMs = elapsed.toMilliseconds();
         summarize( report._actions );
         report._errorMap = _errorKeyToCount;
@@ -226,7 +226,7 @@ namespace sw
         report._connection._failed       = _failedCount;
         report._connection._closed       = _disconnectCount;
         report._matchCount               = getDistinctMatchCount();
-        report._executor                 = toString( scenario._executor );
+        report._executor                 = LoadBotScenario::toString( scenario._executor );
         report._droppedArrivalCount      = _droppedArrivalCount;
         report._busyCount                = getBusyCount();
         report._busyBasisPoints          = Internal::computeBasisPoints( report._busyCount, getTotalCompletedCount() );

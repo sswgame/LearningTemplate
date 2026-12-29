@@ -65,7 +65,7 @@ namespace
         /** @brief 내려갈 때 지워지는지 볼 섀도 복사본 자리의 파일을 만듭니다. */
         static AbsolutePath makeShadowFile( string_view name )
         {
-            const AbsolutePath path = test::makeScratchPath( name );
+            const AbsolutePath path = test::TestRunner::makeScratchPath( name );
             SW_EXPECT_TRUE( FileUtil::writeFile( path, "shadow" ).has_value() );
             return path;
         }
@@ -160,7 +160,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyNames )
     SW_EXPECT_EQUAL( string( "SWGame_3" ), ModuleShadowCopy::makeCopyName( "SWGame", 3 ) );
     SW_EXPECT_TRUE( PathUtil::isPathUnderRoot( ProcessRoots::get()._run.str(), ModuleShadowCopy::getCopyFolder().str(), RootInclusion::ExcludeRoot ) );
 
-    const AbsolutePath folder = test::makeScratchPath( "ShadowCopies" );
+    const AbsolutePath folder = test::TestRunner::makeScratchPath( "ShadowCopies" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder.join( "SWGame_1" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "SWGame_1/SWGame.g1.dll" ), "copy" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( folder.join( "SWGame_2.so" ), "copy" ).has_value() );
@@ -204,7 +204,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, DeferredUnloadKeepsRecentBatches )
 {
     DeferredLibraryUnloadQueue queue( 2 );
     queue.unloadOldestBatch(); // 비어 있으면 아무 일도 없다
-    queue.deferUnload( "Null", DynamicLibrary{}, test::makeScratchPath( "ignored" ) );
+    queue.deferUnload( "Null", DynamicLibrary{}, test::TestRunner::makeScratchPath( "ignored" ) );
     SW_EXPECT_EQUAL( 0u, queue.getLibraryCount() );
 
     const AbsolutePath a1 = DeferredUnloadTestUtil::makeShadowFile( "a1" );
@@ -251,7 +251,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, DeferredUnloadWithoutKeepingAnyBatch )
 SW_TEST_CASE( ModuleHotReloadLogicTest, ShadowCopyRefusesFileWithoutDigest )
 {
     SW_EXPECT_LOG( "ModuleHotReloadManager.ModuleBuiltAgainstDifferent" );
-    const AbsolutePath original = test::makeScratchPath( "NotAModule.bin" );
+    const AbsolutePath original = test::TestRunner::makeScratchPath( "NotAModule.bin" );
     const string_view  content  = "no digest in here";
     SW_REQUIRE_TRUE( FileUtil::writeFile( original, content ).has_value() );
 
@@ -351,7 +351,7 @@ SW_TEST_CASE( ModuleHotReloadLogicTest, GameModuleBuildTargetNamesTheSelectedGam
  */
 SW_TEST_CASE( ModuleHotReloadLogicTest, SingleTargetBuildAlsoBuildsTheModuleMarker )
 {
-    const AbsolutePath   buildDir     = test::makeScratchPath( "build" );
+    const AbsolutePath   buildDir     = test::TestRunner::makeScratchPath( "build" );
     const vector<string> arguments = ModuleCompiler::makeBuildArguments( buildDir, "EditorAll" );
     SW_REQUIRE_EQUAL( size_t( 5 ), arguments.size() );
     SW_EXPECT_EQUAL( string( "--build" ), arguments[0] );

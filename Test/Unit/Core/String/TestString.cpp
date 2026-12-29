@@ -1,5 +1,5 @@
 // 문자열 — StringUtil(대소문자 · 비교 · 분할 · 트림 · UTF-8 검증 · 변환 · CRC32 · 정수 · 실수 · 불리언 · 키=값 파서 · 줄과 열), hashed_string(FName 규칙 · intern 테이블),
-// fixed_string(버퍼 안 쓰기 · 잘라 담기의 글자 경계 · data() 쓰기 · 자기 참조 · try_assign · 인자 형식이 고르는 서식 넘침 정책), StringBuilder(성장 · 이동 · 자기 참조), formatInto · formatTruncated(서식 · 자리표 · 큰 실수 · 용량 0 · 쓴 길이와 잘림).
+// fixed_string(버퍼 안 쓰기 · 잘라 담기의 글자 경계 · data() 쓰기 · 자기 참조 · try_assign · 인자 형식이 고르는 서식 넘침 정책), StringBuilder(성장 · 이동 · 자기 참조), formatstring(서식 · 자리표 · 큰 실수 · 용량 0 · 쓴 길이와 잘림).
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
@@ -178,7 +178,7 @@ SW_TEST_CASE( StringTest, HashedString )
     SW_EXPECT_EQUAL( defaultString.getHash(), sw::hashed_string( "None" ).getHash() );
     // 로그 포매터는 이름을 표시 글로 쓴다
     sw::fixed_string<64> formatted;
-    formatTruncated( formatted, "[%#][%#]", defaultString, str1 );
+    formatstring( formatted, "[%#][%#]", defaultString, str1 );
     SW_EXPECT_EQUAL( sw::string_view( "[None][TestKey]" ), sw::string_view( formatted.c_str() ) );
 }
 
@@ -189,9 +189,9 @@ SW_TEST_CASE( StringTest, HashedString )
 SW_TEST_CASE( StringTest, ErrorFormatsAsMessageAndDetail )
 {
     sw::fixed_string<sw::constant::buffer::kMax64> text;
-    formatTruncated( text, "[%#]", sw::Error{ sw::ErrorType::NotFound, "no such file", "a/b.xml" } );
+    formatstring( text, "[%#]", sw::Error{ sw::ErrorType::NotFound, "no such file", "a/b.xml" } );
     SW_EXPECT_EQUAL( sw::string_view( "[no such file: a/b.xml]" ), text.view() );
-    formatTruncated( text, "[%#]", sw::Error{ sw::ErrorType::InvalidArgument, "not a boolean" } );
+    formatstring( text, "[%#]", sw::Error{ sw::ErrorType::InvalidArgument, "not a boolean" } );
     SW_EXPECT_EQUAL( sw::string_view( "[not a boolean]" ), text.view() );
 }
 
@@ -324,7 +324,7 @@ SW_TEST_CASE( StringTest, FixedStringStaysInsideBuffer )
         guarded._text.assignTruncated( longText.c_str() );
 
         SW_EXPECT_TRUE( guarded._text.size() <= 8u );
-        SW_EXPECT_TRUE( StringUtil::endsWith( guarded._text.view(), FormatString::kEllipsis ) );
+        SW_EXPECT_TRUE( StringUtil::endsWith( guarded._text.view(), sw::constant::log::kTruncatedMarker ) );
         SW_EXPECT_EQUAL( kCanary, guarded._canary );
     }
 
@@ -337,7 +337,7 @@ SW_TEST_CASE( StringTest, FixedStringStaysInsideBuffer )
 
         SW_EXPECT_TRUE( guarded._text.size() <= 8u );
         SW_EXPECT_TRUE( StringUtil::startsWith( guarded._text.view(), "abc" ) );
-        SW_EXPECT_TRUE( StringUtil::endsWith( guarded._text.view(), FormatString::kEllipsis ) );
+        SW_EXPECT_TRUE( StringUtil::endsWith( guarded._text.view(), sw::constant::log::kTruncatedMarker ) );
         SW_EXPECT_EQUAL( kCanary, guarded._canary );
     }
 
@@ -399,7 +399,7 @@ SW_TEST_CASE( StringTest, FixedStringStaysInsideBuffer )
         SW_EXPECT_EQUAL( 64u, big.size() );
         SW_EXPECT_EQUAL( sw::string( "xyz" ), sw::string( narrowed.c_str() ) );
         SW_EXPECT_TRUE( clipped.size() <= 8u );
-        SW_EXPECT_TRUE( StringUtil::endsWith( clipped.view(), FormatString::kEllipsis ) );
+        SW_EXPECT_TRUE( StringUtil::endsWith( clipped.view(), sw::constant::log::kTruncatedMarker ) );
     }
 }
 
@@ -410,23 +410,22 @@ SW_TEST_CASE( StringTest, FormatStringUtility )
 {
     utf8 buffer[sw::constant::buffer::kMax256] = {};
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "Value: %#", 42 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "Value: %#", 42 );
     SW_EXPECT_EQUAL( sw::string( "Value: 42" ), sw::string( buffer ) );
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "Name: %#, Count: %#, Size: %#", "Subsystem", -10, 256u );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "Name: %#, Count: %#, Size: %#", "Subsystem", -10, 256u );
     SW_EXPECT_EQUAL( sw::string( "Name: Subsystem, Count: -10, Size: 256" ), sw::string( buffer ) );
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "Hex: 0x%#, HEX: 0x%#", sw::Fmt( 255, sw::Format().hex() ), sw::Fmt( 255, sw::Format().hexUpper() ) );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "Hex: 0x%x, HEX: 0x%X", 255, 255 );
     SW_EXPECT_EQUAL( sw::string( "Hex: 0xff, HEX: 0xFF" ), sw::string( buffer ) );
 
-    // 2 진수도 to_chars 하나로 쓴다: 0, 음수 부호, uint64 최대값의 64 자리.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# %# %#", sw::Fmt( 0, sw::Format().binary() ), sw::Fmt( -5, sw::Format().binary() ),
-                         sw::Fmt( 0xABCDEFu, sw::Format().hexUpper() ) );
-    SW_EXPECT_EQUAL( sw::string( "0 -101 ABCDEF" ), sw::string( buffer ) );
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#", sw::Fmt( std::numeric_limits<uint64>::max(), sw::Format().binary() ) );
-    SW_EXPECT_EQUAL( sw::string( 64, '1' ), sw::string( buffer ) );
+    // 진법이 달라도 0 · 음수 부호 · uint64 최대값(8 진수 22 자리)이 맞는다.
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%o %x %X", 0, -5, 0xABCDEFu );
+    SW_EXPECT_EQUAL( sw::string( "0 -5 ABCDEF" ), sw::string( buffer ) );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%o", std::numeric_limits<uint64>::max() );
+    SW_EXPECT_EQUAL( sw::string( "1777777777777777777777" ), sw::string( buffer ) );
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "Progress: %#%% complete", 100 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "Progress: %#%% complete", 100 );
     SW_EXPECT_EQUAL( sw::string( "Progress: 100% complete" ), sw::string( buffer ) );
 }
 
@@ -726,7 +725,7 @@ SW_TEST_CASE( StringTest, FixedStringFormatAndAutoSync )
 {
     // 1) formatstring 동작 및 자동 길이 동기화
     sw::fixed_string<sw::constant::buffer::kMax64> stringFormat;
-    formatstring( stringFormat, "Item #%#: %# (%#)", 42, "Potion", sw::Fmt( 12.5, sw::Format( 2 ) ) );
+    formatstring( stringFormat, "Item #%#: %# (%.2f)", 42, "Potion", 12.5 );
     SW_EXPECT_FALSE( stringFormat.empty() );
     SW_EXPECT_EQUAL( sw::string_view( "Item #42: Potion (12.50)" ), sw::string_view( stringFormat.c_str() ) );
     SW_EXPECT_EQUAL( sw::StringUtil::strlen( "Item #42: Potion (12.50)" ), stringFormat.size() );
@@ -897,7 +896,7 @@ SW_TEST_CASE( StringTest, FixedStringBoundaryAndMaxCapacity )
     sw::fixed_string<16> fmtMax;
     formatstring( fmtMax, "%#", "0123456789ABCDEF" );
     SW_EXPECT_EQUAL( sw::string_view( "0123456789ABCDEF" ), fmtMax.view() );
-    formatTruncated( fmtMax, "%#", "0123456789ABCDEFG" );
+    formatstring( fmtMax, "%#", "0123456789ABCDEFG" );
     SW_EXPECT_EQUAL( 16u, fmtMax.size() );
     SW_EXPECT_EQUAL( sw::string_view( "0123456789ABC..." ), sw::string_view( fmtMax.c_str() ) );
     SW_EXPECT_EQUAL( '\0', fmtMax.data()[16] );
@@ -1015,7 +1014,7 @@ SW_TEST_CASE( StringTest, FixedStringUnorderedContainers )
 SW_TEST_CASE( StringTest, FormatStringFloatFallbackNullTerminator )
 {
     utf8 textBuffer[sw::constant::buffer::kMax64]{ 0 };
-    sw::formatTruncated( textBuffer, static_cast<uint32>( sizeof( textBuffer ) ), "Value: %#", 123.456f );
+    sw::formatstring( textBuffer, static_cast<uint32>( sizeof( textBuffer ) ), "Value: %#", 123.456f );
     sw::string formattedFloat( textBuffer );
     SW_EXPECT_FALSE( formattedFloat.empty() );
     SW_EXPECT_TRUE( formattedFloat.find( "123.45" ) != sw::string::npos );
@@ -1048,7 +1047,7 @@ SW_TEST_CASE( StringTest, FixedStringOperatorPlusWithCStringLhs )
 }
 
 /**
- * @brief [StringTest] 표준 서식 지정자(정밀도·너비·플래그)를 formatTruncated 가 이해하는지
+ * @brief [StringTest] 표준 서식 지정자(정밀도·너비·플래그)를 formatstring 이 이해하는지
  * @details `%#` 과 맨 변환 문자(`%d`, `%f`)만 알아보면 `%.3f` 가 `%.` 까지만 플레이스홀더로 먹히고
  *          `3f` 가 글자로 남아 조용히 틀린 출력이 나온다.
  */
@@ -1057,46 +1056,46 @@ SW_TEST_CASE( StringTest, FormatStringSupportsPrintfSpecifiers )
     utf8 buffer[128]{};
 
     // 정밀도 — `3f` 가 글자로 남으면 진다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%.3f", 3.14159f );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%.3f", 3.14159f );
     SW_EXPECT_EQUAL( sw::string_view( "3.142" ), sw::string_view( buffer ) );
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%.0f", 2.7f );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%.0f", 2.7f );
     SW_EXPECT_EQUAL( sw::string_view( "3" ), sw::string_view( buffer ) );
 
     // 너비 — 오른쪽 정렬이 기본.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%5d]", 42 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%5d]", 42 );
     SW_EXPECT_EQUAL( sw::string_view( "[   42]" ), sw::string_view( buffer ) );
 
     // 왼쪽 정렬 플래그.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%-5d]", 42 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%-5d]", 42 );
     SW_EXPECT_EQUAL( sw::string_view( "[42   ]" ), sw::string_view( buffer ) );
 
     // 0 채우기.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%05d]", 42 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%05d]", 42 );
     SW_EXPECT_EQUAL( sw::string_view( "[00042]" ), sw::string_view( buffer ) );
 
     // 부호 표시.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%+d", 42 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%+d", 42 );
     SW_EXPECT_EQUAL( sw::string_view( "+42" ), sw::string_view( buffer ) );
 
     // 너비 + 정밀도 조합.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%8.2f]", 3.14159f );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%8.2f]", 3.14159f );
     SW_EXPECT_EQUAL( sw::string_view( "[    3.14]" ), sw::string_view( buffer ) );
 
     // 길이 수식어는 읽고 버린다 — 값의 타입은 인자가 정한다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%llu", static_cast<uint64>( 1234567890123ull ) );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%llu", static_cast<uint64>( 1234567890123ull ) );
     SW_EXPECT_EQUAL( sw::string_view( "1234567890123" ), sw::string_view( buffer ) );
 
     // 16진수는 서식 앞에 옵션이 붙어도 유지된다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%08x", 255u );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%08x", 255u );
     SW_EXPECT_EQUAL( sw::string_view( "000000ff" ), sw::string_view( buffer ) );
 
     // 기존 %# 은 그대로 동작해야 한다 (하위호환).
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "Value: %#", 42 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "Value: %#", 42 );
     SW_EXPECT_EQUAL( sw::string_view( "Value: 42" ), sw::string_view( buffer ) );
 
     // %% 는 리터럴 퍼센트.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%d%% done", 100 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%d%% done", 100 );
     SW_EXPECT_EQUAL( sw::string_view( "100% done" ), sw::string_view( buffer ) );
 }
 
@@ -1119,18 +1118,18 @@ SW_TEST_CASE( StringTest, FormatStringLongTextSurvivesWidthSpec )
     utf8 buffer[1024]{};
 
     // 폭 지정이 붙어도 전체가 나와야 한다 (폭보다 길면 패딩은 없다).
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%-20s", longText.c_str() );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%-20s", longText.c_str() );
     SW_EXPECT_EQUAL( longText.size(), sw::StringUtil::strlen( buffer ) );
     SW_EXPECT_EQUAL( sw::string_view( longText.c_str() ), sw::string_view( buffer ) );
 
     // 서식 없는 경로도 그대로여야 한다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#", longText.c_str() );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#", longText.c_str() );
     SW_EXPECT_EQUAL( longText.size(), sw::StringUtil::strlen( buffer ) );
 
     // 짧은 문자열은 폭 맞춤이 실제로 적용된다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%-6s]", "ab" );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%-6s]", "ab" );
     SW_EXPECT_EQUAL( sw::string_view( "[ab    ]" ), sw::string_view( buffer ) );
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%6s]", "ab" );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%6s]", "ab" );
     SW_EXPECT_EQUAL( sw::string_view( "[    ab]" ), sw::string_view( buffer ) );
 }
 
@@ -1144,29 +1143,29 @@ SW_TEST_CASE( StringTest, PlaceholderNeverTakesSpecifiers )
     utf8 buffer[128]{};
 
     // `%#` 뒤의 'x' 는 리터럴이다 — 치수 로그의 "가로x세로".
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#x%#", 1280, 720 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#x%#", 1280, 720 );
     SW_EXPECT_EQUAL( sw::string_view( "1280x720" ), sw::string_view( buffer ) );
 
     // 단위를 붙여 쓴 로그 — 'd', 's', 't' 가 서식으로 읽히지 않는다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#dB %#s %#time", 3, 2.5f, 7 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#dB %#s %#time", 3, 2.5f, 7 );
     SW_EXPECT_EQUAL( sw::string_view( "3dB 2.5s 7time" ), sw::string_view( buffer ) ); // `%#` 실수는 가장 짧은 왕복 표기
 
     // 서식은 printf 형으로 — 너비·정렬·0채움·16진수·정밀도·부호. 타입은 인자가 정한다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%3d|%-5s|%08x|%.2f|%+d]", 7, "w", 255, 3.14159, 5 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%3d|%-5s|%08x|%.2f|%+d]", 7, "w", 255, 3.14159, 5 );
     SW_EXPECT_EQUAL( sw::string_view( "[  7|w    |000000ff|3.14|+5]" ), sw::string_view( buffer ) );
 
     // 공백은 플래그로 받지 않는다 — 뒤 단어의 첫 글자를 먹지 않아야 한다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# x %#", 1280, 720 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# x %#", 1280, 720 );
     SW_EXPECT_EQUAL( sw::string_view( "1280 x 720" ), sw::string_view( buffer ) );
 
     // 알아볼 수 없는 `%…` 는 리터럴이고 인자를 소비하지 않는다 — 뒤 인자가 밀리지 않아야 한다. `%%` 는 퍼센트.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "100% done, %q=%#, %%=%#, tail%", 1, 2 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "100% done, %q=%#, %%=%#, tail%", 1, 2 );
     SW_EXPECT_EQUAL( sw::string_view( "100% done, %q=1, %=2, tail%" ), sw::string_view( buffer ) );
 
-    // 앞 구간이 넘치면 `%%` 를 하나로 쓴 뒤 바이트 단위로 자른다(앞 구간은 '%' 사이를 통째로 옮긴다).
-    utf8 smallArray[6]{};
-    SW_EXPECT_TRUE( sw::formatInto( smallArray, static_cast<uint32>( sizeof( smallArray ) ), "ab%%cdef %#", 1 ).isTruncated() );
-    SW_EXPECT_EQUAL( sw::string_view( "ab%cd" ), sw::string_view( smallArray ) );
+    // 앞 구간이 넘치면 `%%` 를 하나로 쓴 뒤 자르고 표지를 붙인다(앞 구간은 '%' 사이를 통째로 옮긴다).
+    utf8 smallArray[8]{};
+    SW_EXPECT_TRUE( sw::formatstring( smallArray, static_cast<uint32>( sizeof( smallArray ) ), "ab%%cdef %#", 1 ).isTruncated() );
+    SW_EXPECT_EQUAL( sw::string_view( "ab%c..." ), sw::string_view( smallArray ) );
 
     // 인자 수 불일치는 Debug 에서 포맷을 훑는 자리의 단언(디버그 브레이크)이 잡는다 — 그래서 여기서 재현할 수 없다.
     // 세는 규칙만 고정한다: `%#`·printf 서식은 1, `%%`·모르는 `%…` 는 0. 리터럴은 컴파일 시점에도 셀 수 있다.
@@ -1179,30 +1178,30 @@ SW_TEST_CASE( StringTest, PlaceholderNeverTakesSpecifiers )
 
     // 널 포인터는 종류와 무관하게 (null) — `nullptr` 리터럴과 널 `const utf8*` 가 string_view 지름길을 타면
     // strlen(nullptr) 로 죽는다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# %# %# %-8s|", nullptr, static_cast<const void*>( nullptr ),
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# %# %# %-8s|", nullptr, static_cast<const void*>( nullptr ),
                       static_cast<const utf8*>( nullptr ), static_cast<const utf8*>( nullptr ) );
     SW_EXPECT_EQUAL( sw::string_view( "(null) (null) (null) (null)  |" ), sw::string_view( buffer ) );
 
-    // printf 서식 + Fmt 값 — 변환은 Fmt 의 서식(16진수), 너비는 서식 문자열. "[unsupported type]" 이 나오면 진다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%6d]", sw::Fmt( 255, sw::Format().hex() ) );
+    // 너비와 진법을 함께 적는다.
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "[%6x]", 255 );
     SW_EXPECT_EQUAL( sw::string_view( "[    ff]" ), sw::string_view( buffer ) );
 
     // 로그에 쓰이는 문장들 — 첫 글자가 변환 문자인 단어가 뒤에 온다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# Passed, %# Failed", 3, 0 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# Passed, %# Failed", 3, 0 );
     SW_EXPECT_EQUAL( sw::string_view( "3 Passed, 0 Failed" ), sw::string_view( buffer ) );
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# of %# slots", 5, 8 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%# of %# slots", 5, 8 );
     SW_EXPECT_EQUAL( sw::string_view( "5 of 8 slots" ), sw::string_view( buffer ) );
 
     // 변환 문자도 플래그도 아닌 구분자는 리터럴로 남는다 — 치수 로그는 이 형태를 쓴다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#Ã%#", 1280, 720 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#Ã%#", 1280, 720 );
     SW_EXPECT_EQUAL( sw::string_view( "1280Ã720" ), sw::string_view( buffer ) );
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "(%#, %#)", 1280, 720 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "(%#, %#)", 1280, 720 );
     SW_EXPECT_EQUAL( sw::string_view( "(1280, 720)" ), sw::string_view( buffer ) );
 
     // 의도된 16진수는 printf 형으로 쓴다.
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "crc=%x", 255 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "crc=%x", 255 );
     SW_EXPECT_EQUAL( sw::string_view( "crc=ff" ), sw::string_view( buffer ) );
 }
 
@@ -1260,16 +1259,16 @@ SW_TEST_CASE( StringTest, FormatPlaceholderFollowedByExtensionIsLiteral )
 {
     utf8 buffer[128]{};
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "LOG_%#-%#_%#.txt", 2026, 9, "8a19215712386c90" );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "LOG_%#-%#_%#.txt", 2026, 9, "8a19215712386c90" );
     SW_EXPECT_EQUAL( sw::string_view( "LOG_2026-9_8a19215712386c90.txt" ), sw::string_view( buffer ) );
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "api %#.%#.%#", 1, 3, 250 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "api %#.%#.%#", 1, 3, 250 );
     SW_EXPECT_EQUAL( sw::string_view( "api 1.3.250" ), sw::string_view( buffer ) );
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%.2f", 3.14159 );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%.2f", 3.14159 );
     SW_EXPECT_EQUAL( sw::string_view( "3.14" ), sw::string_view( buffer ) );
 
-    sw::formatTruncated( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#. done", "x" );
+    sw::formatstring( buffer, static_cast<uint32>( sizeof( buffer ) ), "%#. done", "x" );
     SW_EXPECT_EQUAL( sw::string_view( "x. done" ), sw::string_view( buffer ) );
 }
 
@@ -1281,7 +1280,7 @@ SW_TEST_CASE( StringTest, FormatPlaceholderFollowedByExtensionIsLiteral )
 SW_TEST_CASE( StringTest, FormatStringHugeFloatAndDirectWrite )
 {
     utf8 wide[1024]{};
-    sw::formatTruncated( wide, static_cast<uint32>( sizeof( wide ) ), "%f", 1e300 );
+    sw::formatstring( wide, static_cast<uint32>( sizeof( wide ) ), "%f", 1e300 );
     SW_REQUIRE_EQUAL( 301u + 7u, sw::StringUtil::strlen( wide ) ); // 301자리 + ".000000" — 짧으면 아래 substr 가 범위를 넘는다
     SW_EXPECT_TRUE( sw::string_view( wide ).substr( 0, 29 ) == "10000000000000000525047602552" );
     SW_EXPECT_TRUE( sw::string_view( wide ).substr( 301 ) == ".000000" );
@@ -1289,8 +1288,8 @@ SW_TEST_CASE( StringTest, FormatStringHugeFloatAndDirectWrite )
     // 목적지가 넉넉한 경우(직접 쓰기)와 빠듯한 경우(임시 경유)가 같은 글자를 낸다. 빠듯한 쪽은 앞부분만 남는다.
     utf8 direct[1024]{};
     utf8 tight[12]{};
-    sw::formatTruncated( direct, static_cast<uint32>( sizeof( direct ) ), "v=%# %#", 1234567, 3.5 );
-    SW_EXPECT_TRUE( sw::formatInto( tight, static_cast<uint32>( sizeof( tight ) ), "v=%# %#", 1234567, 3.5 ).isTruncated() );
+    sw::formatstring( direct, static_cast<uint32>( sizeof( direct ) ), "v=%# %#", 1234567, 3.5 );
+    SW_EXPECT_TRUE( sw::formatstring( tight, static_cast<uint32>( sizeof( tight ) ), "v=%# %#", 1234567, 3.5 ).isTruncated() );
     SW_EXPECT_EQUAL( sw::string_view( "v=1234567 3.5" ), sw::string_view( direct ) ); // `%#` 은 가장 짧은 왕복 표기
     SW_EXPECT_EQUAL( sw::string_view( "v=1234567 3" ), sw::string_view( tight ) );
 }
@@ -1381,31 +1380,31 @@ SW_TEST_CASE( StringTest, FixedStringEraseWithHugeLengthDoesNotWrap )
 SW_TEST_CASE( StringTest, FormatStringWithZeroCapacityWritesNothing )
 {
     sw::vector<utf8>         oneBuffer( 1, utf8{ 'Z' } );
-    const sw::FormatResult oneResult = sw::formatInto( oneBuffer.data(), 1, "hello" );
+    const sw::FormatResult oneResult = sw::formatstring( oneBuffer.data(), 1, "hello" );
     SW_EXPECT_EQUAL( utf8{ 0 }, oneBuffer[0] );
     SW_EXPECT_EQUAL( 0u, oneResult.getLength() );
     SW_EXPECT_EQUAL( 5u, oneResult.getRequiredLength() );
 
     sw::vector<utf8>         tinyBuffer( 1, utf8{ 'Z' } );
-    const sw::FormatResult zeroResult = sw::formatInto( tinyBuffer.data(), 0, "hello world %#", 42 );
+    const sw::FormatResult zeroResult = sw::formatstring( tinyBuffer.data(), 0, "hello world %#", 42 );
     SW_EXPECT_EQUAL( utf8{ 'Z' }, tinyBuffer[0] );
     SW_EXPECT_TRUE( zeroResult.isTruncated() );
     SW_EXPECT_EQUAL( 14u, zeroResult.getRequiredLength() );
 
-    const sw::FormatResult measured = sw::formatInto( nullptr, 0, "%#-%5d", "ab", 7 );
+    const sw::FormatResult measured = sw::formatstring( nullptr, 0, "%#-%5d", "ab", 7 );
     SW_EXPECT_EQUAL( 0u, measured.getLength() );
     SW_EXPECT_EQUAL( 8u, measured.getRequiredLength() );
 }
 
 /**
- * @brief [StringTest] `formatInto` 결과 — 들어가면 쓴 길이 = 드는 길이, 넘치면 잘림과 다 쓰는 데 드는 길이, 빈 결과는 잘림이 아니다
+ * @brief [StringTest] `formatstring` 결과 — 들어가면 쓴 길이 = 드는 길이, 넘치면 잘림과 다 쓰는 데 드는 길이, 빈 결과는 잘림이 아니다
  * @details 드는 길이 + 1 칸으로 다시 쓰면 한 번에 다 들어가야 한다(`StringBuilder` 가 이것으로 한 번만 다시 쓴다).
  *          한 번 잘린 뒤 짧은 값이 남은 몇 바이트에 들어가면 가운데가 빠진 글이 된다 — 잘린 뒤로는 쓰지 않는다.
  */
-SW_TEST_CASE( StringTest, FormatIntoReportsLengthAndTruncation )
+SW_TEST_CASE( StringTest, FormatStringReportsLengthAndTruncation )
 {
     sw::fixed_string<sw::constant::buffer::kMax16> text;
-    const sw::FormatResult fitResult = sw::formatInto( text.data(), text.capacity() + 1, "id=%# %#", 42, "ok" );
+    const sw::FormatResult fitResult = sw::formatstring( text.data(), text.capacity() + 1, "id=%# %#", 42, "ok" );
     SW_EXPECT_FALSE( fitResult.isTruncated() );
     SW_EXPECT_EQUAL( 8u, fitResult.getLength() );
     SW_EXPECT_EQUAL( 8u, fitResult.getRequiredLength() );
@@ -1413,46 +1412,31 @@ SW_TEST_CASE( StringTest, FormatIntoReportsLengthAndTruncation )
 
     // 종료 문자를 뺀 칸에 꼭 맞으면 잘림이 아니다.
     utf8                   exactArray[4]{};
-    const sw::FormatResult exactResult = sw::formatInto( exactArray, 4, "%#", "abc" );
+    const sw::FormatResult exactResult = sw::formatstring( exactArray, 4, "%#", "abc" );
     SW_EXPECT_FALSE( exactResult.isTruncated() );
     SW_EXPECT_EQUAL( 3u, exactResult.getLength() );
 
-    const sw::FormatResult emptyResult = sw::formatInto( exactArray, 4, "" );
+    const sw::FormatResult emptyResult = sw::formatstring( exactArray, 4, "" );
     SW_EXPECT_FALSE( emptyResult.isTruncated() );
     SW_EXPECT_EQUAL( 0u, emptyResult.getLength() );
     SW_EXPECT_EQUAL( utf8{ 0 }, exactArray[0] );
 
-    // "가"(3 바이트) 가 끝에 걸려 빠지고, 남은 두 바이트에 뒤의 "x" 가 들어가면 안 된다.
+    // "가"(3 바이트) 가 끝에 걸려 빠지고, 남은 두 바이트에 뒤의 "x" 가 들어가면 안 된다. 끝은 잘림 표지다.
     utf8                   smallArray[5]{};
-    const sw::FormatResult cutResult = sw::formatInto( smallArray, 5, "ab%#%#%5d", "가", "x", 7 );
+    const sw::FormatResult cutResult = sw::formatstring( smallArray, 5, "ab%#%#%5d", "가", "x", 7 );
     SW_EXPECT_TRUE( cutResult.isTruncated() );
-    SW_EXPECT_EQUAL( 2u, cutResult.getLength() );
+    SW_EXPECT_EQUAL( 4u, cutResult.getLength() );
     SW_EXPECT_EQUAL( 11u, cutResult.getRequiredLength() );
-    SW_EXPECT_EQUAL( sw::string_view( "ab" ), sw::string_view( smallArray ) );
+    SW_EXPECT_EQUAL( sw::string_view( "a..." ), sw::string_view( smallArray ) );
 
     sw::vector<utf8>       retryBuffer( cutResult.getRequiredLength() + 1, utf8{ 0 } );
-    const sw::FormatResult retryResult = sw::formatInto( retryBuffer.data(), static_cast<uint32>( retryBuffer.size() ), "ab%#%#%5d", "가", "x", 7 );
+    const sw::FormatResult retryResult = sw::formatstring( retryBuffer.data(), static_cast<uint32>( retryBuffer.size() ), "ab%#%#%5d", "가", "x", 7 );
     SW_EXPECT_FALSE( retryResult.isTruncated() );
     SW_EXPECT_EQUAL( sw::string_view( "ab가x    7" ), sw::string_view( retryBuffer.data(), retryResult.getLength() ) );
 }
 
 namespace
 {
-    /** @brief `formatstring( TText&, 서식, Args... )` 가 컴파일되면 true 입니다(인자 형식이 넘침 정책을 고르는지 컴파일 때 본다). */
-    template <typename TVoid, typename TText, typename... Args>
-    struct StringTestInternal : std::false_type
-    {
-    };
-
-    template <typename TText, typename... Args>
-    struct StringTestInternal<std::void_t<decltype( formatstring( std::declval<TText&>(), std::declval<sw::string_view>(), std::declval<Args>()... ) )>, TText, Args...>
-        : std::true_type
-    {
-    };
-
-    template <typename... Args>
-    constexpr bool kCanFormatstringInternal = StringTestInternal<void, sw::fixed_string<8>, Args...>::value;
-
     enum class SignedCode : int32
     {
         Negative = -1,
@@ -1481,10 +1465,10 @@ namespace
 } // namespace
 
 /**
- * @brief [StringTest] `fixed_string` 서식의 넘침은 인자 형식이 정한다. 수 · 글자 상수만 받는 `formatstring`, 잘라 표지를 붙이는 `formatTruncated`, 넘치면 빈 글과 잘림 결과를 주는 `formatInto`
- * @details 대입은 앞 글보다 짧아도 꼬리를 0 으로 채운다(`data()` 로 직접 쓴 뒤 `size()` 가 맞아야 한다). 길이를 아는 서식이 넘치면 멈추므로 여기서 부르지 않는다.
+ * @brief [StringTest] `fixed_string` 에 쓰는 `formatstring` 은 넘치면 잘라 표지를 붙이고 결과로 알린다
+ * @details 대입은 앞 글보다 짧아도 꼬리를 0 으로 채운다(`data()` 로 직접 쓴 뒤 `size()` 가 맞아야 한다). 길이를 아는 인자(정수 · 글자 배열)만으로 넘치면 멈추므로 여기서 부르지 않는다.
  */
-SW_TEST_CASE( StringTest, FixedStringFormatOverflowFollowsArgumentTypes )
+SW_TEST_CASE( StringTest, FixedStringFormatReportsTruncation )
 {
     sw::fixed_string<8> text;
     formatstring( text, "%#-%#", 1234, "xyz" );
@@ -1494,33 +1478,24 @@ SW_TEST_CASE( StringTest, FixedStringFormatOverflowFollowsArgumentTypes )
     SW_EXPECT_EQUAL( sw::string_view( "7" ), text.view() );
     SW_EXPECT_EQUAL( utf8{ 0 }, text.c_str()[2] );
 
-    // 글 인자(이름 · 경로 · 까닭)는 실행 때에야 길이를 알아 넘치면 멈추는 이름으로는 컴파일되지 않는다. 용량보다 긴 글자 배열도 거른다.
-    static_assert( kCanFormatstringInternal<int32, const utf8 ( & )[4], float32, bool, sw::Format::Base, const void*, decltype( sw::Fmt( 255, sw::Format().hex() ) )> );
-    static_assert( kCanFormatstringInternal<sw::string_view> == false );
-    static_assert( kCanFormatstringInternal<const utf8*> == false );
-    static_assert( kCanFormatstringInternal<const sw::string&> == false );
-    static_assert( kCanFormatstringInternal<const sw::fixed_string<4>&> == false );
-    static_assert( kCanFormatstringInternal<const utf8 ( & )[16]> == false );
-
-    // (b) 표시 · 로그 · 보고 글: 넘치면 글자 경계에서 잘라 끝에 표지를 붙인다. 꼬리는 0 이다.
-    formatTruncated( text, "%#/%#", 7, sw::string_view( "abcdefgh" ) );
+    // (a) 표시 · 로그 · 보고 글: 넘치면 글자 경계에서 잘라 끝에 표지를 붙인다. 꼬리는 0 이다.
+    formatstring( text, "%#/%#", 7, sw::string_view( "abcdefgh" ) );
     SW_EXPECT_EQUAL( sw::string_view( "7/abc..." ), text.view() );
-    formatTruncated( text, "%#", sw::string_view( "가나다" ) ); // 9 바이트 — 표지 자리 3 바이트를 비우면 "가" 까지만 든다
+    formatstring( text, "%#", sw::string_view( "가나다" ) ); // 9 바이트 — 표지 자리 3 바이트를 비우면 "가" 까지만 든다
     SW_EXPECT_EQUAL( sw::string_view( "가..." ), text.view() );
     SW_EXPECT_EQUAL( utf8{ 0 }, text.c_str()[7] );
 
-    // (a) 잘리면 안 되는 글(키 · 경로): 넘치면 빈 글로 두고 잘림을 담은 결과를 돌려준다. 잘린 앞부분을 키로 쓰지 않게 한다.
-    const sw::FormatResult fitted = formatInto( text, "k/%#", sw::string_view( "ab" ) );
+    // (b) 잘리면 안 되는 글(키 · 경로): 부르는 쪽이 결과를 보고 실패로 다룬다.
+    const sw::FormatResult fitted = formatstring( text, "k/%#", sw::string_view( "ab" ) );
     SW_EXPECT_FALSE( fitted.isTruncated() );
     SW_EXPECT_EQUAL( sw::string_view( "k/ab" ), text.view() );
-    const sw::FormatResult overflowed = formatInto( text, "k/%#", sw::string_view( "abcdefgh" ) );
+    const sw::FormatResult overflowed = formatstring( text, "k/%#", sw::string_view( "abcdefgh" ) );
     SW_EXPECT_TRUE( overflowed.isTruncated() );
     SW_EXPECT_EQUAL( 10u, overflowed.getRequiredLength() );
-    SW_EXPECT_TRUE( text.empty() );
 
     // 맨 버퍼와 서식 없는 대입 · 이어 붙이기의 표시 글도 같은 정책이다.
     utf8 smallArray[9]{};
-    SW_EXPECT_EQUAL( 8u, sw::formatTruncated( smallArray, static_cast<uint32>( sizeof( smallArray ) ), "%#/%#", 7, "abcdefgh" ) );
+    SW_EXPECT_EQUAL( 8u, sw::formatstring( smallArray, static_cast<uint32>( sizeof( smallArray ) ), "%#/%#", 7, "abcdefgh" ).getLength() );
     SW_EXPECT_EQUAL( sw::string_view( "7/abc..." ), sw::string_view( smallArray ) );
     sw::fixed_string<8> cut;
     cut.assignTruncated( "가나다" ); // 9 바이트 — 표지 자리를 비우면 "가" 까지만 든다
@@ -1533,7 +1508,7 @@ SW_TEST_CASE( StringTest, FixedStringFormatOverflowFollowsArgumentTypes )
 /**
  * @brief [StringTest] 길이에 끝이 없는 진행 글을 고정 버퍼 대기 글에 담아도 멈추지 않고 잘려 표지가 붙는다(에디터 자체 테스트 대기 글 282 자 넘침 멈춤의 꼴)
  * @details 2e67c1b64a 전에는 `fixed_string<256>` 에 `"editor self tests (%#)"` 과 진행 글을 넣는 서식이 넘침 멈춤으로 에디터를 네 백엔드에서 죽였다.
- *          지금은 그 호출이 컴파일되지 않고, 표시 글 이름은 잘라 표지를 붙인다. 실패 보고(`self test %#: %#`)도 같다.
+ *          지금은 잘라 표지를 붙인다. 실패 보고(`self test %#: %#`)도 같다.
  */
 SW_TEST_CASE( StringTest, UnknownLengthWaitTextIsTruncatedNotHalted )
 {
@@ -1542,30 +1517,29 @@ SW_TEST_CASE( StringTest, UnknownLengthWaitTextIsTruncatedNotHalted )
     {
         progress += "Inspector.ReorderComponentsKeepsSelection";
     }
-    static_assert( StringTestInternal<void, sw::fixed_string<sw::constant::buffer::kMax256>, const sw::string&>::value == false );
 
     sw::fixed_string<sw::constant::buffer::kMax256> waitingFor;
-    formatTruncated( waitingFor, "editor self tests (%#)", progress );
+    formatstring( waitingFor, "editor self tests (%#)", progress );
     SW_EXPECT_EQUAL( sw::constant::buffer::kMax256, waitingFor.size() );
     SW_EXPECT_TRUE( sw::StringUtil::startsWith( waitingFor.view(), "editor self tests (12 case(s) finished" ) );
-    SW_EXPECT_TRUE( sw::StringUtil::endsWith( waitingFor.view(), sw::FormatString::kEllipsis ) );
+    SW_EXPECT_TRUE( sw::StringUtil::endsWith( waitingFor.view(), sw::constant::log::kTruncatedMarker ) );
 
     sw::string reason = progress;
     reason += progress;
     sw::fixed_string<sw::constant::buffer::kMax512> failure;
-    formatTruncated( failure, "self test %#: %#", "Editor.Panels.Inspector", reason );
+    formatstring( failure, "self test %#: %#", "Editor.Panels.Inspector", reason );
     SW_EXPECT_EQUAL( sw::constant::buffer::kMax512, failure.size() );
     SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( failure.c_str() ) );
-    SW_EXPECT_TRUE( sw::StringUtil::endsWith( failure.view(), sw::FormatString::kEllipsis ) );
+    SW_EXPECT_TRUE( sw::StringUtil::endsWith( failure.view(), sw::constant::log::kTruncatedMarker ) );
 }
 
 /** @brief [StringTest] 힙 글 자르기는 고정 버퍼와 같은 표지 · 글자 경계를 쓰고, 상한 안의 글과 표지보다 작은 상한은 표지 없이 둔다 */
 SW_TEST_CASE( StringTest, HeapTruncationUsesTheSameMarker )
 {
-    SW_EXPECT_EQUAL( sw::string( "abc" ), sw::FormatString::truncateWithEllipsis( "abc", 3 ) );
-    SW_EXPECT_EQUAL( sw::string( "ab..." ), sw::FormatString::truncateWithEllipsis( "abcdef", 5 ) );
-    SW_EXPECT_EQUAL( sw::string( "ab" ), sw::FormatString::truncateWithEllipsis( "abcdef", 2 ) );
-    const sw::string cut = sw::FormatString::truncateWithEllipsis( "a\xEA\xB0\x80\xEA\xB0\x80", 6 ); // "a가가" 에서 둘째 글자 중간
+    SW_EXPECT_EQUAL( sw::string( "abc" ), sw::StringUtil::truncateWithEllipsis( "abc", 3 ) );
+    SW_EXPECT_EQUAL( sw::string( "ab..." ), sw::StringUtil::truncateWithEllipsis( "abcdef", 5 ) );
+    SW_EXPECT_EQUAL( sw::string( "ab" ), sw::StringUtil::truncateWithEllipsis( "abcdef", 2 ) );
+    const sw::string cut = sw::StringUtil::truncateWithEllipsis( "a\xEA\xB0\x80\xEA\xB0\x80", 6 ); // "a가가" 에서 둘째 글자 중간
     SW_EXPECT_EQUAL( sw::string( "a..." ), cut );
 }
 
@@ -1760,7 +1734,7 @@ SW_TEST_CASE( StringTest, FormatSignPaddingSignedEnumAndUTF8Truncation )
 
     // 버퍼 5 바이트(글자 4 바이트 + 종료) 에 "가나"(6 바이트) — "가" 3 바이트만 남아야 한다.
     utf8 smallArray[5]{};
-    SW_EXPECT_TRUE( sw::formatInto( smallArray, 5, "%#", "가나" ).isTruncated() );
+    SW_EXPECT_TRUE( sw::formatstring( smallArray, 5, "%#", "가나" ).isTruncated() );
     SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( smallArray ) );
     SW_EXPECT_EQUAL( sw::string_view( "가" ), sw::string_view( smallArray ) );
 }
@@ -1880,7 +1854,7 @@ SW_TEST_CASE( StringTest, FixedStringTruncatesOnCharacterBoundary )
     {
         SW_EXPECT_TRUE( texts[index].size() <= capacities[index] );
         SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( sw::string( texts[index] ).c_str() ) );
-        SW_EXPECT_TRUE( sw::StringUtil::endsWith( texts[index], FormatString::kEllipsis ) );
+        SW_EXPECT_TRUE( sw::StringUtil::endsWith( texts[index], sw::constant::log::kTruncatedMarker ) );
     }
     SW_EXPECT_TRUE( sw::StringUtil::startsWith( appended.view(), "x" ) );
 
@@ -1921,7 +1895,7 @@ SW_TEST_CASE( StringTest, FixedStringSizeIsTheArrayOnly )
 
 /**
  * @brief [StringTest] data() 로 널 없이 · 널과 함께 · 줄인 뒤 더 짧게 써도 size() 가 맞다
- * @details 바깥(ImGui · formatInto · Win32)은 API 를 모르고 `data()` 에 `max_size()` 자까지 쓴다. 길이를 정하는 연산(clear · 대입 · erase ·
+ * @details 바깥(ImGui · formatstring · Win32)은 API 를 모르고 `data()` 에 `max_size()` 자까지 쓴다. 길이를 정하는 연산(clear · 대입 · erase ·
  *          pop_back)이 새 끝 뒤를 0 으로 채우지 않으면 줄인 뒤 짧게 쓴 글 뒤에 옛 글자가 붙어 길이가 틀린다.
  */
 SW_TEST_CASE( StringTest, FixedStringSizeAfterWritingThroughData )

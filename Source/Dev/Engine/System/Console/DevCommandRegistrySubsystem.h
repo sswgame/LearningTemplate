@@ -119,7 +119,7 @@ namespace sw
             return *this;
         }
 
-        /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::has_display_text`). */
+        /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::HasDisplayText`). */
         [[nodiscard]] string_view toString() const { return _text; }
 
         /**

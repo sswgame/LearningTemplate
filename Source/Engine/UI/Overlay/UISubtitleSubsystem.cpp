@@ -14,6 +14,7 @@
 #include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/UISubsystem.h"
@@ -322,7 +323,7 @@ namespace sw
         if ( background._color != pBack->getBackground()._color )
             pBack->setBackground( background );
 
-        pName->setVisibility( toHUDVisibility( pLine->_speaker.empty() == false ) );
+        pName->setVisibility( UIViewModel::toHUDVisibility( pLine->_speaker.empty() == false ) );
         pName->setText( pLine->_speaker );
         pText->setText( pLine->_text );
         TextLayoutStyle nameStyle = pName->getTextStyle();

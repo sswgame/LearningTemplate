@@ -68,7 +68,7 @@ namespace sw
             const bool                                     bRepeated  = ( usedMask & speakerBit ) != 0;
             if ( pGain == nullptr || bRepeated )
             {
-                SW_LOG_ERROR_ID( "Audio.DownmixSpeakerUnplaceable", "Downmix cannot place source channel %# (speaker mask bit 0x%#)", channelIndex, Fmt( speakerBit, Format().hex() ) );
+                SW_LOG_ERROR_ID( "Audio.DownmixSpeakerUnplaceable", "Downmix cannot place source channel %# (speaker mask bit 0x%x)", channelIndex, speakerBit );
                 return false;
             }
             usedMask |= speakerBit;
@@ -98,7 +98,7 @@ namespace sw
         }
         if ( assigned < channelCount )
         {
-            SW_LOG_ERROR_ID( "Audio.DownmixMaskShort", "Channel mask 0x%# places only %# of %# channels", Fmt( channelMask, Format().hex() ), assigned, channelCount );
+            SW_LOG_ERROR_ID( "Audio.DownmixMaskShort", "Channel mask 0x%x places only %# of %# channels", channelMask, assigned, channelCount );
             return false;
         }
         return tryMakeForSpeakers( speakerBits, channelCount, outDownmix );

@@ -46,7 +46,7 @@ namespace sw
         if ( input._baseTitle.empty() == false )
             title.appendFormat( "%# \xE2\x80\x94 ", input._baseTitle ); // " — "
         title.append( string_view{ makeSummary( input ) } );
-        return FormatString::truncateWithEllipsis( title.view(), kMaxTitleBytes );
+        return StringUtil::truncateWithEllipsis( title.view(), kMaxTitleBytes );
     }
 
     string AutomationRunTitleInput::makeStepLogLine( string_view scenarioName, uint32 stepNumber, string_view stepType, uint32 frame )

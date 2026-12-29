@@ -63,7 +63,7 @@ namespace
     /** @brief 케이스 폴더에 @p text 를 담은 파일을 쓰고 그 절대 경로를 돌려줍니다. */
     sw::optional<sw::AbsolutePath> writeScratch( sw::string_view fileName, sw::string_view text )
     {
-        const sw::AbsolutePath path = sw::test::makeScratchPath( fileName );
+        const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( fileName );
         SW_EXPECT_TRUE( sw::FileUtil::writeFile( path, text ).has_value() );
         return path;
     }
@@ -170,7 +170,7 @@ SW_TEST_CASE( OnlineProviderFileTest, MissingProvidersFileIsRejected )
 {
     SW_EXPECT_LOG( "File.NotFound" );
 
-    const sw::optional<sw::AbsolutePath> providersFile = sw::AbsolutePath::tryMake( sw::test::makeScratchPath( "absent.json" ).str() );
+    const sw::optional<sw::AbsolutePath> providersFile = sw::AbsolutePath::tryMake( sw::test::TestRunner::makeScratchPath( "absent.json" ).str() );
     SW_REQUIRE_TRUE( providersFile.has_value() );
     sw::vector<FakeProviderConfig> configs;
     const sw::string               error = describe( readProviders( providersFile, sw::nullopt, configs ) );

@@ -126,7 +126,7 @@ namespace sw
                 continue;
             if ( ( rule._alphaModeMask & EnumUtil::bit<uint32>( desc._alphaMode ) ) == 0u )
             {
-                SW_LOG_ERROR_ID( "Material.UnsupportedFeature", "Material '%#' (%#): %# does not work with alphaMode %# - %#", desc._name, sourceLabel, rule._pDefine, getEnumName( desc._alphaMode ), rule._pReason );
+                SW_LOG_ERROR_ID( "Material.UnsupportedFeature", "Material '%#' (%#): %# does not work with alphaMode %# - %#", desc._name, sourceLabel, rule._pDefine, EnumNameCache::getEnumName( desc._alphaMode ), rule._pReason );
                 bSupported = false;
             }
             for ( const utf8* pConflict : rule._conflictDefines )
@@ -233,7 +233,7 @@ namespace sw
             const MaterialUsageFlags usageBit = static_cast<MaterialUsageFlags>( 1u << bit );
             if ( EnumUtil::hasFlag( usage, usageBit ) == false )
                 continue;
-            const utf8* pName = getEnumName( usageBit );
+            const utf8* pName = EnumNameCache::getEnumName( usageBit );
             SW_ASSERT( StringUtil::equals( pName, "Unknown" ) == false ); // 비트마다 ENUM 이름이 있어야 define 이 생긴다
             StringBuilder<constant::buffer::kMax64> define;
             define.appendFormat( "MATERIAL_USAGE_%#", StringUtil::toSnakeCase( pName, true ) );
@@ -248,7 +248,7 @@ namespace sw
         define.appendFormat( "MATERIAL_QUALITY=%#", static_cast<uint32>( quality ) );
         MaterialPermutation::appendUniqueDefine( outDefines, define.view() );
         define.clear();
-        define.appendFormat( "MATERIAL_QUALITY_%#", StringUtil::toUpper( getEnumName( quality ) ) );
+        define.appendFormat( "MATERIAL_QUALITY_%#", StringUtil::toUpper( EnumNameCache::getEnumName( quality ) ) );
         MaterialPermutation::appendUniqueDefine( outDefines, define.view() );
     }
 
@@ -262,7 +262,7 @@ namespace sw
     void MaterialPermutation::appendSurfaceModelDefines( MaterialSurfaceModel model, vector<string>& outDefines )
     {
         StringBuilder<constant::buffer::kMax64> define;
-        define.appendFormat( "MATERIAL_SURFACE_MODEL_%#", StringUtil::toUpper( getEnumName( model ) ) );
+        define.appendFormat( "MATERIAL_SURFACE_MODEL_%#", StringUtil::toUpper( EnumNameCache::getEnumName( model ) ) );
         MaterialPermutation::appendUniqueDefine( outDefines, define.view() );
         if ( isForwardOnlySurfaceModel( model ) )
             MaterialPermutation::appendUniqueDefine( outDefines, kMaterialForwardOnlyDefine );

@@ -23,12 +23,12 @@ namespace sw
 {
     const utf8* HiddenTypeOwner::getColdName()
     {
-        return getEnumName( Heat::Cold );
+        return EnumNameCache::getEnumName( Heat::Cold );
     }
 
     bool HiddenTypeOwner::isHotParsed()
     {
-        return tryParseEnum<Heat>( "Hot" ) == Heat::Hot;
+        return EnumNameCache::tryParseEnum<Heat>( "Hot" ) == Heat::Hot;
     }
 } // namespace sw
 
@@ -154,10 +154,10 @@ SW_TEST_CASE( ReflectionEnumFlagTest, GeneratedOperatorsWithEnumUtil )
  */
 SW_TEST_CASE( ReflectionSchemaNamesTest, ContainerCategoryAndNetRoleNames )
 {
-    SW_EXPECT_EQUAL( sw::string( "Sequence" ), sw::string( sw::toString( sw::ContainerCategory::Sequence ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Map" ), sw::string( sw::toString( sw::ContainerCategory::Map ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Server" ), sw::string( sw::toString( sw::FunctionNetRole::Server ) ) );
-    SW_EXPECT_EQUAL( sw::string( "Client" ), sw::string( sw::toString( sw::FunctionNetRole::Client ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Sequence" ), sw::string( sw::ReflectionNameUtil::toString( sw::ContainerCategory::Sequence ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Map" ), sw::string( sw::ReflectionNameUtil::toString( sw::ContainerCategory::Map ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Server" ), sw::string( sw::ReflectionNameUtil::toString( sw::FunctionNetRole::Server ) ) );
+    SW_EXPECT_EQUAL( sw::string( "Client" ), sw::string( sw::ReflectionNameUtil::toString( sw::FunctionNetRole::Client ) ) );
 }
 
 /**
@@ -474,7 +474,7 @@ SW_TEST_CASE( ReflectionEnumInfoTest, CurrentEnumeratorNameWinsOverItsRedirect )
 /**
  * @brief [ReflectionEnumInfoTest] 값이 `0..N-1` 로 빈틈없는 열거형만 이름 배열을 받고, 이름 조회는 배열과 이름 맵이 같은 포인터를 돌려준다
  * @details 생성기가 빈틈없는 열거형의 이름을 `EnumInfo::_denseNames` 에 채웁니다. 빈틈 · 음수 · 비트 플래그는 목록 없이 이름 맵을 씁니다.
- *          `getEnumName<E>` 는 찾은 EnumInfo 를 함수 지역 캐시에 두므로 두 번째 호출도 같은 답이어야 합니다.
+ *          `EnumNameCache::getEnumName<E>` 는 찾은 EnumInfo 를 함수 지역 캐시에 두므로 두 번째 호출도 같은 답이어야 합니다.
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesComeFromTheArray )
 {
@@ -485,9 +485,9 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesComeFromTheArray )
     SW_EXPECT_TRUE( pDense->getCStringByValue( 3 ) == nullptr );
     SW_EXPECT_TRUE( pDense->getCStringByValue( -1 ) == nullptr );
 
-    SW_EXPECT_EQUAL( sw::string_view( "Attacking" ), sw::string_view( sw::getEnumName( sw::SampleStatus::Attacking ) ) );
-    SW_EXPECT_EQUAL( sw::string_view( "Attacking" ), sw::string_view( sw::getEnumName( sw::SampleStatus::Attacking ) ) );
-    SW_EXPECT_EQUAL( sw::string_view( "Unknown" ), sw::string_view( sw::getEnumName( static_cast<sw::SampleStatus>( 7 ) ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Attacking" ), sw::string_view( sw::EnumNameCache::getEnumName( sw::SampleStatus::Attacking ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Attacking" ), sw::string_view( sw::EnumNameCache::getEnumName( sw::SampleStatus::Attacking ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Unknown" ), sw::string_view( sw::EnumNameCache::getEnumName( static_cast<sw::SampleStatus>( 7 ) ) ) );
 
     for ( const utf8* pFullyQualifiedName : { "sw::TestHighBitEnum", "sw::TestSignedNarrowEnum", "sw::DummyBitFlag" } )
     {
@@ -495,13 +495,13 @@ SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesComeFromTheArray )
         SW_REQUIRE_NOT_NULL( pSparse );
         SW_EXPECT_TRUE_MSG( pSparse->_denseNames.empty(), pFullyQualifiedName );
     }
-    SW_EXPECT_EQUAL( sw::string_view( "High" ), sw::string_view( sw::getEnumName( sw::TestHighBitEnum::High ) ) );
-    SW_EXPECT_EQUAL( sw::string_view( "Negative" ), sw::string_view( sw::getEnumName( sw::TestSignedNarrowEnum::Negative ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "High" ), sw::string_view( sw::EnumNameCache::getEnumName( sw::TestHighBitEnum::High ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Negative" ), sw::string_view( sw::EnumNameCache::getEnumName( sw::TestSignedNarrowEnum::Negative ) ) );
 }
 
 /**
  * @brief [ReflectionEnumInfoTest] 이름 목록은 등록된 `EnumInfo` 가 가지고, 모듈을 해제해도 묘비의 이름 조회가 살아 있다
- * @details 예전에는 목록이 모듈의 정적 배열을 가리켜, 핫 리로드 해제와 겹친 다른 스레드의 `getEnumName` 이 해제된 저장소를 읽을 수 있었다.
+ * @details 예전에는 목록이 모듈의 정적 배열을 가리켜, 핫 리로드 해제와 겹친 다른 스레드의 `EnumNameCache::getEnumName` 이 해제된 저장소를 읽을 수 있었다.
  *          등록에 넘긴 원본이 사라져도, 모듈을 해제해 묘비가 되어도 이미 받은 `EnumInfo` 의 이름 조회는 같은 intern 이름을 내야 한다.
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, DenseEnumNamesAreOwnedByTheRegisteredInfo )
@@ -759,10 +759,10 @@ SW_TEST_CASE( ReflectionEnumInfoTest, PrivateEnumInAnUnreflectedOwnerIsRegistere
  */
 SW_TEST_CASE( ReflectionEnumInfoTest, NestedEnumsWithTheSameLeafNameStayApart )
 {
-    SW_EXPECT_EQUAL( sw::string_view( "Green" ), sw::string_view( sw::getEnumName( sw::NestedTypeLight::Type::Green ) ) );
-    SW_EXPECT_EQUAL( sw::string_view( "Open" ), sw::string_view( sw::getEnumName( sw::NestedTypeDoor::Type::Open ) ) );
-    SW_EXPECT_TRUE( sw::tryParseEnum<sw::NestedTypeLight::Type>( "Red" ) == sw::NestedTypeLight::Type::Red );
-    SW_EXPECT_FALSE( sw::tryParseEnum<sw::NestedTypeLight::Type>( "Open" ).has_value() );
+    SW_EXPECT_EQUAL( sw::string_view( "Green" ), sw::string_view( sw::EnumNameCache::getEnumName( sw::NestedTypeLight::Type::Green ) ) );
+    SW_EXPECT_EQUAL( sw::string_view( "Open" ), sw::string_view( sw::EnumNameCache::getEnumName( sw::NestedTypeDoor::Type::Open ) ) );
+    SW_EXPECT_TRUE( sw::EnumNameCache::tryParseEnum<sw::NestedTypeLight::Type>( "Red" ) == sw::NestedTypeLight::Type::Red );
+    SW_EXPECT_FALSE( sw::EnumNameCache::tryParseEnum<sw::NestedTypeLight::Type>( "Open" ).has_value() );
     SW_EXPECT_NULL( findEnum( "Type" ) ); // 잎 이름은 올리지 않는다
 
     const sw::TypeInfo* pLightType = sw::NestedTypeLight::StaticType();

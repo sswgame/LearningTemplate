@@ -128,7 +128,7 @@ namespace sw
         owner.forEachComponent( [this]( Component* pComponent )
         {
             // 시계가 꺼지면 되감을 배속을 잃는다
-            const bool bKeepsRunning = pComponent == this || castTo<TimeClockComponent>( pComponent ) != nullptr;
+            const bool bKeepsRunning = pComponent == this || TypeCastUtil::castTo<TimeClockComponent>( pComponent ) != nullptr;
             if ( bKeepsRunning == false && pComponent->isActiveSelf() )
             {
                 _retiredComponents.push_back( pComponent->getComponentID() );
@@ -466,7 +466,7 @@ namespace sw
         {
             // 시계를 되돌리면 되감기가 멈추고, 자신의 상태는 코덱이 싣는다. 파생 컴포넌트는 붙인 쪽이 다시 세운다
             const bool bSkipped = pComponent == nullptr || pComponent == this || pComponent->isPendingDestroy() || pComponent->isTransient() ||
-                                  castTo<TimeClockComponent>( pComponent ) != nullptr;
+                                  TypeCastUtil::castTo<TimeClockComponent>( pComponent ) != nullptr;
             if ( bSkipped )
                 continue;
             if ( RewindComponentInternal::writeProperties( *pComponent, bytes ) == false )

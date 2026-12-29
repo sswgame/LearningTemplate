@@ -121,7 +121,7 @@ namespace sw
         [[nodiscard]] bool tryGetTriggerEffect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
             const GamepadDevice* const     pPad    = findFirstGamepad();
-            const optional<GamepadTrigger> trigger = tryParseEnum<GamepadTrigger>( query._key );
+            const optional<GamepadTrigger> trigger = EnumNameCache::tryParseEnum<GamepadTrigger>( query._key );
             if ( pPad == nullptr || trigger.has_value() == false )
                 return false;
             outValue.setEnum( pPad->getTriggerEffect( *trigger )._mode );

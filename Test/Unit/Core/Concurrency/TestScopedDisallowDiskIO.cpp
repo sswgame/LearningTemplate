@@ -41,7 +41,7 @@ SW_TEST_CASE( DiskIOScopeTest, NestsAndSuspends )
  */
 SW_TEST_CASE( DiskIOScopeTest, FileAccessInsideTheSectionAsserts )
 {
-    const AbsolutePath path = test::makeScratchPath( "disk_io_scope.txt" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "disk_io_scope.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "outside" ).has_value() );
     {
         SW_EXPECT_LOG( SW_ASSERT_LOG_ID );

@@ -100,7 +100,7 @@ namespace sw::editor
                     return;
                 pair.appendElement().setUint( static_cast<uint64>( key._interpolation ) );
                 if ( key._interpolation == CurveInterpolation::Eased )
-                    pair.appendElement().setString( getEnumName( key._easing ) );
+                    pair.appendElement().setString( EnumNameCache::getEnumName( key._easing ) );
                 if ( key._interpolation == CurveInterpolation::Cubic && key._bAutoTangent == false )
                 {
                     pair.appendElement().setFloat( static_cast<float64>( key._arriveTangent ) );
@@ -150,7 +150,7 @@ namespace sw::editor
                         return false;
                     if ( bEased )
                     {
-                        const optional<BlendCurve> easing = pair.at( 3 ).isString() ? tryParseEnum<BlendCurve>( pair.at( 3 ).asString() ) : nullopt;
+                        const optional<BlendCurve> easing = pair.at( 3 ).isString() ? EnumNameCache::tryParseEnum<BlendCurve>( pair.at( 3 ).asString() ) : nullopt;
                         if ( easing.has_value() == false )
                             return false;
                         key._easing = *easing;

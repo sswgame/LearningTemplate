@@ -310,7 +310,7 @@ namespace sw
             return StagedRead::into( *this, [&assetID]( SceneDocument& staged )
             { return staged.readBinary( assetID ); } );
         }
-        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedLoadFormat", "Scene '%#' is not loaded - scenes are XML or binary, not %#", assetID.view(), getEnumName( format ) );
+        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedLoadFormat", "Scene '%#' is not loaded - scenes are XML or binary, not %#", assetID.view(), EnumNameCache::getEnumName( format ) );
         return false;
     }
 
@@ -579,7 +579,7 @@ namespace sw
             return writeXMLSource( absPath );
         if ( format == SerializeFormat::Binary )
             return writeBinary( absPath );
-        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedSaveFormat", "Scene '%#' is not saved - scenes are XML or binary, not %#", _name, getEnumName( format ) );
+        SW_LOG_ERROR_ID( "SceneDocument.UnsupportedSaveFormat", "Scene '%#' is not saved - scenes are XML or binary, not %#", _name, EnumNameCache::getEnumName( format ) );
         return false;
     }
 

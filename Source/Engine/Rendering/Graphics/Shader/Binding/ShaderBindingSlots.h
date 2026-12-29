@@ -40,9 +40,9 @@ namespace sw
 {
     // NOLINTBEGIN(readability-enum-initial-value): `Invalid` 만 값을 적는다 — 역할을 더해도 "없음" 의 값이 움직이지 않게 칸 밖 고정 값이다.
     /**
-     * @brief 엔진 텍스처 역할입니다. 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 하나가 역할 하나이고, 칸 번호가 열거자 순서입니다(`shaderslot::emulated::getSlot`).
+     * @brief 엔진 텍스처 역할입니다. 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸 하나가 역할 하나이고, 칸 번호가 열거자 순서입니다(`RHITextureParameter::getEmulatedRegister`).
      * @details 칸을 이름 문자열로 고르면 실행 식으로 넘긴 이름을 컴파일이 막지 못한다. 열거자로만 고르므로 표에 없는 역할은 쓸 수 없다.
-     *          열거자는 셰이더와 함께 읽는 목록 engine_texture_roles.hlsli 가 편다. 역할을 더하는 곳은 그 목록 하나이고, 이름(`g_<이름>Index` 의 `<이름>`)은 열거자 이름 그대로 반사로 읽는다(`getEnumName`).
+     *          열거자는 셰이더와 함께 읽는 목록 engine_texture_roles.hlsli 가 편다. 역할을 더하는 곳은 그 목록 하나이고, 이름(`g_<이름>Index` 의 `<이름>`)은 열거자 이름 그대로 반사로 읽는다(`EnumNameCache::getEnumName`).
      */
     ENUM()
     enum class EngineTextureRole : uint8
@@ -51,7 +51,7 @@ namespace sw
         SW_ENGINE_TEXTURE_ROLES( SW_ENGINE_TEXTURE_ROLE_ENUMERATOR )
 #undef SW_ENGINE_TEXTURE_ROLE_ENUMERATOR
         Count,
-        /// 역할 없음(첨부 · 기록 칸이 비었다). 칸 번호가 0 부터 열거자 순서라 0 을 비울 수 없어 칸 밖(Count 뒤)에 둔다. `getSlot` 에 넘기지 않는다.
+        /// 역할 없음(첨부 · 기록 칸이 비었다). 칸 번호가 0 부터 열거자 순서라 0 을 비울 수 없어 칸 밖(Count 뒤)에 둔다. `RHITextureParameter` 에 넘기지 않는다.
         Invalid = 0xFF,
     };
     // NOLINTEND(readability-enum-initial-value)
@@ -579,15 +579,6 @@ namespace sw
                 Fragment, ///< 프래그먼트 유닛 수가 셰이더 예산(kFragmentTextureUnitBudget)에 못 미친다
             };
 
-            /** @brief GL 이 보고한 프래그먼트 · 결합 텍스처 유닛 수로 이 백엔드를 쓸 수 있는지 봅니다(OpenGLRHIDevice 초기화 — 단위 테스트가 같은 함수를 부른다). */
-            [[nodiscard]] constexpr TextureUnitCheck validateTextureUnits( int32 maxFragmentTextureUnit, int32 maxCombinedTextureUnit )
-            {
-                if ( maxCombinedTextureUnit < static_cast<int32>( kCombinedTextureUnitCount ) )
-                    return TextureUnitCheck::Combined;
-                if ( maxFragmentTextureUnit < static_cast<int32>( kFragmentTextureUnitBudget ) )
-                    return TextureUnitCheck::Fragment;
-                return TextureUnitCheck::None;
-            }
         } // namespace gl
 
         /**
@@ -657,12 +648,6 @@ namespace sw
             { EngineConstantBuffer::View,   { cbname::kView, kViewConstantBuffer }},
             {EngineConstantBuffer::Frame, { cbname::kFrame, kFrameConstantBuffer }},
         } );
-        /** @brief cbuffer 이름 @p name 이 엔진 상수 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획 · 굽기 검사가 같은 대조를 쓴다). */
-        [[nodiscard]] inline bool tryGetEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
-        {
-            return EnumTableUtil::tryGetEnumIf( [name]( EngineConstantBuffer buffer )
-            { return name == string_view( kEngineConstantBuffers[buffer]._pName ); }, outBuffer );
-        }
 
         /**
          * @brief 풀스크린 패스가 PassCB 끝에 덧붙이는 칸(`SW_PASS_CB_USER_PARAMS`) 바로 앞의 표지 필드입니다. C++ 는 채우지 않습니다.
@@ -918,7 +903,7 @@ namespace sw
                        "라이트 타입 값이 타입 수 안에 있어야 한다" );
         /**
          * @brief 에뮬 백엔드(DX11 · GL)의 엔진 텍스처 칸입니다 — `EngineTextureRole` 이 유일한 원본이고, 역할 하나가 칸 하나입니다(칸 번호 = 열거자 순서).
-         * @details 이름은 `g_<이름>Index` 의 `<이름>` 이고 열거자 이름(`getEnumName`)이다(역할 이름 `getEngineTextureRoleName` 과 렌더러가 선언 밖에서 거는 쿠키 · 노출).
+         * @details 이름은 `g_<이름>Index` 의 `<이름>` 이고 열거자 이름(`EnumNameCache::getEnumName`)이다(역할 이름 `RenderPassInputSignature::getEngineTextureRoleName` 과 렌더러가 선언 밖에서 거는 쿠키 · 노출).
          *          칸을 나눠 쓰지 않으므로 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(언리얼 D3D11 RHI 가 셰이더 매개변수마다 레지스터를 두는 것과 같다).
          *          셰이더는 같은 목록(engine_texture_roles.hlsli)으로 PassCB 의 `uint g_<이름>Index` 필드(네 백엔드) · 칸 상수 `SW_EMU_SLOT_<이름>` ·
          *          에뮬의 텍스처 선언과 칸 분기를 편다 — 손으로 맞춘 둘째 표가 없어, 셰이더가 읽을 수 있는 엔진 텍스처
@@ -927,28 +912,17 @@ namespace sw
          */
         namespace emulated
         {
-            /** @brief 역할의 HLSL 레지스터(t#)입니다. */
-            [[nodiscard]] constexpr uint32 getSlot( EngineTextureRole role )
-            {
-                return kEngineTexture0 + static_cast<uint32>( role );
-            }
-
             /**
              * @brief 정점 단계도 읽는 엔진 텍스처 칸(t#)입니다 — 표면 변형 층이 지면 · 지형의 정점을 내린다(언리얼 RVT 변위 · 유니티 `SetGlobalTexture` 자리).
              * @details 다른 칸은 픽셀 단계만 읽어 DX11 이 정점 단계에 걸지 않는다 — 렌더 타깃이 되는 칸을 정점 단계에 걸면 픽셀 SRV 하자드 추적 밖에 남는다.
              *          이 칸은 CPU 텍스처라 렌더 타깃이 되지 않는다. GL 유닛은 모든 단계가 보고, DX12 · Vulkan 은 bindless 다.
              */
-            inline constexpr uint32 kVertexStageEngineTexture = getSlot( EngineTextureRole::SurfaceDeform );
+            inline constexpr uint32 kVertexStageEngineTexture = kEngineTexture0 + static_cast<uint32>( EngineTextureRole::SurfaceDeform );
 
-            /** @brief 컴퓨트 RW 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_RW_TEXTURE2D` 셋). */
+            /** @brief 컴퓨트 RW 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_RW_TEXTURE2D` 셋). 매개변수 표(상수 문맥)도 이것으로 이름을 적는다. */
             inline constexpr NumberedNameTable<ComputeRWTextureSlot> kRWTextureNames = NumberedNameTable<ComputeRWTextureSlot>::make( "g_SwRWSlot" );
             static_assert( kEnumCount<ComputeRWTextureSlot> == kComputeTextureUAVSlotCount, "컴퓨트 RW 텍스처 칸 열거자 수와 칸 수(SW_COMPUTE_TEXUAV_SLOT_COUNT)가 다르다" );
 
-            /** @brief 칸의 셰이더 선언 이름입니다. 매개변수 표(상수 문맥)도 이것으로 이름을 적는다. */
-            [[nodiscard]] constexpr const utf8* getRWTextureName( ComputeRWTextureSlot slot )
-            {
-                return kRWTextureNames[slot];
-            }
             /**
              * @brief 엔진 텍스처 칸의 셰이더 선언 이름 `g_SwEngineTex<역할>` 입니다(common.hlsli `SW_DECLARE_ENGINE_TEXTURE` 와 같은 꼴).
              * @details 쿠킹의 계약 검사(ShaderBindingValidator)가 이 표로 예약 자리를 만들고, 그 자리를 표에 없는 이름이 차지하면 오류로 멈춘다(셰이더 쪽 이름이 바뀌면 거기서 걸린다).
@@ -960,12 +934,6 @@ namespace sw
             /** @brief 머티리얼 텍스처 칸의 셰이더 선언 이름입니다(binding_texture.hlsli 의 `SW_DECLARE_TEXTURE2D( g_SwMaterialTex<n>, SW_SLOT_MATERIAL_TEX<n> )` 16 줄). */
             inline constexpr NumberedNameTable<MaterialTextureSlot> kMaterialTextureNames = NumberedNameTable<MaterialTextureSlot>::make( "g_SwMaterialTex" );
             static_assert( kEnumCount<MaterialTextureSlot> == kMaterialTextureCount, "머티리얼 텍스처 칸 열거자 수와 칸 수(SW_MATERIAL_TEXTURE_SLOT_COUNT)가 다르다" );
-
-            /** @brief 칸의 HLSL 레지스터(t#)입니다. */
-            [[nodiscard]] constexpr uint32 getSlot( MaterialTextureSlot slot )
-            {
-                return kMaterialTexture0 + static_cast<uint32>( slot );
-            }
         } // namespace emulated
 
         /**
@@ -986,7 +954,7 @@ namespace sw
             };
             /**
              * @brief 필드 @p fieldName 이 표가 선언한 bindless 번호 칸이면 그 선언을 @p outField 에 담고 true 입니다.
-             * @details 몸통은 ShaderBindingSlots.cpp 다 — 역할 이름(`getEnumName`)의 반사 헤더를 이 계약 헤더를 include 하는 렌더러 헤더들에 끌지 않는다.
+             * @details 몸통은 ShaderBindingSlots.cpp 다 — 역할 이름(`EnumNameCache::getEnumName`)의 반사 헤더를 이 계약 헤더를 include 하는 렌더러 헤더들에 끌지 않는다.
              */
             [[nodiscard]] SW_API static bool tryParse( string_view fieldName, BindlessIndexField& outField );
 
@@ -1030,14 +998,21 @@ namespace sw
                 }
                 return true;
             }
-        };
 
-        /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
-        [[nodiscard]] inline bool tryGetEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
-        {
-            return EnumTableUtil::tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
-            { return declaredName == string_view( kEngineStructuredBufferNames[buffer] ); }, outBuffer );
-        }
+            /** @brief cbuffer 이름 @p name 이 엔진 상수 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획 · 굽기 검사가 같은 대조를 쓴다). */
+            [[nodiscard]] static bool tryGetEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
+            {
+                return EnumTableUtil::tryGetEnumIf( [name]( EngineConstantBuffer buffer )
+                { return name == string_view( kEngineConstantBuffers[buffer]._pName ); }, outBuffer );
+            }
+
+            /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
+            [[nodiscard]] static bool tryGetEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
+            {
+                return EnumTableUtil::tryGetEnumIf( [declaredName]( EngineStructuredBuffer buffer )
+                { return declaredName == string_view( kEngineStructuredBufferNames[buffer] ); }, outBuffer );
+            }
+        };
 
         /** @brief DX12 정적 샘플러의 선언 이름입니다(binding_texture.hlsli 의 `SamplerState g_SwSampler<n> : register( s<n> )` 일곱 줄). 레지스터 s# 가 열거자 값입니다. */
         inline constexpr NumberedNameTable<StaticSampler> kStaticSamplerNames = NumberedNameTable<StaticSampler>::make( "g_SwSampler" );

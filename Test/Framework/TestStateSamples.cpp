@@ -15,13 +15,13 @@ namespace sw::test
         };
     } // namespace
 
-    Subscription subscribeStateSample( const StateSample* pSample )
+    Subscription StateSample::subscribeStateSample( const StateSample* pSample )
     {
         const string_view typeName = pSample != nullptr && pSample->_pTypeName != nullptr ? string_view{ pSample->_pTypeName } : string_view{};
         return TestStateSamplesInternal::getList().subscribe( pSample, "Test state sample", typeName );
     }
 
-    const StateSample* findStateSample( string_view typeName )
+    const StateSample* StateSample::findStateSample( string_view typeName )
     {
         return TestStateSamplesInternal::getList().findByName( typeName );
     }

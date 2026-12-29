@@ -29,7 +29,7 @@ namespace
 /** @brief [ProjectSettingsPageTest] 미저장은 페이지마다 편집 단계로 본다 — 창 스택을 같이 써도 고친 페이지만 미저장이고, 되돌리면 풀린다 */
 SW_TEST_CASE( ProjectSettingsPageTest, HasUnsavedLooksAtEveryPage )
 {
-    const AbsolutePath file = test::makeScratchPath( "ProjectSettingsPageUnsaved" ).join( "probe.json" );
+    const AbsolutePath file = test::TestRunner::makeScratchPath( "ProjectSettingsPageUnsaved" ).join( "probe.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
     AssetWriter                             writer{ AssetWriteBaseline::Captured };
     CommandStack                            stack{ kTestLimit };
@@ -71,7 +71,7 @@ SW_TEST_CASE( ProjectSettingsPageTest, OpeningAnUnknownTypeClearsTypeFound )
 /** @brief [ProjectSettingsPageTest] 연 뒤 밖에서 바뀐 설정 파일은 첫 저장이 덮지 않고, 다시 저장하면 덮는다 — 페이지별 Save 단추도 같은 길이다 */
 SW_TEST_CASE( ProjectSettingsPageTest, FirstSaveRefusesAFileChangedOnDisk )
 {
-    const AbsolutePath file = test::makeScratchPath( "ProjectSettingsPage" ).join( "probe.json" );
+    const AbsolutePath file = test::TestRunner::makeScratchPath( "ProjectSettingsPage" ).join( "probe.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( file, "{\n  \"value\": 1\n}\n" ).has_value() );
     AssetWriter         writer{ AssetWriteBaseline::Captured };
     CommandStack        stack{ kTestLimit };

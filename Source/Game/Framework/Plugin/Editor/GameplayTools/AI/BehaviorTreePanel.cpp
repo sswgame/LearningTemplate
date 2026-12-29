@@ -149,7 +149,7 @@ namespace sw::editor
         const expected<string> saveText = _model.makeSaveText(); // 변형(`_base`)은 부모와의 차이로 쓴다
         if ( saveText.has_value() == false )
         {
-            _statusText = toString( saveText.error() );
+            _statusText = StringUtil::toString( saveText.error() );
             SW_LOG_ERROR_ID( "BehaviorTreePanel.BehaviorTreeVariantNotSaved", "Behavior tree '%#' was not saved: %#", path.c_str(), saveText.error() );
             return false;
         }
@@ -245,7 +245,7 @@ namespace sw::editor
                     for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
                     {
                         const BehaviorNodeType type = static_cast<BehaviorNodeType>( enumerator._value );
-                        if ( EditorWidgets::drawSelectable( { getEnumName( type ) } ) )
+                        if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ) } ) )
                             addNodeFromSelection( type ); // 거절하면 상태 줄이 이유를 알린다
                     }
                 }
@@ -352,9 +352,9 @@ namespace sw::editor
             _nodeGraph.endPin();
             ImGui::SameLine();
         }
-        ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", getEnumName( node._type ) );
+        ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", EnumNameCache::getEnumName( node._type ) );
         const string_view display = BehaviorTreeEditModel::getDisplayName( node );
-        if ( display != getEnumName( node._type ) )
+        if ( display != EnumNameCache::getEnumName( node._type ) )
             ImGui::TextUnformatted( display.data(), display.data() + display.size() );
         Internal::drawSummary( node );
         if ( bActive )
@@ -389,7 +389,7 @@ namespace sw::editor
         for ( const EnumeratorInfo& enumerator : BehaviorTreePanelInternal::getNodeTypes() )
         {
             const BehaviorNodeType type = static_cast<BehaviorNodeType>( enumerator._value );
-            outTypes.push_back( EditorGraphNodeType{ getEnumName( type ), getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( enumerator._value ) } );
+            outTypes.push_back( EditorGraphNodeType{ EnumNameCache::getEnumName( type ), EnumNameCache::getEnumName( BehaviorTree::getCategory( type ) ), static_cast<uint32>( enumerator._value ) } );
         }
     }
 
@@ -433,7 +433,7 @@ namespace sw::editor
     {
         if ( newID.has_value() == false )
         {
-            _statusText = toString( newID.error() );
+            _statusText = StringUtil::toString( newID.error() );
             return;
         }
         _selectedID     = *newID;
@@ -604,7 +604,7 @@ namespace sw::editor
     void BehaviorTreePanel::drawInspector( BehaviorTreeEditNode& node )
     {
         using Internal = BehaviorTreePanelInternal;
-        ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", getEnumName( node._type ) );
+        ImGui::TextColored( Internal::getTypeColor( node._type ), "%s", EnumNameCache::getEnumName( node._type ) );
         // 칸은 사본을 고치고 바뀌면 모델 연산이 쓴다 — 되돌리기 이름 · 알림은 모델이 정한다(감사 E-16)
         bool   bEdited = false;
         string name    = node._name;

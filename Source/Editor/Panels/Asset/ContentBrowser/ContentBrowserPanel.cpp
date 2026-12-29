@@ -483,7 +483,7 @@ namespace sw::editor
         for ( const ContentBrowserSavedSearch& search : _collections.getSavedSearches() )
         {
             fixed_string<constant::buffer::kMax256> label;
-            formatTruncated( label, "%#  %#%#", SW_EDITOR_ICON( "Filter" ), search._name, search._bShared ? "  (shared)" : "" );
+            formatstring( label, "%#  %#%#", SW_EDITOR_ICON( "Filter" ), search._name, search._bShared ? "  (shared)" : "" );
             if ( EditorWidgets::drawSelectable( { label.c_str() } ) )
                 pApplySearch = &search;
             EditorWidgets::drawTooltip( search._searchText.c_str() );
@@ -642,7 +642,7 @@ namespace sw::editor
                 {
                     // 줄이 폭 전체를 받는다 — 겹침을 허락하지 않으면 줄 위의 Remove 단추가 마우스를 받지 못한다. 앞의 아이콘은 그 에셋의 종류다.
                     fixed_string<constant::buffer::kMax256> rowLabel;
-                    formatTruncated( rowLabel, "%#  %#", EditorThemeUtil::getAssetIconForPath( assetID ), assetID );
+                    formatstring( rowLabel, "%#  %#", EditorThemeUtil::getAssetIconForPath( assetID ), assetID );
                     EditorWidgets::drawSelectable( { rowLabel.c_str(), false, EditorSelectableFlags::AllowDoubleClick | EditorSelectableFlags::AllowOverlap } );
                     if ( EditorInputGUI::wasItemDoubleClicked() )
                         (void)ContentBrowserViewModel::openAsset( assetID ); // 실패는 openPath 가 알린다
@@ -901,7 +901,7 @@ namespace sw::editor
                         ImGui::TableNextRow();
                         ImGui::TableSetColumnIndex( 0 );
                         fixed_string<constant::buffer::kMax256> rowLabel; // 앞의 아이콘은 그 에셋의 종류다
-                        formatTruncated( rowLabel, "%#  %#", EditorThemeUtil::getAssetIconForPath( shownPath ), shownPath );
+                        formatstring( rowLabel, "%#  %#", EditorThemeUtil::getAssetIconForPath( shownPath ), shownPath );
                         EditorWidgets::drawSelectable( { rowLabel.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
                         if ( EditorInputGUI::wasItemDoubleClicked() )
                             openPath = shownPath;
@@ -1138,7 +1138,7 @@ namespace sw::editor
         {
             const utf8*                             pFolderIcon = EditorThemeUtil::getFolderIcon( bDefaultOpen );
             fixed_string<constant::buffer::kMax256> labelWithIcon;
-            formatTruncated( labelWithIcon, "%#  %#", pFolderIcon, label );
+            formatstring( labelWithIcon, "%#  %#", pFolderIcon, label );
             EditorTreeNodeDesc desc{ EditorTreeNodeType::Node, labelWithIcon.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::SpanAvailWidth };
             if ( bDefaultOpen )
                 desc._flags |= EditorTreeNodeFlags::DefaultOpen;
@@ -1473,7 +1473,7 @@ namespace sw::editor
                     const ContentBrowserPanelInternal::EntryType type      = ContentBrowserPanelInternal::findEntryType( entry );
                     const bool                                   bHasBadge = ContentBrowserViewModel::getSourceControlBadge( entry ) != ContentBrowserViewModel::SourceControlBadge::None;
                     fixed_string<constant::buffer::kMax256>      nameWithIcon;
-                    formatTruncated( nameWithIcon, "%#  %#%#%#", type._pIcon, entry._name, bHasBadge ? "  " : "", bHasBadge ? SW_EDITOR_ICON( "Lock" ) : "" );
+                    formatstring( nameWithIcon, "%#  %#%#%#", type._pIcon, entry._name, bHasBadge ? "  " : "", bHasBadge ? SW_EDITOR_ICON( "Lock" ) : "" );
                     // 원본은 펼침 화살표를 앞에 두고(행보다 먼저 그려 누름을 먼저 받는다), 하위 에셋은 들여 쓴다(스타일의 들여쓰기 폭)
                     drawSubAssetToggle( entry ); // 이름 칸은 늘어나므로 화살표 폭을 빼지 않는다
                     const auto drawNameRow = [&]

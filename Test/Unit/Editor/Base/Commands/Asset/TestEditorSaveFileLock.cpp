@@ -18,7 +18,7 @@ namespace
     /** @brief 글 하나를 쓴 케이스 사본 파일의 경로입니다. */
     AbsolutePath makeLockTarget( const utf8* pName, const utf8* pText )
     {
-        const AbsolutePath path = test::makeScratchPath( pName );
+        const AbsolutePath path = test::TestRunner::makeScratchPath( pName );
         (void)FileUtil::writeFile( path, pText );
         return path;
     }

@@ -192,10 +192,10 @@ namespace sw
     ProgressBarWidget* HealthBarComponent::findBar( uint32 index ) const
     {
         const WidgetComponent* pWidget = getOwner().getComponent<WidgetComponent>();
-        const PanelWidget*     pPanel  = pWidget != nullptr ? castTo<PanelWidget>( pWidget->getContent() ) : nullptr;
+        const PanelWidget*     pPanel  = pWidget != nullptr ? TypeCastUtil::castTo<PanelWidget>( pWidget->getContent() ) : nullptr;
         if ( pPanel == nullptr || index >= pPanel->getChildCount() )
             return nullptr;
-        return castTo<ProgressBarWidget>( pPanel->getChild( index ) );
+        return TypeCastUtil::castTo<ProgressBarWidget>( pPanel->getChild( index ) );
     }
 
     void HealthBarComponent::scheduleRefresh()

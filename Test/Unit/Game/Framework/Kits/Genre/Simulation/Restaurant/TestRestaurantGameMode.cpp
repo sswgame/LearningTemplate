@@ -144,7 +144,7 @@ SW_TEST_CASE( RestaurantGameModeTest, RestaurantWithoutShopsDoesNotOpen )
 SW_TEST_CASE( RestaurantGameModeTest, DishWithATagInputDoesNotOpen )
 {
     SW_EXPECT_LOG( "Restaurant.TagInputUnsupported" );
-    (void)test::declareTestTag( "Test.Produce" );
+    (void)test::TestRunner::declareTestTag( "Test.Produce" );
     const test::ScopedScratchDomain domain;
     RestaurantGameModeFixture       fixture;
     SW_REQUIRE_TRUE( fixture.initialize( domain, 2, 100 ) );

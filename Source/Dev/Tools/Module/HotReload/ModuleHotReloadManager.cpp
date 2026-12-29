@@ -112,7 +112,7 @@ namespace sw
                 pOutExpected = nullptr;
                 pOutActual   = nullptr;
                 // 기호 이름은 잘리면 다른 기호를 찾는다. 넘치면 결속을 가리지 못하니 어긋남으로 보고 다시 읽기를 막는다.
-                if ( formatInto( digestSymbolName, "sw_moduleEngineABIDigest_%#", dependencyName ).isTruncated() )
+                if ( formatstring( digestSymbolName, "sw_moduleEngineABIDigest_%#", dependencyName ).isTruncated() )
                 {
                     SW_LOG_ERROR_ID( "ModuleHotReloadManager.DigestSymbolNameTooLong", "의존 '%#' 의 다이제스트 기호 이름이 %# 바이트를 넘는다", dependencyName, constant::buffer::kMax256 );
                     return false;
@@ -759,8 +759,8 @@ namespace sw
                     const utf8* pResult = context._library.isValid() ? "keeping the old module" : "it is not loaded";
                     if ( bCompleted == false )
                     {
-                        SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleFaultedCodeX", "Module %# faulted (code 0x%#) while the host checked it — %#", context._moduleName,
-                                         Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ), pResult );
+                        SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleFaultedCodeX", "Module %# faulted (code 0x%08x) while the host checked it — %#", context._moduleName,
+                                         faultCode, pResult );
                     }
                     else
                     {
@@ -839,8 +839,8 @@ namespace sw
             faultCode );
         if ( bCompleted == false )
         {
-            SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleFaultedCodeX2", "Module %# faulted (code 0x%#) while starting after the reload — dropping what it handed out; save your work and restart",
-                             context._moduleName, Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ) );
+            SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleFaultedCodeX2", "Module %# faulted (code 0x%08x) while starting after the reload — dropping what it handed out; save your work and restart",
+                             context._moduleName, faultCode );
             markGraphBroken( "a module faulted in onAfterReload" );
             if ( context._client.isBound() )
                 context._client.get()->onReloadFault( faultCode );
@@ -1050,7 +1050,7 @@ namespace sw
             return;
         fixed_string<constant::buffer::kMax512> reason;
         if ( result.has_value() == false )
-            (void)formatTruncated( reason, "%#", result.error() ); // 집계 표의 한 줄이라 넘치면 자른다
+            (void)formatstring( reason, "%#", result.error() ); // 집계 표의 한 줄이라 넘치면 자른다
         for ( const string& moduleName : subgraphNames )
         {
             pTracker->record( HotReloadType::Module, moduleName, result.has_value() ? ReloadResult::Reloaded : ReloadResult::Failed, reason.view() );

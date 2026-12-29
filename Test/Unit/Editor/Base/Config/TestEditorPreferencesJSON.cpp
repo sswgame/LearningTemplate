@@ -56,7 +56,7 @@ SW_TEST_CASE( EditorPreferencesJSONTest, UnknownKeysAreListedAndNonObjectsRefuse
  */
 SW_TEST_CASE( EditorPreferencesJSONTest, UnmovableCorruptFileIsNotOverwritten )
 {
-    const AbsolutePath folder   = test::makeScratchPath( "prefs" );
+    const AbsolutePath folder   = test::TestRunner::makeScratchPath( "prefs" );
     const AbsolutePath filePath = folder.join( "EditorPreferences.json" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( filePath.appendSuffix( EditorUserFile::kCorruptSuffix ) ).has_value() ); // 같은 이름의 폴더가 있어 옮기기가 진다
     SW_REQUIRE_TRUE( FileUtil::writeFile( filePath, "{ broken" ).has_value() );

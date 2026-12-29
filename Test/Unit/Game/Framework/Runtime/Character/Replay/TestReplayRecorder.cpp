@@ -364,7 +364,7 @@ SW_TEST_CASE( ReplayRecorderTest, FileLoadReadsAnyBuildAndRefusesOtherFormats )
     SW_EXPECT_EQUAL( 1, loaded.getTrackCount() );
 
     const uint8        oldArray[] = { 'S', 'W', 'I', 'N', 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
-    const AbsolutePath oldPath  = test::makeScratchPath( "SwReplayRecorderOldFormat.swreplay" );
+    const AbsolutePath oldPath  = test::TestRunner::makeScratchPath( "SwReplayRecorderOldFormat.swreplay" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( oldPath, oldArray, sizeof( oldArray ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::readFile( oldPath, bytes ).has_value() );
     SW_EXPECT_FALSE( loaded.loadFromBytes( bytes, oldPath.str() ).has_value() );

@@ -91,7 +91,7 @@ namespace sw::editor
             if ( state == RunState::Succeeded )
             {
                 fixed_string<constant::buffer::kMax32> secondsBuffer;
-                formatstring( secondsBuffer, "%#", Fmt( static_cast<float64>( duration ), Format().precision( 2 ) ) );
+                formatstring( secondsBuffer, "%.2f", static_cast<float64>( duration ) );
                 const string content = SW_LOCKEYFORMAT( "EdCommon", "LiveCodingSucceeded", TextArgumentList().addText( "target", displayName ).addText( "seconds", secondsBuffer.c_str() ) );
                 notifications.push( { SW_LOCKEY( "EdCommon", "LiveCodingSucceededTitle" ), content, NotificationType::Success, EditorMenuBarViewModelInternal::kSucceededToast } );
             }

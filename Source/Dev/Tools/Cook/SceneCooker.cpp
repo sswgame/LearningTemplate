@@ -699,7 +699,7 @@ namespace sw
                 continue;
             SW_LOG_ERROR_ID( "SceneCooker.RenderFeatureNotDrawn",
                              "Cook: '%#' uses %# but the shipped pipeline '%#' (render layer '%#') has no pass for it - require the feature in the pack (*.gamesettings.xml _requiredRenderFeatures), add the pass to that pipeline or turn the feature off in that layer (_render._skyClouds / _render._volumetricFog _bVolumetric, _render._bDepthOfField, _render._bMotionBlur); a screen effect with no layer switch (contact shadow, SSR) passes once the pipeline lists it in _unsupportedFeatures",
-                             sourcePath, getEnumName( gap._feature ), gap._pipelinePath, gap._layerName );
+                             sourcePath, EnumNameCache::getEnumName( gap._feature ), gap._pipelinePath, gap._layerName );
             bValid = false;
         }
         return bValid;

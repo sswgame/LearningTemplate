@@ -218,7 +218,7 @@ namespace sw
         tree.collectWidgetsInDocumentOrder( oldWidgets );
         for ( const Widget* pWidget : oldWidgets )
         {
-            const ScrollPanel* pScroll = castTo<const ScrollPanel>( pWidget );
+            const ScrollPanel* pScroll = TypeCastUtil::castTo<const ScrollPanel>( pWidget );
             if ( pScroll == nullptr || pWidget->getName().empty() )
                 continue;
             scrollNames.push_back( pWidget->getName() );

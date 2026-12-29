@@ -144,7 +144,7 @@ namespace sw
 
     optional<int32> PartyGameModeComponent::findPlayerEventCount( const hashed_string& typeName ) const
     {
-        const optional<TrampolineEventType> type = tryParseEnum<TrampolineEventType>( typeName.c_str() );
+        const optional<TrampolineEventType> type = EnumNameCache::tryParseEnum<TrampolineEventType>( typeName.c_str() );
         return type.has_value() && *type != TrampolineEventType::Count ? optional<int32>{ _playerEventCounts[*type] } : nullopt;
     }
 

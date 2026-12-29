@@ -42,7 +42,7 @@ namespace sw
         {
             if ( LayoutSerializer::writeBody( body, writer ) )
                 return true;
-            SW_LOG_ERROR_ID( "Net.MessageBodyOutOfRange", "NetMessageBody: a field of %# is out of its declared range - the message is not sent", typeFullyQualifiedName<TBody>().c_str() );
+            SW_LOG_ERROR_ID( "Net.MessageBodyOutOfRange", "NetMessageBody: a field of %# is out of its declared range - the message is not sent", ReflectTypeName::typeFullyQualifiedName<TBody>().c_str() );
             return false;
         }
 

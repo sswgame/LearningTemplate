@@ -143,13 +143,13 @@ namespace sw
         // 병렬 기록 중에는 다른 기록 스레드가 이 배열을 읽고 레지스트리도 바꿀 수 없다. 앞 슬롯을 나눠 주거나 드로우를 건너뛰면 틀린 그림이라 멈춘다.
         if ( _pDevice == nullptr || _pDevice->isParallelRecording() )
         {
-            reportFatalError( "EngineConstantRing: slot %# is past the %# slots reserved for parallel recording (twice the highest frame so far) - reserveForRecording must run before the graph records",
-                              ticket, slotCount );
+            FatalFormat::reportFatalError( "EngineConstantRing: slot %# is past the %# slots reserved for parallel recording (twice the highest frame so far) - reserveForRecording must run before the graph records",
+                                           ticket, slotCount );
         }
         while ( static_cast<uint32>( frameSlots._slots.size() ) <= ticket )
         {
             if ( appendChunk( _pDevice, frameSlots ) == false )
-                reportFatalError( "EngineConstantRing: could not add a %#-byte engine constant chunk for slot %# (have %#)", kChunkBytes, ticket, static_cast<uint32>( frameSlots._slots.size() ) );
+                FatalFormat::reportFatalError( "EngineConstantRing: could not add a %#-byte engine constant chunk for slot %# (have %#)", kChunkBytes, ticket, static_cast<uint32>( frameSlots._slots.size() ) );
         }
     }
 

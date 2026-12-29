@@ -109,7 +109,7 @@ SW_TEST_CASE( ShaderMessageTextTest, FormatReadsArgumentsInOrder )
     using Util = ShaderMessageTextTestUtil;
     const uint32 arguments[SW_GPU_MESSAGE_ARG_COUNT]{ 7u, static_cast<uint32>( -3 ), BitUtil::floatToBits( 0.5f ), 0xABu };
     utf8         expectedArray[128];
-    formatTruncated( expectedArray, sizeof( expectedArray ), "u 7 i -3 f %# h 0xab 100%", 0.5f ); // 실수 표기는 로그와 같은 것이다
+    formatstring( expectedArray, sizeof( expectedArray ), "u 7 i -3 f %# h 0xab 100%", 0.5f ); // 실수 표기는 로그와 같은 것이다
     SW_EXPECT_EQUAL( string( expectedArray ), Util::formatText( "u %u i %d f %f h %x 100%%", arguments, 128 ) );
     SW_EXPECT_EQUAL( string( "u 7 i" ), Util::formatText( "u %u i %d f %f h %x", arguments, 6 ) );
 }

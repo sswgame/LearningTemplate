@@ -156,7 +156,7 @@ namespace sw
             }
             for ( const Component* pComponent : objectIt->second->getComponents() )
             {
-                const InstancedMeshComponent* pMerged = castTo<InstancedMeshComponent>( pComponent );
+                const InstancedMeshComponent* pMerged = TypeCastUtil::castTo<InstancedMeshComponent>( pComponent );
                 if ( pMerged == nullptr || pMerged->isMerged() == false )
                     continue;
                 const hashed_string sectionName = makeSectionName( node._fileID, pComponent->getStoredLocalID() );

@@ -180,7 +180,7 @@ namespace sw
         if ( runResult.getRepeatKey().empty() )
             return false;
         StringBuilder<constant::buffer::kMax256> keyBuilder;
-        keyBuilder.appendFormat( "%# %#", getEnumName( runResult.getFailureType() ), runResult.getRepeatKey() );
+        keyBuilder.appendFormat( "%# %#", EnumNameCache::getEnumName( runResult.getFailureType() ), runResult.getRepeatKey() );
         const string key    = keyBuilder.toString();
         RepeatCount* pFound = nullptr;
         for ( RepeatCount& repeat : _repeatCounts )
@@ -197,7 +197,7 @@ namespace sw
         if ( pFound->_count < _repeatedFailureLimit )
             return false;
         StringBuilder<constant::buffer::kMax256> line;
-        line.appendFormat( "%# - %# x%#", getEnumName( AutomationFailureType::RepeatedFailure ), key, pFound->_count );
+        line.appendFormat( "%# - %# x%#", EnumNameCache::getEnumName( AutomationFailureType::RepeatedFailure ), key, pFound->_count );
         _repeatedFailureLine = line.toString();
         line.append( " - chain stopped" );
         _failedStageLines.emplace_back( line.view() );
@@ -208,7 +208,7 @@ namespace sw
     {
         const AutomationResult                   result = runResult.getResult();
         StringBuilder<constant::buffer::kMax256> text;
-        text.appendFormat( "chain stage %#/%# %# (%#)", static_cast<uint64>( stageIndex + 1 ), static_cast<uint64>( _paths.size() ), getEnumName( result ), scenarioName );
+        text.appendFormat( "chain stage %#/%# %# (%#)", static_cast<uint64>( stageIndex + 1 ), static_cast<uint64>( _paths.size() ), EnumNameCache::getEnumName( result ), scenarioName );
         // 진 단계 · 건너뛴 단계는 판정 값 한 줄이 까닭이다 — 끝 단계 이름이 까닭으로 남는 길이 없다.
         const string line = runResult.describe();
         if ( line.empty() == false )

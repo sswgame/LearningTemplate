@@ -76,7 +76,7 @@ SW_TEST_CASE( SteppedFrameEventsTest, ClosedFrameDoesNotRunStepServicesAgain )
         { ++completionCount; } ) );
         SW_EXPECT_TRUE( request.isValid() );
         // 읽기가 끝나 완료가 줄에 선 뒤에 닫는다 — 아직 읽는 중이면 아래 0 이 아무것도 재지 않는다
-        SW_EXPECT_TRUE( sw::test::waitUntil( [&queue]()
+        SW_EXPECT_TRUE( sw::test::TestRunner::waitUntil( [&queue]()
         { return queue.getPendingCount() == 0; } ) );
         return GameStepFlow::EndFrame;
     } ) );

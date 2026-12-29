@@ -243,7 +243,7 @@ namespace sw
 
     bool BehaviorTreeNames::parse( string_view text, BehaviorNodeType& outValue )
     {
-        const optional<BehaviorNodeType> value = tryParseEnum<BehaviorNodeType>( text );
+        const optional<BehaviorNodeType> value = EnumNameCache::tryParseEnum<BehaviorNodeType>( text );
         if ( value.has_value() )
             outValue = *value;
         return value.has_value();
@@ -251,7 +251,7 @@ namespace sw
 
     bool BehaviorTreeNames::parse( string_view text, BehaviorAbortMode& outValue )
     {
-        const optional<BehaviorAbortMode> value = tryParseEnum<BehaviorAbortMode>( text );
+        const optional<BehaviorAbortMode> value = EnumNameCache::tryParseEnum<BehaviorAbortMode>( text );
         if ( value.has_value() )
             outValue = *value;
         return value.has_value();

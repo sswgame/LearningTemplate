@@ -98,7 +98,7 @@ namespace sw
             {
 #if defined( SW_PLATFORM_WEB )
                 const AutomationDOMEventParams params = step.readValidatedProperties<AutomationDOMEventParams>();
-                if ( swAutomationDispatchDOMEvent( getEnumName( params._type ), params._value.c_str(), static_cast<double>( params._x ), static_cast<double>( params._y ) ) == 0 )
+                if ( swAutomationDispatchDOMEvent( EnumNameCache::getEnumName( params._type ), params._value.c_str(), static_cast<double>( params._x ), static_cast<double>( params._y ) ) == 0 )
                     runner.recordFailure( step, "the page has no focused text field (or canvas) to receive the event" );
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
                 runner.endScenarioFormat( AutomationStepEnd::Skip, "%#: DOM events exist in a browser page only", step.describe() );

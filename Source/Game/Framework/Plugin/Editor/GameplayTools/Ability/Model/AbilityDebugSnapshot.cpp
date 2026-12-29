@@ -83,7 +83,7 @@ namespace sw::editor
         for ( auto it = logs.rbegin(); it != logs.rend(); ++it )
         {
             AbilityDebugLogRow row;
-            row._event     = getEnumName( it->_type );
+            row._event     = EnumNameCache::getEnumName( it->_type );
             row._effect    = it->_effectID.c_str();
             row._source    = it->_sourceName.c_str();
             row._time      = it->_time;

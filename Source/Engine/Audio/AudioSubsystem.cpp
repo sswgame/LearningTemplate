@@ -135,7 +135,7 @@ namespace sw
         // 플랫폼 클라이언트 빌드는 백엔드 하나를 담는다 — 구성 단계가 먼저 막는다(Source/Engine/CMakeLists.txt). 여기 닿으면 링크가 등록자를 버린 것이다(장치 없는 오디오로 몰래 바꾸지 않는다).
         const AudioBackendAutoRegister* pAutoRegister = AudioSubsystemInternal::getAutoRegisterChain().findSingle( "audio device backends" );
         if ( pAutoRegister == nullptr )
-            reportFatalError( "No audio device backend is registered in this build (%#) - a client build links Audio/Windows, Audio/Linux, Audio/Android or Audio/Web", build::kTargetName );
+            FatalFormat::reportFatalError( "No audio device backend is registered in this build (%#) - a client build links Audio/Windows, Audio/Linux, Audio/Android or Audio/Web", build::kTargetName );
         return make_unique<AudioSubsystem>( pAutoRegister->_pCreate );
     }
 
@@ -228,8 +228,8 @@ namespace sw
         AudioChannelLayout layout{ AudioChannelLayout::Stereo };
         if ( tryResolveLayout( _speakerMode, _device, layout ) == false )
         {
-            SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsMask", "The output device has %# channels (mask 0x%#), fewer than the requested speaker mode needs", _device._channelCount,
-                             Fmt( _device._channelMask, Format().hex() ) );
+            SW_LOG_ERROR_ID( "AudioSubsystem.OutputDeviceChannelsMask", "The output device has %# channels (mask 0x%x), fewer than the requested speaker mode needs", _device._channelCount,
+                             _device._channelMask );
             discardDevice();
             return false;
         }
@@ -741,7 +741,7 @@ namespace sw
     SW_ENGINE_SUBSYSTEM( AudioSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& build )
     {
         const engine::EngineStartupContext& setup     = *build._pStartupContext;
-        const bool                          bNoDevice = overlapsHostMask( build._host, EngineSubsystemHost::kServer ) || setup._bHeadlessRequested || setup._bScenarioPlayback;
+        const bool                          bNoDevice = Subsystem::overlapsHostMask( build._host, EngineSubsystemHost::kServer ) || setup._bHeadlessRequested || setup._bScenarioPlayback;
         AudioSubsystem&                     audio     = scope.addSubsystem( bNoDevice ? AudioSubsystem::createNull() : AudioSubsystem::create() );
         [[maybe_unused]] const bool         bExposed  = scope.exposeMember<IEngineAudio>( audio, audio.getEngineAudio() ) && scope.exposeMember<ISoundPlayer>( audio, audio.getSoundPlayer() );
         SW_ASSERT( bExposed );

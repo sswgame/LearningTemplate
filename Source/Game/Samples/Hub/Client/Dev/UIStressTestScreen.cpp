@@ -180,7 +180,7 @@ namespace sw
         {
             const uint32 cell = _churnCursor;
             _churnCursor      = ( _churnCursor + 1 ) % window;
-            TextWidget* pText = castTo<TextWidget>( tree.findWidgetByID( _cellTexts[cell] ) );
+            TextWidget* pText = TypeCastUtil::castTo<TextWidget>( tree.findWidgetByID( _cellTexts[cell] ) );
             if ( pText != nullptr )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;

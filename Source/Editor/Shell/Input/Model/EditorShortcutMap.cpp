@@ -213,7 +213,7 @@ namespace sw::editor
                 outLabel += modifierText;
                 outLabel += "+";
             }
-            outLabel += getEnumName( static_cast<Key>( pBinding->_slots[0]._controlIndex ) );
+            outLabel += EnumNameCache::getEnumName( static_cast<Key>( pBinding->_slots[0]._controlIndex ) );
         }
     }
 

@@ -193,7 +193,7 @@ namespace sw
     void DynamicGameModuleLoader::KitReloadClient::onReloadFault( uint32 faultCode )
     {
         // 키트에는 호스트가 받은 인스턴스 · API 표가 없어 버릴 것이 없다. 게임은 배치 앞에서 이미 내렸다(`onBeforeCommitBatch`).
-        SW_LOG_ERROR_ID( "DynamicGameModuleLoader.KitModuleFaultedAfter", "Kit module faulted after the reload (code 0x%#) — restart the process",
-                         Fmt( faultCode, Format( 8, Format::Padding::Zero ).hex() ) );
+        SW_LOG_ERROR_ID( "DynamicGameModuleLoader.KitModuleFaultedAfter", "Kit module faulted after the reload (code 0x%08x) — restart the process",
+                         faultCode );
     }
 } // namespace sw

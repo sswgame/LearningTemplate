@@ -43,7 +43,7 @@ namespace
         mutable sw::atomic<int32> _callerOpenCount{ 0 }; ///< `_callerThread` 에서 부른 `open` 수
 
         explicit FakeBundledReader( const utf8* pScratchName )
-            : _bundledPath{ test::makeScratchPath( pScratchName ).str() }
+            : _bundledPath{ test::TestRunner::makeScratchPath( pScratchName ).str() }
             , _entries{}
         {
         }

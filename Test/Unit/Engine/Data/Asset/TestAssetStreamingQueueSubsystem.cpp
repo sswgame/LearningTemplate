@@ -47,7 +47,7 @@ SW_TEST_CASE( AssetStreamingQueueTest, CancelLeavesOtherRequesters )
     SW_EXPECT_TRUE( first._requestID != second._requestID );
     queue.cancelRequest( first );
 
-    SW_REQUIRE_TRUE( sw::test::waitUntil( [&]()
+    SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&]()
     {
         queue.update();
         return cancelled._callCount > 0 && kept._callCount > 0;

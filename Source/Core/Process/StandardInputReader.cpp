@@ -50,7 +50,7 @@ namespace sw
             while ( _readLoopDone.load( std::memory_order_acquire ) == 0 )
             {
                 if ( retryCount == kMaxCancelRetry )
-                    reportFatalError( "표준 입력 읽기 스레드가 취소를 %# 번 걸어도 끝나지 않았다", kMaxCancelRetry );
+                    FatalFormat::reportFatalError( "표준 입력 읽기 스레드가 취소를 %# 번 걸어도 끝나지 않았다", kMaxCancelRetry );
                 ++retryCount;
                 cancelReadPlatform();
                 (void)Futex::waitFor( _readLoopDone, 0, kCancelRetryMilliseconds );

@@ -237,7 +237,7 @@ namespace sw
         _wantedLevel          = _pLaw->getWantedLevel( _regionID );
         _remainingDays        = _pCustody->getRemainingDays( playerID );
         _money                = static_cast<int32>( _wallet.getBalance( _pLawCatalog->getCurrency() ) );
-        _custodyName          = hashed_string{ getEnumName( _pCustody->findStage( playerID ) ) };
+        _custodyName          = hashed_string{ EnumNameCache::getEnumName( _pCustody->findStage( playerID ) ) };
     }
 
     void StealthDemoComponent::serializeGameState( StateIO& io )

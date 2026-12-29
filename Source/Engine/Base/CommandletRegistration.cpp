@@ -53,7 +53,7 @@ namespace sw
             if ( pTask->_pIsRequested( context._commandLine ) == false )
                 continue;
             // 이 호스트에서 돌지 않는 작업이 하나라도 청해졌으면 다른 작업도 돌리지 않는다 — 우선순위가 앞선 작업만 돌고 나머지가 조용히 버려지지 않게.
-            if ( overlapsHostMask( pTask->_host, thisHost ) == false )
+            if ( Subsystem::overlapsHostMask( pTask->_host, thisHost ) == false )
             {
                 SW_LOG_ERROR_ID( "Headless.CommandletWrongHost", "Headless task '%#' runs in the %#, not in this host", pTask->_pName,
                                  thisHost == EngineSubsystemHost::kServer ? "client build (App)" : "dedicated server" );

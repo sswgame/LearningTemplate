@@ -187,7 +187,7 @@ namespace sw
         const bool               bWantsMove = direction.getLengthSquared() > 0.0f && speed.has_value();
         if ( bWantsMove && constraint._bMoveBlocked == SW_FALSE )
             position = position + direction * ( *speed * constraint._speedScale * context.getDeltaTime().count() );
-        if ( isArenaEnemyType( _type ) )
+        if ( ArenaUnitSnapshot::isArenaEnemyType( _type ) )
             separateFromEnemies( *pGameMode, position );
         const float32 halfSize = pGameMode->getArenaHalfSize();
         position._x            = MathUtil::clamp( position._x, -halfSize, halfSize );
@@ -313,7 +313,7 @@ namespace sw
         for ( size_t viewIndex = 0; viewIndex < views.size(); ++viewIndex )
         {
             const ArenaUnitSnapshot& other = pView[viewIndex];
-            if ( other._object == self || isArenaEnemyType( other._type ) == false )
+            if ( other._object == self || ArenaUnitSnapshot::isArenaEnemyType( other._type ) == false )
                 continue;
             const float3  apart    = inoutPosition - other._position._value;
             const float32 distance = apart.getLength();

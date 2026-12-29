@@ -64,8 +64,8 @@ namespace
         FarmLifeStateTestInternal()
             : _bLoaded{ SW_FALSE }
         {
-            test::declareTestFlags( { "farmTestBridge", "farmTestLetter", "farmTestFair" } );
-            (void)test::declareTestTag( "Test.Produce.Egg" );
+            test::TestRunner::declareTestFlags( { "farmTestBridge", "farmTestLetter", "farmTestFair" } );
+            (void)test::TestRunner::declareTestTag( "Test.Produce.Egg" );
             const bool bLoaded = _items.loadFromDetachedText( kItemXML, "FarmLifeTest" ) && _life.loadFromDetachedText( kLifeXML, "FarmLifeTest" ) &&
                        _reputation.loadFromDetachedText( kReputationXML, "FarmLifeTest" ) && _recipes.loadFromDetachedText( kRecipeXML, "FarmLifeTest" );
             _bLoaded           = bLoaded ? SW_TRUE : SW_FALSE;
@@ -507,8 +507,8 @@ SW_TEST_CASE( FarmLifeTest, LettersArriveByFlagAndAreReadOnce )
     SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 0 );
     SW_EXPECT_FALSE( state.readLetter( data._life, flags, bag ).has_value() );
 
-    flags.setFlag( test::declareTestFlag( "farmTestLetter" ) );
-    flags.setFlag( test::declareTestFlag( "farmTestFair" ) );
+    flags.setFlag( test::TestRunner::declareTestFlag( "farmTestLetter" ) );
+    flags.setFlag( test::TestRunner::declareTestFlag( "farmTestFair" ) );
     SW_EXPECT_EQUAL( state.countUnreadLetters( data._life, flags ), 2 );
     Inventory full( data._items, 1 );
     (void)full.addItem( hashed_string( "herb" ), 1 );

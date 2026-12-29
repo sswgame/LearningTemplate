@@ -304,8 +304,8 @@ namespace sw::editor
                 Archive archive;
                 archive.writeFormatHeader( kSessionFormat );
                 archive << workspace.getObservedSceneGeneration() << workspace.isSceneUnsaved() << workspace.getSceneBaselineHash();
-                writeUndoArgument( archive, selectedObjectIDs );
-                writeUndoArgument( archive, selection.getSelectedAssets() );
+                editor::UndoStep::writeUndoArgument( archive, selectedObjectIDs );
+                editor::UndoStep::writeUndoArgument( archive, selection.getSelectedAssets() );
                 pStore->store( kSessionStoreKey, archive.releaseBytes() );
             }
 
@@ -334,7 +334,7 @@ namespace sw::editor
                 vector<uint64> selectedObjectIDs;
                 vector<string> selectedAssets;
                 const bool     bRead = archive.validateFormatHeader( kSessionFormat ).has_value() && ( archive >> storedGeneration >> bSceneDirty >> sceneBaselineHash ).isOk() &&
-                                       readUndoArgument( archive, selectedObjectIDs ) && readUndoArgument( archive, selectedAssets );
+                                       editor::UndoStep::readUndoArgument( archive, selectedObjectIDs ) && editor::UndoStep::readUndoArgument( archive, selectedAssets );
                 if ( bRead == false || storedGeneration != generation )
                 {
                     workspace.acceptOpenedScene();

@@ -25,7 +25,7 @@ SW_TEST_CASE( VFXParticleRendererTest, ShaderReadsOrderRangeFromFlags )
     const string particleText = test::EngineShaderText::read( "surface/particle.hlsl" );
     SW_REQUIRE_FALSE( particleText.empty() );
     fixed_string<constant::buffer::kMax128> declaration;
-    formatTruncated( declaration, "SW_DECLARE_STRUCTURED_BUFFER( uint, %#, SW_SLOT_PARTICLE_ORDER_SRV );", shaderslot::resname::kParticleOrder );
+    formatstring( declaration, "SW_DECLARE_STRUCTURED_BUFFER( uint, %#, SW_SLOT_PARTICLE_ORDER_SRV );", shaderslot::resname::kParticleOrder );
     SW_EXPECT_TRUE( particleText.find( declaration.c_str() ) != string::npos );
     // 비트 값은 C++ 와 셰이더가 binding_slots.hlsli 의 같은 정의를 받는다. 셰이더 상수가 그 정의를 읽는지만 본다.
     SW_EXPECT_TRUE_MSG( test::EngineShaderText::findTokenAfter(particleText, "static const uint kParticleOrderShift" ) == "SW_PARTICLE_ORDER_SHIFT",

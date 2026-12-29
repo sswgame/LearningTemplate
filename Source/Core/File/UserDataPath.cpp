@@ -58,7 +58,7 @@ namespace sw
             /** @brief OS 사용자 폴더를 모를 때 멈춥니다 - 작업 폴더로 대신하면(옛 폴백) 세이브 · 설정이 띄운 자리마다 갈렸다. */
             [[noreturn]] static void failUnknownUserFolder()
             {
-                reportFatalError( "The user data folder is unknown (no LOCALAPPDATA / XDG_*_HOME / HOME) - set %# to choose it", kUserDataRootVariable );
+                FatalFormat::reportFatalError( "The user data folder is unknown (no LOCALAPPDATA / XDG_*_HOME / HOME) - set %# to choose it", kUserDataRootVariable );
             }
 
             /**
@@ -72,7 +72,7 @@ namespace sw
                 if ( root.has_value() )
                     return root->join( makeFolderName( gameName ) );
                 if ( text.empty() == false )
-                    reportFatalError( "%# is '%#' - it must be an absolute path", kUserDataRootVariable, text );
+                    FatalFormat::reportFatalError( "%# is '%#' - it must be an absolute path", kUserDataRootVariable, text );
                 return {};
             }
         };
@@ -156,7 +156,7 @@ namespace sw
     AbsolutePath LocalStoreLocation::resolveDiskPath( string_view gameName ) const
     {
         if ( _type == Type::Memory )
-            reportFatalError( "A memory local store location has no disk path - check getType() first" );
+            FatalFormat::reportFatalError( "A memory local store location has no disk path - check getType() first" );
         if ( _type == Type::UnderUserData )
             return UserDataPath::getDataFolder( gameName ).join( _path );
         return FileUtil::toDiskPath( _path );

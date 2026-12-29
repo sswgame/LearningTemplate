@@ -323,7 +323,7 @@ SW_TEST_CASE( OnlineServerConfigTest, RejectsOldKitArrayAndMissingBase )
     sw::OnlineServerConfig config;
     const sw::string       oldArray = sw::test::OnlineRuntimeFixture::withBaseSettings( R"({ "_kits": [ { "_name": "testkit", "_settings": {} } ] })" );
     SW_EXPECT_FALSE( sw::ConfigSubsystem::readConfigJSON( config, oldArray, "old array" ) );
-    const sw::AbsolutePath missingBasePath = sw::test::makeScratchPath( "MissingBase.online.json" );
+    const sw::AbsolutePath missingBasePath = sw::test::TestRunner::makeScratchPath( "MissingBase.online.json" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( missingBasePath, R"({ "_base": "__missing.online.json" })" ).has_value() );
     SW_EXPECT_TRUE( sw::OnlineServerConfig::readFile( config, missingBasePath ) == sw::ReadResult::Invalid );
 }

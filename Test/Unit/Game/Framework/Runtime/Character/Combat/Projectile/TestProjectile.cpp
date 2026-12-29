@@ -214,7 +214,7 @@ namespace
 /** @brief [ProjectileTest] 같은 무기에 다른 탄을 넣으면 피해 · 탄속 · 사거리가 탄을 따른다(조합이 결과를 바꾼다) */
 SW_TEST_CASE( ProjectileTest, ProjectileDecidesTheShot )
 {
-    test::declareTestFlags( { "armorBurns", "burns" } ); // 맞음 동작이 쓰는 플래그
+    test::TestRunner::declareTestFlags( { "armorBurns", "burns" } ); // 맞음 동작이 쓰는 플래그
     ProjectileCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     WeaponDef rifle = Util::makeRifle( "" );
@@ -235,7 +235,7 @@ SW_TEST_CASE( ProjectileTest, ProjectileDecidesTheShot )
 /** @brief [ProjectileTest] 받음 조건은 탄 태그에 대한 식이다 — 소총탄 · 소이탄은 받고 포탄은 거절한다(거절하면 조합이 그대로다) */
 SW_TEST_CASE( ProjectileTest, AcceptsIsATagCondition )
 {
-    test::declareTestFlags( { "armorBurns", "burns" } ); // 맞음 동작이 쓰는 플래그
+    test::TestRunner::declareTestFlags( { "armorBurns", "burns" } ); // 맞음 동작이 쓰는 플래그
     ProjectileCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     WeaponDef rifle = Util::makeRifle( "tag(Ammo.Rifle)" );
@@ -296,7 +296,7 @@ SW_TEST_CASE( ProjectileTest, ModifiersApplyProjectileThenWeaponThenAttachment )
 /** @brief [ProjectileTest] 맞음 동작은 맞은 쪽 문맥으로 부른다 — 조건이 맞는 줄만 동작한다 */
 SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
 {
-    test::declareTestFlags( { "armorBurns", "burns" } ); // 맞음 동작이 쓰는 플래그
+    test::TestRunner::declareTestFlags( { "armorBurns", "burns" } ); // 맞음 동작이 쓰는 플래그
     ProjectileCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kProjectileXML, "test" ) );
     const ResolvedShot shot = ResolvedShot::resolve( *catalog.find( hashed_string( "incendiary" ) ), {}, {} );
@@ -312,8 +312,8 @@ SW_TEST_CASE( ProjectileTest, HitActionsUseTheTargetContext )
     ProjectileDef::runHitActions( shot._hitActions, context );
     context._world.set<SubjectTagsSlot>( &armoredTarget );
     ProjectileDef::runHitActions( shot._hitActions, context );
-    SW_EXPECT_EQUAL( 2, flags.getFlag( sw::test::declareTestFlag( "burns" ) ) );
-    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::declareTestFlag( "armorBurns" ) ) );
+    SW_EXPECT_EQUAL( 2, flags.getFlag( sw::test::TestRunner::declareTestFlag( "burns" ) ) );
+    SW_EXPECT_EQUAL( 1, flags.getFlag( sw::test::TestRunner::declareTestFlag( "armorBurns" ) ) );
 }
 
 /** @brief [ProjectileTest] 예상 탄착은 낙차를 풀어 처음 맞는 자리를 준다(관통탄도 첫 대상에서 멎는다). 내다보는 시간 안에 닿는 것이 없으면 없다 */

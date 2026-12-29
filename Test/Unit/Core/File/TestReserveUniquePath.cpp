@@ -13,7 +13,7 @@ using namespace sw;
 
 SW_TEST_CASE( ReserveUniquePathTest, FilesTakeTheNextFreeSuffix )
 {
-    const AbsolutePath base = test::makeScratchPath( "shot" );
+    const AbsolutePath base = test::TestRunner::makeScratchPath( "shot" );
     for ( const utf8* pSuffix : { "", "-2", "-3" } )
     {
         StringBuilder<constant::buffer::kMax1024> expectedPath;
@@ -27,7 +27,7 @@ SW_TEST_CASE( ReserveUniquePathTest, FilesTakeTheNextFreeSuffix )
 
 SW_TEST_CASE( ReserveUniquePathTest, DirectoriesTakeTheNextFreeSuffix )
 {
-    const AbsolutePath base = test::makeScratchPath( "report" );
+    const AbsolutePath base = test::TestRunner::makeScratchPath( "report" );
     SW_EXPECT_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder ).str() );
     StringBuilder<constant::buffer::kMax1024> secondPath;
     secondPath.appendFormat( "%#-2", base.str() );
@@ -40,7 +40,7 @@ SW_TEST_CASE( ReserveUniquePathTest, ConcurrentCallersNeverGetTheSameName )
 {
     constexpr int32        kThreadCount = 8;
     constexpr int32        kCallCount   = 20;
-    const AbsolutePath     base         = test::makeScratchPath( "race" );
+    const AbsolutePath     base         = test::TestRunner::makeScratchPath( "race" );
     vector<vector<string>> perThreadList( kThreadCount ); // 스레드마다 제 칸에만 쓴다
     {
         vector<thread> threads;
@@ -75,7 +75,7 @@ SW_TEST_CASE( ReserveUniquePathTest, ConcurrentCallersNeverGetTheSameName )
 
 SW_TEST_CASE( ReserveUniquePathTest, GivesUpAfterTheLastAttempt )
 {
-    const AbsolutePath base = test::makeScratchPath( "full" );
+    const AbsolutePath base = test::TestRunner::makeScratchPath( "full" );
     SW_REQUIRE_EQUAL( base.str(), FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder, 1 ).str() );
     SW_EXPECT_LOG( "File.CreateFailed" );
     SW_EXPECT_TRUE( FileUtil::reserveUniquePath( base, {}, FileEntryType::Folder, 1 ).empty() );

@@ -139,14 +139,14 @@ namespace sw
         {
             utf8       lines[constant::buffer::kMax8192];
             const bool bHasFunction = pFunction != nullptr; // 배포는 함수 서명을 넘기지 않는다(`SW_ASSERT_FUNCTION_SIGNATURE`) — 그 줄을 뺀다
-            formatTruncated( lines, constant::buffer::kMax8192,
-                             "ASSERT failed\n"
-                             "Expression : %#\n"
-                             "Message    : %#\n"
-                             "FileName   : %#\n"
-                             "%#%#%#"
-                             "Line       : %#",
-                             pExpression, pMessage, location.file_name(), bHasFunction ? "Function   : " : "", bHasFunction ? pFunction : "", bHasFunction ? "\n" : "", location.line() );
+            formatstring( lines, constant::buffer::kMax8192,
+                          "ASSERT failed\n"
+                          "Expression : %#\n"
+                          "Message    : %#\n"
+                          "FileName   : %#\n"
+                          "%#%#%#"
+                          "Line       : %#",
+                          pExpression, pMessage, location.file_name(), bHasFunction ? "Function   : " : "", bHasFunction ? pFunction : "", bHasFunction ? "\n" : "", location.line() );
             writeLogGlobal( LogLevel::Error, pTag, lines, location, SW_ASSERT_LOG_ID );
         }
 #if defined( SW_DO_CHECKS )

@@ -30,7 +30,7 @@ SW_TEST_CASE( FileUtilBomTest, SkipsTheUTF8BomInViewsBytesAndTextFiles )
     SW_EXPECT_EQUAL( 'H', static_cast<utf8>( pBytes[0] ) );
 
     // 3) 파일 I/O 자동 BOM 제거 검증
-    const sw::AbsolutePath bomFilePath = test::makeScratchPath( "test_bom.txt" );
+    const sw::AbsolutePath bomFilePath = test::TestRunner::makeScratchPath( "test_bom.txt" );
     SW_EXPECT_TRUE( sw::FileUtil::writeFile( bomFilePath, reinterpret_cast<const uint8*>( pWithBom ), sw::StringUtil::strlen( pWithBom ) ).has_value() );
 
     sw::string readText;

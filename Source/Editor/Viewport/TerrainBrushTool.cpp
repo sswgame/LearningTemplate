@@ -71,7 +71,7 @@ namespace sw::editor
                         for ( const uint32 resolution : resolutions )
                         {
                             fixed_string<constant::buffer::kMax32> label;
-                            formatTruncated( label, "%#%#", resolution, resolution == current ? " (current)" : "" );
+                            formatstring( label, "%#%#", resolution, resolution == current ? " (current)" : "" );
                             if ( EditorWidgets::drawSelectable( { label.c_str(), resolution == state._resizeResolution } ) )
                                 viewModel.setResizeResolution( resolution );
                         }

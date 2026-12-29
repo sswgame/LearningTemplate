@@ -290,7 +290,7 @@ namespace sw::editor
     {
         // 묶이지 않는 프로필은 런타임이 쓸 수 없다 — 저장하지 않는다.
         const expected<void> inspected = RetargetProfileInspection::inspect( _model.getProfile(), _inspection );
-        _inspectionError               = inspected.has_value() ? string{} : toString( inspected.error() );
+        _inspectionError               = inspected.has_value() ? string{} : StringUtil::toString( inspected.error() );
         if ( inspected.has_value() == false )
         {
             _status = SW_LOCKEYFORMAT( "EdPlugin", "RetargetNotSaved", TextArgumentList().addText( "reason", _inspectionError ) );
@@ -364,7 +364,7 @@ namespace sw::editor
             _preview.rebuildPoses( _model.getProfile() );
         // 실패는 점검 칸이 보인다
         const expected<void> inspected = RetargetProfileInspection::inspect( _model.getProfile(), _preview.isSourceReady() ? &_preview.getSourceSkeleton() : nullptr, _preview.isTargetReady() ? &_preview.getTargetSkeleton() : nullptr, _inspection );
-        _inspectionError               = inspected.has_value() ? string{} : toString( inspected.error() );
+        _inspectionError               = inspected.has_value() ? string{} : StringUtil::toString( inspected.error() );
     }
 
     void RetargetPanel::refreshAfterEdit()

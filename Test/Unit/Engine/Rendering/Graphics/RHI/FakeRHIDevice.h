@@ -213,7 +213,7 @@ namespace sw::test
         uint8                       _bResizeSucceeds{ SW_TRUE };                                                /**< `resizeInternal` 이 버퍼를 새 크기로 바꿨다고 답할지 */
         RHIFormat                   _sdrBackBufferFormatForTest{ constant::render::kBackBufferFormat };         /**< SDR 백버퍼 포맷(BGRA8 설정을 흉내 낸다) */
         RHIColorSpace               _colorSpace{ RHIColorSpace::SRGBNonLinear };                                /**< 지금 색 공간 — `setBackBufferColorSpaceInternal` 이 바꾼다 */
-        uint8                       _displayOutputSupport{ makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) }; /**< 능력 `_displayOutputSupport` 로 답할 값 */
+        uint8                       _displayOutputSupport{ RHICapabilities::makeColorSpaceBit( RHIColorSpace::SRGBNonLinear ) }; /**< 능력 `_displayOutputSupport` 로 답할 값 */
         IRHICommandContext*         _pFrameStreamContext{ nullptr };                                            /**< `getFrameStreamContext` 가 돌려줄 컨텍스트(없으면 nullptr) */
         using IRHIDevice::_timestampFrame;                                                                      // 테스트가 `readTimestamps` 가 돌려줄 프레임을 넣는다(비우면 GPU 가 아직 끝내지 않은 것)
         uint32 _timestampSlotCount{ 0 };                                                                        /**< 계측을 켰을 때 열리는 슬롯 수(0 이면 계측이 없는 디바이스) */

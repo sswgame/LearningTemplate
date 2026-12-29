@@ -185,7 +185,7 @@ namespace sw::editor
         if ( _document.getPackDataState() == ReadResult::Missing )
         {
             fixed_string<constant::buffer::kMax512> hint;
-            formatTruncated( hint, "This game has no character editor data (%#)", _document.getPackDataPath() );
+            formatstring( hint, "This game has no character editor data (%#)", _document.getPackDataPath() );
             EditorWidgets::drawEmptyHint( hint.c_str() );
             return;
         }
@@ -1390,7 +1390,7 @@ namespace sw::editor
         }
         for ( const AppearanceSelectionReport::SlotFallback& fallback : report._slotFallbacks )
         {
-            EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "Slot", TextArgumentList().addText( "slot", fallback._slot.c_str() ).addText( "requestedItem", fallback._requestedItem.c_str() ).addText( "fallbackItem", fallback._fallbackItem.c_str() ).addText( "reason", getEnumName( fallback._reason ) ) ).c_str() );
+            EditorThemeUtil::textWarning( SW_LOCKEYFORMAT( "EdPluginFormat", "Slot", TextArgumentList().addText( "slot", fallback._slot.c_str() ).addText( "requestedItem", fallback._requestedItem.c_str() ).addText( "fallbackItem", fallback._fallbackItem.c_str() ).addText( "reason", EnumNameCache::getEnumName( fallback._reason ) ) ).c_str() );
         }
         if ( const ScopedEditorChild childScope = EditorWidgets::beginChild( "##RuleTrace", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kExplanationListLines ) }, ImGuiChildFlags_Borders ) )
         {
@@ -1398,7 +1398,7 @@ namespace sw::editor
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdPlugin", "NoRuleFired" ) );
             for ( const AppearanceTraceEntry& entry : resolved._traces )
             {
-                ImGui::TextWrapped( "[%s] %s: %s", getEnumName( entry._step ), entry._source.c_str(), entry._message.c_str() );
+                ImGui::TextWrapped( "[%s] %s: %s", EnumNameCache::getEnumName( entry._step ), entry._source.c_str(), entry._message.c_str() );
             }
         }
     }

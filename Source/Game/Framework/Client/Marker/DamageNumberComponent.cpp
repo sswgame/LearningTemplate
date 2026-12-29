@@ -151,7 +151,7 @@ namespace sw
         if ( pWidget == nullptr )
             return;
         pWidget->setHidden( isActiveInHierarchy() == false );
-        TextWidget* pText = castTo<TextWidget>( pWidget->getContent() );
+        TextWidget* pText = TypeCastUtil::castTo<TextWidget>( pWidget->getContent() );
         if ( pText == nullptr )
             return;
         pText->setText( to_string( _damageValue ) );

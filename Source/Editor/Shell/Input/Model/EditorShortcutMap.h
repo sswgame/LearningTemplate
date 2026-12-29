@@ -136,6 +136,24 @@ namespace sw::editor
         /** @brief 사용자 재배치 파일 경로입니다(`State/Editor/editorbindings.xml`). */
         static AbsolutePath getUserBindingsPath();
 
+        /** @brief @p action 의 데이터 이름입니다. */
+        static constexpr const utf8* getActionName( EditorInputAction action )
+        {
+            return editorinput::kActionNames[static_cast<uint32>( action )];
+        }
+
+        /** @brief 북마크 칸 @p slot(0 부터)으로 가는 액션입니다. */
+        static constexpr EditorInputAction getViewportBookmarkAction( uint32 slot )
+        {
+            return static_cast<EditorInputAction>( static_cast<uint32>( EditorInputAction::ViewportBookmark1 ) + slot );
+        }
+
+        /** @brief 북마크 칸 @p slot(0 부터)에 저장하는 액션입니다. */
+        static constexpr EditorInputAction getViewportSetBookmarkAction( uint32 slot )
+        {
+            return static_cast<EditorInputAction>( static_cast<uint32>( EditorInputAction::ViewportSetBookmark1 ) + slot );
+        }
+
     private:
         /** @brief 기본 맵을 다시 읽고, 같은 레이어 겹침을 검사하고, 사용자 재배치를 입힙니다. 실패하면 false 입니다. */
         [[nodiscard]] bool rebuildMap();

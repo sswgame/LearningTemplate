@@ -157,7 +157,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ToggleWithoutAResolveCommandDoesNotAsk )
 
 SW_TEST_CASE_F( ModulesViewModelTest, ApplyWritesOnlyNonDefaultOverrides )
 {
-    const AbsolutePath path = test::makeScratchPath( "Project.module.json" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "Project.module.json" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, string_view( R"({ "_name": "Project" })" ) ).has_value() );
 
     preview( "Game_Child", false );
@@ -181,7 +181,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, ApplyToUnreadableManifestLeavesNoChangeMar
     SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_LOG( "ModulesPanel.ModulesProjectManifestCould" );
     preview( "Game_Child", false );
-    _model.applyPendingTo( test::makeScratchPath( "Missing.module.json" ) );
+    _model.applyPendingTo( test::TestRunner::makeScratchPath( "Missing.module.json" ) );
     SW_EXPECT_FALSE( _model.hasPending() ); // 성공 여부와 관계없이 미리보기를 닫는다
     SW_EXPECT_FALSE( _model.hasChangedSinceStart() );
 }

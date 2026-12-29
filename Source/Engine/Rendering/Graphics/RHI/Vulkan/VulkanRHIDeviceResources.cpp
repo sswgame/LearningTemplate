@@ -22,7 +22,6 @@
 #include "Engine/Rendering/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
-#include "Engine/Rendering/Graphics/RHI/Vulkan/VulkanResultCheck.h"
 #include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
@@ -65,7 +64,7 @@ namespace sw
                 moduleInfo.codeSize = stageDesc._bytecode.size();
                 moduleInfo.pCode    = reinterpret_cast<const uint32*>( stageDesc._bytecode.data() );
                 VkShaderModule shaderModule{ VK_NULL_HANDLE };
-                if ( isVkSuccess( vkCreateShaderModule( device, &moduleInfo, nullptr, &shaderModule ), "vkCreateShaderModule" ) == false || shaderModule == VK_NULL_HANDLE )
+                if ( VulkanRHIUtil::isVkSuccess( vkCreateShaderModule( device, &moduleInfo, nullptr, &shaderModule ), "vkCreateShaderModule" ) == false || shaderModule == VK_NULL_HANDLE )
                 {
                     SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateShaderModuleFailed", "vkCreateShaderModule 이 %# 셰이더 '%#' 에서 실패했다", pStageName, pLabel );
                     return false;
@@ -572,7 +571,7 @@ namespace sw
         viewInfo.subresourceRange.layerCount     = desc._arraySize;
 
         VkImageView imageView{ VK_NULL_HANDLE };
-        if ( isVkSuccess( vkCreateImageView( _device.get(), &viewInfo, nullptr, &imageView ), "vkCreateImageView" ) == false )
+        if ( VulkanRHIUtil::isVkSuccess( vkCreateImageView( _device.get(), &viewInfo, nullptr, &imageView ), "vkCreateImageView" ) == false )
         {
             _memoryAllocator.destroyImage( record._image, record._memory );
             SW_LOG_ERROR_ID( "VulkanRHIDevice.FailedCreateVkImageViewTexture", "Failed to create the VkImageView for a texture." );
@@ -608,7 +607,7 @@ namespace sw
                 sliceInfo.subresourceRange.baseArrayLayer = slice;
                 sliceInfo.subresourceRange.layerCount     = 1;
                 VkImageView sliceView{ VK_NULL_HANDLE };
-                if ( isVkSuccess( vkCreateImageView( _device.get(), &sliceInfo, nullptr, &sliceView ), "vkCreateImageView" ) == false )
+                if ( VulkanRHIUtil::isVkSuccess( vkCreateImageView( _device.get(), &sliceInfo, nullptr, &sliceView ), "vkCreateImageView" ) == false )
                 {
                     SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateTextureSliceViewCreation", "createTexture: slice view %# creation failed", slice );
                     break;
@@ -1127,7 +1126,7 @@ namespace sw
         RHIBindlessResourceEntry entry{};
         entry._texture = texture;
         if ( _bindless._uav.assign( index, entry, RHIBindlessLink::Owned ) == false )
-            reportFatalError( "Vulkan: bindless RW texture index %# was written twice without a release", index.getValue() );
+            FatalFormat::reportFatalError( "Vulkan: bindless RW texture index %# was written twice without a release", index.getValue() );
         return RHIUnorderedAccessIndex{ index };
     }
 
@@ -1371,7 +1370,7 @@ namespace sw
         pipelineInfo.stage  = compShaderStageInfo;
 
         VkPipeline newPipeline{ VK_NULL_HANDLE };
-        const bool bCreated = isVkSuccess( vkCreateComputePipelines( _device.get(), _objects._pipelineCache.get(), 1, &pipelineInfo, nullptr, &newPipeline ), "vkCreateComputePipelines" );
+        const bool bCreated = VulkanRHIUtil::isVkSuccess( vkCreateComputePipelines( _device.get(), _objects._pipelineCache.get(), 1, &pipelineInfo, nullptr, &newPipeline ), "vkCreateComputePipelines" );
         if ( bCreated == false || newPipeline == VK_NULL_HANDLE )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreateComputePipelineStateVkCreateComputePipelinesFailed", "createComputePipelineState: vkCreateComputePipelines failed '%#'", label );

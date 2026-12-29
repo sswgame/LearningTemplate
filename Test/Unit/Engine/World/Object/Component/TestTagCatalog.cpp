@@ -104,12 +104,12 @@ SW_TEST_CASE( TagTableTest, PackTagsAreUndeclaredInReverse )
 SW_TEST_CASE( TagTableTest, NativeTagIsCachedAndDroppedWithItsDeclaration )
 {
     static constexpr HashedNameLiteral kName{ "TagTableNative" };
-    const TagID                        declared = test::declareTestTag( kName._pName );
+    const TagID                        declared = test::TestRunner::declareTestTag( kName._pName );
     SW_EXPECT_TRUE( TagRegistry::requireNative( kName ) == declared );
     SW_EXPECT_TRUE( TagRegistry::requireNative( kName ) == declared );
     SW_REQUIRE_TRUE( TagRegistry::remove( declared ).has_value() );
     SW_EXPECT_FALSE( TagRegistry::find( kName._pName ).has_value() );
-    const TagID second = test::declareTestTag( kName._pName );
+    const TagID second = test::TestRunner::declareTestTag( kName._pName );
     SW_EXPECT_TRUE( TagRegistry::requireNative( kName ) == second );
 }
 
@@ -119,8 +119,8 @@ SW_TEST_CASE( TagTableTest, NativeTagsWithTheSameNameHashKeepTheirOwnValues )
     static constexpr HashedNameLiteral kFirstName{ "TagClashzhpyqmx" };
     static constexpr HashedNameLiteral kSecondName{ "TagClashwbcisns" };
     static_assert( kFirstName._hash == kSecondName._hash, "the pair must collide on the 32-bit name hash (FNV-1a, case-insensitive)" );
-    const TagID first  = test::declareTestTag( kFirstName._pName );
-    const TagID second = test::declareTestTag( kSecondName._pName );
+    const TagID first  = test::TestRunner::declareTestTag( kFirstName._pName );
+    const TagID second = test::TestRunner::declareTestTag( kSecondName._pName );
     SW_REQUIRE_FALSE( first == second );
     SW_EXPECT_TRUE( TagRegistry::requireNative( kFirstName ) == first );
     SW_EXPECT_TRUE( TagRegistry::requireNative( kSecondName ) == second ); // 칸에 든 것은 첫 이름의 값이다

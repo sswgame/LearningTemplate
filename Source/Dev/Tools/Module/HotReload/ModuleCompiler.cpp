@@ -232,7 +232,7 @@ namespace sw
         if ( exitCode == 0 )
         {
             _buildState.store( RunState::Succeeded, std::memory_order_relaxed );
-            SW_LOG_INFO_ID( "ModuleCompiler.CompilationSucceededTarget", "Compilation succeeded in %#s (target: %#)!", Fmt( static_cast<float64>( durationSec ), Format().precision( 2 ) ), targetDisplayName.c_str() );
+            SW_LOG_INFO_ID( "ModuleCompiler.CompilationSucceededTarget", "Compilation succeeded in %.2fs (target: %#)!", static_cast<float64>( durationSec ), targetDisplayName.c_str() );
             return true;
         }
         _buildState.store( RunState::Failed, std::memory_order_relaxed );

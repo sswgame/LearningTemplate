@@ -106,7 +106,7 @@ namespace sw
         if ( _pGPUTracker != nullptr )
         {
             StringBuilder<constant::buffer::kMax256> description;
-            description.appendFormat( "%# (%# size)", _gpuBackendName, getEnumName( _pGPUTracker->getSizeBasis() ) );
+            description.appendFormat( "%# (%# size)", _gpuBackendName, EnumNameCache::getEnumName( _pGPUTracker->getSizeBasis() ) );
             snapshot._gpuDescription = description.toString();
         }
         return snapshot;
@@ -123,7 +123,7 @@ namespace sw
             const MemoryTag          tag   = static_cast<MemoryTag>( tagIndex );
             const MemoryProfileStats stats = _pProfiler->getStats( tag );
             outSheet._rows.push_back( MemoryRow{
-                { Internal::makeTextCell( getMemoryTagName( tag ) ), Internal::makeNumberCell( stats._currentAllocatedBytes ),
+                { Internal::makeTextCell( Memory::getMemoryTagName( tag ) ), Internal::makeNumberCell( stats._currentAllocatedBytes ),
                  Internal::makeNumberCell( stats._peakAllocatedBytes ), Internal::makeNumberCell( stats._budgetBytes ),
                  Internal::makeNumberCell( stats._currentAllocationCount ), Internal::makeNumberCell( stats._totalAllocationCount ) }
             } );
@@ -145,7 +145,7 @@ namespace sw
             const CallStackAllocationStats& site = sites[index];
             // 기호는 여기서 푼다 — 원격 스냅숏은 주소가 아니라 글로 와야 한다(받는 프로세스의 모듈 배치가 다르다).
             outSheet._rows.push_back( MemoryRow{
-                { Internal::makeTextCell( getMemoryTagName( site._tag ) ), Internal::makeTextCell( Internal::foldStackText( CallStackCapture::symbolize( site._stack ) ) ),
+                { Internal::makeTextCell( Memory::getMemoryTagName( site._tag ) ), Internal::makeTextCell( Internal::foldStackText( CallStackCapture::symbolize( site._stack ) ) ),
                  Internal::makeNumberCell( site._currentBytes ), Internal::makeNumberCell( site._currentCount ), Internal::makeNumberCell( site._totalBytes ),
                  Internal::makeNumberCell( site._totalCount ) }
             } );
@@ -189,13 +189,13 @@ namespace sw
         {
             StringBuilder<constant::buffer::kMax64> resource;
             if ( entry._key._space == RHIMemoryKeySpace::DeviceObject )
-                resource.appendFormat( "%# %llx", getEnumName( entry._key._space ), entry._key._id );
+                resource.appendFormat( "%# %llx", EnumNameCache::getEnumName( entry._key._space ), entry._key._id );
             else
-                resource.appendFormat( "%# %#", getEnumName( entry._key._space ), entry._key._id );
+                resource.appendFormat( "%# %#", EnumNameCache::getEnumName( entry._key._space ), entry._key._id );
             const bool        bTexture = entry._key._space == RHIMemoryKeySpace::Texture;
-            const string_view format   = bTexture ? string_view{ getEnumName( entry._shape._format ) } : string_view{};
+            const string_view format   = bTexture ? string_view{ EnumNameCache::getEnumName( entry._shape._format ) } : string_view{};
             outSheet._rows.push_back( MemoryRow{
-                { Internal::makeTextCell( resource.view() ), Internal::makeTextCell( entry._label ), Internal::makeTextCell( getEnumName( entry._type ) ),
+                { Internal::makeTextCell( resource.view() ), Internal::makeTextCell( entry._label ), Internal::makeTextCell( EnumNameCache::getEnumName( entry._type ) ),
                  Internal::makeTextCell( format ), Internal::makeNumberCell( entry._shape._width ), Internal::makeNumberCell( entry._shape._height ),
                  Internal::makeNumberCell( entry._shape._arraySize ), Internal::makeNumberCell( entry._shape._mipLevels ), Internal::makeNumberCell( entry._bytes ) }
             } );

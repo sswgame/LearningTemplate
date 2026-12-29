@@ -354,7 +354,7 @@ namespace sw
 
     optional<int32> KartGameModeComponent::findPlayerEventCount( const hashed_string& typeName ) const
     {
-        const optional<KartRaceEventType> type = tryParseEnum<KartRaceEventType>( typeName.c_str() );
+        const optional<KartRaceEventType> type = EnumNameCache::tryParseEnum<KartRaceEventType>( typeName.c_str() );
         return type.has_value() && *type != KartRaceEventType::Count ? optional<int32>{ _playerEventCounts[*type] } : nullopt;
     }
 

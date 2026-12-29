@@ -10,7 +10,7 @@
  *            건너뛰기 전에 진 단언이 있으면 그 케이스는 실패다(건너뜀이 실패를 가리지 않는다).
  *          - 케이스 동안 남은 Warning · Error 로그는 실패다. 일부러 내는 로그는 그 로그의 id 로 `SW_EXPECT_LOG` 에 적는다(부분 문자열로 가리지 않는다).
  *          - 실행 순서는 매번 섞인다(씨앗을 찍는다 — `--test-seed` 로 같은 순서를 다시 돈다). 앞 케이스에 기대는 케이스는 드러난다.
- *          - 쓰기는 `makeScratchPath` 의 케이스별 폴더에만 한다(프로세스 · 케이스 · 회차마다 다르다).
+ *          - 쓰기는 `TestRunner::makeScratchPath` 의 케이스별 폴더에만 한다(프로세스 · 케이스 · 회차마다 다르다).
  *          - 손으로 옮겨 적는 기대값 대신 스냅숏(`SW_EXPECT_SNAPSHOT`, `--update-snapshots` 로 갱신)을 쓴다.
  *          - 멈춘 케이스는 시한(`TestCaseParams::_timeout`, 기본 `kDefaultCaseTimeout`)이 끝내고 이름을 남긴다. 크래시 문맥에도 지금 케이스가 있다.
  *          선언 다섯 — 모두 끝에 케이스 옵션(지정 초기화)을 붙일 수 있다(`._pTags = "slow"` · `._pDisabledReason = "…"` · `._timeout = Duration::fromSeconds( 60 )` · `._bIsolated = true`):
@@ -19,7 +19,7 @@
  *          - `SW_TEST_CASE_EACH( Suite, Name, 배열 )` — 배열 원소마다 케이스 `Name/<번호>` 하나, 본문은 `param` 을 받는다(GoogleTest TEST_P · Catch2 GENERATE).
  *            원소 형식에 `const utf8* _pTestName` 칸이 있으면 이름은 `Name/<그 글>` 이다 — 배열 순서를 바꿔도 케이스 이름 · 거르개 · 보고가 같은 입력을 가리킨다(GoogleTest 의 이름 생성기 자리).
  *          - `SW_TEST_CASE_STEPPED( Suite, Name )` — 여러 프레임에 걸쳐 도는 단계형 케이스(`TestStepContext.h`). 단계 사이 프레임은 실행기의 호스트 프레임 디스패처가 돌린다.
- *          - `SW_TEST_CHILD_ROLE( Suite, Name )` — 자식 역할. 평소에는 돌지 않고 부모 케이스가 `runChildRole` 로 자식 프로세스에서 띄운다(크래시 · 교착 · 표준 출력).
+ *          - `SW_TEST_CHILD_ROLE( Suite, Name )` — 자식 역할. 평소에는 돌지 않고 부모 케이스가 `ChildRunResult::runChildRole` 로 자식 프로세스에서 띄운다(크래시 · 교착 · 표준 출력).
  *          `SW_REQUIRE_*` 는 실패하면 케이스 함수에서 `return` 한다 — 케이스 본문에서만 쓴다.
  *          파일 본문은 `SW_TEST_FILE_BEGIN( 파일 줄기 )` … `SW_TEST_FILE_END()` 로 감싼다(유니티 묶음, 선언 다섯은 감싸개 밖에서 컴파일되지 않는다).
  */
@@ -35,6 +35,8 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/StaticAutoRegister.h"
 #include "Core/String/FormatString.h"
+
+#include "Framework/TestRunner.h"
 
 #include <iterator>
 #include <type_traits>
@@ -110,16 +112,6 @@ namespace sw::test
     {
     };
 
-    /** @brief 원소 @p param 의 안정 이름입니다(`_pTestName`). 칸이 없는 형식은 nullptr 입니다. */
-    template <typename TParam>
-    const utf8* findTestParamName( const TParam& param )
-    {
-        if constexpr ( HasTestName<TParam>::value )
-            return param._pTestName;
-        else
-            return nullptr;
-    }
-
     /**
      * @brief `SW_TEST_CASE_EACH` 가 두는 정적 등록자입니다 — 원소마다 이름(`<기본 이름>/<안정 이름 또는 번호>`)과 등록 줄을 만들어 올린다.
      * @details 안정 이름이 비었거나 겹치면 등록표가 거절하고 알린다(같은 이름의 케이스 둘은 거르개 · 보고가 가르지 못한다).
@@ -134,29 +126,22 @@ namespace sw::test
         TestCaseEachAutoRegister( const TestCaseEachAutoRegister& )            = delete;
         TestCaseEachAutoRegister& operator=( const TestCaseEachAutoRegister& ) = delete;
 
+
+    /** @brief 원소 @p param 의 안정 이름입니다(`_pTestName`). 칸이 없는 형식은 nullptr 입니다. */
+    template <typename TParam>
+    static const utf8* findTestParamName( const TParam& param )
+    {
+        if constexpr ( HasTestName<TParam>::value )
+            return param._pTestName;
+        else
+            return nullptr;
+    }
     private:
         vector<string>                        _names;
         vector<TestCaseRegistration>          _registrations; ///< 크기를 처음에 정한다 — 등록표가 원소의 주소를 쥔다
         vector<unique_ptr<TestCaseAutoRegister>> _autoRegisters;
     };
 
-    /** @brief 지금 도는 케이스에 실패 하나를 적습니다(`파일(줄): error: …` 로 바로 찍는다 — IDE 가 그 줄로 간다). */
-    SW_API void reportFailure( string_view message, source_location location = source_location::current() );
-    /** @brief 단언 하나를 셉니다(통과든 실패든). 단언이 없는 케이스는 실패다. */
-    SW_API void countAssertion();
-    /**
-     * @brief 지금 케이스를 건너뜀으로 적습니다(`SW_TEST_SKIP` 이 부르고 본문에서 돌아간다). @p reason 이 비면 실패로 적는다 — 까닭 없는 건너뜀은 보고에서 가릴 수 없다.
-     * @details 격리 케이스(`._bIsolated`)는 자식의 종료 코드로만 판정되므로 자식 안의 건너뜀은 부모에서 통과로 보인다 — 환경을 묻는 케이스는 격리하지 않는다.
-     */
-    SW_API void skipCase( string_view reason, source_location location = source_location::current() );
-    /** @brief 이 케이스가 일부러 내는 로그 id 를 적습니다. 그 id 의 Warning · Error 는 실패로 세지 않고, 끝까지 한 번도 안 나오면 실패입니다. */
-    SW_API void expectLog( const utf8* pLogID, source_location location = source_location::current() );
-    /**
-     * @brief 지금 도는 케이스가 @p pLogID 를 `SW_EXPECT_LOG` 로 선언했으면 true 입니다. 실행 밖이거나 id 가 없으면 false 입니다.
-     * @details 시나리오 안에서 단위 테스트가 돌 때(에디터 자체 테스트 `<EditorSelfTest>`) 자동화 로그 게이트가 같은 줄을 두 번 세지 않게 묻는다. 예전에는 로거가 이 질의를 들고 있어
-     *          모든 실행(배포본 포함)의 로거에 테스트 개념이 들어 있었다 — 묻는 쪽(테스트 틀 · 자동화)끼리 잇는다.
-     */
-    [[nodiscard]] SW_API bool isExpectedLog( const utf8* pLogID );
     /**
      * @brief 실행 끝 줄 `[ DECLARED ] <N> error log line(s) …` 의 머리입니다. N 은 실행 동안 케이스가 `SW_EXPECT_LOG` 로 선언해 맞은 Error 줄 수입니다.
      * @details 출력만 보는 쪽(에디터 Test Runner)이 Error 줄 수에서 이것을 빼 "선언 밖 오류" 를 낸다 — 거절 경로 테스트가 일부러 낸 수천 줄이 오류로 보였다.
@@ -169,130 +154,14 @@ namespace sw::test
     inline constexpr string_view kCaseFailedLinePrefix  = "[  FAILED  ] ";
     inline constexpr string_view kCaseSkippedLinePrefix = "[  SKIPPED ] ";
     /**
-     * @brief 이 케이스만 쓰는 빈 폴더 아래의 절대 경로입니다(`<작업 폴더>/Test/<프로세스>/<케이스>/<회차>/<name>`).
-     * @details 폴더는 처음 부를 때 만든다. 테스트는 이 밖(Bin · 소스 트리 · 고정 이름 임시 경로)에 쓰지 않는다 — 나란히 도는 프로세스 · 반복 회차가 부딪치지 않게.
-     *          디스크 경로 형식이라 I/O 에 그대로 넘기고 `join` 으로 잇는다(글로 잇고 `toDiskPath` 로 다시 올리는 왕복이 없다). 글이 필요하면 `.str()`.
-     *          @p name 이 `..` 로 케이스 폴더 위에 오르면 빈 경로다(`AbsolutePath::join`).
-     */
-    SW_API AbsolutePath makeScratchPath( string_view name );
-    /**
      * @brief 테스트가 임시 에셋 id 를 두는 도메인 이름입니다(`ScopedScratchDomain` 이 케이스 폴더를 이 이름으로 붙인다. 콘텐츠 트리의 도메인과 겹치지 않는다).
      * @details 단위 실행기는 케이스가 끝날 때 이 도메인 아래 합성 기록이 늘었으면 그 케이스를 실패로 본다(`TestCaseStateSnapshot`) — 남은 기록은 뒤 케이스의
      *          접속 대조 목록에 GUID 없는 에셋으로 오른다(`NetSessionSubsystem.DigestNoGUID`).
      */
     inline constexpr const utf8* kScratchDomain = "testproject";
-    /**
-     * @brief @p actual 을 케이스 파일 옆 `Snapshots/<케이스>.<name>.txt` 와 비교합니다(줄 끝은 LF 로 맞춘다).
-     * @details 스냅숏이 없거나 다르면 실패이고, `--update-snapshots` 로 돌면 파일을 쓰고 통과한다(쓴 것을 보고에 적는다). 손으로 옮겨 적는 기대값을 대신한다.
-     */
-    SW_API bool checkSnapshot( string_view name, string_view actual, source_location location = source_location::current() );
-
-    /** @brief 견주고 찍을 값입니다. 무효 인덱스 표지(`constant::InvalidIndex`)는 그 정수다 — 부호가 다른 정수 규칙(`isValueEqual`)이 표지에도 선다. */
-    template <typename T>
-    constexpr const T& toComparable( const T& value )
-    {
-        return value;
-    }
-    template <typename T>
-    constexpr T toComparable( const constant::InvalidIndex<T>& marker )
-    {
-        return marker;
-    }
-
-    /** @brief 단언 실패 글에 값을 넣습니다. 숫자 · 문자열이면 값을, 그 밖의 타입이면 `(value)` 를 씁니다. */
-    template <typename T>
-    string describeValue( const T& value )
-    {
-        using TValue = std::decay_t<T>;
-        if constexpr ( std::is_same_v<TValue, bool> )
-        {
-            return value ? string( "true" ) : string( "false" );
-        }
-        else if constexpr ( std::is_enum_v<TValue> )
-        {
-            return describeValue( static_cast<std::underlying_type_t<TValue>>( value ) );
-        }
-        else if constexpr ( std::is_arithmetic_v<TValue> || std::is_convertible_v<const TValue&, string_view> )
-        {
-            utf8 buffers[constant::buffer::kMax256];
-            formatTruncated( buffers, constant::buffer::kMax256, "%#", value );
-            return string( buffers );
-        }
-        else
-        {
-            return string( "(value)" );
-        }
-    }
-
-    /** @brief 실패의 문장과 대상을 공백으로 이은 글입니다(성공이면 빈 글). 오류 글을 확인하는 단언 · `*_MSG` 단언의 글에 쓴다. */
-    template <typename T>
-    string describeError( const expected<T>& result )
-    {
-        if ( result.has_value() )
-            return string{};
-        // 문장은 짧은 리터럴이고 대상은 `Error::kDetailCapacity`(383) 바이트 이하라 512 에 다 들어간다.
-        utf8 buffers[constant::buffer::kMax512];
-        formatTruncated( buffers, constant::buffer::kMax512, "%#", result.error() );
-        return string( buffers );
-    }
 
     /**
-     * @brief 두 값이 같은지 봅니다. 부호가 다른 정수끼리는 값으로 견준다(C++20 `std::cmp_equal` 과 같다) — `SW_TRUE`(int) 와 부호 없는 비트필드처럼 섞인 비교가
-     *        `==` 의 부호 변환(-1 == 0xFFFFFFFF)으로 잘못 통과하지 않고 경고도 내지 않는다.
-     */
-    template <typename TExpected, typename TActual>
-    constexpr bool isValueEqual( const TExpected& expected, const TActual& actual )
-    {
-        using TLhs = std::decay_t<TExpected>;
-        using TRhs = std::decay_t<TActual>;
-        constexpr bool bBothInteger = std::is_integral_v<TLhs> && std::is_integral_v<TRhs> && std::is_same_v<TLhs, bool> == false && std::is_same_v<TRhs, bool> == false;
-        if constexpr ( bBothInteger && std::is_signed_v<TLhs> != std::is_signed_v<TRhs> )
-        {
-            if constexpr ( std::is_signed_v<TLhs> )
-                return expected >= 0 && static_cast<std::make_unsigned_t<TLhs>>( expected ) == actual;
-            else
-                return actual >= 0 && expected == static_cast<std::make_unsigned_t<TRhs>>( actual );
-        }
-        else
-        {
-            return expected == actual;
-        }
-    }
-
-    /** @brief `SW_EXPECT_EQUAL` 의 본체입니다. */
-    template <typename TExpected, typename TActual>
-    bool checkEqual( const TExpected& expected, const TActual& actual, const utf8* pExpression, source_location location = source_location::current() )
-    {
-        countAssertion();
-        if ( isValueEqual( toComparable( expected ), toComparable( actual ) ) )
-            return true;
-        const string expectedText = describeValue( toComparable( expected ) );
-        const string actualText   = describeValue( toComparable( actual ) );
-        utf8         buffers[constant::buffer::kMax1024];
-        formatTruncated( buffers, constant::buffer::kMax1024, "%# — expected %#, actual %#", pExpression, expectedText.c_str(), actualText.c_str() );
-        reportFailure( buffers, location );
-        return false;
-    }
-
-    /** @brief `SW_EXPECT_NOT_EQUAL` 의 본체입니다. */
-    template <typename TUnexpected, typename TActual>
-    bool checkNotEqual( const TUnexpected& unexpected, const TActual& actual, const utf8* pExpression, source_location location = source_location::current() )
-    {
-        countAssertion();
-        if ( ( unexpected == actual ) == false )
-            return true;
-        const string valueText = describeValue( toComparable( actual ) );
-        utf8         buffers[constant::buffer::kMax1024];
-        formatTruncated( buffers, constant::buffer::kMax1024, "%# — both are %#", pExpression, valueText.c_str() );
-        reportFailure( buffers, location );
-        return false;
-    }
-
-    /** @brief `*_MSG` 단언의 본체입니다 — 실패 글에 식과 함께 @p message 를 붙인다. */
-    SW_API bool checkConditionWithMessage( bool bPassed, const utf8* pExpression, string_view message, source_location location = source_location::current() );
-
-    /**
-     * @brief 자식 역할 하나를 띄운 결과입니다(`runChildRole`).
+     * @brief 자식 역할 하나를 띄운 결과입니다(`ChildRunResult::runChildRole`).
      */
     struct SW_API ChildRunResult
     {
@@ -303,34 +172,18 @@ namespace sw::test
 
         /** @brief 실패 글에 붙일 마지막 몇 줄입니다 — 자식이 어디서 멈췄는지가 대개 거기 있다. */
         [[nodiscard]] string getOutputTail( uint32 lineCount = 12 ) const;
-    };
 
     /**
      * @brief 이 실행 파일을 자식 프로세스로 띄워 자식 역할(`SW_TEST_CHILD_ROLE`) @p roleName(`스위트.케이스`) 하나만 돌립니다(`-test -test-child-role=… -unattended`).
      * @details 프로세스를 죽이거나(크래시 보고) 멈출 수 있는 일(교착) · 표준 출력 · 표준 에러 · 프로세스 전역 상태(전역 백엔드를 뗀다)를 보는 케이스가 쓴다.
-     *          @p argument 는 자식이 `getChildRoleArgument` 로 받는다(환경 변수 대신 — 부모 환경을 건드리지 않고, 명령줄로 자식 하나를 손으로 다시 돌릴 수 있다).
+     *          @p argument 는 자식이 `TestRunner::getChildRoleArgument` 로 받는다(환경 변수 대신 — 부모 환경을 건드리지 않고, 명령줄로 자식 하나를 손으로 다시 돌릴 수 있다).
      *          시한을 넘기면 감시 스레드가 자식을 죽이고 `_bTimedOut` 이 선다(실패로 적지는 않는다 — 죽은 자식의 종료 코드는 0 이 아니므로 종료 코드를 보면 걸린다).
      *          자식의 로그 파일은 이 케이스의 쓰기 폴더에 둔다(`Logs` 에 쌓지 않는다). 자식 App 기동만 Debug 에서 몇 초다 — 부르는 케이스의 `._timeout` 을
      *          자식 시한보다 넉넉히 준다. 등록되지 않은 역할 이름 · 띄우지 못한 자식은 실패로 적는다.
      */
-    SW_API ChildRunResult runChildRole( string_view roleName, string_view argument, Duration timeout );
-    /**
-     * @brief 자식 역할로 띄워진 이 프로세스가 받은 `--test-child-arg` 의 값입니다(없으면 빈 글).
-     * @details 자식 역할 케이스 밖에서 부르면 실패다(평소 실행에서 빈 값으로 이어 가지 않는다).
-     */
-    SW_API string getChildRoleArgument();
-    /** @brief 지금 케이스가 격리 케이스의 자식 프로세스(`._bIsolated` — `--test-isolated-case`)에서 도는지입니다. 격리가 실제로 일어났는지 보는 케이스가 쓴다. */
-    SW_API bool isRunningIsolated();
-    /**
-     * @brief 실행을 건 쪽이 넘긴 메모리 프로파일러(`TestRunParams::_pMemoryProfiler`)입니다. `App --test` 는 할당기에 걸린 엔진 것을 넘기고, 넘기지 않은 실행은 nullptr 입니다.
-     * @details 엔진 서비스 범위를 보지 못하는 Core 케이스가 실제 할당을 잴 때 쓴다. 위 층 케이스는 `engine::EngineScopeUtil::findSubsystem<MemoryProfiler>()` 로 찾는다.
-     */
-    [[nodiscard]] SW_API MemoryProfiler* findRunMemoryProfiler();
+    static ChildRunResult runChildRole( string_view roleName, string_view argument, Duration timeout );
+    };
 
-    /** @brief `SW_EXPECT_NEAR` 의 본체입니다. */
-    SW_API bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, source_location location = source_location::current() );
-    /** @brief `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_REQUIRE_TRUE` 의 본체입니다. */
-    SW_API bool checkCondition( bool bPassed, const utf8* pExpression, source_location location = source_location::current() );
 } // namespace sw::test
 
 /**
@@ -386,7 +239,7 @@ using SwTestFileScope = std::false_type;
         static ::sw::test::TestStep                   sw_testStep_##suite##_##name( [[maybe_unused]] ::sw::test::TestStepContext& context )
 
     /**
-     * @brief 자식 역할 —`SW_TEST_CHILD_ROLE( LogTest, CrashChild ) { … test::getChildRoleArgument() … }`. 부모 케이스가 `test::runChildRole` 로 띄운다.
+     * @brief 자식 역할 —`SW_TEST_CHILD_ROLE( LogTest, CrashChild ) { … test::TestRunner::getChildRoleArgument() … }`. 부모 케이스가 `test::ChildRunResult::runChildRole` 로 띄운다.
      * @details 평소 실행 · 목록 · 케이스 수에서 빠지고 `App --test --test-child-role=<스위트>.<케이스> [--test-child-arg=<글>]` 로만 그 하나가 돈다.
      *          옛 틀은 자식 역할이 보통 케이스라 평소 실행에서 스스로 건너뛰었다 — 지금 틀은 단언 없는 케이스가 실패라 그 모양을 쓸 수 없고, 등록 줄에 표시해 아예 고르지 않는다.
      *          본문은 보통 케이스와 같은 규칙(단언 · 기대 로그)으로 판정되고, 통과하면 자식의 종료 코드가 0 이다.
@@ -434,7 +287,7 @@ using SwTestFileScope = std::false_type;
         }                                                                                                                                        \
         static const utf8* sw_testEachName_##suite##_##name( size_t index )                                                                      \
         {                                                                                                                                        \
-            return ::sw::test::findTestParamName( ( values )[index] );                                                                           \
+            return ::sw::test::TestCaseEachAutoRegister::findTestParamName( ( values )[index] );                                                                           \
         }                                                                                                                                        \
         static const ::sw::test::TestCaseEachAutoRegister sw_testAutoRegister_##suite##_##name{ #suite "." #name, std::size( values ),                 \
                                                                                           &sw_testEach_##suite##_##name,                         \
@@ -465,48 +318,48 @@ using SwTestFileScope = std::false_type;
 #endif
 
 /** @brief 조건이 참이어야 합니다(실패해도 이어 간다). */
-#define SW_EXPECT_TRUE( condition ) (void)::sw::test::checkCondition( static_cast<bool>( condition ), #condition )
+#define SW_EXPECT_TRUE( condition ) (void)::sw::test::TestRunner::checkCondition( static_cast<bool>( condition ), #condition )
 /** @brief 조건이 거짓이어야 합니다(실패해도 이어 간다). */
-#define SW_EXPECT_FALSE( condition ) (void)::sw::test::checkCondition( !static_cast<bool>( condition ), "!(" #condition ")" )
+#define SW_EXPECT_FALSE( condition ) (void)::sw::test::TestRunner::checkCondition( !static_cast<bool>( condition ), "!(" #condition ")" )
 /** @brief 두 값이 같아야 합니다(`==`, 실패 글에 두 값을 쓴다). */
-#define SW_EXPECT_EQUAL( expected, actual ) (void)::sw::test::checkEqual( ( expected ), ( actual ), #expected " == " #actual )
+#define SW_EXPECT_EQUAL( expected, actual ) (void)::sw::test::TestRunner::checkEqual( ( expected ), ( actual ), #expected " == " #actual )
 /** @brief 두 실수의 차이가 허용 오차 이하여야 합니다. */
 #define SW_EXPECT_NEAR( expected, actual, tolerance )                                                                                 \
-    (void)::sw::test::checkNear( static_cast<float64>( expected ), static_cast<float64>( actual ), static_cast<float64>( tolerance ), \
+    (void)::sw::test::TestRunner::checkNear( static_cast<float64>( expected ), static_cast<float64>( actual ), static_cast<float64>( tolerance ), \
                                  #expected " ~= " #actual )
 /** @brief 글이 케이스 옆 스냅숏 `Snapshots/<케이스>.<name>.txt` 와 같아야 합니다(`--update-snapshots` 로 갱신). */
-#define SW_EXPECT_SNAPSHOT( name, actual ) (void)::sw::test::checkSnapshot( ( name ), ( actual ) )
+#define SW_EXPECT_SNAPSHOT( name, actual ) (void)::sw::test::TestRunner::checkSnapshot( ( name ), ( actual ) )
 /** @brief 이 케이스가 일부러 내는 로그(`SW_LOG_WARNING_ID` · `SW_LOG_ERROR_ID` 의 id)를 적습니다. 케이스 끝까지 한 번은 나와야 합니다. */
-#define SW_EXPECT_LOG( logID ) ::sw::test::expectLog( ( logID ) )
+#define SW_EXPECT_LOG( logID ) ::sw::test::TestRunner::expectLog( ( logID ) )
 
 /** @brief 환경이 없어 이 케이스를 돌 수 없습니다 — 건너뜀으로 적고 본문에서 돌아갑니다(통과로 세지 않는다). 케이스 본문에서만 쓴다. */
 #define SW_TEST_SKIP( reason )              \
     do                                      \
     {                                       \
-        ::sw::test::skipCase( ( reason ) ); \
+        ::sw::test::TestRunner::skipCase( ( reason ) ); \
         return;                             \
     } while ( false )
 
 /** @brief 두 값이 달라야 합니다(`==` 가 거짓, 실패 글에 그 값을 쓴다). */
-#define SW_EXPECT_NOT_EQUAL( unexpected, actual ) (void)::sw::test::checkNotEqual( ( unexpected ), ( actual ), #unexpected " != " #actual )
+#define SW_EXPECT_NOT_EQUAL( unexpected, actual ) (void)::sw::test::TestRunner::checkNotEqual( ( unexpected ), ( actual ), #unexpected " != " #actual )
 /** @brief 포인터가 nullptr 이어야 합니다. */
-#define SW_EXPECT_NULL( pointer ) (void)::sw::test::checkCondition( ( pointer ) == nullptr, #pointer " == nullptr" )
+#define SW_EXPECT_NULL( pointer ) (void)::sw::test::TestRunner::checkCondition( ( pointer ) == nullptr, #pointer " == nullptr" )
 /** @brief 포인터가 nullptr 이 아니어야 합니다. */
-#define SW_EXPECT_NOT_NULL( pointer ) (void)::sw::test::checkCondition( ( pointer ) != nullptr, #pointer " != nullptr" )
+#define SW_EXPECT_NOT_NULL( pointer ) (void)::sw::test::TestRunner::checkCondition( ( pointer ) != nullptr, #pointer " != nullptr" )
 /** @brief 조건이 참이어야 하고, 실패하면 @p message 를 함께 적습니다. */
-#define SW_EXPECT_TRUE_MSG( condition, message ) (void)::sw::test::checkConditionWithMessage( static_cast<bool>( condition ), #condition, ( message ) )
+#define SW_EXPECT_TRUE_MSG( condition, message ) (void)::sw::test::TestRunner::checkConditionWithMessage( static_cast<bool>( condition ), #condition, ( message ) )
 /** @brief 조건이 거짓이어야 하고, 실패하면 @p message 를 함께 적습니다. */
-#define SW_EXPECT_FALSE_MSG( condition, message ) (void)::sw::test::checkConditionWithMessage( !static_cast<bool>( condition ), "!(" #condition ")", ( message ) )
+#define SW_EXPECT_FALSE_MSG( condition, message ) (void)::sw::test::TestRunner::checkConditionWithMessage( !static_cast<bool>( condition ), "!(" #condition ")", ( message ) )
 
 /**
  * @brief 조건이 참이어야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만).
- * @details 돌아갈지는 조건 값으로 가른다. 다른 TU 에 있는 `checkCondition` 의 반환으로 가르면 정적 분석기가 둘이 같은 값인 줄 몰라 뒤의 역참조를 널로 본다.
+ * @details 돌아갈지는 조건 값으로 가른다. 다른 TU 에 있는 `TestRunner::checkCondition` 의 반환으로 가르면 정적 분석기가 둘이 같은 값인 줄 몰라 뒤의 역참조를 널로 본다.
  */
 #define SW_REQUIRE_TRUE( condition )                                     \
     do                                                                   \
     {                                                                    \
         const bool bSwRequirePassed = static_cast<bool>( condition );     \
-        (void)::sw::test::checkCondition( bSwRequirePassed, #condition ); \
+        (void)::sw::test::TestRunner::checkCondition( bSwRequirePassed, #condition ); \
         if ( bSwRequirePassed == false )                                  \
             return;                                                      \
     } while ( false )
@@ -519,7 +372,7 @@ using SwTestFileScope = std::false_type;
     do                                                                                           \
     {                                                                                            \
         const bool bSwRequirePassed = static_cast<bool>( condition );                             \
-        (void)::sw::test::checkConditionWithMessage( bSwRequirePassed, #condition, ( message ) ); \
+        (void)::sw::test::TestRunner::checkConditionWithMessage( bSwRequirePassed, #condition, ( message ) ); \
         if ( bSwRequirePassed == false )                                                          \
             return;                                                                              \
     } while ( false )
@@ -527,6 +380,6 @@ using SwTestFileScope = std::false_type;
 #define SW_REQUIRE_EQUAL( expected, actual )                                                                             \
     do                                                                                                                   \
     {                                                                                                                    \
-        if ( ::sw::test::checkEqual( ( expected ), ( actual ), #expected " == " #actual ) == false ) \
+        if ( ::sw::test::TestRunner::checkEqual( ( expected ), ( actual ), #expected " == " #actual ) == false ) \
             return;                                                                                                      \
     } while ( false )

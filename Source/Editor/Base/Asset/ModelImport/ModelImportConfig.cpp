@@ -110,9 +110,9 @@ namespace sw::editor
         const FractureSettings& fracture = *_fracture;
         string                  text     = "fracture=";
         // 원본 해시에 섞는 이름은 열거자 이름이다(임포트 규칙 JSON 의 철자와 같다). 열거자 이름을 바꾸면 파쇄 모델을 모두 다시 임포트한다.
-        text += getEnumName( fracture._pattern );
+        text += EnumNameCache::getEnumName( fracture._pattern );
         text += ";volume=";
-        text += getEnumName( fracture._volume );
+        text += EnumNameCache::getEnumName( fracture._volume );
         StringBuilder<>::appendFormatTo( text, ";pieces=%#;seed=%#;hull=%#;levels=", fracture._pieceCount, fracture._seed, fracture._maxHullPoint );
         for ( const uint32 count : fracture._levelCounts )
         {

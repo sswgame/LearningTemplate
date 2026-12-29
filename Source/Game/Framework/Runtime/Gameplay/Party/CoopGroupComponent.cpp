@@ -196,7 +196,7 @@ namespace sw
     bool CoopGroupComponent::markByName( int32 connectionID, const hashed_string& typeName, const hashed_string& targetName )
     {
         const GameObjectManager* const pManager = findManager();
-        const optional<PingType>       type     = tryParseEnum<PingType>( typeName.c_str() );
+        const optional<PingType>       type     = EnumNameCache::tryParseEnum<PingType>( typeName.c_str() );
         const GameObject* const        pTarget  = pManager != nullptr ? pManager->findGameObjectByName( targetName ) : nullptr;
         const SceneComponent* const    pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         const bool                     bFound   = type.has_value() && pRoot != nullptr;

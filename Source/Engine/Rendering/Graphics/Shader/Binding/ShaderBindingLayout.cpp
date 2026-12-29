@@ -227,7 +227,7 @@ namespace sw
                     continue;
                 }
                 EngineConstantBuffer engineBuffer{};
-                if ( shaderslot::tryGetEngineConstantBuffer( slot._name.view(), engineBuffer ) )
+                if ( shaderslot::ShaderFieldNameUtil::tryGetEngineConstantBuffer( slot._name.view(), engineBuffer ) )
                     ShaderBindingLayoutInternal::planEngineConstantBuffer( slot, _engineCbPlans[engineBuffer] );
                 continue;
             }
@@ -239,7 +239,7 @@ namespace sw
                 continue;
             }
             EngineStructuredBuffer engineBuffer{};
-            if ( slot._type != ShaderBindingType::StructuredBuffer || shaderslot::tryGetEngineStructuredBuffer( slot._name.view(), engineBuffer ) == false )
+            if ( slot._type != ShaderBindingType::StructuredBuffer || shaderslot::ShaderFieldNameUtil::tryGetEngineStructuredBuffer( slot._name.view(), engineBuffer ) == false )
                 continue;
             if ( engineBuffer == EngineStructuredBuffer::Materials )
                 _bUsesMaterialData = SW_TRUE;
@@ -272,7 +272,7 @@ namespace sw
             }
 
             EngineStructuredBuffer engineBuffer{};
-            if ( shaderslot::tryGetEngineStructuredBuffer( slot._name.view(), engineBuffer ) )
+            if ( shaderslot::ShaderFieldNameUtil::tryGetEngineStructuredBuffer( slot._name.view(), engineBuffer ) )
                 _engineBufferSlotPlusOneArray[engineBuffer] = index + 1u;
         }
     }

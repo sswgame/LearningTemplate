@@ -135,7 +135,7 @@ namespace sw
             return false;
         CreatureTown&                town   = requireTown();
         const CreatureInteractResult result = town.talkTo( speciesID );
-        SW_LOG_INFO_ID( "CreatureTown.Talk", "[CreatureTown] talk to '%#': %# (friendship %#)", speciesID.c_str(), getEnumName( result ), town.getFriendship( speciesID ) );
+        SW_LOG_INFO_ID( "CreatureTown.Talk", "[CreatureTown] talk to '%#': %# (friendship %#)", speciesID.c_str(), EnumNameCache::getEnumName( result ), town.getFriendship( speciesID ) );
         return result == CreatureInteractResult::Ok;
     }
 
@@ -146,7 +146,7 @@ namespace sw
             return false;
         CreatureTown&                town   = requireTown();
         const CreatureInteractResult result = town.giveGift( speciesID, itemID, pBag->requireInventory() );
-        SW_LOG_INFO_ID( "CreatureTown.Gift", "[CreatureTown] gift '%#' to '%#': %# (friendship %# '%#')", itemID.c_str(), speciesID.c_str(), getEnumName( result ), town.getFriendship( speciesID ),
+        SW_LOG_INFO_ID( "CreatureTown.Gift", "[CreatureTown] gift '%#' to '%#': %# (friendship %# '%#')", itemID.c_str(), speciesID.c_str(), EnumNameCache::getEnumName( result ), town.getFriendship( speciesID ),
                         town.getFriendshipTier( speciesID ).c_str() );
         return result == CreatureInteractResult::Ok;
     }
@@ -170,7 +170,7 @@ namespace sw
         const CreatureAbilityResult result = town.useAbility( speciesID, abilityID, x, y, pBag->requireInventory() );
         if ( result == CreatureAbilityResult::Ok )
             markViewChanged(); // 셀의 오브젝트가 바뀌었다
-        SW_LOG_INFO_ID( "CreatureTown.UseAbility", "[CreatureTown] '%#' uses '%#' on (%#, %#): %# (%# uses left)", speciesID.c_str(), abilityID.c_str(), x, y, getEnumName( result ),
+        SW_LOG_INFO_ID( "CreatureTown.UseAbility", "[CreatureTown] '%#' uses '%#' on (%#, %#): %# (%# uses left)", speciesID.c_str(), abilityID.c_str(), x, y, EnumNameCache::getEnumName( result ),
                         town.countAbilityUsesLeft( speciesID, abilityID ) );
         return result == CreatureAbilityResult::Ok;
     }

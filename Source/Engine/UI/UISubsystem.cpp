@@ -396,7 +396,7 @@ namespace sw
         screen->_handle   = _screens->allocateHandle();
         screen->_bClosing = SW_FALSE;
         // 숨김 요청이 걸린 레이어에 열리는 화면도 숨긴다(포토 모드 중에 뜬 알림이 그려지지 않게).
-        screen->_bHiddenByLayer = hasUILayer( _paintState.getHiddenLayers(), screen->_desc._layer ) ? SW_TRUE : SW_FALSE;
+        screen->_bHiddenByLayer = IUILayerVisibility::hasUILayer( _paintState.getHiddenLayers(), screen->_desc._layer ) ? SW_TRUE : SW_FALSE;
         if ( screen->_animationPlayer.findAnimation( hashed_string( UIAnimation::kOpenName ) ) != nullptr )
             (void)screen->_animationPlayer.play( hashed_string( UIAnimation::kOpenName ) );
         const UIScreenHandle handle = screen->_handle;
@@ -844,7 +844,7 @@ namespace sw
         const UILayerMask hidden = _paintState.getHiddenLayers();
         for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
         {
-            screen->_bHiddenByLayer = hasUILayer( hidden, screen->_desc._layer ) ? SW_TRUE : SW_FALSE;
+            screen->_bHiddenByLayer = IUILayerVisibility::hasUILayer( hidden, screen->_desc._layer ) ? SW_TRUE : SW_FALSE;
         }
     }
 

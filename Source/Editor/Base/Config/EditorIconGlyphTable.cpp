@@ -96,7 +96,7 @@ namespace sw::editor
     {
         const EditorComponentIconTable* pTable = editor::EditorSubsystem::findSubsystem<const EditorComponentIconTable>();
         if ( pTable == nullptr )
-            reportFatalError( "The component icon table is asked for without an editor context (the shell lends it to the context scope)" );
+            FatalFormat::reportFatalError( "The component icon table is asked for without an editor context (the shell lends it to the context scope)" );
         return *pTable;
     }
 

@@ -120,7 +120,7 @@ namespace sw
                 for ( auto it = entries.rbegin(); it != entries.rend() && lineCount < kSectionLines; ++it, ++lineCount )
                 {
                     StringBuilder<constant::buffer::kMax128> value;
-                    value.appendFormat( "%# %#", it->_name.c_str(), getEnumName( it->_result ) );
+                    value.appendFormat( "%# %#", it->_name.c_str(), EnumNameCache::getEnumName( it->_result ) );
                     if ( it->_bAborted == SW_TRUE )
                         value.append( " (aborted)" );
                     else if ( it->_bJustStarted == SW_TRUE )

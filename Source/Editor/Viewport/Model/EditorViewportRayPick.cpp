@@ -106,7 +106,7 @@ namespace sw::editor
             {
                 if ( pScene->isActiveInHierarchy() == false )
                     return false;
-                const MeshComponent* pMesh = castTo<MeshComponent>( pScene );
+                const MeshComponent* pMesh = TypeCastUtil::castTo<MeshComponent>( pScene );
                 return pMesh == nullptr || pMesh->isVisible();
             }
 
@@ -137,7 +137,7 @@ namespace sw::editor
                     }
                     return true;
                 }
-                const SkeletalMeshComponent* pUnit = castTo<SkeletalMeshComponent>( &component );
+                const SkeletalMeshComponent* pUnit = TypeCastUtil::castTo<SkeletalMeshComponent>( &component );
                 if ( pUnit == nullptr || mesh.hasSkin() == false )
                 {
                     for ( size_t vertex = 0; vertex < rests.size(); ++vertex )
@@ -238,7 +238,7 @@ namespace sw::editor
                 }
                 const MeshVertexAnimation*   pAnimation = pMesh->findVertexAnimation();
                 const bool                   bAnimated  = pAnimation != nullptr && pAnimation->isEmpty() == false;
-                const SkeletalMeshComponent* pUnit      = castTo<SkeletalMeshComponent>( &mesh );
+                const SkeletalMeshComponent* pUnit      = TypeCastUtil::castTo<SkeletalMeshComponent>( &mesh );
                 const bool                   bSkinned   = bAnimated == false && pUnit != nullptr && pMesh->hasSkin();
                 float3                       boxMin{};
                 float3                       boxMax{};
@@ -299,7 +299,7 @@ namespace sw::editor
                 const PickShape shape = ( pRow != nullptr ) ? pRow->_shape : PickShape::Box;
                 if ( shape == PickShape::Triangles )
                 {
-                    const MeshComponent* pMesh = castTo<MeshComponent>( &scene );
+                    const MeshComponent* pMesh = TypeCastUtil::castTo<MeshComponent>( &scene );
                     SW_ASSERT( pMesh != nullptr ); // 삼각형 줄은 메시 종류에만 둔다
                     return pMesh != nullptr && hitTestMeshTriangles( *pMesh, ray, maxDistance, vertexAnimationClock, outDistance );
                 }
@@ -331,7 +331,7 @@ namespace sw::editor
                 float32    fallbackT     = inoutBest._distance;
                 for ( Component* pComp : pObject->getComponents() )
                 {
-                    SceneComponent* pScene = castTo<SceneComponent>( pComp );
+                    SceneComponent* pScene = TypeCastUtil::castTo<SceneComponent>( pComp );
                     if ( pScene == nullptr || pScene->isActiveInHierarchy() == false )
                         continue;
                     float3  center{};

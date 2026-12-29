@@ -141,7 +141,7 @@ SW_TEST_CASE( WorldWidgetPickTest, RayThroughScreenPointPassesProjectedWorldPoin
 SW_TEST_CASE( WorldWidgetHitTest, MarkerCacheFollowsTreeChanges )
 {
     sw::UIScreen     screen( sw::UIScreenDef{}, sw::make_unique<sw::BoxPanel>() );
-    sw::PanelWidget* pRoot = sw::castTo<sw::PanelWidget>( screen.getTree().getRoot() );
+    sw::PanelWidget* pRoot = sw::TypeCastUtil::castTo<sw::PanelWidget>( screen.getTree().getRoot() );
     SW_REQUIRE_NOT_NULL( pRoot );
     sw::Widget*        pFirst   = pRoot->addChild( sw::make_unique<sw::BoxPanel>() );
     sw::Widget*        pSecond  = pRoot->addChild( sw::make_unique<sw::BoxPanel>() );

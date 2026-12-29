@@ -616,21 +616,21 @@ namespace sw::editor
     EditorIconLabel::EditorIconLabel( const utf8* pIcon, const utf8* pLabel )
         : _texts{}
     {
-        formatTruncated( _texts, constant::buffer::kMax256, "%#  %#", pIcon, pLabel );
+        formatstring( _texts, constant::buffer::kMax256, "%#  %#", pIcon, pLabel );
     }
 
     EditorIconLabel::EditorIconLabel( const utf8* pIcon, const utf8* pLabel, const utf8* pStableID )
         : _texts{}
     {
         // `###` 뒤는 ImGui ID 다. 잘리면 다른 위젯과 ID 가 겹친다.
-        if ( formatInto( _texts, constant::buffer::kMax256, "%#  %####%#", pIcon, pLabel, pStableID ).isTruncated() )
+        if ( formatstring( _texts, constant::buffer::kMax256, "%#  %####%#", pIcon, pLabel, pStableID ).isTruncated() )
             SW_LOW_LEVEL_FATAL( "icon label with stable ID '%s' does not fit %u bytes", pStableID, constant::buffer::kMax256 );
     }
 
     EditorIconLabel::EditorIconLabel( Plain, const utf8* pLabel, const utf8* pStableID )
         : _texts{}
     {
-        if ( formatInto( _texts, constant::buffer::kMax256, "%####%#", pLabel, pStableID ).isTruncated() )
+        if ( formatstring( _texts, constant::buffer::kMax256, "%####%#", pLabel, pStableID ).isTruncated() )
             SW_LOW_LEVEL_FATAL( "label with stable ID '%s' does not fit %u bytes", pStableID, constant::buffer::kMax256 );
     }
 

@@ -850,7 +850,7 @@ SW_TEST_CASE( PostgresEndToEndTest, WrongPasswordStopsStartup )
 
     test::OnlineRuntimeFixture fixture;
     string                     error;
-    error = test::describeError( PostgresEndToEndTestUtil::configure( fixture, server.getPort() ) );
+    error = test::TestRunner::describeError( PostgresEndToEndTestUtil::configure( fixture, server.getPort() ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "postgres connection failed" ) != string::npos );
     SW_EXPECT_EQUAL( 0, server.getAuthenticatedCount() );
@@ -862,7 +862,7 @@ SW_TEST_CASE( PostgresEndToEndTest, MissingSecretStopsStartup )
     SW_EXPECT_LOG( "Server.SecretNotSet" );
     test::OnlineRuntimeFixture fixture;
     string                     error;
-    error = test::describeError( PostgresEndToEndTestUtil::configure( fixture, 5432 ) );
+    error = test::TestRunner::describeError( PostgresEndToEndTestUtil::configure( fixture, 5432 ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.find( "main" ) != string::npos );
 }
@@ -887,7 +887,7 @@ SW_TEST_CASE( PostgresEndToEndTest, NewerBreakingDatabaseStopsStartup )
     }
     server.seedNewerMigration( 9999, true );
     test::OnlineRuntimeFixture fixture;
-    const string               error = test::describeError( PostgresEndToEndTestUtil::configure( fixture, server.getPort() ) );
+    const string               error = test::TestRunner::describeError( PostgresEndToEndTestUtil::configure( fixture, server.getPort() ) );
     SW_EXPECT_TRUE( error.find( "newer" ) != string::npos );
     SW_EXPECT_TRUE( server.getUnknownStatements().empty() );
 }

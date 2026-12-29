@@ -357,7 +357,7 @@ namespace sw::editor
         if ( bCheckpoint )
         {
             checkpoint._value = string( Internal::kTrueText );
-            retry._value      = string( getEnumName( QuestRetryPolicy::Checkpoint ) );
+            retry._value      = string( EnumNameCache::getEnumName( QuestRetryPolicy::Checkpoint ) );
         }
         attributes.push_back( std::move( checkpoint ) );
         if ( Internal::hasCheckpointExcept( row, { stage } ) == false )

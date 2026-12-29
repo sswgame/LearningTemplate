@@ -302,7 +302,7 @@ SW_TEST_CASE( TaskNodePoolTest, DetachWhileNodesAreReleasedConcurrentlyDeletesPo
     constexpr uint32 kThreadCount = 4;
     constexpr int32  kRounds      = 50;
     // 풀과 슬랩만 Task 태그로 잡아, 바퀴마다 그 태그의 살아 있는 할당 수가 제자리로 돌아오는지 본다. 남으면 누수, 모자라면 두 번 해제다.
-    MemoryProfiler* pMemory = test::findRunMemoryProfiler();
+    MemoryProfiler* pMemory = test::TestRunner::findRunMemoryProfiler();
     SW_REQUIRE_NOT_NULL( pMemory );
     const bool bWasTracking = pMemory->isTrackingEnabled();
     pMemory->setTrackingEnabled( true ); // 진단 구성이 아니면 꺼져 있다

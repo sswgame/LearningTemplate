@@ -123,7 +123,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, RenderedThumbnailSubjectFollowsTheType )
  */
 SW_TEST_CASE( BuiltinAssetTypesTest, ThumbnailImageComesFromTheColorSlotOfTheAsset )
 {
-    const AbsolutePath root  = sw::test::makeScratchPath( "thumbnail_image" );
+    const AbsolutePath root  = sw::test::TestRunner::makeScratchPath( "thumbnail_image" );
     const auto         write = [&root]( string_view assetID, string_view text )
     { SW_EXPECT_TRUE( FileUtil::writeFile( AssetPaths::joinContentPath( root, assetID ), text ).has_value() ); };
     write( "game/a/textures/rock_orm.dds", "dds" );

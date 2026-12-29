@@ -234,7 +234,7 @@ namespace sw
         {
             _errorReason = reason;
             // 연결 잠금을 쥔 채 불린다 — 연결 잠금을 잡는 곳마다 그 앞에 둔 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
-            SW_LOG_WARNING_ID( "Stream.ClosedForError", "Closing stream %# (%#): %#", _remote.toString().c_str(), _handle.getPacked(), getEnumName( reason ) );
+            SW_LOG_WARNING_ID( "Stream.ClosedForError", "Closing stream %# (%#): %#", _remote.toString().c_str(), _handle.getPacked(), EnumNameCache::getEnumName( reason ) );
         }
         endpoint._pTransport->close( _handle, StreamCloseMode::Abort );
     }

@@ -120,7 +120,7 @@ namespace sw
         {
             const string_view name( sample._material.c_str() );
             SW_LOG_ERROR_ONCE_FOR_ID( "Surface.TypeMissing", name, "Surface '%#' (%#) has no surface type in the surface types table - add one (footsteps and footprints skip it)",
-                                      sample._material.c_str(), getEnumName( sample._source ) );
+                                      sample._material.c_str(), EnumNameCache::getEnumName( sample._source ) );
             return false;
         }
         outSample = sample;

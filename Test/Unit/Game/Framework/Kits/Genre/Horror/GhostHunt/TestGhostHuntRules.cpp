@@ -67,8 +67,8 @@ namespace
     /** @brief `kGhostHuntXML` 을 읽습니다. 방의 불 · 문의 플래그 칸과 그래프 조건이 읽는 플래그를 먼저 선언한다. */
     bool loadGhostCatalog( GhostCatalog& catalog, const utf8* pSourceName )
     {
-        sw::test::declareTestFlags( { "lit.foyer", "lit.parlor" }, sw::FlagLifetime::Run ); // 팩 표와 같은 판 수명
-        sw::test::declareTestFlags( { "lit.hall", "doorParlor", "doorOpen" } );
+        sw::test::TestRunner::declareTestFlags( { "lit.foyer", "lit.parlor" }, sw::FlagLifetime::Run ); // 팩 표와 같은 판 수명
+        sw::test::TestRunner::declareTestFlags( { "lit.hall", "doorParlor", "doorOpen" } );
         return catalog.loadFromDetachedText( kGhostHuntXML, pSourceName );
     }
 
@@ -317,7 +317,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogEmptyRootFails )
 SW_TEST_CASE( GhostHuntTest, CatalogRefusesDuplicateRoom )
 {
     SW_EXPECT_LOG( "GameDataXML.DuplicateID" );
-    sw::test::declareTestFlags( { "first", "second" } );
+    sw::test::TestRunner::declareTestFlags( { "first", "second" } );
     GhostCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Room id="a" lightFlag="first"/><Room id="a" lightFlag="second"/></GhostHunt>)", "GhostHuntTest" ) );
     SW_EXPECT_TRUE( catalog.findRoom( "a" ) == nullptr ); // 전부 아니면 없음: 파일째 거절한다
@@ -330,7 +330,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesUndeclaredLightFlag )
 {
     SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
-    sw::test::declareTestFlags( { "ghostHuntTest.lit" } );
+    sw::test::TestRunner::declareTestFlags( { "ghostHuntTest.lit" } );
     GhostCatalog typo;
     SW_EXPECT_FALSE( typo.loadFromDetachedText( R"(<GhostHunt><Room id="a" lightFlag="ghostHuntTest.litt"/></GhostHunt>)", "GhostHuntTest" ) );
     SW_EXPECT_TRUE( typo.findRoom( "a" ) == nullptr );
@@ -390,7 +390,7 @@ SW_TEST_CASE( GhostHuntTest, CatalogRefusesUnknownElement )
 SW_TEST_CASE( GhostHuntTest, CatalogReportsRoomWithUnknownGhost )
 {
     SW_EXPECT_LOG( "XMLCatalog.UnknownReference" );
-    sw::test::declareTestFlags( { "f" } );
+    sw::test::TestRunner::declareTestFlags( { "f" } );
     GhostCatalog catalog;
     SW_EXPECT_FALSE( catalog.loadFromDetachedText( R"(<GhostHunt><Room id="a" ghosts="later,nobody" lightFlag="f"/><Ghost id="later"/></GhostHunt>)", "GhostHuntTest" ) );
     GhostCatalog clean;
@@ -838,7 +838,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, ClearingRoomLightsItAndGivesKey )
     _mansion->update( GameSeconds{ 0.01f } );
 
     SW_EXPECT_TRUE( _mansion->isRoomLit( "foyer" ) );
-    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "lit.foyer", sw::FlagLifetime::Run ) ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::TestRunner::declareTestFlag( "lit.foyer", sw::FlagLifetime::Run ) ) );
     SW_EXPECT_EQUAL( 1, _bag.getItemCount( "parlorKey" ) );
     SW_EXPECT_EQUAL( int64{ 10 }, _wallet.getBalance( "Souls" ) );
     SW_EXPECT_EQUAL( 1, countEvents( GhostMansionEventType::RoomLit ) );
@@ -1000,7 +1000,7 @@ SW_TEST_CASE_F( GhostHuntRulesTest, DoorsUseKeysAndFlags )
     SW_EXPECT_TRUE( _mansion->unlockDoor( "parlorDoor" ) == GhostDoorResult::AlreadyOpen );
 
     SW_EXPECT_TRUE( _mansion->unlockDoor( "openDoor" ) == GhostDoorResult::Opened );
-    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::declareTestFlag( "doorOpen" ) ) );
+    SW_EXPECT_TRUE( _flags.hasFlag( sw::test::TestRunner::declareTestFlag( "doorOpen" ) ) );
 }
 
 /**

@@ -42,7 +42,7 @@ namespace
 SW_TEST_CASE( AssetSourceLocatorTest, BesideFileThenStoreThenError )
 {
     using Util                   = AssetSourceLocatorTestUtil;
-    const AbsolutePath root      = sw::test::makeScratchPath( "sourcelocator" );
+    const AbsolutePath root      = sw::test::TestRunner::makeScratchPath( "sourcelocator" );
     const AbsolutePath storeRoot = root.join( "store" );
 
     const AbsolutePath beside = root.join( "Content/engine/raw/models/beside.glb" );
@@ -72,7 +72,7 @@ SW_TEST_CASE( AssetSourceLocatorTest, BesideFileThenStoreThenError )
 SW_TEST_CASE( AssetSourceLocatorTest, OnlyStoredSourcesWithoutAFileAreListed )
 {
     using Util              = AssetSourceLocatorTestUtil;
-    const AbsolutePath root = sw::test::makeScratchPath( "sourcelist" );
+    const AbsolutePath root = sw::test::TestRunner::makeScratchPath( "sourcelist" );
     Util::write( root.join( "beside.glb" ), "beside" );
     Util::write( AssetMeta::makePath( root.join( "beside.glb" ) ), AssetMeta::makeText( "beside.glb", AssetGUID::create() ) );
     Util::write( AssetMeta::makePath( root.join( "sub/stored.glb" ) ), Util::makeStoredMeta( "stored.glb" ) );

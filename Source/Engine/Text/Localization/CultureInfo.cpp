@@ -261,12 +261,12 @@ namespace sw
 
     const utf8* CultureInfo::getPluralKeyword( PluralCategory category )
     {
-        return category < PluralCategory::Count ? getEnumText( category ) : getEnumText( PluralCategory::Other );
+        return category < PluralCategory::Count ? EnumNameCache::getEnumText( category ) : EnumNameCache::getEnumText( PluralCategory::Other );
     }
 
     bool CultureInfo::tryParsePluralKeyword( string_view keyword, PluralCategory& outCategory )
     {
-        const optional<PluralCategory> category = tryParseEnumText<PluralCategory>( keyword );
+        const optional<PluralCategory> category = EnumNameCache::tryParseEnumText<PluralCategory>( keyword );
         if ( category.has_value() )
             outCategory = *category;
         return category.has_value();

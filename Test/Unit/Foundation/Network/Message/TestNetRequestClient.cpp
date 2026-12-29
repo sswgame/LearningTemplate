@@ -412,7 +412,7 @@ SW_TEST_CASE( NetRequestTest, ShutdownDoesNotRaceAResponseFromAnotherThread )
             (void)fixture._serverSide._server.respond( token, NetRequestStatus::Ok, nullptr, 0 ); // 꺼진 뒤면 false 다
         }
     } };
-    SW_REQUIRE_TRUE( test::waitUntil( [&bStarted]()
+    SW_REQUIRE_TRUE( test::TestRunner::waitUntil( [&bStarted]()
     { return bStarted.load(); } ) );
     fixture._serverSide._server.shutdown();
     responder.join();

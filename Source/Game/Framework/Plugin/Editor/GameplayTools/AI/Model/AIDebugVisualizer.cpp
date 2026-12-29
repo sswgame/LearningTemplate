@@ -144,7 +144,7 @@ namespace sw::editor
                     text._position = feet + float3{ 0.0f, kStateTextHeight, 0.0f };
                     text._statSlot = EditorVisualizerStatSlot::AIState;
                     fixed_string<constant::buffer::kMax256> label;
-                    formatTruncated( label, "%#\n%# / %#", pPawn->getOwner().getName().c_str(), pController->describeStateName().c_str(), getEnumName( pController->getMoveStatus() ) );
+                    formatstring( label, "%#\n%# / %#", pPawn->getOwner().getName().c_str(), pController->describeStateName().c_str(), EnumNameCache::getEnumName( pController->getMoveStatus() ) );
                     text._text = label.c_str();
                     outDrawList._texts.push_back( std::move( text ) );
                 } );

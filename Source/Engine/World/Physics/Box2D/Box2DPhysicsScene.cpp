@@ -961,7 +961,7 @@ namespace sw
         {
             const BodyRecord* pRecord = findBody( bodies[index] );
             if ( pRecord == nullptr )
-                reportFatalError( "Box2DPhysicsScene::readBodyStates: the body handle is not live (pass only moved bodies whose owner matched)" );
+                FatalFormat::reportFatalError( "Box2DPhysicsScene::readBodyStates: the body handle is not live (pass only moved bodies whose owner matched)" );
             const b2Transform   transform = b2Body_GetTransform( pRecord->_bodyID );
             PhysicsBodyState2D& state     = outStates[index];
             state._position               = Box2DUtil::toEngine( transform.p );

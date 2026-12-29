@@ -61,7 +61,7 @@ SW_TEST_CASE( FrameProfileReportTest, JSONRoundTrips )
     report._bMemoryBaseline = true;
     report._memoryTags.push_back( tag );
 
-    const AbsolutePath path = test::makeScratchPath( "report.profile.json" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "report.profile.json" );
     SW_REQUIRE_TRUE( report.saveToFile( path ) );
     string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );

@@ -44,7 +44,7 @@ namespace sw
             static bool parseValue( string_view text, bool& bOutValue ) { return StringUtil::tryParseBool( text, bOutValue ); }
             static bool parseValue( string_view text, GyroAimMode& outValue )
             {
-                const auto mode = tryParseEnum<GyroAimMode>( text );
+                const auto mode = EnumNameCache::tryParseEnum<GyroAimMode>( text );
                 outValue        = mode.value_or( GyroAimMode::Off );
                 return mode.has_value();
             }
@@ -68,7 +68,7 @@ namespace sw
             static string formatResolution( int32 width, int32 height )
             {
                 utf8 texts[constant::buffer::kMax32]{};
-                formatTruncated( texts, constant::buffer::kMax32, "%#x%#", width, height );
+                formatstring( texts, constant::buffer::kMax32, "%#x%#", width, height );
                 return string( texts );
             }
 

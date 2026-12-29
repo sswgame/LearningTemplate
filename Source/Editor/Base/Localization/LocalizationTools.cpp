@@ -153,8 +153,8 @@ namespace sw
                     if ( inoutSeenSet.insert( seenKey.toString() ).second == false )
                         continue;
                     fixed_string<constant::buffer::kMax512> warningText;
-                    formatTruncated( warningText, "possible user-facing text in <%# %#>: '%#' - add an assetRules line for it to the localization project (type \"Text\", or \"NotText\" if it is not translated)", pName,
-                                     attribute.getName(), value );
+                    formatstring( warningText, "possible user-facing text in <%# %#>: '%#' - add an assetRules line for it to the localization project (type \"Text\", or \"NotText\" if it is not translated)", pName,
+                                  attribute.getName(), value );
                     outWarnings.push_back( warningText.toString() );
                 }
                 for ( const XMLNode child : node.children() )
@@ -239,7 +239,7 @@ namespace sw
                 const expected<void> read = outMemory.loadFromFile( path );
                 if ( read.has_value() == false )
                 {
-                    inoutReport._issues.push_back( { path.str(), toString( read.error() ), LogLevel::Error } );
+                    inoutReport._issues.push_back( { path.str(), StringUtil::toString( read.error() ), LogLevel::Error } );
                     return false;
                 }
                 return true;
@@ -398,7 +398,7 @@ namespace sw
                 const expected<void> read = loadTranslation( path, culture, translation );
                 if ( read.has_value() == false )
                 {
-                    inoutResult._report._issues.push_back( { path.str(), toString( read.error() ), LogLevel::Error } );
+                    inoutResult._report._issues.push_back( { path.str(), StringUtil::toString( read.error() ), LogLevel::Error } );
                     return;
                 }
                 TranslationMemory memory;
@@ -802,7 +802,7 @@ namespace sw
         if ( document.parse( fileText, origin ) == false )
         {
             fixed_string<constant::buffer::kMax512> issueText;
-            formatTruncated( issueText, "XML cannot be parsed: %#", document.getLastError() );
+            formatstring( issueText, "XML cannot be parsed: %#", document.getLastError() );
             gatherer.addIssue( origin, issueText, LogLevel::Error );
             return;
         }

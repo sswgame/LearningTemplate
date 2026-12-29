@@ -43,9 +43,6 @@ namespace sw
         Count,
     };
 
-    /** @brief 감사 기록에 남는 등급 이름(`ENUMERATOR( Text )`)입니다. 등급이 아닌 값(`Count` 부터)은 `"unknown"` 입니다. */
-    SW_KIT_API const utf8* toString( AdminRole role );
-
     /**
      * @brief GM 명령 결과입니다. 와이어 값이므로 새 값은 끝에만 추가합니다.
      * @details 회수가 잔액보다 크면 `OnlineError::kInsufficientFunds`(환불 회수가 아니면 음수가 되지 않게 막는다), 상한을 넘으면 `kCapExceeded`,
@@ -330,5 +327,8 @@ namespace sw
         static bool isRoleAllowed( AdminRole role, AdminRole required ) { return required < AdminRole::Count && role >= required; }
         /** @brief 상태를 바꾸는 명령의 메모(처리 근거)로 받을 수 있으면 true 입니다(비지 않고 `kMaxMemoSize` 이하). */
         static bool isMemoValid( string_view memo ) { return memo.empty() == false && memo.size() <= static_cast<size_t>( kMaxMemoSize ); }
+
+        /** @brief 감사 기록에 남는 등급 이름(`ENUMERATOR( Text )`)입니다. 등급이 아닌 값(`Count` 부터)은 `"unknown"` 입니다. */
+        static const utf8* toString( AdminRole role );
     };
 } // namespace sw

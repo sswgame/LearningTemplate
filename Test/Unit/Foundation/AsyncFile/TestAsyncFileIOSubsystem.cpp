@@ -51,7 +51,7 @@ namespace
         {
             bytes[offset] = expectedByteAt( offset );
         }
-        sw::AbsolutePath path = sw::test::makeScratchPath( pName );
+        sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( pName );
         if ( sw::FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
             path = {};
         return path.str();
@@ -94,13 +94,13 @@ namespace
         void holdInCallback()
         {
             _bEntered.store( true );
-            (void)sw::test::waitUntil( [this]() { return _bOpen.load(); } );
+            (void)sw::test::TestRunner::waitUntil( [this]() { return _bOpen.load(); } );
         }
 
         /** @brief IO 스레드가 콜백에 들어올 때까지 기다립니다. */
         bool waitUntilHeld() const
         {
-            return sw::test::waitUntil( [this]() { return _bEntered.load(); } );
+            return sw::test::TestRunner::waitUntil( [this]() { return _bEntered.load(); } );
         }
     };
 
@@ -152,7 +152,7 @@ SW_TEST_CASE( AsyncFileIOTest, ReadsWholeFileAndPartialRange )
         SW_REQUIRE_TRUE( tail.waitFor( kReadWaitLimit ) );
         SW_REQUIRE_TRUE( empty.waitFor( kReadWaitLimit ) );
 
-        const utf8* pBackend = getEnumName( io.getBackendType() );
+        const utf8* pBackend = sw::EnumNameCache::getEnumName( io.getBackendType() );
         SW_EXPECT_TRUE_MSG( whole.getStatus() == sw::AsyncIOStatus::Succeeded, pBackend );
         SW_EXPECT_EQUAL( wholeResult._bytes.size(), static_cast<size_t>( kFileBytes ) );
         SW_EXPECT_TRUE_MSG( matchesFileRange( wholeResult._bytes, 0 ), pBackend );
@@ -185,7 +185,7 @@ SW_TEST_CASE( AsyncFileIOTest, CompletionTaskPriorityStaysOffHighQueue )
 SW_TEST_CASE( AsyncFileIOTest, MissingFileAndRangePastEndFail )
 {
     const sw::string       path    = writeTestFile( "short.bin", 4096 );
-    const sw::AbsolutePath missing = sw::test::makeScratchPath( "does_not_exist.bin" );
+    const sw::AbsolutePath missing = sw::test::TestRunner::makeScratchPath( "does_not_exist.bin" );
     SW_REQUIRE_FALSE( path.empty() );
 
     for ( const sw::AsyncIOBackendType type : kBackendTypes )
@@ -218,10 +218,10 @@ SW_TEST_CASE( AsyncFileIOTest, MissingFileAndRangePastEndFail )
         SW_EXPECT_TRUE( missingResult._status == sw::AsyncIOStatus::FileNotFound );
         SW_EXPECT_TRUE( missingResult._bytes.empty() );
         SW_EXPECT_EQUAL( callbackCount.load(), 1u );
-        SW_EXPECT_TRUE_MSG( crossingEnd.getStatus() == sw::AsyncIOStatus::OutOfRange, getEnumName( crossingEnd.getStatus() ) );
-        SW_EXPECT_TRUE_MSG( startPastEnd.getStatus() == sw::AsyncIOStatus::OutOfRange, getEnumName( startPastEnd.getStatus() ) );
+        SW_EXPECT_TRUE_MSG( crossingEnd.getStatus() == sw::AsyncIOStatus::OutOfRange, sw::EnumNameCache::getEnumName( crossingEnd.getStatus() ) );
+        SW_EXPECT_TRUE_MSG( startPastEnd.getStatus() == sw::AsyncIOStatus::OutOfRange, sw::EnumNameCache::getEnumName( startPastEnd.getStatus() ) );
         SW_EXPECT_TRUE( emptyPath.getStatus() == sw::AsyncIOStatus::FileNotFound );
-        SW_EXPECT_TRUE_MSG( hugeRange.getStatus() == sw::AsyncIOStatus::OutOfRange, getEnumName( hugeRange.getStatus() ) );
+        SW_EXPECT_TRUE_MSG( hugeRange.getStatus() == sw::AsyncIOStatus::OutOfRange, sw::EnumNameCache::getEnumName( hugeRange.getStatus() ) );
         io.shutdown();
     }
 }
@@ -268,7 +268,7 @@ SW_TEST_CASE( AsyncFileIOTest, BackloggedRequestsCompleteInPriorityOrder )
         SW_REQUIRE_EQUAL( log._tags.size(), size_t{ 5 } );
         for ( uint32 index = 0; index < 5; ++index )
         {
-            SW_EXPECT_TRUE_MSG( log._tags[index] == expectedArray[index], getEnumName( io.getBackendType() ) );
+            SW_EXPECT_TRUE_MSG( log._tags[index] == expectedArray[index], sw::EnumNameCache::getEnumName( io.getBackendType() ) );
         }
         for ( const sw::AsyncReadHandle& handle : handles )
         {
@@ -355,7 +355,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownCancelsBacklogAndRejectsLateRequests )
         // IO 스레드가 밀린 요청을 읽어 버려 옳은 구현이 졌다. 취소가 오지 않으면 시한 뒤에 열고 아래 단언이 진다.
         sw::thread opener( sw::ThreadTestAccess::getKey(), "TestWorker", [&filter, &backlog]()
         {
-            (void)sw::test::waitUntil( [&backlog]()
+            (void)sw::test::TestRunner::waitUntil( [&backlog]()
             { return backlog.isDone(); } );
             filter._bOpen.store( true );
         } );
@@ -363,7 +363,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownCancelsBacklogAndRejectsLateRequests )
         opener.join();
 
         SW_EXPECT_TRUE( backlog.isDone() );
-        SW_EXPECT_TRUE_MSG( backlog.getStatus() == sw::AsyncIOStatus::Canceled, getEnumName( backlog.getStatus() ) );
+        SW_EXPECT_TRUE_MSG( backlog.getStatus() == sw::AsyncIOStatus::Canceled, sw::EnumNameCache::getEnumName( backlog.getStatus() ) );
         sw::AsyncReadHandle late = io.read( sw::FileUtil::toDiskPath( path ), sw::ByteRange::whole(), sw::Priority::Normal );
         SW_EXPECT_TRUE( late.getStatus() == sw::AsyncIOStatus::ShutDown );
     }
@@ -378,16 +378,16 @@ SW_TEST_CASE( AsyncFileIOTest, BackendFailureFailsBacklogAndLateRequestsAtOnce )
 {
     sw::AsyncFileIOQueue                       queue{ sw::AsyncFileIODesc{} };
     const sw::shared_ptr<sw::AsyncReadRequest> backlog = sw::make_shared<sw::AsyncReadRequest>();
-    backlog->_path                                     = sw::test::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
+    backlog->_path                                     = sw::test::TestRunner::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
     SW_REQUIRE_TRUE( queue.push( backlog ) == sw::AsyncIOStatus::Pending );
 
     queue.stopForBackendFailure();
     const sw::AsyncReadHandle backlogHandle{ backlog };
     SW_EXPECT_TRUE( backlogHandle.isDone() );
-    SW_EXPECT_TRUE_MSG( backlogHandle.getStatus() == sw::AsyncIOStatus::ReadFailed, getEnumName( backlogHandle.getStatus() ) );
+    SW_EXPECT_TRUE_MSG( backlogHandle.getStatus() == sw::AsyncIOStatus::ReadFailed, sw::EnumNameCache::getEnumName( backlogHandle.getStatus() ) );
 
     const sw::shared_ptr<sw::AsyncReadRequest> late = sw::make_shared<sw::AsyncReadRequest>();
-    late->_path                                     = sw::test::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
+    late->_path                                     = sw::test::TestRunner::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
     SW_EXPECT_TRUE( queue.push( late ) == sw::AsyncIOStatus::ReadFailed );
     SW_EXPECT_EQUAL( 0u, queue.getOutstandingCount() );
 
@@ -496,7 +496,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyRangesOfOneOpenFile )
             } ) );
         }
         io.waitIdle();
-        SW_EXPECT_TRUE_MSG( okCount.load() == kRangeCount, getEnumName( io.getBackendType() ) );
+        SW_EXPECT_TRUE_MSG( okCount.load() == kRangeCount, sw::EnumNameCache::getEnumName( io.getBackendType() ) );
         io.shutdown();
     }
 
@@ -575,7 +575,7 @@ SW_TEST_CASE( AsyncFileIOTest, RequestWaitWakesOnItsOwnCompletionAndTimesOut )
             waiter.join();
         }
 
-        const utf8* pBackend = getEnumName( io.getBackendType() );
+        const utf8* pBackend = sw::EnumNameCache::getEnumName( io.getBackendType() );
         SW_EXPECT_TRUE_MSG( heldWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE_MSG( queuedWokenCount.load() == kWaiterCount, pBackend );
         SW_EXPECT_TRUE( held.getStatus() == sw::AsyncIOStatus::Succeeded );
@@ -638,7 +638,7 @@ SW_TEST_CASE( AsyncFileIOTest, ManyThreadsSubmitAndWaitOnTheirOwnRequests )
         }
         io.waitIdle();
 
-        SW_EXPECT_TRUE_MSG( okCount.load() == kThreadCount * kRequestPerThread, getEnumName( io.getBackendType() ) );
+        SW_EXPECT_TRUE_MSG( okCount.load() == kThreadCount * kRequestPerThread, sw::EnumNameCache::getEnumName( io.getBackendType() ) );
         SW_EXPECT_EQUAL( io.getOutstandingCount(), 0u );
         io.shutdown();
     }
@@ -709,7 +709,7 @@ SW_TEST_CASE( AsyncFileIOTest, TaskWorkerWaitingForItsReadDoesNotDeadlock )
         } ) );
         task.submit();
         // 메인은 돕지 않고 기다린다 — `waitAll` 은 기다리며 태스크를 도와 전달을 대신 돌려 교착을 가린다(워커가 모두 막힌 모양을 만든다).
-        SW_REQUIRE_TRUE( sw::test::waitUntil( [&bDone]()
+        SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&bDone]()
         { return bDone.load(); } ) );
         taskManager.waitAll( "TaskWorkerWaitingForItsReadDoesNotDeadlock" );
         SW_EXPECT_TRUE( bWaited.load() );
@@ -747,7 +747,7 @@ SW_TEST_CASE( AsyncFileIOTest, ShutdownWhileAnotherThreadSubmitsKeepsTheQueueAli
                 submitCount.fetch_add( 1 );
             }
         } );
-        SW_REQUIRE_TRUE( sw::test::waitUntil( [&submitCount]()
+        SW_REQUIRE_TRUE( sw::test::TestRunner::waitUntil( [&submitCount]()
         { return submitCount.load() >= 16; } ) );
         io.shutdown();
         bStop.store( true );
@@ -804,7 +804,7 @@ SW_TEST_CASE( AsyncFileIOTest, AbandonedOperationKeepsItsBufferForTheOS )
     sw::AsyncFileIOQueue                      queue{ sw::AsyncFileIODesc{} };
     sw::AsyncReadOperationList<FakeOperation> operations{ queue };
     const sw::shared_ptr<sw::AsyncReadRequest> pRequest = sw::make_shared<sw::AsyncReadRequest>();
-    pRequest->_path                                     = sw::test::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
+    pRequest->_path                                     = sw::test::TestRunner::makeScratchPath( "never-read.bin" ); // 읽지 않는 자리다
     SW_REQUIRE_TRUE( queue.push( pRequest ) == sw::AsyncIOStatus::Pending );
     SW_REQUIRE_TRUE( queue.tryPop() == pRequest );
     pRequest->_result._bytes.resize( 64 );
@@ -815,7 +815,7 @@ SW_TEST_CASE( AsyncFileIOTest, AbandonedOperationKeepsItsBufferForTheOS )
     const sw::AsyncReadHandle handle{ pRequest };
     SW_EXPECT_TRUE( operations.empty() );
     SW_EXPECT_TRUE( handle.isDone() );
-    SW_EXPECT_TRUE_MSG( handle.getStatus() == sw::AsyncIOStatus::ReadFailed, getEnumName( handle.getStatus() ) );
+    SW_EXPECT_TRUE_MSG( handle.getStatus() == sw::AsyncIOStatus::ReadFailed, sw::EnumNameCache::getEnumName( handle.getStatus() ) );
     SW_EXPECT_TRUE( owned->_abandonedBytes.data() == pOSBuffer );
     pOSBuffer[63] = 0x5A;
     SW_EXPECT_EQUAL( 0u, queue.getOutstandingCount() );

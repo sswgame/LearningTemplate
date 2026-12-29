@@ -33,7 +33,6 @@ namespace sw
     {
         struct ShaderCookerInternal
         {
-            static constexpr uint32 kPermutationHashHexDigits = 16; ///< 바이너리 이름에 적는 퍼뮤테이션 해시 자릿수 — 64 비트를 다 적는다
         };
 
     } // namespace
@@ -98,7 +97,7 @@ namespace sw
 
         // 해시 64 비트를 다 적는다(16 자리) — 32 비트로 자르면 같은 (폴더, 스템, 스테이지) 안의 변형끼리 이름이 겹칠 확률이 올라가고, 겹치면 틀린 셰이더가 조용히 실린다.
         if ( permutationHash != 0 )
-            basePart.appendFormat( "_%#", Fmt( permutationHash, Format( ShaderCookerInternal::kPermutationHashHexDigits, Format::Padding::Zero ).hex() ) );
+            basePart.appendFormat( "_%016x", permutationHash );
 
         basePart.append( ext );
         return basePart.toString();
@@ -145,7 +144,7 @@ namespace sw
         const RHIBackendInfo* const pInfo = RHIBackendInfoTable::find( format );
         if ( pInfo != nullptr )
             return pInfo->_pShaderFolder;
-        reportFatalError( "ShaderCooker::getSubfolderForFormat: unknown shader target format %#", static_cast<uint32>( format ) );
+        FatalFormat::reportFatalError( "ShaderCooker::getSubfolderForFormat: unknown shader target format %#", static_cast<uint32>( format ) );
     }
 
     string_view ShaderCooker::getExtensionForFormat( RHIBackend format )
@@ -153,7 +152,7 @@ namespace sw
         const ShaderTargetFormatInfo* const pInfo = ShaderTargetFormatTable::find( format );
         if ( pInfo != nullptr )
             return pInfo->_pExtension;
-        reportFatalError( "ShaderCooker::getExtensionForFormat: unknown shader target format %#", static_cast<uint32>( format ) );
+        FatalFormat::reportFatalError( "ShaderCooker::getExtensionForFormat: unknown shader target format %#", static_cast<uint32>( format ) );
     }
 
     optional<RHIBackend> ShaderCooker::findFormatForSubfolder( string_view subfolder )

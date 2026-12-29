@@ -118,7 +118,7 @@ namespace
             SW_REQUIRE_TRUE( collectPreprocessorText( assetPath, visitedList, preprocessorText ) );
             const string_view                       name = getDefineName( define );
             fixed_string<constant::buffer::kMax512> message;
-            formatTruncated( message, "%# define '%#' is not tested by any #if in %# or its includes", owner, name, assetPath );
+            formatstring( message, "%# define '%#' is not tested by any #if in %# or its includes", owner, name, assetPath );
             SW_EXPECT_TRUE_MSG( containsToken( preprocessorText, name ), message );
         }
     };
@@ -237,15 +237,15 @@ SW_TEST_CASE( RenderPassTypeInfoTest, ReadableRolesComeFromTheContract )
     SW_EXPECT_EQUAL( RenderPassTypeInfo::kAnyRoleMask, RenderPassTypeInfo::find( "Shadow" ).getReadableRoleMask() ); // 계약 없는 메시 패스는 보지 않는다
 
     EngineTextureRole role = EngineTextureRole::Invalid;
-    SW_EXPECT_TRUE( tryParseRoleIndexVariable( "g_SceneDepthIndex", role ) );
+    SW_EXPECT_TRUE( RenderPassInputSignature::tryParseRoleIndexVariable( "g_SceneDepthIndex", role ) );
     SW_EXPECT_TRUE( role == EngineTextureRole::SceneDepth );
-    SW_EXPECT_FALSE( tryParseRoleIndexVariable( "g_PlasmaIndex", role ) );
-    SW_EXPECT_FALSE( tryParseRoleIndexVariable( "SceneDepthIndex", role ) );
+    SW_EXPECT_FALSE( RenderPassInputSignature::tryParseRoleIndexVariable( "g_PlasmaIndex", role ) );
+    SW_EXPECT_FALSE( RenderPassInputSignature::tryParseRoleIndexVariable( "SceneDepthIndex", role ) );
     // 프레임이 스스로 거는 칸(노출 · 그레이딩 LUT)은 첨부 역할이 아니다. 받으면 톤맵 셰이더의 g_AutoExposureIndex 가 계약 밖 읽기로 쿠킹 오류가 된다.
-    SW_EXPECT_FALSE( tryParseRoleIndexVariable( "g_AutoExposureIndex", role ) );
-    SW_EXPECT_FALSE( tryParseAttachmentRole( "ColorGradingLUT", role ) );
-    SW_EXPECT_FALSE( tryParseAttachmentRole( "Invalid", role ) );
-    SW_EXPECT_TRUE( string_view{ getEngineTextureRoleName( EngineTextureRole::Invalid ) } == "Invalid" );
+    SW_EXPECT_FALSE( RenderPassInputSignature::tryParseRoleIndexVariable( "g_AutoExposureIndex", role ) );
+    SW_EXPECT_FALSE( RenderPassInputSignature::tryParseAttachmentRole( "ColorGradingLUT", role ) );
+    SW_EXPECT_FALSE( RenderPassInputSignature::tryParseAttachmentRole( "Invalid", role ) );
+    SW_EXPECT_TRUE( string_view{ RenderPassInputSignature::getEngineTextureRoleName( EngineTextureRole::Invalid ) } == "Invalid" );
 }
 
 /**
@@ -276,7 +276,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, DepthPrepassDrawsShapeChangingMaterialsWit
 /**
  * @brief [RenderPassTypeInfoTest] 어느 메시 패스도 후처리 영역 머티리얼을 그리지 않고, 투명에는 디더 변형이 없다
  * @details 고정한 머티리얼의 PSO 미리 만들기가 쿠커와 다르게 답해 아무도 그리지 않고 굽지도 않는 변형을 찾았다(배포에서는 셰이더 없음 오류).
- *          변이: `MaterialPassFilter::shouldDraw` 의 후처리 줄을 빼면 패스 단언이, `supportsFadeDither` 가 늘 참이면 끝 단언이 진다.
+ *          변이: `MaterialPassFilter::shouldDraw` 의 후처리 줄을 빼면 패스 단언이, `RenderState::supportsFadeDither` 가 늘 참이면 끝 단언이 진다.
  */
 SW_TEST_CASE( RenderPassTypeInfoTest, NoMeshPassDrawsPostProcessMaterials )
 {
@@ -285,8 +285,8 @@ SW_TEST_CASE( RenderPassTypeInfoTest, NoMeshPassDrawsPostProcessMaterials )
     {
         SW_EXPECT_FALSE( info.getDefaultMaterialFilter().shouldDraw( &postProcesses ) );
     }
-    SW_EXPECT_TRUE( supportsFadeDither( BlendMode::Opaque ) );
-    SW_EXPECT_FALSE( supportsFadeDither( BlendMode::Transparent ) );
+    SW_EXPECT_TRUE( RenderState::supportsFadeDither( BlendMode::Opaque ) );
+    SW_EXPECT_FALSE( RenderState::supportsFadeDither( BlendMode::Transparent ) );
 }
 
 /**
@@ -442,7 +442,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PassAndViewModeDefinesAreReadByTheirShader
         if ( info._pShaderDefine == nullptr )
             continue;
         ++viewModeDefineCount;
-        Internal::expectDefineUsed( "engine/shaders/binding/binding_output.hlsli", info._pShaderDefine, getEnumName( renderViewMode ) );
+        Internal::expectDefineUsed( "engine/shaders/binding/binding_output.hlsli", info._pShaderDefine, EnumNameCache::getEnumName( renderViewMode ) );
     }
     SW_EXPECT_TRUE( viewModeDefineCount > 10u );
 }
@@ -492,7 +492,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, PipelinePassDefinesAreReadBySomeShader )
                         bRead = bRead || Internal::containsToken( text, name );
                     }
                     fixed_string<constant::buffer::kMax512> message;
-                    formatTruncated( message, "%# pass '%#': no shader source reads the define '%#' - it only duplicates the variants this pass draws", id, pass._name.c_str(), name );
+                    formatstring( message, "%# pass '%#': no shader source reads the define '%#' - it only duplicates the variants this pass draws", id, pass._name.c_str(), name );
                     SW_EXPECT_TRUE_MSG( bRead, message );
                 }
             }
@@ -654,7 +654,7 @@ SW_TEST_CASE( RenderPassTypeInfoTest, MaterialTagsNeverReachTheShader )
                 if ( bCondition && trimmed.find( kMaterialTagPrefix ) != string_view::npos )
                 {
                     fixed_string<constant::buffer::kMax512> message;
-                    formatTruncated( message, "%# tests a material tag in '%#' - tags never reach the shader, name a define the shader reads without the %# prefix", shaderFile.str(), trimmed,
+                    formatstring( message, "%# tests a material tag in '%#' - tags never reach the shader, name a define the shader reads without the %# prefix", shaderFile.str(), trimmed,
                                      kMaterialTagPrefix );
                     SW_EXPECT_TRUE_MSG( false, message );
                 }

@@ -130,7 +130,6 @@ namespace sw
             /** @brief 초당 킬로비트(`NetConnectionStats::_sentBandwidth`)를 초당 바이트로 바꾸는 배수입니다(1000 / 8). */
             static constexpr float32 kBytesPerKilobit = 125.0f;
             /** @brief 와이어 버전(32 비트)을 적는 16 진 자릿수입니다. */
-            static constexpr int32 kWireVersionHexDigits = 8;
 
             /** @brief 붙은 연결들의 수치를 합칩니다(수 · 바이트는 합, 손실 · RTT 는 가장 큰 값). `net.stats` 와 `net.emulation stats` 가 같은 합을 쓴다. */
             static NetStatsReport sumConnectionStats( const ShardedNetPeers& peers )
@@ -571,8 +570,8 @@ namespace sw
     {
         // 게임 콘텐츠 없이 붙는 도구(부하 봇)는 섞을 값을 계산할 수 없어 이 줄의 값을 받는다. 핸드셰이크에 드러나는 값이라 비밀이 아니다. 스크립트가 아래 줄을 기다린 뒤 읽으므로 먼저 남긴다.
         StringBuilder<constant::buffer::kMax64> wireVersion;
-        wireVersion.appendFormat( "{\"%#\":\"%#\"}", NetWireVersionLineKey::kWireVersion,
-                                  Fmt( params._hostSettings._wireVersion, Format( NetSessionSubsystemInternal::kWireVersionHexDigits, Format::Padding::Zero ).hex() ) );
+        wireVersion.appendFormat( "{\"%#\":\"%08x\"}", NetWireVersionLineKey::kWireVersion,
+                                  params._hostSettings._wireVersion );
         SW_LOG_INFO_ID( "NetSessionSubsystem.ListenWireVersion", "%#", wireVersion.c_str() );
         if ( params._shardCount == 1 )
             SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionListeningUDP", "Net session listening on UDP port %#", _state._listenPort );
@@ -685,7 +684,7 @@ namespace sw
             shard->_host.disconnectAll();
         }
         if ( _state._role != NetSessionRole::None )
-            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClosed", "Net session closed (%#)", getEnumName( _state._role ) );
+            SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClosed", "Net session closed (%#)", EnumNameCache::getEnumName( _state._role ) );
         _providerRetiring.reset();
         _routerSubscription.reset();
         if ( _state._role != NetSessionRole::None )
@@ -753,17 +752,17 @@ namespace sw
                 }
                 else
                 {
-                    SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClientDisconnected", "Net session client %# disconnected (%#, %# connected)", event._connectionID, getEnumName( event._reason ), _peers.getConnectedCount() );
+                    SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClientDisconnected", "Net session client %# disconnected (%#, %# connected)", event._connectionID, EnumNameCache::getEnumName( event._reason ), _peers.getConnectedCount() );
                 }
             }
             else if ( event._type == NetEndpointEvent::Type::Disconnected && phase == EventPhase::Running )
             {
-                SW_LOG_WARNING_ID( SW_LOG_ID_NET_SESSION_LOST_SERVER, "Net session lost the server %# (%#)", _state._serverAddress.toString(), getEnumName( event._reason ) );
+                SW_LOG_WARNING_ID( SW_LOG_ID_NET_SESSION_LOST_SERVER, "Net session lost the server %# (%#)", _state._serverAddress.toString(), EnumNameCache::getEnumName( event._reason ) );
             }
             else if ( event._type == NetEndpointEvent::Type::Disconnected )
             {
                 // 세션은 엔진 수명이라 종료의 끝에서 닫힌다 — 같이 끝나는 서버(에디터 netplay.stop)가 먼저 나간 끊김이 여기서 읽힌다. 이상이 아니다.
-                SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClosingAfter", "Net session closing after the server %# left (%#)", _state._serverAddress.toString(), getEnumName( event._reason ) );
+                SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClosingAfter", "Net session closing after the server %# left (%#)", _state._serverAddress.toString(), EnumNameCache::getEnumName( event._reason ) );
             }
         }
     }
@@ -810,7 +809,7 @@ namespace sw
             if ( reason == NetDisconnectReason::None )
                 continue;
             const vector<MetricLabel> labels{
-                shardLabels.front(), MetricLabel{ "reason", getEnumName( reason ) }
+                shardLabels.front(), MetricLabel{ "reason", EnumNameCache::getEnumName( reason ) }
             };
             metrics._disconnectCounters[reason] = _pMetricRegistry->registerCounter( "net_disconnects_total", "Game UDP connections closed, by reason", labels );
         }
@@ -1089,7 +1088,7 @@ namespace sw
         {
             shard->_host.disconnectAll();
         }
-        SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionDisconnectedPeers", "Net session disconnected its peers on request (%#)", getEnumName( _state._role ) );
+        SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionDisconnectedPeers", "Net session disconnected its peers on request (%#)", EnumNameCache::getEnumName( _state._role ) );
     }
 
     bool NetSessionSubsystem::reconnect()
@@ -1229,7 +1228,7 @@ namespace sw
         // 시간 초과는 다시 시도한다 — 같이 띄운 서버가 아직 기동 중일 수 있다(멀티 프로세스 재생 · 느린 Debug 기동). 거절 · 판 불일치는 다시 해도 같다.
         const bool bRetry = result._reason == NetDisconnectReason::Timeout;
         if ( _state._bConnectFailureReported == SW_FALSE || bRetry == false )
-            SW_LOG_WARNING_ID( "NetSessionSubsystem.NetSessionCouldNot5", "Net session could not connect to %# (%#)%#", _state._serverAddress.toString(), getEnumName( result._reason ), bRetry ? " - retrying" : "" );
+            SW_LOG_WARNING_ID( "NetSessionSubsystem.NetSessionCouldNot5", "Net session could not connect to %# (%#)%#", _state._serverAddress.toString(), EnumNameCache::getEnumName( result._reason ), bRetry ? " - retrying" : "" );
         _state._bConnectFailureReported = SW_TRUE;
         if ( bRetry )
         {

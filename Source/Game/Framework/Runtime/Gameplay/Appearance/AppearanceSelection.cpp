@@ -242,7 +242,7 @@ namespace sw
                 entry._fallbackItem  = fallback;
                 entry._reason        = reason;
                 outReport._slotFallbacks.push_back( entry );
-                SW_LOG_WARNING_ID( "AppearanceSelection.AppearanceSlotUsing", "Appearance slot '%#': '%#' %# - using '%#'", slot.c_str(), requested.c_str(), getEnumName( reason ), fallback.c_str() );
+                SW_LOG_WARNING_ID( "AppearanceSelection.AppearanceSlotUsing", "Appearance slot '%#': '%#' %# - using '%#'", slot.c_str(), requested.c_str(), EnumNameCache::getEnumName( reason ), fallback.c_str() );
             }
 
             static void addDropped( AppearanceSelectionReport& outReport, const hashed_string& name )

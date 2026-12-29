@@ -120,7 +120,7 @@ namespace sw
         const QuestStartResult offer  = bFresh ? log.evaluateStart( _questID, 0 ) : QuestStartResult::Ok;
         if ( offer == QuestStartResult::Ok )
             return true;
-        SW_LOG_ERROR_ID( "HarborRunner.QuestRefused", "항구 심부름 '%#': 퀘스트 '%#' 를 받을 수 없다(%#) - 퀘스트 데이터를 확인한다", getOwnerName().c_str(), _questID.c_str(), getEnumName( offer ) );
+        SW_LOG_ERROR_ID( "HarborRunner.QuestRefused", "항구 심부름 '%#': 퀘스트 '%#' 를 받을 수 없다(%#) - 퀘스트 데이터를 확인한다", getOwnerName().c_str(), _questID.c_str(), EnumNameCache::getEnumName( offer ) );
         return false;
     }
 

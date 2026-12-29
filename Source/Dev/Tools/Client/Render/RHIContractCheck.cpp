@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Rendering/Graphics/RHI/Command/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/Command/RHITextureParameter.h"
 #include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/Pipeline/RHIPipelineStateDesc.h"
@@ -51,7 +52,7 @@ namespace sw
 
             /// @brief 폭 64 를 넘는 칸이다 — 칸 표 · 백엔드의 네이티브 그림자가 정수 하나에 묶여 있으면 걸리지 않는다.
             static constexpr EngineTextureRole kRole = EngineTextureRole::WaterRipple;
-            static_assert( shaderslot::emulated::getSlot( kRole ) >= std::numeric_limits<uint64>::digits, "검사할 역할은 64 번째 뒤의 칸이어야 한다" );
+            static_assert( RHITextureParameter( kRole ).getEmulatedRegister() >= std::numeric_limits<uint64>::digits, "검사할 역할은 64 번째 뒤의 칸이어야 한다" );
 
             /** @brief 폭 @p width 인 한 줄 렌더 타깃의 서술입니다(RGBA8). */
             static RHITextureDesc makeTargetDesc( uint32 width = kTargetWidth )

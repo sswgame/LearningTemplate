@@ -179,7 +179,7 @@ namespace sw
             // 도로는 끌어서 깐다. 이미 도로인 타일은 조용히 넘어간다.
             const CityPlaceResult result = director.submitPlaceRoad( _cursorTile );
             if ( result == CityPlaceResult::NotEnoughMoney || result == CityPlaceResult::BadTerrain )
-                SW_LOG_INFO_ID( "City.CannotLayRoad", "[City] cannot lay road at (%#, %#): %#", _cursorTile._x, _cursorTile._y, getEnumName( result ) );
+                SW_LOG_INFO_ID( "City.CannotLayRoad", "[City] cannot lay road at (%#, %#): %#", _cursorTile._x, _cursorTile._y, EnumNameCache::getEnumName( result ) );
             return;
         }
         const CityPlaceResult result = director.submitPlaceBuilding( pDef->_id, _cursorTile );
@@ -189,7 +189,7 @@ namespace sw
             (void)GameSound::postEvent( _builtSound );
             return;
         }
-        SW_LOG_INFO_ID( "City.CannotBuild", "[City] cannot build %# at (%#, %#): %#", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y, getEnumName( result ) );
+        SW_LOG_INFO_ID( "City.CannotBuild", "[City] cannot build %# at (%#, %#): %#", pDef->_name.c_str(), _cursorTile._x, _cursorTile._y, EnumNameCache::getEnumName( result ) );
         (void)GameSound::postEvent( _blockedSound );
     }
 

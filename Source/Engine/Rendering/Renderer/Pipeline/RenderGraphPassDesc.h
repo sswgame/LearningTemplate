@@ -122,7 +122,7 @@ namespace sw
         PROPERTY( Required, InheritKey )
         hashed_string _input;
 
-        /// 이 패스에서 걸 역할 이름입니다(`tryParseAttachmentRole` 이 아는 글).
+        /// 이 패스에서 걸 역할 이름입니다(`RenderPassInputSignature::tryParseAttachmentRole` 이 아는 글).
         PROPERTY( Required )
         string _role;
     };
@@ -199,7 +199,7 @@ namespace sw
         RHIRenderPassStoreOp _storeOp{ RHIRenderPassStoreOp::Store };
 
         /**
-         * @brief 이 첨부가 패스에 바인딩될 때의 역할입니다(`tryParseAttachmentRole` 이 아는 `EngineTextureRole` 이름). 모든 첨부가 적고, 가공 중간 색(톤맵 · 블룸 단계)은 `SourceColor` 다.
+         * @brief 이 첨부가 패스에 바인딩될 때의 역할입니다(`RenderPassInputSignature::tryParseAttachmentRole` 이 아는 `EngineTextureRole` 이름). 모든 첨부가 적고, 가공 중간 색(톤맵 · 블룸 단계)은 `SourceColor` 다.
          * @details 역할을 이름 · 포맷으로 짐작하면 첨부 이름을 바꿀 때 입력 계약이 말없이 깨진다(역할을 적지 않은 깊이는 장면 깊이로 걸렸다).
          *          언리얼 RDG 는 패스 파라미터 구조체의 멤버로, 유니티 RenderGraph 는 셰이더 프로퍼티 이름으로 텍스처를 바인딩해 텍스처 이름이 바인딩을 정하지 않는다.
          *          여기서는 첨부가 역할을 선언하고 이름은 파이프라인이 짓는다. 로드가 `_resolvedRole` 로 한 번 푼다.

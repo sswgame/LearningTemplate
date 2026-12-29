@@ -224,7 +224,7 @@ namespace sw
             const expected<void> appended = inoutEntry._expr.appendCall( pName, arguments, bNegate );
             if ( appended.has_value() )
                 return;
-            context.addError( "Schedule.ConditionInvalid", "'%#' has an invalid %# condition: %#", ownerName, getEnumText( inoutEntry._clause ), appended.error() );
+            context.addError( "Schedule.ConditionInvalid", "'%#' has an invalid %# condition: %#", ownerName, EnumNameCache::getEnumText( inoutEntry._clause ), appended.error() );
             bValid = false;
         };
         const auto addCall = [&]( ScheduleConditionClause clause, const utf8* pName, const vector<string_view>& arguments )
@@ -279,7 +279,7 @@ namespace sw
         phaseNames.reserve( params._phases.size() );
         for ( const DayPhase phase : params._phases )
         {
-            phaseNames.push_back( getEnumName( phase ) );
+            phaseNames.push_back( EnumNameCache::getEnumName( phase ) );
         }
         addCall( ScheduleConditionClause::Phase, "phase", phaseNames );
 

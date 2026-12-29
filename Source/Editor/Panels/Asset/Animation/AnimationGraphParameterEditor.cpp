@@ -49,7 +49,7 @@ namespace sw::editor
         for ( const AnimationParameterType type : AnimationGraphParameterEditorInternal::kTypes )
         {
             fixed_string<constant::buffer::kMax32> label;
-            formatTruncated( label, "Add %#", getEnumName( type ) );
+            formatstring( label, "Add %#", EnumNameCache::getEnumName( type ) );
             const EditorButtonDesc addDesc{ EditorButtonType::SmallText, label.c_str() };
             const bool             bAdd = type != AnimationParameterType::Float ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
             if ( bAdd )
@@ -57,7 +57,7 @@ namespace sw::editor
                 AnimationGraphEditModel::addParameter( inoutGraph, recorder, type );
                 bEdited = true;
             }
-            EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", getEnumName( type ) );
+            EditorAutomationTags::recordFormat( "animationGraph.parameter.add.%#", EnumNameCache::getEnumName( type ) );
         }
         if ( inoutGraph._parameters.empty() )
         {
@@ -95,16 +95,16 @@ namespace sw::editor
                 EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.name", static_cast<uint64>( index ) );
 
                 ImGui::TableNextColumn();
-                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##type", getEnumName( entry._type ) ) )
+                if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##type", EnumNameCache::getEnumName( entry._type ) ) )
                 {
                     for ( const AnimationParameterType type : AnimationGraphParameterEditorInternal::kTypes )
                     {
-                        if ( EditorWidgets::drawSelectable( { getEnumName( type ), type == entry._type } ) && type != entry._type )
+                        if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ), type == entry._type } ) && type != entry._type )
                         {
                             AnimationGraphEditModel::setParameterType( inoutGraph, recorder, entry._name, type );
                             bEdited = true;
                         }
-                        EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.type.%#", static_cast<uint64>( index ), getEnumName( type ) );
+                        EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.type.%#", static_cast<uint64>( index ), EnumNameCache::getEnumName( type ) );
                     }
                 }
                 EditorAutomationTags::recordFormat( "animationGraph.parameter.%#.type", static_cast<uint64>( index ) );
@@ -180,7 +180,7 @@ namespace sw::editor
         if ( inoutName.empty() )
             formatstring( preview, "(none)" );
         else
-            formatTruncated( preview, bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
+            formatstring( preview, bDeclared ? "%#" : "%# (undeclared)", inoutName.c_str() );
 
         bool bChanged = false;
         EditorWidth::fill().applyToNextItem();
@@ -213,7 +213,7 @@ namespace sw::editor
         if ( bAnyListed == false )
         {
             fixed_string<constant::buffer::kMax128> hint;
-            formatTruncated( hint, "No %# parameter. Add one in the Parameters tab.", getEnumName( type ) );
+            formatstring( hint, "No %# parameter. Add one in the Parameters tab.", EnumNameCache::getEnumName( type ) );
             EditorWidgets::drawEmptyHint( hint.c_str() );
         }
         return bChanged;

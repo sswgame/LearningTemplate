@@ -29,6 +29,16 @@ namespace sw::editor
         return std::move( target->_path );
     }
 
+    void UndoAssetRef::writeUndoArgument( Archive& archive ) const
+    {
+        UndoStep::writeUndoArgument( archive, _text );
+    }
+
+    bool UndoAssetRef::readUndoArgument( Archive& archive )
+    {
+        return UndoStep::readUndoArgument( archive, _text );
+    }
+
     namespace
     {
         struct UndoStepInternal

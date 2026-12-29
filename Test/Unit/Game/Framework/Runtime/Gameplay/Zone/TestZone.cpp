@@ -743,7 +743,7 @@ SW_TEST_CASE( ZoneTest, SurfaceStampModuleChecksTheStamp )
 /** @brief [ZoneTest] 배치 덮어쓰기 — 이름으로 칸 하나만 고치고, 빼고, 더한다. 없는 이름을 빼면 오류다 */
 SW_TEST_CASE( ZoneTest, PlacementOverridesModulesByName )
 {
-    test::declareTestFlags( { "sunk" } );
+    test::TestRunner::declareTestFlags( { "sunk" } );
     ZoneProfile preset;
     preset._modules.push_back( ZoneFixture::makeModule( "sink", "Action", {
                                                                               {      "on",                "Stay"},

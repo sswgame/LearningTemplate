@@ -32,7 +32,7 @@ namespace sw::editor
             /** @brief 보간의 파일 이름입니다(`makeFloatCurve` 가 읽는 철자 — 리플렉션 열거자 이름). */
             [[nodiscard]] static string getInterpolationName( CurveInterpolation interpolation )
             {
-                return string{ getEnumName( interpolation ) };
+                return string{ EnumNameCache::getEnumName( interpolation ) };
             }
 
             /**
@@ -173,7 +173,7 @@ namespace sw::editor
                     if ( interpolationIndex.has_value() )
                         key._interpolation = keyElement._attributes[*interpolationIndex]._value;
                     // 빈 칸만 키의 기본 보간이다. 모르는 이름(오타)은 기본 보간으로 읽지 않고 틀린 키로 둔다.
-                    const bool bInterpolation = key._interpolation.empty() || tryParseEnum<CurveInterpolation>( key._interpolation ).has_value();
+                    const bool bInterpolation = key._interpolation.empty() || EnumNameCache::tryParseEnum<CurveInterpolation>( key._interpolation ).has_value();
                     key._bValid               = bTime && bValue && bInterpolation;
                     outKeys.push_back( std::move( key ) );
                 }
@@ -278,7 +278,7 @@ namespace sw::editor
             converted._time  = key._time;
             converted._value = key._value;
             // 쓰기(`applyEditedCurve`)와 같은 리플렉션 열거자 이름으로 읽는다. 칸이 없으면 키의 기본 보간이다(모르는 이름은 읽을 때 틀린 키로 걸렀다).
-            if ( const optional<CurveInterpolation> interpolation = tryParseEnum<CurveInterpolation>( key._interpolation ) )
+            if ( const optional<CurveInterpolation> interpolation = EnumNameCache::tryParseEnum<CurveInterpolation>( key._interpolation ) )
                 converted._interpolation = *interpolation;
             result._keys.push_back( converted );
         }

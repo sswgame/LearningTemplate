@@ -18,7 +18,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( AssetHotReloadContentTest, ContentHashDetectsASave )
 {
-    const AbsolutePath path = test::makeScratchPath( "fire.data.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "fire.data.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<VFXEffectDef />" ).has_value() );
     uint64 hash = 0;
     SW_EXPECT_TRUE( AssetHotReloadSubsystem::updateContentHash( path, hash ) );
@@ -35,13 +35,13 @@ SW_TEST_CASE( AssetHotReloadContentTest, ContentHashDetectsASave )
     SW_EXPECT_FALSE( AssetHotReloadSubsystem::updateContentHash( path, hash ) );
 
     // 없는 파일의 해시는 0(못 읽음)이다 — 스트림 해시(ContentHash::computeFileStream)는 크기를 조용히 물어 로그 없이 NotFound 값을 돌려준다.
-    SW_EXPECT_FALSE( AssetHotReloadSubsystem::updateContentHash( test::makeScratchPath( "missing.data.xml" ), hash ) );
+    SW_EXPECT_FALSE( AssetHotReloadSubsystem::updateContentHash( test::TestRunner::makeScratchPath( "missing.data.xml" ), hash ) );
 }
 
 /** @brief [AssetHotReloadContentTest] 읽지 못한 파일은 감시 번호를 소비하지 않는다 — 소비하면 같은 저장을 다시 보지 않아 다음 변경까지 자동 갱신이 멈춘다 */
 SW_TEST_CASE( AssetHotReloadContentTest, UnreadableFileKeepsTheChangeSerial )
 {
-    const AbsolutePath path = test::makeScratchPath( "writing.data.xml" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "writing.data.xml" );
     (void)FileUtil::removeFile( path );
     uint64 seenSerial = 0;
     uint64 hash       = 0;

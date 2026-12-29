@@ -750,11 +750,11 @@ namespace sw::editor
         {
             EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxis" ), SW_LOCKEY( "EditorAnimationGraph", "PoseNodeMirrorAxisTip" ) );
             EditorWidth::fill().applyToNextItem();
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##poseMirrorAxis", getEnumName( *shown._mirrorAxis ) ) )
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( "##poseMirrorAxis", EnumNameCache::getEnumName( *shown._mirrorAxis ) ) )
             {
                 for ( const CoordinateAxis axis : { CoordinateAxis::X, CoordinateAxis::Y, CoordinateAxis::Z } )
                 {
-                    if ( EditorWidgets::drawSelectable( { getEnumName( axis ), axis == shown._mirrorAxis } ) && axis != shown._mirrorAxis )
+                    if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( axis ), axis == shown._mirrorAxis } ) && axis != shown._mirrorAxis )
                     {
                         edit()._mirrorAxis = axis;
                         bEdited            = true;
@@ -868,8 +868,8 @@ namespace sw::editor
                 const GraphNode* const                  pFrom = VectorUtil::findBy<&GraphNode::_id>( _graph._nodes, link._fromNode );
                 const GraphNode* const                  pTo   = VectorUtil::findBy<&GraphNode::_id>( _graph._nodes, link._toNode );
                 fixed_string<constant::buffer::kMax128> label;
-                formatTruncated( label, "%# -> %#%#", pFrom != nullptr ? pFrom->_name.c_str() : "?", pTo != nullptr ? pTo->_name.c_str() : "?",
-                                 link._condition != AnimationConditionType::None ? "  [if]" : "" );
+                formatstring( label, "%# -> %#%#", pFrom != nullptr ? pFrom->_name.c_str() : "?", pTo != nullptr ? pTo->_name.c_str() : "?",
+                              link._condition != AnimationConditionType::None ? "  [if]" : "" );
                 const ScopedEditorID idScope( static_cast<int32>( link._id ) );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
                 {
@@ -914,7 +914,7 @@ namespace sw::editor
                 return "(on finish)";
             if ( choice == kTriggerChoice )
                 return "Trigger";
-            return getEnumName( static_cast<CompareOp>( choice - 1 ) );
+            return EnumNameCache::getEnumName( static_cast<CompareOp>( choice - 1 ) );
         };
         const int32 choiceIndex = pLink->_condition == AnimationConditionType::None    ? 0
                                 : pLink->_condition == AnimationConditionType::Trigger ? kTriggerChoice

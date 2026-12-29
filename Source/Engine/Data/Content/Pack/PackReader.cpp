@@ -219,7 +219,7 @@ namespace sw
         lock.unlock(); // 잠금은 잎이다 — 안내 로그는 놓은 뒤에 쓴다
 #if defined( SW_DO_CHECKS )
         SW_LOG_INFO_ID( "PackReader.OpenedPackFilesCompression", "Opened pack %# (Files: %# | Compression: %# | Encryption: %#)", packFilePath.str(), fileCount,
-                        getEnumName( compression ), getEnumName( encryption ) );
+                        EnumNameCache::getEnumName( compression ), EnumNameCache::getEnumName( encryption ) );
 #endif
 
         return true;
@@ -526,9 +526,9 @@ namespace sw
             const uint32 computedCRC = plan._bVerifyCRC ? Hash::compute<HashAlgorithm::CRC32>( pRaw, rawSize ) : expectedCRC;
             if ( computedCRC != expectedCRC )
             {
-                SW_LOG_ERROR_ID( "PackReader.CRC32ChecksumMismatchPack", "CRC32 checksum mismatch in block %# of pack %# (computed 0x%# vs expected 0x%#)",
-                                 static_cast<uint64>( plan._firstBlockIndex + ordinal ), packPath, Fmt( computedCRC, Format( 8, Format::Padding::Zero ).hex() ),
-                                 Fmt( expectedCRC, Format( 8, Format::Padding::Zero ).hex() ) );
+                SW_LOG_ERROR_ID( "PackReader.CRC32ChecksumMismatchPack", "CRC32 checksum mismatch in block %# of pack %# (computed 0x%08x vs expected 0x%08x)",
+                                 static_cast<uint64>( plan._firstBlockIndex + ordinal ), packPath, computedCRC,
+                                 expectedCRC );
                 outBytes.clear();
                 return false;
             }
@@ -607,7 +607,7 @@ namespace sw
             if ( result.hasSucceeded() )
                 bSuccess = decodeStoredBytes( completion._plan, completion._file.getPath(), result._bytes, bytes );
             else if ( result._status != AsyncIOStatus::Canceled )
-                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", completion._file.getPath(), getEnumName( result._status ), completion._plan._storedOffset );
+                SW_LOG_ERROR_ID( "PackReader.ReadErrorPackOffset", "Read error in pack %# (%# at offset %#)", completion._file.getPath(), EnumNameCache::getEnumName( result._status ), completion._plan._storedOffset );
             if ( completion._onComplete.isBound() )
                 completion._onComplete( bSuccess, bytes );
         } ) );

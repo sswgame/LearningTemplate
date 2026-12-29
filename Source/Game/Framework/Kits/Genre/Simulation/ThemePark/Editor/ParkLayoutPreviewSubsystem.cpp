@@ -90,7 +90,7 @@ namespace sw::editor
         }
         if ( paths.has_value() == false )
         {
-            _layoutPath = toString( paths.error() );
+            _layoutPath = StringUtil::toString( paths.error() );
             if ( _bWarned == false )
                 SW_LOG_ERROR_ID( "ParkLayoutPreviewSubsystem.ParkLayoutPreviewNo", "The park layout preview has no path in pack '%#': %#", packRoot.c_str(), _layoutPath.c_str() );
             _bWarned = SW_TRUE;

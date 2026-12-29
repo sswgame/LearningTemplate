@@ -46,8 +46,8 @@ namespace sw::editor
         const float32                          lineHeight = ImGui::GetTextLineHeight();
         const float32                          padding    = EditorDebugHUDViewInternal::kPadding.toScreen();
         fixed_string<constant::buffer::kMax64> viewLine;
-        formatstring( viewLine, "%# x %#", Fmt( static_cast<float64>( canvasSize._x ), Format().precision( 0 ) ),
-                      Fmt( static_cast<float64>( canvasSize._y ), Format().precision( 0 ) ) );
+        formatstring( viewLine, "%.0f x %.0f", static_cast<float64>( canvasSize._x ),
+                      static_cast<float64>( canvasSize._y ) );
         float32 labelWidth = ImGui::CalcTextSize( "view" ).x;
         float32 valueWidth = ImGui::CalcTextSize( viewLine.c_str() ).x;
         float32 height     = lineHeight;

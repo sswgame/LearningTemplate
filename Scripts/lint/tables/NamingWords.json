@@ -8995,28 +8995,26 @@
       "hint": "줄임말은 풀어 쓴다(previous) — 모두 풀었다. 어디서도 받지 않는다(낱말 통일 줄임말)"
     },
     "fmt": {
-      "paths": [
-        "Source/Core/String/FormatString.h"
-      ],
-      "hint": "줄임말은 풀어 쓴다(format) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
+      "paths": [],
+      "hint": "줄임말은 풀어 쓴다(format) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로가 든 파일만(낱말 통일 줄임말)"
     },
     "msg": {
       "paths": [
         "Test/Framework/TestCaseRegistration.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(message) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(message) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로가 든 파일만(낱말 통일 줄임말)"
     },
     "src": {
       "paths": [
         "Source/Engine/Rendering/Graphics/Core/RenderState.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(source) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(source) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로가 든 파일만(낱말 통일 줄임말)"
     },
     "dst": {
       "paths": [
         "Source/Engine/Rendering/Graphics/Core/RenderState.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(destination) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(destination) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로가 든 파일만(낱말 통일 줄임말)"
     },
     "len": {
       "paths": [],
@@ -9028,7 +9026,7 @@
     },
     "pos": {
       "paths": [],
-      "hint": "줄임말은 풀어 쓴다(position) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(position) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로가 든 파일만(낱말 통일 줄임말)"
     },
     "val": {
       "paths": [],
@@ -9038,7 +9036,7 @@
       "paths": [
         "Source/Engine/UI/Accessibility/Linux/ATSPIAccessibilityBridge.cpp"
       ],
-      "hint": "줄임말은 풀어 쓴다(argument) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(argument) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로가 든 파일만(낱말 통일 줄임말)"
     },
     "idx": {
       "paths": [],
@@ -9057,7 +9055,7 @@
         "Source/Core/Memory/Memory.h",
         "Source/Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
       ],
-      "hint": "줄임말은 풀어 쓴다(pointer) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
+      "hint": "줄임말은 풀어 쓴다(pointer) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로가 든 파일만(낱말 통일 줄임말)"
     },
     "obj": {
       "paths": [],

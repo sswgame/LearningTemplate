@@ -241,7 +241,7 @@ SW_TEST_CASE( DialogueGraphTest, XMLRoundTripAndLoadFromFileAgree )
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( parsed._nodes[1]._choices.size() ) );
     SW_EXPECT_TRUE( parsed.findChoiceNextNodeID( 2, 0 ) == 3 );
 
-    const AbsolutePath filePath = test::makeScratchPath( "graph.dialogue.xml" );
+    const AbsolutePath filePath = test::TestRunner::makeScratchPath( "graph.dialogue.xml" );
     SW_EXPECT_TRUE( source.saveToFile( filePath ) );
 
     DialogueGraphAsset loaded;

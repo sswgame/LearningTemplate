@@ -47,7 +47,7 @@ namespace sw
         [[nodiscard]] bool tryComputeTotal( int32 count, int64& outTotal ) const;
     };
 
-    /** @brief 구매 하나의 끝입니다. 로그 · 감시 값의 이름은 `getEnumName`, 상점 화면의 상태 줄은 `DisplayName` 입니다. */
+    /** @brief 구매 하나의 끝입니다. 로그 · 감시 값의 이름은 `EnumNameCache::getEnumName`, 상점 화면의 상태 줄은 `DisplayName` 입니다. */
     ENUM()
     enum class ShopPurchaseStatus : uint8
     {

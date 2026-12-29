@@ -42,7 +42,7 @@ SW_TEST_CASE( StateHashReportLineTest, ALineRoundTripsInsideALogLine )
 
     SW_EXPECT_FALSE( StateHashHistorySubsystem::tryParseReportLine( "net stats only", parsedList ) );
     fixed_string<constant::buffer::kMax64> badLine;
-    formatTruncated( badLine, "%# 12:zz,13:ff", StateHashHistorySubsystem::kReportLinePrefix );
+    formatstring( badLine, "%# 12:zz,13:ff", StateHashHistorySubsystem::kReportLinePrefix );
     SW_EXPECT_FALSE( StateHashHistorySubsystem::tryParseReportLine( badLine, parsedList ) );
     SW_EXPECT_TRUE( parsedList.empty() );
 }
@@ -173,10 +173,10 @@ SW_TEST_CASE( StateHashReportLineTest, AnObjectLineRoundTripsAwkwardNamesInsideA
 
     SW_EXPECT_FALSE( GameObjectHash::tryParseObjectReportLine( "no prefix 1 2", tick, parsedList ) );
     fixed_string<constant::buffer::kMax64> badLine;
-    formatTruncated( badLine, "%# 5 zz:Door", GameObjectHash::kObjectReportLinePrefix );
+    formatstring( badLine, "%# 5 zz:Door", GameObjectHash::kObjectReportLinePrefix );
     SW_EXPECT_FALSE( GameObjectHash::tryParseObjectReportLine( badLine, tick, parsedList ) );
     fixed_string<constant::buffer::kMax64> badNameLine;
-    formatTruncated( badNameLine, "%# 5 00000000000000aa:Do%%2", GameObjectHash::kObjectReportLinePrefix );
+    formatstring( badNameLine, "%# 5 00000000000000aa:Do%%2", GameObjectHash::kObjectReportLinePrefix );
     SW_EXPECT_FALSE( GameObjectHash::tryParseObjectReportLine( badNameLine, tick, parsedList ) );
     SW_EXPECT_TRUE( parsedList.empty() );
 }

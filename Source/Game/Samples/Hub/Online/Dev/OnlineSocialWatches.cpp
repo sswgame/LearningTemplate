@@ -86,7 +86,7 @@ namespace sw
             template <typename TResult>
             static void setStoreResult( uint16 errorCode, TResult result )
             {
-                s_billing._result = errorCode != OnlineError::kOk ? OnlineError::getName( errorCode ) : getEnumName( result );
+                s_billing._result = errorCode != OnlineError::kOk ? OnlineError::getName( errorCode ) : EnumNameCache::getEnumName( result );
             }
 
             static void onStoreReport( const StorePurchaseReport& report ) { setStoreResult( report._result._errorCode, report._result._result ); }
@@ -376,7 +376,7 @@ namespace sw
                 else if ( bRemoveMember && arguments.size() == 3 )
                 {
                     int32                      memberIndex = 0;
-                    const optional<KickReason> reason      = tryParseEnum<KickReason>( arguments[2] );
+                    const optional<KickReason> reason      = EnumNameCache::tryParseEnum<KickReason>( arguments[2] );
                     if ( reason.has_value() == false || DevCommandRegistrySubsystem::readIntArgument( arguments[1], 0, PartyLobbyLimit::kMaxLobbySize - 1, memberIndex ) == false )
                         return DevCommandFailure::invalidArguments();
                     if ( pFlow->requestKickMember( *pSession, memberIndex, *reason, verb == "vote" ) == false )

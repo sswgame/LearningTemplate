@@ -411,7 +411,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, FileRoundTripKeepsTheSeries )
     Util::addFrame( *pProfiler, history, slot, 1 );
     Util::addFrame( *pProfiler, history, slot, 2 );
 
-    const AbsolutePath path = test::makeScratchPath( "SwProfilerRoundTrip.txt" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "SwProfilerRoundTrip.txt" );
     SW_REQUIRE_TRUE( history.saveToFile( path ) );
     ProfilerScopeHistory loaded;
     SW_REQUIRE_TRUE( loaded.loadFromFile( path ) );
@@ -444,9 +444,9 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, BadFilesAreRefused )
     ProfilerScopeHistory               history( 4 );
     Util::addFrame( *pProfiler, history, slot, 1 );
 
-    const AbsolutePath path = test::makeScratchPath( "SwProfilerBad.txt" );
+    const AbsolutePath path = test::TestRunner::makeScratchPath( "SwProfilerBad.txt" );
     SW_EXPECT_LOG( "File.NotFound" );
-    SW_EXPECT_FALSE( history.loadFromFile( test::makeScratchPath( "SwProfilerNoSuchFile.txt" ) ) );
+    SW_EXPECT_FALSE( history.loadFromFile( test::TestRunner::makeScratchPath( "SwProfilerNoSuchFile.txt" ) ) );
     const utf8* const badArray[] = {
         "NotACapture\nwindow 2\ncaptured 1\n",                         // 머리
         "SWProfilerCapture 0\nwindow 0\ncaptured 1\n",                 // 창 0
@@ -471,7 +471,7 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, CapturingAfterALoadStartsANewRecording )
 {
     unique_ptr<FrameProfilerSubsystem> pProfiler = Util::makeProfiler();
     const uint32                       slot      = pProfiler->registerScope( "Live" );
-    const AbsolutePath                 path      = test::makeScratchPath( "SwProfilerResume.txt" );
+    const AbsolutePath                 path      = test::TestRunner::makeScratchPath( "SwProfilerResume.txt" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( path, "SWProfilerCapture 0\nwindow 3\ncaptured 3\n0\tOldRun\t7.0,7.0,7.0\n" ).has_value() );
     ProfilerScopeHistory history( 3 );
     SW_REQUIRE_TRUE( history.loadFromFile( path ) );

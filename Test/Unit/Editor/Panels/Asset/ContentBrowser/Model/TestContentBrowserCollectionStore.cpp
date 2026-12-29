@@ -133,7 +133,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, AssetsAreReferencedByGUID )
  */
 SW_TEST_CASE( ContentBrowserCollectionStoreTest, PartlyReadFileIsNotOverwritten )
 {
-    const AbsolutePath root   = test::makeScratchPath( "CollectionsUnread" );
+    const AbsolutePath root   = test::TestRunner::makeScratchPath( "CollectionsUnread" );
     const AbsolutePath local  = root.join( "local.txt" );
     const AbsolutePath shared = root.join( "shared.txt" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );
@@ -162,7 +162,7 @@ SW_TEST_CASE( ContentBrowserCollectionStoreTest, PartlyReadFileIsNotOverwritten 
  */
 SW_TEST_CASE( ContentBrowserCollectionStoreTest, OutsideChangesAreMergedOrRefused )
 {
-    const AbsolutePath root   = test::makeScratchPath( "CollectionsOutside" );
+    const AbsolutePath root   = test::TestRunner::makeScratchPath( "CollectionsOutside" );
     const AbsolutePath local  = root.join( "local.txt" );
     const AbsolutePath shared = root.join( "shared.txt" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( root ).has_value() );

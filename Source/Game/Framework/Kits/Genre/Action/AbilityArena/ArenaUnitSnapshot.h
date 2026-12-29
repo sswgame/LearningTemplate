@@ -44,12 +44,6 @@ namespace sw
 #undef SW_ARENA_UNIT_TYPE_OBJECT_NAME
     };
 
-    /** @brief 웨이브의 적인지 여부입니다(처치 수 · 웨이브 끝 · 적끼리 밀기가 센다). */
-    constexpr bool isArenaEnemyType( ArenaUnitType type )
-    {
-        return type == ArenaUnitType::Grunt || type == ArenaUnitType::Caster;
-    }
-
     /** @brief 이번 프레임의 유닛 하나입니다. 디렉터가 `PrePhysics` 에서 기록하고 다른 그룹이 읽습니다. */
     struct ArenaUnitSnapshot
     {
@@ -59,5 +53,11 @@ namespace sw
         int32            _team{ kNoTeam }; ///< 팀 태그에서 읽은 팀 번호. 적대는 `TeamAttitudeInfo::isHostileTeam` 으로 판정한다
         ArenaUnitType    _type{ ArenaUnitType::Grunt };
         uint8            _bAlive{ SW_FALSE }; ///< 쓰러지지 않았다(Dead 태그 없음).
+
+        /** @brief 웨이브의 적인지 여부입니다(처치 수 · 웨이브 끝 · 적끼리 밀기가 센다). */
+        static constexpr bool isArenaEnemyType( ArenaUnitType type )
+        {
+            return type == ArenaUnitType::Grunt || type == ArenaUnitType::Caster;
+        }
     };
 } // namespace sw

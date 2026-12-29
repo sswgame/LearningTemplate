@@ -151,11 +151,5 @@ namespace sw
         Count,
     };
 
-    // 열거형은 멤버를 가질 수 없어 이름 읽기는 열거형 옆 자유 함수다(Godot find_keycode). 이름 쓰기는 getEnumName 이다.
-
-    /** @brief 이름(열거자 철자 그대로)의 Key 입니다. 모르는 이름이거나 엔진 서비스가 없으면 `Key::Unknown` 입니다. */
-    SW_API Key findKeyByName( string_view name );
-
-    /** @brief 이름의 MouseButton 입니다. 모르는 이름이거나 엔진 서비스가 없으면 비어 있습니다. */
-    SW_API optional<MouseButton> findMouseButtonByName( string_view name );
+    // 이름 읽기는 `InputKeyTable::findKeyByName` · `InputKeyTable::findMouseButtonByName`, 이름 쓰기는 `EnumNameCache::getEnumName` 이다.
 } // namespace sw

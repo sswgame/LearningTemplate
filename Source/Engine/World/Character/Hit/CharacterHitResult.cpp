@@ -213,13 +213,13 @@ namespace sw
         }
         for ( const Component* pComponent : target.getComponents() )
         {
-            const RigidBodyComponent* pBody3D = castTo<RigidBodyComponent>( pComponent );
+            const RigidBodyComponent* pBody3D = TypeCastUtil::castTo<RigidBodyComponent>( pComponent );
             if ( pBody3D != nullptr && pBody3D->getBodyHandle() == body )
             {
                 CharacterHitResultInternal::applyHitZone( pBody3D->getHitZone(), inoutHit );
                 return;
             }
-            const RigidBody2DComponent* pBody2D = castTo<RigidBody2DComponent>( pComponent );
+            const RigidBody2DComponent* pBody2D = TypeCastUtil::castTo<RigidBody2DComponent>( pComponent );
             if ( pBody2D != nullptr && pBody2D->getBodyHandle() == body )
             {
                 CharacterHitResultInternal::applyHitZone( pBody2D->getHitZone(), inoutHit );

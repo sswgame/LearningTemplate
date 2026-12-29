@@ -9,7 +9,7 @@
 
 namespace sw
 {
-    /** @brief 회선 조건을 적용할 방향입니다. 대상 프로세스에서 본 방향이다 — 클라이언트의 Up 은 클라이언트 → 서버입니다. 글(`getEnumText`)이 명령의 낱말입니다. */
+    /** @brief 회선 조건을 적용할 방향입니다. 대상 프로세스에서 본 방향이다 — 클라이언트의 Up 은 클라이언트 → 서버입니다. 글(`EnumNameCache::getEnumText`)이 명령의 낱말입니다. */
     ENUM()
     enum class NetEmulationDirection : uint8
     {

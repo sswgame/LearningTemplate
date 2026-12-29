@@ -52,9 +52,9 @@ namespace sw
                 const size_t                            valueCount = item.getCustomization().getCount();
                 fixed_string<constant::buffer::kMax256> text;
                 if ( valueCount == 0 )
-                    formatTruncated( text, "%#", item._itemID.c_str() );
+                    formatstring( text, "%#", item._itemID.c_str() );
                 else
-                    formatTruncated( text, "%# +%#", item._itemID.c_str(), static_cast<uint32>( valueCount ) );
+                    formatstring( text, "%# +%#", item._itemID.c_str(), static_cast<uint32>( valueCount ) );
                 outValue.setText( text.view() );
                 return true;
             }

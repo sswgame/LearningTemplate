@@ -360,7 +360,7 @@ namespace sw
     struct SW_API TypeInfo
     {
         /**
-         * @brief 루트부터 자기까지의 이름(정규 이름의 intern 인덱스) 을 깊이 순서로 적은 조상 테이블과 자기 깊이입니다. 맨 앞 멤버다 — `castTo` 가
+         * @brief 루트부터 자기까지의 이름(정규 이름의 intern 인덱스) 을 깊이 순서로 적은 조상 테이블과 자기 깊이입니다. 맨 앞 멤버다 — `TypeCastUtil::castTo` 가
          *        이 타입을 전방 선언만 보고 그 주소에서 읽는다(`TypeCastHeader::of`, TypeInfo.cpp 의 `static_assert` 가 지킨다).
          * @details 캐스트의 핫패스는 이 테이블만 본다. `테이블[pTarget 의 깊이] == pTarget 의 이름` 이면 파생 관계다.
          *          포인터가 아니라 이름을 비교하므로, 레지스트리 밖 사본(테스트 목이 손으로 만든 `StaticType()`)도 이름이 같으면 같은 타입으로 본다.

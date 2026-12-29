@@ -127,7 +127,7 @@ namespace sw::editor
         vector<int32>         elements;
         for ( const Internal::TimingTypeRow& typeRow : Internal::getTimingTypeRows() )
         {
-            collectChildren( parsed.getRootIndex(), getEnumName( typeRow._type ), elements );
+            collectChildren( parsed.getRootIndex(), EnumNameCache::getEnumName( typeRow._type ), elements );
             const string beatName = typeRow._pFindBeatAttribute();
             for ( const int32 element : elements )
             {
@@ -262,7 +262,7 @@ namespace sw::editor
         attributes.push_back( makeNumber( pTypeRow->_pFindBeatAttribute(), beat ) );
         if ( pTypeRow->_pFindValueAttribute != nullptr )
             attributes.push_back( makeNumber( pTypeRow->_pFindValueAttribute(), pTypeRow->_pComputeValue( _runtime, beat ) ) );
-        if ( addElement( getDocument().getParsed().getRootIndex(), getEnumName( type ), attributes ) == false )
+        if ( addElement( getDocument().getParsed().getRootIndex(), EnumNameCache::getEnumName( type ), attributes ) == false )
             return nullopt;
         // 행을 다시 지었다 — 새 표지는 그 종류의 마지막 원소다
         for ( uint32 timing = static_cast<uint32>( _timings.size() ); timing > 0; --timing )

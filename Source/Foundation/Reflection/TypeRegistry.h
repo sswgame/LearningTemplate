@@ -121,17 +121,17 @@ namespace sw
         template <typename T>
         const TypeInfo* findType() const
         {
-            return findType( typeFullyQualifiedName<T>() );
+            return findType( ReflectTypeName::typeFullyQualifiedName<T>() );
         }
 
-        /** @brief 컴파일러가 만든 enum 정규 이름(`typeFullyQualifiedName<E>()`)으로 찾고, 없으면 마지막 이름(leaf)으로 찾습니다. 없으면 nullptr 입니다. */
+        /** @brief 컴파일러가 만든 enum 정규 이름(`ReflectTypeName::typeFullyQualifiedName<E>()`)으로 찾고, 없으면 마지막 이름(leaf)으로 찾습니다. 없으면 nullptr 입니다. */
         const EnumInfo* findEnumByTypeFullyQualifiedName( const hashed_string& fullyQualifiedName ) const;
 
         /** @brief 템플릿 enum 타입 E의 EnumInfo를 조회합니다. */
         template <typename E>
         const EnumInfo* findEnum() const
         {
-            return findEnumByTypeFullyQualifiedName( typeFullyQualifiedName<E>() );
+            return findEnumByTypeFullyQualifiedName( ReflectTypeName::typeFullyQualifiedName<E>() );
         }
 
         /** @brief 지금까지 상속 캐시를 다시 지은 타입 수의 누계입니다(`relinkAffectedLocked`, 계측 — `engine::ModuleRegistrationUtil::registerModuleTypes` 가 모듈마다 차이를 남긴다). */
@@ -173,7 +173,7 @@ namespace sw
         hashed_string findWireTypeNameByHash( uint32 nameHash ) const;
 
     private:
-        // 형식으로 묻는 조회(`getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType`)는 받는 인자에 문맥이 없어 묶인 표를 스스로 찾는다. 그 형식만 친구이고,
+        // 형식으로 묻는 조회(`EnumNameCache::getEnumName( value )` · `T::StaticType()` · `TypeInfo::getParentType`)는 받는 인자에 문맥이 없어 묶인 표를 스스로 찾는다. 그 형식만 친구이고,
         // 나머지 코드는 `EngineScopeUtil` · `GameInstanceSubsystem` · `EditorSubsystem` 의 `getSubsystem<TypeRegistry>()` 나 인자로 받는다.
         friend struct EnumNameCache;
         friend struct PropertyInfo;

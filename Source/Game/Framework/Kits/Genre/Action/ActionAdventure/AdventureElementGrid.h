@@ -53,7 +53,7 @@ namespace sw
         AdventureMaterial _material{ AdventureMaterial::Grass };
     };
 
-    /** @brief 화학 알림 종류입니다. 표(`ElementGrid`)의 알림 이름은 열거자 이름과 같다(`getEnumName` · `tryParseEnum`). */
+    /** @brief 화학 알림 종류입니다. 표(`ElementGrid`)의 알림 이름은 열거자 이름과 같다(`EnumNameCache::getEnumName` · `EnumNameCache::tryParseEnum`). */
     ENUM()
     enum class AdventureElementEventType : uint8
     {

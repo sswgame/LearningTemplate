@@ -16,8 +16,7 @@ namespace sw
 {
     namespace
     {
-        constexpr uint8  kScopeCount       = static_cast<uint8>( ModuleSubsystemScope::Count ); ///< 범위 열거자 수
-        constexpr uint32 kBuildIDHexDigits = sizeof( uint64 ) * 2;                              ///< 빌드 id 글의 16진 자리 수
+        constexpr uint8 kScopeCount = static_cast<uint8>( ModuleSubsystemScope::Count ); ///< 범위 열거자 수
     } // namespace
 
     // 엔진이 공용 범위에 손으로 세운다(`Engine::initialize`). 칸만 등록해 게임 · 에디터 모듈 범위에도 건다.
@@ -86,7 +85,7 @@ namespace sw
         if ( buildID.has_value() == false )
             return string{};
         StringBuilder<constant::buffer::kMax32> text;
-        text.appendFormat( "%#", Fmt( *buildID, Format().hex().width( kBuildIDHexDigits ).zeroPad() ) );
+        text.appendFormat( "%016x", *buildID );
         return text.toString();
     }
 

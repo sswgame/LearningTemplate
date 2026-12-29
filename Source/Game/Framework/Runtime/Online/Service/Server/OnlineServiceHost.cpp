@@ -328,7 +328,7 @@ namespace sw
             if ( reason == StreamCloseReason::None )
                 continue; // 닫힘 사유가 아니다
             const vector<MetricLabel> labels{
-                MetricLabel{ "reason", getEnumName( reason ) }
+                MetricLabel{ "reason", EnumNameCache::getEnumName( reason ) }
             };
             _streamMetrics._disconnectCounters[reason] = registry.registerCounter( "service_stream_disconnects_total", "Service stream connections closed, by reason", labels );
         }
@@ -821,7 +821,7 @@ namespace sw
         _responseBytes.clear();
         ByteOrderCodec::appendUint16( _responseBytes, type ); // 종류 u16 리틀 엔디언(오류 코드와 같은 모양)
         _responseBytes.insert( _responseBytes.end(), body.getBytes().begin(), body.getBytes().begin() + body.getByteCount() );
-        return isQueued( _endpoint.sendMessage( connection, _responseBytes.data(), static_cast<int32>( _responseBytes.size() ) ) );
+        return IStreamTransport::isQueued( _endpoint.sendMessage( connection, _responseBytes.data(), static_cast<int32>( _responseBytes.size() ) ) );
     }
 
     void OnlineServiceHost::dispatchServerBusMessage( const ServerBus& bus, const ServerBusMessage& message )

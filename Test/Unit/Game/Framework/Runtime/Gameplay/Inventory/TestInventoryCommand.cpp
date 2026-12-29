@@ -276,8 +276,8 @@ SW_TEST_CASE( InventoryCommandTest, GiveChecksTheBag )
  */
 SW_TEST_CASE( InventoryCommandTest, RestoredWornItemsDoNotDependOnSlotOrderAndAreNeverLost )
 {
-    (void)sw::test::declareTestTag( "InventoryCommandTest.Plate" );
-    (void)sw::test::declareTestTag( "InventoryCommandTest.Missing" ); // 선언했지만 어느 아이템도 갖지 않은 태그다
+    (void)sw::test::TestRunner::declareTestTag( "InventoryCommandTest.Plate" );
+    (void)sw::test::TestRunner::declareTestTag( "InventoryCommandTest.Missing" ); // 선언했지만 어느 아이템도 갖지 않은 태그다
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="helm" category="Armor" slot="Head" maxStack="1"><Requires equippedTag="InventoryCommandTest.Plate"/></Item>
@@ -338,7 +338,7 @@ SW_TEST_CASE( InventoryCommandTest, SetConditionUsesTheLookupGivenAtInitialize )
  */
 SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext )
 {
-    (void)sw::test::declareTestTag( "InventoryCommandTest.Royal" );
+    (void)sw::test::TestRunner::declareTestTag( "InventoryCommandTest.Royal" );
     sw::ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog>
   <Item id="crown" category="Armor" slot="Head" maxStack="1"><Requires characterTag="InventoryCommandTest.Royal"/></Item>
@@ -346,7 +346,7 @@ SW_TEST_CASE( InventoryCommandTest, CharacterConditionFollowsTheBorrowedContext 
 </ItemCatalog>)",
                                                  "InventoryCommandTest" ) );
     sw::EquipmentCharacterContext character;
-    character._tags.addTag( sw::test::declareTestTag( "InventoryCommandTest.Royal" ) );
+    character._tags.addTag( sw::test::TestRunner::declareTestTag( "InventoryCommandTest.Royal" ) );
     character._bodyShape = sw::hashed_string( "Slim" );
     sw::Equipment equipment{ items, "Head,Waist", nullptr, &character };
     sw::Inventory bag{ items, 0 };

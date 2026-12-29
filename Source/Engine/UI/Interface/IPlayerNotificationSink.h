@@ -9,6 +9,8 @@
 #include "Core/CoreFwd.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Foundation/Reflection/ReflectionEnumMacros.h"
+
 namespace sw
 {
     /** @brief 알림 종류입니다. 겉모습(스타일 클래스 `info`, `achievement`, `warning`, `hint`)과 차례가 다릅니다(힌트는 지금 할 일이라 쌓인 알림보다 먼저 보인다). */

@@ -270,7 +270,7 @@ namespace sw
             if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Fallback ) && socket._fallbacks.empty() == false )
                 XMLFields::writeFieldText( node, shape, shape._fallbacks, CharacterDataReader::formatNameList( socket._fallbacks ) );
             if ( EnumUtil::hasAnyFlag( mask, SocketFieldBit::Anchor ) )
-                XMLFields::writeFieldText( node, shape, shape._anchor, getEnumName( socket._anchor ) );
+                XMLFields::writeFieldText( node, shape, shape._anchor, EnumNameCache::getEnumName( socket._anchor ) );
         }
         return document.saveToString();
     }

@@ -101,7 +101,7 @@ namespace sw
     class GameObjectManager;
     class Scene;
 
-    /** @brief 셀 조각 하나의 단계입니다(언리얼 World Partition 셀의 Unloaded → Loading → Loaded → Activated 자리). 이름은 `getEnumName` 으로 읽는다(개발 도구의 로드 큐). */
+    /** @brief 셀 조각 하나의 단계입니다(언리얼 World Partition 셀의 Unloaded → Loading → Loaded → Activated 자리). 이름은 `EnumNameCache::getEnumName` 으로 읽는다(개발 도구의 로드 큐). */
     ENUM()
     enum class StreamingCellState : uint8
     {

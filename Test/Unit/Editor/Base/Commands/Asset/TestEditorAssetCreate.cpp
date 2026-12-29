@@ -25,8 +25,8 @@ SW_TEST_CASE( EditorAssetCreateTest, FailedImportLeavesNoReservedFile )
     SW_EXPECT_LOG( "FileUtil.CopyFileFailed" );
     SW_EXPECT_LOG( "EditorAssetFileCommands.NewAssetDiscarded" );
     SW_EXPECT_LOG( "EditorAssetFileCommands.FailedImport" );
-    const AbsolutePath source      = test::makeScratchPath( "outside/pack.png" ); // 폴더라 복사가 진다
-    const AbsolutePath destination = test::makeScratchPath( "content" );
+    const AbsolutePath source      = test::TestRunner::makeScratchPath( "outside/pack.png" ); // 폴더라 복사가 진다
+    const AbsolutePath destination = test::TestRunner::makeScratchPath( "content" );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( source ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( destination ).has_value() );
 
@@ -38,7 +38,7 @@ SW_TEST_CASE( EditorAssetCreateTest, FailedImportLeavesNoReservedFile )
 SW_TEST_CASE( EditorAssetCreateTest, DuplicateOfMissingSourceCreatesNothing )
 {
     SW_EXPECT_LOG( "EditorAssetFileCommands.DuplicateSourceMissing" );
-    const AbsolutePath source = test::makeScratchPath( "ghost.prefab.xml" );
+    const AbsolutePath source = test::TestRunner::makeScratchPath( "ghost.prefab.xml" );
     AbsolutePath       created;
     SW_EXPECT_FALSE( EditorAssetFileCommands::duplicateAsset( source, created ) );
     SW_EXPECT_FALSE( FileUtil::exists( source ) );

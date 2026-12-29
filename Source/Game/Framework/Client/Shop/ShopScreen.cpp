@@ -156,7 +156,7 @@ namespace sw
     void ShopScreen::onPurchased( UISubsystem& ui, UIScreenHandle shop, const ShopPurchaseReceipt& receipt )
     {
         SW_LOG_INFO_ID( "ShopScreen.PurchaseFinished", "Shop: purchase of '%#' x%# finished: %# (paid %#, receipt %#)", receipt._offerID.c_str(), receipt._count,
-                        getEnumName( receipt._status ), receipt._paid, receipt._receiptID.c_str() );
+                        EnumNameCache::getEnumName( receipt._status ), receipt._paid, receipt._receiptID.c_str() );
         ShopScreen* const pScreen = ui.findOpenScreen<ShopScreen>( shop );
         if ( pScreen == nullptr )
             return; // 답이 오기 전에 화면을 닫았다 — 정본은 공급자다

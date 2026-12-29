@@ -60,7 +60,7 @@ namespace sw
             /** @brief 결과 · 배치 수 · 자금을 적은 한 줄입니다. */
             static DevCommandReply describe( const HousingPlotComponent& plot, HousingPlaceResult result )
             {
-                return DevCommandReply::okFormat( "%# placements %# funds %#", getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
+                return DevCommandReply::okFormat( "%# placements %# funds %#", EnumNameCache::getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
             }
 
             /** @brief `describe` 한 줄이 답입니다. Ok 가 아니면 그 줄을 까닭으로 실패한다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastResult`). */
@@ -91,7 +91,7 @@ namespace sw
                 HousingPlotComponent* const pPlot      = *plot;
                 candidate._partID                      = hashed_string( arguments[1] );
                 const HousingPlacementValidation check = pPlot->previewPlacement( candidate );
-                return DevCommandReply::okFormat( "%# at %#,%# level %# cost %#", getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
+                return DevCommandReply::okFormat( "%# at %#,%# level %# cost %#", EnumNameCache::getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
             }
 
             /** @brief `housing.place <plot> <part> <x> <z> <level> <yawDegrees> [free]` */
@@ -200,7 +200,7 @@ namespace sw
             }
 
             /** @brief 가구 일의 결과 한 줄입니다. Ok 가 아니면 실패다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastUse`). */
-            static DevCommandResult makeUseResult( HousingUseResult result ) { return DevCommandReply::okOrFailure( result == HousingUseResult::Ok, string( getEnumName( result ) ) ); }
+            static DevCommandResult makeUseResult( HousingUseResult result ) { return DevCommandReply::okOrFailure( result == HousingUseResult::Ok, string( EnumNameCache::getEnumName( result ) ) ); }
 
             /** @brief `<plot> <placementID>` 를 읽어 시작한 부지와 배치 id 를 냅니다. */
             [[nodiscard]] static expected<HousingPlotComponent*, DevCommandFailure> readFurniture( const vector<string>& arguments, uint32& outPlacementID )

@@ -112,7 +112,7 @@ namespace sw::editor
 
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    ImGui::Text( "%s", getMemoryTagName( tag ) );
+                    ImGui::Text( "%s", Memory::getMemoryTagName( tag ) );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%s", bytesText.c_str() );
                     ImGui::TableNextColumn();
@@ -164,7 +164,7 @@ namespace sw::editor
                     ImGui::TableNextColumn();
                     ImGui::Text( "%u", static_cast<uint32>( entry._bornRound ) );
                     ImGui::TableNextColumn();
-                    ImGui::TextUnformatted( getMemoryTagName( entry._tag ) );
+                    ImGui::TextUnformatted( Memory::getMemoryTagName( entry._tag ) );
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( entry._firstFrame.empty() ? "(TagTotals window: no stack)" : entry._firstFrame.c_str() );
                 }
@@ -198,7 +198,7 @@ namespace sw::editor
                     ImGui::TextUnformatted( allocBuffer.c_str() );
 
                     ImGui::TableNextColumn();
-                    ImGui::TextUnformatted( getMemoryTagName( info._tag ) );
+                    ImGui::TextUnformatted( Memory::getMemoryTagName( info._tag ) );
 
                     ImGui::TableNextColumn();
 
@@ -206,7 +206,7 @@ namespace sw::editor
                     StringBuilder<constant::buffer::kMax256> treeLabelBuilder;
                     treeLabelBuilder.appendFormat( "Stack Hash: %#", info._stack._hash );
                     treeLabelBuilder.append( "##" );
-                    treeLabelBuilder.append( getMemoryTagName( info._tag ) );
+                    treeLabelBuilder.append( Memory::getMemoryTagName( info._tag ) );
                     string treeLabel = treeLabelBuilder.toString();
                     if ( const ScopedEditorTreeNode node = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Node, treeLabel.c_str() } ) )
                     {
@@ -607,8 +607,8 @@ namespace sw::editor
                 value /= static_cast<float32>( constant::time::kMicrosecondsPerMillisecond );
             }
             fixed_string<constant::buffer::kMax64> overlay;
-            formatTruncated( overlay, "%# %# ms", pSeriesName,
-                             Fmt( static_cast<float64>( seriesList.back() ), Format().precision( 2 ) ) );
+            formatstring( overlay, "%# %.2f ms", pSeriesName,
+                          static_cast<float64>( seriesList.back() ) );
             // 이름은 그래프 안 머리글(overlay)에만 둔다 — ImGui 이름표를 주면 오른쪽에 같은 이름이 한 번 더 붙고 그래프가 창 폭의 2/3 에서 멈췄다.
             StringBuilder<constant::buffer::kMax64> plotID; // 이름이 곧 ImGui id 라 자르지 않는다
             plotID.append( "##" );
@@ -656,7 +656,7 @@ namespace sw::editor
         columns.push_back( EditorTableColumn::stretch( "Scope", ProfilerPanelInternal::kScopeColumnWeight ).withUserID( 0 ) );
         for ( uint32 index = 0; index < SW_COUNT_OF( kProfilerValueColumns ); ++index )
         {
-            formatTruncated( valueHeaders[index], "%#%#", kProfilerValueColumns[index]._pTitle, pUnit );
+            formatstring( valueHeaders[index], "%#%#", kProfilerValueColumns[index]._pTitle, pUnit );
             const bool                  bDefaultSort = kProfilerValueColumns[index]._pValue == ProfilerRowQuery{}._pSortValue;
             const ImGuiTableColumnFlags columnFlags  = bDefaultSort ? ImGuiTableColumnFlags_DefaultSort | ImGuiTableColumnFlags_PreferSortDescending : ImGuiTableColumnFlags_None;
             columns.push_back( EditorTableColumn::stretch( valueHeaders[index].c_str(), 1.0f, columnFlags ).withUserID( index + 1 ) );
@@ -798,7 +798,7 @@ namespace sw::editor
 
         string bytesText;
         bytesText = StringUtil::formatByteSize( summary._trackedBytes );
-        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Size", TextArgumentList().addText( "backendName", _gpuMemoryState._backendName.c_str() ).addText( "sizeBasis", getEnumName( summary._sizeBasis ) ) ).c_str() );
+        ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "Size", TextArgumentList().addText( "backendName", _gpuMemoryState._backendName.c_str() ).addText( "sizeBasis", EnumNameCache::getEnumName( summary._sizeBasis ) ) ).c_str() );
         ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "TrackedOfUnknownSize", TextArgumentList().addText( "bytesBuf", bytesText.c_str() ).addInteger( "unknownSizeCount", static_cast<int64>( summary._unknownSizeCount ) ) ).c_str() );
 
         if ( const ScopedEditorTreeNode section = EditorWidgets::drawTreeNode( { EditorTreeNodeType::Header, SW_LOCKEY( "EdSection", "TrackedMemoryByType" ), EditorTreeNodeFlags::DefaultOpen } ) )
@@ -814,7 +814,7 @@ namespace sw::editor
                     bytesText                       = StringUtil::formatByteSize( stats._liveBytes );
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    ImGui::TextUnformatted( getEnumName( type ) );
+                    ImGui::TextUnformatted( EnumNameCache::getEnumName( type ) );
                     ImGui::TableNextColumn();
                     ImGui::TextUnformatted( bytesText.c_str() );
                     ImGui::TableNextColumn();

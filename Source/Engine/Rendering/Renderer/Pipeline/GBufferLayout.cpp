@@ -21,7 +21,7 @@ namespace sw
 
     const utf8* GBufferLayout::getShadingModelName( optional<ShadingModelID> id )
     {
-        return id.has_value() && *id < ShadingModelID::Count ? getEnumText( *id ) : "Shading model: (out of table)";
+        return id.has_value() && *id < ShadingModelID::Count ? EnumNameCache::getEnumText( *id ) : "Shading model: (out of table)";
     }
 
     const GBufferAttachmentDesc* GBufferLayout::findAttachment( string_view name )

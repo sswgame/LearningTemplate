@@ -51,11 +51,6 @@ namespace sw
         Count,            ///< 값이 아니다 — 열거자 수
     };
 
-    SW_API const utf8* toString( CrashReportConsent consent );
-    SW_API const utf8* toString( CrashReportState state );
-    /** @brief 설정 값(`local` · `ask` · `send`)을 읽습니다. 모르는 값이면 false 입니다. */
-    [[nodiscard]] SW_API bool parseCrashReportConsent( string_view text, CrashReportConsent& outConsent );
-
     /** @brief 묶음 하나의 요약 — 게임의 "보낼까요?" 창이 읽습니다. */
     struct CrashReportSummary
     {
@@ -190,6 +185,12 @@ namespace sw
          *          올리는 동안 동의를 거둬 보낼 줄에서 빠진 묶음은 그 상태를 덮어쓰지 않습니다.
          */
         static uint32 runReporter( const AbsolutePath& reportsFolder, IUploader<CrashReportPayload>& uploader );
+
+        /** @brief 설정 값(`local` · `ask` · `send`)을 읽습니다. 모르는 값이면 false 입니다. */
+        [[nodiscard]] static bool parseCrashReportConsent( string_view text, CrashReportConsent& outConsent );
+
+        static const utf8* toString( CrashReportConsent consent );
+        static const utf8* toString( CrashReportState state );
 
     private:
         [[nodiscard]] bool createReportFolder( string_view sessionID, const AbsolutePath& contextPath );

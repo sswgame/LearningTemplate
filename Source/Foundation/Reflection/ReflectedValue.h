@@ -114,7 +114,7 @@ namespace sw
 
     /**
      * @brief 내장 타입이 값 하나로 어떻게 읽히는지의 갈래입니다. 숫자 · 글 · 불리언을 가르는 곳(스키마 이주 · UI 바인딩)이 타입 이름 목록 대신 이것만 봅니다.
-     * @details 갈래는 타입에서 한 곳(아래 `getReflectBuiltinType`)이 정한다 — 표에 줄을 더하면 갈래가 따라오고, 압축 타입은 성분이 하나일 때만 Number 다.
+     * @details 갈래는 타입에서 한 곳(아래 `ReflectBuiltinInfo::getReflectBuiltinType`)이 정한다 — 표에 줄을 더하면 갈래가 따라오고, 압축 타입은 성분이 하나일 때만 Number 다.
      *          UI 바인딩 값(`UIBindingValue::_type`)도 이 갈래를 쓴다. 리플렉션 열거다(바인딩 오류 글이 이름을 낸다).
      *          갈래를 더하면 열거자와 갈래마다의 줄(`UIBindingValue.cpp` 의 `kTypeOps` — 빠지면 컴파일이 멈춘다)을 더한다.
      */
@@ -128,25 +128,6 @@ namespace sw
         Other,  ///< 그 밖(벡터 · 쿼터니언 · 행렬 · 핸들 · 성분이 여럿인 압축 타입 · atomic)
         Count,  ///< 끝 표식(갈래 수, `kEnumCount`). 값으로 쓰지 않는다
     };
-
-    /**
-     * @brief @p T 의 갈래입니다. 새 갈래의 타입은 여기에 분기를 더한다(분기가 없으면 Other 라 숫자로 읽히지 않는다).
-     * @details 상수 식이라 표를 짓는 곳(`if constexpr`)이 쓴다. 런타임 질의는 `ReflectBuiltinInfo::getBuiltinType` 가 같은 값을 돌려줍니다.
-     */
-    template <typename T>
-    constexpr ReflectBuiltinType getReflectBuiltinType()
-    {
-        if constexpr ( std::is_same_v<T, bool> )
-            return ReflectBuiltinType::Bool;
-        else if constexpr ( std::is_integral_v<T> || std::is_floating_point_v<T> )
-            return ReflectBuiltinType::Number;
-        else if constexpr ( std::is_same_v<T, string> || std::is_same_v<T, hashed_string> )
-            return ReflectBuiltinType::Text;
-        else if constexpr ( kIsPackedValue<T> )
-            return PackedValueTraits<T>::kComponentCount == 1 ? ReflectBuiltinType::Number : ReflectBuiltinType::Other;
-        else
-            return ReflectBuiltinType::Other;
-    }
 
     /** @brief 내장 타입 자리(`ReflectBuiltinIndex`) 하나를 묻는 정적 함수 모음입니다. 몸통은 `ReflectedValue.cpp` 에 있습니다. */
     struct ReflectBuiltinInfo
@@ -211,7 +192,26 @@ namespace sw
             if constexpr ( ReflectBuiltinOf<T>::kIndex != ReflectBuiltinIndex::kNone )
                 return ReflectBuiltinInfo::getBuiltinTypeName( ReflectBuiltinOf<T>::kIndex );
             else
-                return typeFullyQualifiedName<T>();
+                return ReflectTypeName::typeFullyQualifiedName<T>();
+        }
+
+        /**
+         * @brief @p T 의 갈래입니다. 새 갈래의 타입은 여기에 분기를 더한다(분기가 없으면 Other 라 숫자로 읽히지 않는다).
+         * @details 상수 식이라 표를 짓는 곳(`if constexpr`)이 쓴다. 런타임 질의는 `ReflectBuiltinInfo::getBuiltinType` 가 같은 값을 돌려줍니다.
+         */
+        template <typename T>
+        static constexpr ReflectBuiltinType getReflectBuiltinType()
+        {
+            if constexpr ( std::is_same_v<T, bool> )
+                return ReflectBuiltinType::Bool;
+            else if constexpr ( std::is_integral_v<T> || std::is_floating_point_v<T> )
+                return ReflectBuiltinType::Number;
+            else if constexpr ( std::is_same_v<T, string> || std::is_same_v<T, hashed_string> )
+                return ReflectBuiltinType::Text;
+            else if constexpr ( kIsPackedValue<T> )
+                return PackedValueTraits<T>::kComponentCount == 1 ? ReflectBuiltinType::Number : ReflectBuiltinType::Other;
+            else
+                return ReflectBuiltinType::Other;
         }
     };
 

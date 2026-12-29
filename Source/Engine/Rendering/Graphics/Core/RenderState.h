@@ -37,10 +37,6 @@ namespace sw
         Transparent = 1, ///< 반투명 배치 목록으로 간다
     };
 
-    /** @brief 이 분류의 배치에 디더 변형(등장 · LOD 전환 · 카메라 가림)이 있는지입니다 — 투명은 정렬 · 블렌드가 있어 디더하지 않는다. 배치 만들기 · PSO 미리 만들기 · 셰이더 쿠커가 이 판정 하나를 본다. */
-    constexpr bool supportsFadeDither( BlendMode blendMode )
-    { return blendMode != BlendMode::Transparent; }
-
     /**
      * @enum FillMode
      * @brief 래스터라이저의 채우기 방식(솔리드, 와이어프레임)입니다.
@@ -296,6 +292,10 @@ namespace sw
         void setAllBlendTargets( const BlendTargetState& target ) noexcept;
         /** @brief 한 타깃이라도 블렌드가 켜져 있으면 true 입니다. */
         [[nodiscard]] bool isAnyBlendEnabled() const noexcept;
+
+        /** @brief 이 분류의 배치에 디더 변형(등장 · LOD 전환 · 카메라 가림)이 있는지입니다 — 투명은 정렬 · 블렌드가 있어 디더하지 않는다. 배치 만들기 · PSO 미리 만들기 · 셰이더 쿠커가 이 판정 하나를 본다. */
+        static constexpr bool supportsFadeDither( BlendMode blendMode )
+        { return blendMode != BlendMode::Transparent; }
     };
     static_assert( sizeof( RenderState ) == sizeof( FixedRenderState ) + sizeof( BlendTargetState ) * kMaxColorAttachments, "RenderState is compared as bytes - it must have no padding" );
 

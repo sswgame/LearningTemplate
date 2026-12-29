@@ -22,7 +22,7 @@ namespace sw::test
         [[nodiscard]] static bool finishAssetArrivals( sw::GameObjectManager& manager )
         {
             sw::PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
-            return waitUntil( [&registry]()
+            return TestRunner::waitUntil( [&registry]()
             {
                 if ( registry.countAssetWaiters() == 0 )
                     return true;

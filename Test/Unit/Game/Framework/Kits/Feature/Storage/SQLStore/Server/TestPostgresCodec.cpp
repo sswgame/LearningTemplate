@@ -129,11 +129,11 @@ SW_TEST_CASE( PostgresCodecTest, ParameterCountMustMatch )
     const SQLValue     params[] = { SQLValue::makeInt64( 1 ), SQLValue::makeInt64( 2 ) };
     PostgresParameters parameters;
     string             error;
-    error = test::describeError( PostgresCodec::encodeParameters( params, 1, 2, parameters ) );
+    error = test::TestRunner::describeError( PostgresCodec::encodeParameters( params, 1, 2, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     error.clear();
-    error = test::describeError( PostgresCodec::encodeParameters( params, 2, 1, parameters ) );
+    error = test::TestRunner::describeError( PostgresCodec::encodeParameters( params, 2, 1, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SW_EXPECT_TRUE( PostgresCodec::encodeParameters( nullptr, 0, 0, parameters ) );
@@ -149,7 +149,7 @@ SW_TEST_CASE( PostgresCodecTest, TextWithNulIsRefusedNotTruncated )
     const SQLValue     params[] = { SQLValue::makeText( withNul ) };
     PostgresParameters parameters;
     string             error;
-    error = test::describeError( PostgresCodec::encodeParameters( params, 1, 1, parameters ) );
+    error = test::TestRunner::describeError( PostgresCodec::encodeParameters( params, 1, 1, parameters ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }
@@ -185,7 +185,7 @@ SW_TEST_CASE( PostgresCodecTest, IntegerLengthIsNotTrusted )
     string      error;
     SQLValue    value;
     const uint8 byteArray[16] = {};
-    error                   = test::describeError( PostgresCodec::decodeColumn( kOidInt8, byteArray, 0, value ) );
+    error                   = test::TestRunner::describeError( PostgresCodec::decodeColumn( kOidInt8, byteArray, 0, value ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
     SW_EXPECT_FALSE( PostgresCodec::decodeColumn( kOidInt8, byteArray, 16, value ) );
@@ -220,7 +220,7 @@ SW_TEST_CASE( PostgresCodecTest, UnknownTypeIsRefused )
     string      error;
     SQLValue    value;
     const uint8 byteArray[8] = {};
-    error                  = test::describeError( PostgresCodec::decodeColumn( kOidFloat8, byteArray, 8, value ) );
+    error                  = test::TestRunner::describeError( PostgresCodec::decodeColumn( kOidFloat8, byteArray, 8, value ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }
@@ -254,7 +254,7 @@ SW_TEST_CASE( PostgresCodecTest, EmptyConnectionStringIsRefused )
     string      error;
     ISQLDriver* pDriver = SQLDriverRegistry::findDriver( "postgres" ).value_or( nullptr );
     SW_REQUIRE_NOT_NULL( pDriver );
-    error = test::describeError( pDriver->openConnection( "", "" ) );
+    error = test::TestRunner::describeError( pDriver->openConnection( "", "" ) );
     SW_EXPECT_FALSE( error.empty() );
     SW_EXPECT_TRUE( error.empty() == false );
 }

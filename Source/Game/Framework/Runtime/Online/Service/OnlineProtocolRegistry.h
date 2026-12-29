@@ -67,7 +67,7 @@ namespace sw
             {
                 if ( LayoutSerializer::write( message, outWriter ) )
                     return true;
-                SW_LOG_ERROR_ID( "OnlineProtocol.MessageOutOfRange", "Online message '%#' has a value outside its declared range and was not written", typeFullyQualifiedName<T>().c_str() );
+                SW_LOG_ERROR_ID( "OnlineProtocol.MessageOutOfRange", "Online message '%#' has a value outside its declared range and was not written", ReflectTypeName::typeFullyQualifiedName<T>().c_str() );
                 return false;
             }
         }

@@ -193,7 +193,7 @@ namespace sw
         for ( const NetStatsReplicaEntry& replica : pReport->_replicaEntries )
         {
             fixed_string<constant::buffer::kMax128> label;
-            formatTruncated( label, "replicated %#", replica._name.c_str() );
+            formatstring( label, "replicated %#", replica._name.c_str() );
             writer.addLineFormat( label.view(), "%# updates, %# bytes", replica._updateCount, replica._byteCount );
         }
     }
@@ -247,7 +247,7 @@ namespace sw
         {
             const DebugSceneStatLinesInternal::TickCost& cost = costs[index];
             fixed_string<constant::buffer::kMax256>      label;
-            formatTruncated( label, "tick %#", cost._name.c_str() );
+            formatstring( label, "tick %#", cost._name.c_str() );
             writer.addLineFormat( label.view(), "%.3f ms (%#)", static_cast<float64>( cost._nanos ) / constant::time::kNanosecondsPerMillisecond, cost._count );
         }
     }

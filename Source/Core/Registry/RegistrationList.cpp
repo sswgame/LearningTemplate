@@ -161,12 +161,12 @@ namespace sw
 
     void RegistrationListBase::reportDevRegistrationMissing( const utf8* pSlotName )
     {
-        reportFatalError( "The registration slot '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pSlotName );
+        FatalFormat::reportFatalError( "The registration slot '%#' is empty in a development build - the host does not link the development module that registers it (EngineDev, DevTools)", pSlotName );
     }
 
     void internal::RegistrationChainFailure::reportDuplicate( const utf8* pTypes, const utf8* pFirstName, const utf8* pSecondName )
     {
-        reportFatalError( "Two %# are registered (%#, %#) - one platform build links one", pTypes, pFirstName, pSecondName );
+        FatalFormat::reportFatalError( "Two %# are registered (%#, %#) - one platform build links one", pTypes, pFirstName, pSecondName );
     }
 
     void RegistrationUtil::reportRejected( RegistrationResult result, const utf8* pWhat, string_view name, const void* pExistingItem, DuplicateNamePolicy policy )
@@ -179,7 +179,7 @@ namespace sw
                 const optional<source_location> rejected = StaticAutoRegisterSite::findActiveRegistrationSite();
                 reportDuplicateName( pWhat, name, StaticAutoRegisterSite::findSiteOf( pExistingItem ), rejected, rejected.has_value() );
                 if ( policy == DuplicateNamePolicy::Fatal )
-                    reportFatalError( "%# '%#' is registered twice (see the Registration.DuplicateName line) - this table does not run with one of them dropped", pWhat, name );
+                    FatalFormat::reportFatalError( "%# '%#' is registered twice (see the Registration.DuplicateName line) - this table does not run with one of them dropped", pWhat, name );
                 return;
             }
             case RegistrationResult::EmptyName:

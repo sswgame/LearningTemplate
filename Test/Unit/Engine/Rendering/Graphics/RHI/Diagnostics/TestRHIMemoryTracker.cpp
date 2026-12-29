@@ -148,9 +148,9 @@ SW_TEST_CASE( RHIMemoryTrackerTest, TypeNamesAndOrderByLiveBytes )
 {
     for ( uint32 typeIndex = 0; typeIndex < kEnumCount<RHIMemoryType>; ++typeIndex )
     {
-        SW_EXPECT_TRUE( string_view( getEnumName( static_cast<RHIMemoryType>( typeIndex ) ) ) != EnumNameCache::kUnknownName );
+        SW_EXPECT_TRUE( string_view( EnumNameCache::getEnumName( static_cast<RHIMemoryType>( typeIndex ) ) ) != EnumNameCache::kUnknownName );
     }
-    SW_EXPECT_EQUAL( string( "RenderTarget" ), string( getEnumName( RHIMemoryType::RenderTarget ) ) );
+    SW_EXPECT_EQUAL( string( "RenderTarget" ), string( EnumNameCache::getEnumName( RHIMemoryType::RenderTarget ) ) );
 
     RHIMemoryTracker tracker;
     tracker.recordAllocation( RHIMemoryKey::makeBuffer( RHIBufferHandle{ 1 } ), RHIMemoryType::Buffer, 10 );

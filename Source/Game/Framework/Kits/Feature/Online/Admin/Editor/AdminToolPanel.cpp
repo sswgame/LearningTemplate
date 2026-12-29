@@ -115,11 +115,11 @@ namespace sw::editor
             FakeAdminProvider&  fake     = session.getFakeProvider();
             constexpr AdminRole kRoles[] = { AdminRole::Viewer, AdminRole::Support, AdminRole::Operator, AdminRole::Super };
             EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNarrowFieldColumns );
-            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), toString( fake.getActingRole() ) ) )
+            if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ActingRole" ), "Acting role" ), AdminProtocol::toString( fake.getActingRole() ) ) )
             {
                 for ( const AdminRole role : kRoles )
                 {
-                    if ( EditorWidgets::drawSelectable( { toString( role ), role == fake.getActingRole() } ) )
+                    if ( EditorWidgets::drawSelectable( { AdminProtocol::toString( role ), role == fake.getActingRole() } ) )
                         fake.setActingRole( role );
                 }
             }
@@ -193,7 +193,7 @@ namespace sw::editor
             if ( type != ServiceSanctionType{} )
                 ImGui::SameLine();
             const string state = AdminToolSubsystem::formatSanction( lookup._sanction._untilByType[type], now );
-            ImGui::Text( "%s: %s", getEnumName( type ), state.c_str() );
+            ImGui::Text( "%s: %s", EnumNameCache::getEnumName( type ), state.c_str() );
         }
     }
 
@@ -245,11 +245,11 @@ namespace sw::editor
         const AdminReply& rollback = session.getRollback();
         for ( const AdminRollbackLine& line : rollback._rollbacks )
         {
-            const utf8* const pStatusName = line._status == AdminRollbackStatus::Blocked ? getEnumName( line._blockReason ) : getEnumName( line._status );
+            const utf8* const pStatusName = line._status == AdminRollbackStatus::Blocked ? EnumNameCache::getEnumName( line._blockReason ) : EnumNameCache::getEnumName( line._status );
             ImGui::Text( "%s %s: %s", AdminToolSubsystem::formatClock( line._time ).c_str(), line._reason.c_str(), pStatusName );
             for ( const LedgerPosting& posting : line._postings )
             {
-                ImGui::BulletText( "%s -> %s: %s %lld", getEnumName( posting._from._type ), getEnumName( posting._to._type ), posting._assetID.getText().c_str(), static_cast<long long>( posting._amount ) );
+                ImGui::BulletText( "%s -> %s: %s %lld", EnumNameCache::getEnumName( posting._from._type ), EnumNameCache::getEnumName( posting._to._type ), posting._assetID.getText().c_str(), static_cast<long long>( posting._amount ) );
             }
         }
         if ( rollback._nextCursor.empty() == false && EditorWidgets::drawButton( { EditorButtonType::Text, SW_LOCKEY( "EdPlugin", "NextRollbackPage" ) } ) )
@@ -267,11 +267,11 @@ namespace sw::editor
         EditorWidgets::drawSectionHeader( SW_LOCKEY( "EdPluginWidget", "Sanction" ) );
 
         EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Type" ), "Type" ), getEnumName( _sanctionType ) ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Type" ), "Type" ), EnumNameCache::getEnumName( _sanctionType ) ) )
         {
             for ( const ServiceSanctionType type : EnumRange<ServiceSanctionType>{} )
             {
-                if ( EditorWidgets::drawSelectable( { getEnumName( type ), type == _sanctionType } ) )
+                if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ), type == _sanctionType } ) )
                     _sanctionType = type;
                 if ( type == ServiceSanctionType::MatchBan )
                     EditorAutomationTags::record( "admin.sanction.type.matchBan" );
@@ -285,11 +285,11 @@ namespace sw::editor
         EditorWidgets::drawTextField( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "SanctionScope" ), "SanctionScope" ), _sanctionScopeText,
                                       EditorWidth::columns( AdminToolPanelInternal::kShortFieldColumns ) );
         EditorChrome::setNextItemWidthColumns( AdminToolPanelInternal::kNumberFieldColumns );
-        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopedType" ), "ScopedType" ), getEnumName( _scopedType ) ) )
+        if ( const ScopedEditorMenu combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "ScopedType" ), "ScopedType" ), EnumNameCache::getEnumName( _scopedType ) ) )
         {
             for ( const ServiceScopedSanctionType type : EnumRange<ServiceScopedSanctionType>{} )
             {
-                if ( EditorWidgets::drawSelectable( { getEnumName( type ), type == _scopedType } ) )
+                if ( EditorWidgets::drawSelectable( { EnumNameCache::getEnumName( type ), type == _scopedType } ) )
                     _scopedType = type;
             }
         }

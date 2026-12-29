@@ -127,7 +127,7 @@ namespace sw
                 }
 
                 // 조각의 내용은 조각 문서의 것이므로 요소만 쓴다.
-                if ( castTo<const UserWidget>( &widget ) != nullptr )
+                if ( TypeCastUtil::castTo<const UserWidget>( &widget ) != nullptr )
                     return;
                 for ( const unique_ptr<Widget>& child : widget.getChildren() )
                 {

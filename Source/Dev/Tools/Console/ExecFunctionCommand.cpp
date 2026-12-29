@@ -46,7 +46,7 @@ namespace sw
             ReflectedValue          returned;
             const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, arguments, &returned, firstArgument );
             if ( result != ReflectCallResult::Ok )
-                return DevCommandFailure::makeFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), getEnumName( result ) );
+                return DevCommandFailure::makeFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), EnumNameCache::getEnumName( result ) );
             reply.appendFormat( "%#.%#", pType->_name.c_str(), functionName );
             return DevCommandReply::fromReflectedReturn( reply.view(), returned );
         }

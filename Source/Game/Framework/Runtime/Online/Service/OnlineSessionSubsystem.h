@@ -94,7 +94,7 @@ namespace sw
         {
             T* const pClient = find<T>();
             if ( pClient == nullptr )
-                reportFatalError( "The kit of this online client is not in the game's module manifest" );
+                FatalFormat::reportFatalError( "The kit of this online client is not in the game's module manifest" );
             return *pClient;
         }
 

@@ -317,7 +317,7 @@ namespace sw::editor
                 return registration;
         }
         // 등록되지 않은 섹션을 읽었다 - 그 모듈이 꺼져 있거나 SW_EDITOR_PREFERENCES 가 빠졌다. 기본값으로 대신하지 않고 모든 구성에서 이유를 남기고 멈춘다.
-        reportFatalError( "Editor preferences section for type '%#' is not registered (its module is off, or SW_EDITOR_PREFERENCES is missing)", pType != nullptr ? pType->_name.c_str() : "(null)" );
+        FatalFormat::reportFatalError( "Editor preferences section for type '%#' is not registered (its module is off, or SW_EDITOR_PREFERENCES is missing)", pType != nullptr ? pType->_name.c_str() : "(null)" );
     }
 
     void EditorAppearanceConfig::saveToPreferences()

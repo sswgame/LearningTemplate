@@ -27,7 +27,7 @@ namespace
     /** @brief 테스트 폴더 @p pFolderName 안의 원본 모델 자리입니다. 원본 파일은 없어도 된다 — 모델은 곁 데이터 자리만 쓴다. */
     AbsolutePath makeSourcePath( const utf8* pFolderName )
     {
-        return test::makeScratchPath( pFolderName ).join( "hero.glb" );
+        return test::TestRunner::makeScratchPath( pFolderName ).join( "hero.glb" );
     }
 } // namespace
 

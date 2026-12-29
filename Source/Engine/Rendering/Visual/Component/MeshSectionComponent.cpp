@@ -19,7 +19,7 @@ namespace sw
         MeshComponent*    pSource = nullptr;
         owner.forEachComponentOfType<MeshComponent>( [&pSource]( MeshComponent* pMesh )
         {
-            const bool bSection = castTo<MeshSectionComponent>( pMesh ) != nullptr;
+            const bool bSection = TypeCastUtil::castTo<MeshSectionComponent>( pMesh ) != nullptr;
             if ( pSource == nullptr && bSection == false )
                 pSource = pMesh;
         } );

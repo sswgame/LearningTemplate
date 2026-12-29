@@ -641,7 +641,7 @@ namespace sw::editor
             _trackError.clear();
             return;
         }
-        _trackError = toString( result.error() );
+        _trackError = StringUtil::toString( result.error() );
     }
 
     bool AnimationClipPreviewPanel::saveDocument( AssetWriter& writer )

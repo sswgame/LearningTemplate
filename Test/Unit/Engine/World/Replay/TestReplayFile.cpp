@@ -133,7 +133,7 @@ SW_TEST_CASE( ReplayFileTest, OtherFormatVersionOrBuildIsRefused )
 SW_TEST_CASE( ReplayFileTest, DiskFileRoundTripsAndRefusesBadFiles )
 {
     const ReplayFile   source = makeEveryTrackFile();
-    const AbsolutePath path   = test::makeScratchPath( "every-track.swreplay" );
+    const AbsolutePath path   = test::TestRunner::makeScratchPath( "every-track.swreplay" );
     SW_REQUIRE_TRUE( source.writeFile( path ).has_value() );
     ReplayFile read;
     SW_REQUIRE_TRUE( read.readFile( path, kBuildID ) );
@@ -141,13 +141,13 @@ SW_TEST_CASE( ReplayFileTest, DiskFileRoundTripsAndRefusesBadFiles )
 
     SW_EXPECT_LOG( "Replay.FileMissing" );
     ReplayFile file = makeSentinelFile();
-    SW_EXPECT_FALSE( file.readFile( test::makeScratchPath( "missing.swreplay" ), kBuildID ) );
+    SW_EXPECT_FALSE( file.readFile( test::TestRunner::makeScratchPath( "missing.swreplay" ), kBuildID ) );
     SW_EXPECT_TRUE( isSentinel( file ) );
 
     vector<uint8> bytes;
     source.write( bytes );
     bytes.pop_back();
-    const AbsolutePath cutPath = test::makeScratchPath( "cut.swreplay" );
+    const AbsolutePath cutPath = test::TestRunner::makeScratchPath( "cut.swreplay" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cutPath, bytes.data(), bytes.size() ).has_value() );
     SW_EXPECT_LOG( "Replay.Truncated" );
     SW_EXPECT_FALSE( file.readFile( cutPath, kBuildID ) );

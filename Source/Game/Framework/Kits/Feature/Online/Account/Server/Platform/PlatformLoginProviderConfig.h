@@ -28,7 +28,7 @@ namespace sw
 
     struct OnlineProviderEntry;
 
-    /** @brief 제공자 방식입니다. 설정의 `type` 글은 열거자 이름 그대로다(`tryParseEnum`). */
+    /** @brief 제공자 방식입니다. 설정의 `type` 글은 열거자 이름 그대로다(`EnumNameCache::tryParseEnum`). */
     ENUM()
     enum class PlatformLoginProviderType : uint8
     {

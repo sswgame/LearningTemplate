@@ -40,7 +40,7 @@ namespace
         }
 
         /** @brief 실패한 결과의 글(`문장: 대상`)입니다. 성공이면 빈 글입니다. */
-        static string describe( const expected<void>& result ) { return result.has_value() ? string() : toString( result.error() ); }
+        static string describe( const expected<void>& result ) { return result.has_value() ? string() : StringUtil::toString( result.error() ); }
 
         static ModuleResolution selectClient( const ModuleCatalog& catalog )
         {

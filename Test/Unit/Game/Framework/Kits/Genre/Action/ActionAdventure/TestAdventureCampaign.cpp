@@ -64,7 +64,7 @@ namespace
         /** @brief `kRegionXML` 을 읽습니다. 지역 깃발 칸이 읽는 플래그를 먼저 선언한다. */
         static bool loadRegions( AdventureRegionCatalog& outRegions )
         {
-            test::declareTestFlags( { "adventureTest.visited.hearth", "adventureTest.visited.ridge", "adventureTest.beacon.ridge", "adventureTest.cleared.ridge" } );
+            test::TestRunner::declareTestFlags( { "adventureTest.visited.hearth", "adventureTest.visited.ridge", "adventureTest.beacon.ridge", "adventureTest.cleared.ridge" } );
             return outRegions.loadFromDetachedText( kRegionXML, "AdventureCampaignTest" );
         }
     };
@@ -182,7 +182,7 @@ SW_TEST_CASE( AdventureCampaignTest, RegionFlagsRecordProgress )
  */
 SW_TEST_CASE( AdventureCampaignTest, RegionFlagsMustBeDeclaredAndPresent )
 {
-    test::declareTestFlags( { "adventureTest.visited.hearth" } );
+    test::TestRunner::declareTestFlags( { "adventureTest.visited.hearth" } );
     SW_EXPECT_LOG( "FlagRegistry.Undeclared" );
     SW_EXPECT_LOG( "XMLFields.ValueUnreadable" );
     SW_EXPECT_LOG( "Adventure.RegionBeaconFlagMissing" );

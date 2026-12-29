@@ -255,7 +255,7 @@ namespace sw
         const bool bGPUSelects = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false && isGPUSelectable( *pMesh, component.getSkinSlot() );
         if ( levels._errors.empty() )
             text.append( "single" );
-        else if ( castTo<MeshSectionComponent>( &component ) != nullptr )
+        else if ( TypeCastUtil::castTo<MeshSectionComponent>( &component ) != nullptr )
             text.append( "section" );
         else if ( bGPUSelects )
             text.appendFormat( "gpu (strict pick %#)", levels.selectLOD( allowedError ) );
@@ -378,7 +378,7 @@ namespace sw
                 copy._skinSlot          = pComponent->getSkinSlot();
                 copy._teleportSerial    = teleportSerial;
                 copy._lodIndex          = static_cast<uint8>( pComponent->getLODIndex() );
-                copy._bSectionComponent = castTo<MeshSectionComponent>( pComponent ) != nullptr ? SW_TRUE : SW_FALSE;
+                copy._bSectionComponent = TypeCastUtil::castTo<MeshSectionComponent>( pComponent ) != nullptr ? SW_TRUE : SW_FALSE;
                 copy._bHasSections      = pMesh->getSections().empty() ? SW_FALSE : SW_TRUE;
                 copy._bSkinned          = pMesh->hasSkin() ? SW_TRUE : SW_FALSE;
             }

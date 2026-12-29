@@ -326,7 +326,7 @@ namespace sw
     {
         AdventureRelicUseResult useResult;
         useResult._result = AdventureRelicResult::SongPlayed;
-        useResult._propID = hashed_string( getEnumName( _song ) );
+        useResult._propID = hashed_string( EnumNameCache::getEnumName( _song ) );
         switch ( _song )
         {
             case AdventureSong::Dusk:
@@ -454,7 +454,7 @@ namespace sw
             case AdventurePower::Mask:
             {
                 _mask             = EnumRange<AdventureMask>::getNextWrapped( _mask );
-                useResult._propID = hashed_string( getEnumName( _mask ) );
+                useResult._propID = hashed_string( EnumNameCache::getEnumName( _mask ) );
                 useResult._result = AdventureRelicResult::MaskChanged;
                 break;
             }

@@ -19,7 +19,7 @@ namespace sw
     hashed_string DispatchCatalog::makeRadioEvent( const hashed_string& serviceID, DispatchRadioEvent radioEvent )
     {
         StringBuilder<constant::buffer::kMax128> name;
-        name.appendFormat( "%#.%#", serviceID.c_str(), getEnumText( radioEvent ) );
+        name.appendFormat( "%#.%#", serviceID.c_str(), EnumNameCache::getEnumText( radioEvent ) );
         return hashed_string{ name.view() };
     }
 
@@ -102,7 +102,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax128> eventNames;
             for ( const DispatchRadioEvent radioEvent : EnumRange<DispatchRadioEvent>{} )
             {
-                eventNames.appendFormat( "%#%#", radioEvent == DispatchRadioEvent{} ? "" : "|", getEnumText( radioEvent ) );
+                eventNames.appendFormat( "%#%#", radioEvent == DispatchRadioEvent{} ? "" : "|", EnumNameCache::getEnumText( radioEvent ) );
             }
             context.addError( "DispatchCatalog.UnknownRadioEvent", "<Line lineID='%#'> waits for '%#', which no service sends (service.%#)", line._lineID.c_str(), line._event.c_str(),
                               eventNames.c_str() );

@@ -26,7 +26,7 @@ namespace
 /** @brief [AtomicFileWriterTest] 이어 쓴 조각과 나중에 덮은 머리가 바꿔 끼운 파일에 그대로 있다. */
 SW_TEST_CASE( AtomicFileWriterTest, AppendedChunksAndPatchedHeaderLand )
 {
-    const sw::AbsolutePath path = sw::test::makeScratchPath( "stream.bin" );
+    const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "stream.bin" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "old" ).has_value() );
     sw::AtomicFileWriter writer;
     SW_REQUIRE_TRUE( writer.open( path ).has_value() );
@@ -50,7 +50,7 @@ SW_TEST_CASE( AtomicFileWriterTest, AppendedChunksAndPatchedHeaderLand )
 /** @brief [AtomicFileWriterTest] commit 없이 끝난 쓰기는 원본을 건드리지 않고 임시 파일을 지운다. */
 SW_TEST_CASE( AtomicFileWriterTest, AbandonedWriteLeavesTheOriginal )
 {
-    const sw::AbsolutePath path = sw::test::makeScratchPath( "keep.bin" );
+    const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "keep.bin" );
     SW_REQUIRE_TRUE( sw::FileUtil::writeFile( path, "original" ).has_value() );
     {
         sw::AtomicFileWriter writer;
@@ -67,7 +67,7 @@ SW_TEST_CASE( AtomicFileWriterTest, AbandonedWriteLeavesTheOriginal )
 /** @brief [AtomicFileWriterTest] int64 파일 오프셋 끝을 넘는 0 구간은 감겨 앞쪽에 쓰지 않고 거절한다. 쓰던 파일은 그대로 이어 쓸 수 있다. */
 SW_TEST_CASE( AtomicFileWriterTest, ZeroRunPastTheOffsetLimitIsRejected )
 {
-    const sw::AbsolutePath path = sw::test::makeScratchPath( "zeros.bin" );
+    const sw::AbsolutePath path = sw::test::TestRunner::makeScratchPath( "zeros.bin" );
     sw::AtomicFileWriter   writer;
     SW_REQUIRE_TRUE( writer.open( path ).has_value() );
     const uint8 bodies[3]{ 'a', 'b', 'c' };

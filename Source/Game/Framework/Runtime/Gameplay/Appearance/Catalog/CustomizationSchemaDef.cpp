@@ -271,19 +271,19 @@ namespace sw
                 if ( drive.isSectionTargeted() && driveType._bMaterial == false )
                 {
                     context.addError( "Appearance.DriveSectionTargetInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name sections (include/exclude is for material drives)", source._path, schemaID.c_str(),
-                                      inoutParam._name.c_str(), getEnumName( drive._type ) );
+                                      inoutParam._name.c_str(), EnumNameCache::getEnumName( drive._type ) );
                     return;
                 }
                 if ( drive._owner.empty() == false && driveType._bMaterial == false )
                 {
                     context.addError( "Appearance.DriveOwnerInvalid", "%#: schema '%#' parameter '%#' drive %# cannot name an owner (owner is for material drives)", source._path, schemaID.c_str(),
-                                      inoutParam._name.c_str(), getEnumName( drive._type ) );
+                                      inoutParam._name.c_str(), EnumNameCache::getEnumName( drive._type ) );
                     return;
                 }
                 const bool bFits = CustomizationTypeInfo::find( inoutParam._type )._valueType == driveType._valueType;
                 if ( bFits == false || drive._target.empty() )
                 {
-                    context.addError( "Appearance.ParameterCannotDrive", "%#: schema '%#' parameter '%#' cannot drive %# '%#'", source._path, schemaID.c_str(), inoutParam._name.c_str(), getEnumName( drive._type ), drive._target.c_str() );
+                    context.addError( "Appearance.ParameterCannotDrive", "%#: schema '%#' parameter '%#' cannot drive %# '%#'", source._path, schemaID.c_str(), inoutParam._name.c_str(), EnumNameCache::getEnumName( drive._type ), drive._target.c_str() );
                     return;
                 }
                 inoutParam._drives.push_back( drive );
@@ -707,7 +707,7 @@ namespace sw
                     {
                         CustomizationSchemaDefInternal::readMigration( paramNode, schema, context, _source );
                     }
-                    else if ( const optional<CustomizationType> type = tryParseEnum<CustomizationType>( paramNode.getName() ) )
+                    else if ( const optional<CustomizationType> type = EnumNameCache::tryParseEnum<CustomizationType>( paramNode.getName() ) )
                     {
                         CustomizationSchemaDefInternal::readParameter( paramNode, *type, schema, context, _source );
                     }
@@ -907,7 +907,7 @@ namespace sw
         if ( hash == 0 )
             return hashed_string{};
         utf8               buffers[constant::buffer::kMax16];
-        const FormatResult result = formatInto( buffers, constant::buffer::kMax16, "#%#", Fmt( hash, Format().hex().width( CustomizationSchemaDefInternal::kHashPlaceholderDigits ).zeroPad() ) );
+        const FormatResult result = formatstring( buffers, constant::buffer::kMax16, "#%08x", hash );
         return hashed_string( string_view( buffers, result.getLength() ) );
     }
 

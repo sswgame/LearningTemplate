@@ -415,7 +415,7 @@ namespace sw
         {
             const size_t           size   = MathUtil::min( session._outBytes.size() - session._outOffset, kSliceBytes );
             const StreamSendResult result = session._link->writePlain( *_transport.get(), session._outBytes.data() + session._outOffset, size );
-            if ( isQueued( result ) == false )
+            if ( IStreamTransport::isQueued( result ) == false )
             {
                 clearOut( session );
                 return false;
@@ -723,7 +723,7 @@ namespace sw
         // 길이가 없는 HTTP/1.1 응답 몸은 연결이 닫힐 때 끝난다.
         if ( session._http1RequestID != 0 && session._parser.finishOnClose() == StreamParseResult::Complete )
             finishHTTP1Locked( session, nullptr );
-        failSessionLocked( session, session._state == SessionState::Connecting ? "could not connect" : getEnumName( reason ) );
+        failSessionLocked( session, session._state == SessionState::Connecting ? "could not connect" : EnumNameCache::getEnumName( reason ) );
         removeSessionLocked( session._sessionID );
     }
 } // namespace sw

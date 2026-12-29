@@ -91,7 +91,7 @@ namespace sw
             template <typename E>
             static bool isEnumerator( int32 value )
             {
-                return EnumNameCache::findEnumName( typeFullyQualifiedName<E>(), static_cast<int64>( value ) ) != nullptr;
+                return EnumNameCache::findEnumName( ReflectTypeName::typeFullyQualifiedName<E>(), static_cast<int64>( value ) ) != nullptr;
             }
 
             static bool failParam( GimmickNodeContext& context, const utf8* pMessage )
@@ -709,13 +709,13 @@ namespace sw
             /** @brief Mover 의 초기화(`mode` · `curve` 읽기)입니다. `mode` 는 공용 `LoopMode` 의 열거자 이름(`Once` · `Loop` · `PingPong`)으로 적는다. 모르는 이름이면 이유를 적고 false 입니다. */
             [[nodiscard]] static bool initializeMover( GimmickNodeContext& context )
             {
-                const optional<LoopMode> mode = tryParseEnum<LoopMode>( context.getText( 1 ) );
+                const optional<LoopMode> mode = EnumNameCache::tryParseEnum<LoopMode>( context.getText( 1 ) );
                 if ( mode.has_value() == false )
                     return failParam( context, "mode must be Once, Loop or PingPong" );
                 if ( findMoverAdvance( *mode ) == nullptr )
                     return failParam( context, "mode has no Mover step function" );
                 context._pIntState[3]            = static_cast<int32>( *mode );
-                const optional<BlendCurve> curve = tryParseEnum<BlendCurve>( context.getText( 2 ) );
+                const optional<BlendCurve> curve = EnumNameCache::tryParseEnum<BlendCurve>( context.getText( 2 ) );
                 if ( curve.has_value() == false )
                     return failParam( context, "curve is not a BlendCurve name (Linear, EaseIn, EaseOut, EaseInOut, SmoothStep, Cubic, Exponential)" );
                 context._pIntState[4] = static_cast<int32>( *curve );

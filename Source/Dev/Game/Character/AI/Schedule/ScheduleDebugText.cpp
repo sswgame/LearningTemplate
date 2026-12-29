@@ -42,7 +42,7 @@ namespace sw
                 for ( const ScheduleConditionClause clause : EnumRange<ScheduleConditionClause>{} )
                 {
                     if ( result.hasFailed( clause ) )
-                        inoutText.appendFormat( " [%# failed]", getEnumText( clause ) );
+                        inoutText.appendFormat( " [%# failed]", EnumNameCache::getEnumText( clause ) );
                 }
             }
         };
@@ -62,12 +62,12 @@ namespace sw
         text.appendFormat( "npc '%#' day %# (%#, %#, day %# of season, weather '%#') ", def._id.c_str(), planDay, context._weekday.c_str(), context._season.c_str(),
                            context._dayOfSeason, simulation.getWeather().c_str() );
         ScheduleDebugTextInternal::appendClock( text, now );
-        text.appendFormat( " - %# %# at (%#, %#, %#) area '%#' [%#]\n", getEnumName( view._phase ), view._activity.c_str(), view._location._position._x,
-                           view._location._position._y, view._location._position._z, view._location._area.c_str(), getEnumName( view._lod ) );
+        text.appendFormat( " - %# %# at (%#, %#, %#) area '%#' [%#]\n", EnumNameCache::getEnumName( view._phase ), view._activity.c_str(), view._location._position._x,
+                           view._location._position._y, view._location._position._z, view._location._area.c_str(), EnumNameCache::getEnumName( view._lod ) );
         if ( view._segmentIndex.has_value() )
         {
             const ScheduleSegment& segment = simulation.getPlan( npcIndex )[static_cast<size_t>( *view._segmentIndex )];
-            text.appendFormat( "  active: %# '%#' block #%# ", getEnumName( segment._source ), segment._sourceID.c_str(), segment._blockIndex );
+            text.appendFormat( "  active: %# '%#' block #%# ", EnumNameCache::getEnumName( segment._source ), segment._sourceID.c_str(), segment._blockIndex );
             ScheduleDebugTextInternal::appendClock( text, segment._startMinute );
             text.append( "-" );
             ScheduleDebugTextInternal::appendClock( text, segment._endMinute );
@@ -143,7 +143,7 @@ namespace sw
                 ScheduleDebugTextInternal::appendClock( text, segment._departMinute );
                 text.appendFormat( " (+%# min)", segment._travelMinutes );
             }
-            text.appendFormat( " [%# '%#' p%#]\n", getEnumName( segment._source ), segment._sourceID.c_str(), segment._priority );
+            text.appendFormat( " [%# '%#' p%#]\n", EnumNameCache::getEnumName( segment._source ), segment._sourceID.c_str(), segment._priority );
         }
         outText.assign( text.c_str() );
     }

@@ -406,7 +406,7 @@ namespace sw
         [[nodiscard]] bool holdWhileWallWatchActive( const AutomationStep& step, string_view watchName );
         /**
          * @brief 지금 붙잡은 `WaitUntil`(@p step, 순번 `_run._nextStepIndex`)을 그리지 않는 프레임으로 기다려도 되면 true 입니다. 붙잡은 첫 프레임에 한 번 정한다(`_run._bSimulationOnlyWait`).
-         * @details 감시 값이 그린 프레임을 따르는 것(`needsDrawnFrame`)이 아니어야 한다. 그리지 않은 프레임 뒤의 첫 그린 프레임은 뷰 기록(TAA · 노출)을 버리고 그 사이 렌더 값은 옛 값이라,
+         * @details 감시 값이 그린 프레임을 따르는 것(`AutomationWatchRegistration::needsDrawnFrame`)이 아니어야 한다. 그리지 않은 프레임 뒤의 첫 그린 프레임은 뷰 기록(TAA · 노출)을 버리고 그 사이 렌더 값은 옛 값이라,
          *          뒤 단계가 그 기록을 읽으면(`AutomationScenario::needsDrawnFramesFrom`) 그린다. 벽시계 실행 · 부하 측정(`isLoadMeasured`)은 늘 그린다.
          */
         [[nodiscard]] bool canWaitWithoutDrawing( const AutomationStep& step ) const;

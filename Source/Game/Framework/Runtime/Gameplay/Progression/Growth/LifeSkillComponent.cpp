@@ -87,7 +87,7 @@ namespace sw
 
     optional<int32> LifeSkillComponent::findLevel( const hashed_string& skill ) const
     {
-        const optional<LifeSkillType> type = tryParseEnum<LifeSkillType>( skill.c_str() );
+        const optional<LifeSkillType> type = EnumNameCache::tryParseEnum<LifeSkillType>( skill.c_str() );
         if ( type.has_value() == false )
             return nullopt;
         return getLevel( *type );

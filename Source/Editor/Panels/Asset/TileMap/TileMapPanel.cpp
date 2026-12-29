@@ -565,7 +565,7 @@ namespace sw::editor
                     ImGui::SameLine();
                 }
                 fixed_string<constant::buffer::kMax256> label;
-                formatTruncated( label, "%#%#%#", brush._name.c_str(), brush.isRuleTile() ? " (rule)" : "", brush._defaultVisual.isAnimated() ? " (animated)" : "" );
+                formatstring( label, "%#%#%#", brush._name.c_str(), brush.isRuleTile() ? " (rule)" : "", brush._defaultVisual.isAnimated() ? " (animated)" : "" );
                 if ( EditorWidgets::drawToggle( { EditorToggleType::Radio, label.c_str(), nullptr, selectedBrushID == brushIndex } ) )
                     selectedBrushID = brushIndex;
             }

@@ -429,7 +429,7 @@ namespace sw
                                                const vector<AssetMaterialRemap>& materialRemaps = {} );
     };
 
-    /** @brief 색인을 짓다 만난 결함의 종류입니다. 글(`getEnumText`)은 `AssetIdentityIssue::toString` 의 형식 글이고, 둘째 `%#` 는 겹친 GUID 만 씁니다. */
+    /** @brief 색인을 짓다 만난 결함의 종류입니다. 글(`EnumNameCache::getEnumText`)은 `AssetIdentityIssue::toString` 의 형식 글이고, 둘째 `%#` 는 겹친 GUID 만 씁니다. */
     ENUM()
     enum class AssetIdentityIssueType : uint8
     {

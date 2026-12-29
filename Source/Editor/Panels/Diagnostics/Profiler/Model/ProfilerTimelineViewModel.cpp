@@ -214,7 +214,7 @@ namespace sw::editor
         expected<ProfilerLoadedTrace> loaded = ProfilerTraceFile::loadTraceFile( path );
         if ( loaded.has_value() == false )
         {
-            _traceStatus = SW_LOCKEYFORMAT( "EdStatus", "TraceLoadFailed", TextArgumentList().addText( "reason", toString( loaded.error() ) ) );
+            _traceStatus = SW_LOCKEYFORMAT( "EdStatus", "TraceLoadFailed", TextArgumentList().addText( "reason", StringUtil::toString( loaded.error() ) ) );
             SW_LOG_WARNING_ID( "ProfilerTimelineViewModel.TraceNotLoaded", "Trace not loaded: %#", _traceStatus );
             return false;
         }

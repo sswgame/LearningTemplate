@@ -114,7 +114,7 @@ namespace sw
             if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> text;
-                formatTruncated( text, "no %# on the target", componentName );
+                formatstring( text, "no %# on the target", componentName );
                 outValue.setText( text );
                 return false;
             }
@@ -122,7 +122,7 @@ namespace sw
             if ( pProperty == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> text;
-                formatTruncated( text, "no property %#", propertyName );
+                formatstring( text, "no property %#", propertyName );
                 outValue.setText( text );
                 return false;
             }
@@ -157,7 +157,7 @@ namespace sw
             else
             {
                 fixed_string<constant::buffer::kMax256> text;
-                formatTruncated( text, "property type %# is not readable here", pProperty->_typeName.c_str() );
+                formatstring( text, "property type %# is not readable here", pProperty->_typeName.c_str() );
                 outValue.setText( text );
                 return false;
             }
