@@ -6,7 +6,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/StdHeaders.h"
-#include "Core/Concurrency/ThreadName.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -144,7 +143,7 @@ namespace sw
         {
             buffer._ownerThread = currentThread;
             utf8 arrName[constant::buffer::kMax64]{};
-            if ( ThreadName::tryGetCurrentThreadName( arrName, constant::buffer::kMax64 ) )
+            if ( ThreadUtil::tryGetCurrentThreadName( arrName, constant::buffer::kMax64 ) )
             {
                 buffer._name = arrName;
             }

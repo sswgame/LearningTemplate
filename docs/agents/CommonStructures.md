@@ -216,7 +216,7 @@
 | 모듈 오르내림 알림 | `ModuleRegistrationHostSubsystem::subscribeModulePhase` · `publishModulePhase`(`ModulePhasePublishKey`), 단계 `ModulePhase` | Engine/Base/Module/ModuleRegistrationHostSubsystem.h | 단계마다 함수 쌍 |
 | 등록 줄 거절 판정과 사유 로그 | `RegistrationUtil::validate` · `validateUnnamed` | Core/Registry/StaticAutoRegister.h | 손 조건, 로그 없는 `return false`, 손 `isNullOrEmpty` 조건 · `RegistrationUtil::reportRejected` |
 | 다른 스레드가 쓰는 값 한 벌을 찢기지 않게 읽기 | `SeqlockCell<T, SeqlockWriters>`(읽기 `readRetrying`, 처음부터 값이 있는 칸을 기본값 없이 받으면 `readWaiting`, 마지막 값이 남아야 하는 여러 쓰기는 `writeRetrying`, 버려도 되는 캐시만 `tryWrite`) | Core/Concurrency/SeqlockCell.h | 칸마다 원자 읽기, 손 `tryRead` 재시도, 쓰기 결과 버리기(`[[maybe_unused]]`) |
-| 믿을 수 없는 쪽(네트워크 · 파일)이 쌓는 큐 | `BoundedLockedSwapQueue`(차면 false). `push`. 같은 대상의 갱신을 하나로 접을 때는 큐를 훑지 않고 키 → 자리 표를 곁에 둔다(`FractureNetworkSync::queueDriveTarget`) | Core/Concurrency/Queue/LockedSwapQueue.h | 상한 없는 `LockedSwapQueue` 에 바깥 입력 |
+| 믿을 수 없는 쪽(네트워크 · 파일)이 쌓는 큐 | `LockedSwapQueue<T, 용량>`. `tryPush`(차면 false). 같은 대상의 갱신을 하나로 접을 때는 큐를 훑지 않고 키 → 자리 표를 곁에 둔다(`FractureNetworkSync::queueDriveTarget`) | Core/Concurrency/Queue/LockedSwapQueue.h | 상한 없는 `LockedSwapQueue` 에 바깥 입력 |
 | 관찰자 칸 하나 · 구독자 여럿 | `ObserverSlot`(잠금 없이 읽는 층 0) · `DelegateSlot`(같은 스레드) · `SubscriptionList` | Core/Base/ObserverSlot.h · Core/Delegate/DelegateSlot.h · Core/Delegate/SubscriptionList.h | 손 콜백 · 구독 목록 |
 | 런타임 구현 앞에 개발 기능(검증 · 계측) 끼우기 | `DecoratorChain<T>`(프레임 경계 `applyAtFrameBoundary`) | Core/Delegate/DecoratorChain.h | 런타임 안 `#if !SW_SHIPPING`, 프레임 도중 사슬 바꾸기 |
 | 프로세스 안 주제 발행 · 구독(구독자마다 큐) | `MessageBroker<TMessage>`(잎 잠금). `registerSubscriber` · `deliver` · `takeMessages` | Core/Event/MessageBroker.h | 손 `Inbox` 맵 |
@@ -229,7 +229,7 @@
 | 초기화 때 한 번 정하고 읽기만 하는 칸 | `OnceInit<T>`(`set` 한 번, 종료가 `reset`) | Core/Concurrency/OnceInit.h | 평범한 멤버 + "스레드를 띄운 뒤 안 바뀐다" 주석 |
 | 협조 중단 신호 | `StopSource` · `StopToken`(`requestStop` · `isStopRequested`) | Core/Concurrency/StopToken.h | 손 `atomic<bool>` 중단 깃발(깨우기 규약에 묶인 `TaskSubsystem::_bStop` 은 예외) |
 | 기다리는 일(디스크 · 소켓)을 받은 차례로 하는 전용 스레드 | `DedicatedWorker`(`start` · `submit` · `stop`) | Core/Task/DedicatedWorker.h | 손 스레드 + 큐 + 조건 변수 |
-| 스레드 사이 큐 | `ConcurrentQueue`(`QueueMode` · `QueueFullPolicy`), 통째로 바꿔 넘기면 `LockedSwapQueue`, 워커 훔치기는 `WorkStealingDeque` | Core/Concurrency/Queue | 손 뮤텍스 `deque` |
+| 스레드 사이 큐 | `ConcurrentQueue`(`QueueMode` · `QueueFullPolicy`), 통째로 바꿔 넘기면 `LockedSwapQueue`, 워커 훔치기는 `WorkStealingDeque` | Core/Concurrency/Queue · Core/Task/WorkStealingDeque.h | 손 뮤텍스 `deque` |
 | 고정 크기 블록 · 프레임 임시 · 잠금 없는 풀 · 발행 배열 되쓰기 | `PoolAllocator` · `TypedPoolAllocator`, `LinearAllocator` · `FrameAllocator`, `LockFreeObjectPool`, `SharedVectorPool` | Core/Memory · Core/Task/LockFreeObjectPool.h · Core/Concurrency/Queue/SharedVectorPool.h | 손 빈 목록 풀 |
 | 개발 구성에서만 세는 횟수 · 캐시 적중 계측 | `DevCounter`(배포는 빈 형식), `CacheStats::getOrCreate` → `recordHit` · `recordMiss` | Core/Concurrency/DevCounter.h · Core/Diagnostics/CacheStats.h | 런타임 클래스의 `uint32` 칸 · 접근자, 캐시마다 손 카운터 |
 | 도구가 바꾸는 서브시스템 값과 되돌리기 | `ToolState`(`setStart` · `set` · `get`, 되돌리기 `Subsystem::resetToolState`) | Core/Subsystem/ToolState.h | 시작 값 사본 · 손 되돌리기 재정의 |

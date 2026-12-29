@@ -1,7 +1,7 @@
 // 셰이더 메모리 캐시 — 쿠킹본 정책은 같은 요청의 둘째 로드부터 공급자(팩)를 다시 읽지 않고, 깨진 편집은 마지막 성공 판을 쓴다(nogpu · 팩 없음).
 #include "pch.h"
 
-#include "Core/Concurrency/ThreadRole.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Path/AbsolutePath.h"
 

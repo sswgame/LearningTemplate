@@ -11,7 +11,6 @@
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/Queue/ConcurrentQueue.h"
-#include "Core/Concurrency/Queue/WorkStealingDeque.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/span.h"
 #include "Core/Container/string.h"
@@ -20,6 +19,7 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 #include "Core/Task/TaskArgs.h"
 #include "Core/Task/TaskHandle.h"
+#include "Core/Task/WorkStealingDeque.h"
 #include "Core/Time/TimePoint.h"
 
 namespace sw

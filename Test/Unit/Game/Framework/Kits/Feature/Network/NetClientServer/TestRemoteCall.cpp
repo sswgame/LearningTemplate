@@ -801,7 +801,7 @@ SW_TEST_CASE( RemoteCallTest, RejectedBodyRefusesOldLayoutAndTruncation )
     oldLayout.writeBits( 0xFFu, 8 ); // 까닭은 열거자 범위 비트(4 개 — 2 비트)다. 남는 6 비트가 0 이 아니다
     SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     const uint8 arrTruncated[] = { NetRemoteCallMessage::Table::getTypeOf<NetRemoteCallRejectedMessage>() };
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, { { arrTruncated, 1 } } ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( client, 0, arrTruncated ) );
     vector<RemoteCallRejectedBody> listNotification;
     client.pollRejections( listNotification );
     SW_EXPECT_TRUE( listNotification.empty() );

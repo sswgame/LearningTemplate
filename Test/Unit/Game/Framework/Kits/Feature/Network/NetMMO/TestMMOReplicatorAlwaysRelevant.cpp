@@ -318,7 +318,7 @@ SW_TEST_CASE( MMOReplicatorTest, ClientViewRejectsTrailingBytesAndHugeCounts )
     writer.writeBits( NetMMOLimit::kMaxLeaveCount + 1, BitMath::computeBitsRequired( 0, NetMMOLimit::kMaxLeaveCount ) ); // 조각 하나에 들 수 없는 수
     SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( view, 0, writer.getBytes() ) );
     const uint8 arrTruncatedEnter[] = { NetMMOMessage::Table::getTypeOf<NetMMOEnterMessage>(), 0, 7, 0x80 };
-    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( view, 0, { { arrTruncatedEnter, 4 } } ) );
+    SW_EXPECT_TRUE( NetHandleResult::Malformed == INetMessageHandlerTestAccess::handleMessage( view, 0, arrTruncatedEnter ) );
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
 }
 

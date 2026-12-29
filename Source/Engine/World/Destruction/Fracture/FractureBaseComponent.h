@@ -372,7 +372,7 @@ namespace sw
         PROPERTY( NoSave )
         vector<uint8> _restoredSnapshotBytes; ///< 읽었지만 아직 적용하지 않은 부서진 상태(`serializeState`)
         PROPERTY( NoSave )
-        BoundedLockedSwapQueue<FracturePendingDamage> _pendingDamage; ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다). 용량 `FractureNetworkSync::kMaxPendingDamage`
+        LockedSwapQueue<FracturePendingDamage, FractureNetworkSync::kMaxPendingDamage> _pendingDamage; ///< 맞은 사건(물리 콜백 · 네트워크가 쌓고 틱이 가져간다)
         PROPERTY( NoSave )
         vector<PhysicsBodyHandle> _listLeafStaticBody; ///< 잎마다 정적 바디다(앵커 그룹의 잎만).
         PROPERTY( CustomSave )

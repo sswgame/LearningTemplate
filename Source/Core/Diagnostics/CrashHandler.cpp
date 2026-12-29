@@ -99,7 +99,7 @@ namespace sw
         _pOuter = _s_pInstalled.load();
         if ( _pOuter == nullptr )
             CrashHandlerProcessHook::install();
-        ThreadCrashStack::initializeCurrentThread();
+        ThreadUtil::initializeCurrentThreadCrashStack();
         _s_pInstalled.store( this );
         _bInstalled = SW_TRUE;
     }

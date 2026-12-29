@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Core/Base/atomic.h"
-#include "Core/Concurrency/ThreadRole.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Container/string.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Task/TaskSubsystem.h"

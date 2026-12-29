@@ -2,6 +2,8 @@
 
 #include "Core/Concurrency/thread.h"
 
+#include "Core/Base/CharUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Memory/Memory.h"
 
@@ -12,9 +14,14 @@
     #include <float.h>
 #endif
 
+#if defined( SW_PLATFORM_WEB )
+    #include <emscripten/threading.h>
+#endif
+
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/Base/PlatformOSHeaders.h"
 #elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
+    #include <pthread.h>
     #include <sched.h>
     #include <signal.h>
     #include <sys/mman.h>
@@ -49,6 +56,8 @@ namespace sw
             static constexpr size_t kSignalStackSize = 128 * 1024;
             /** @brief 익명 `mmap` 이 받는 파일 기술자 자리입니다(파일 없음). */
             static constexpr int32 kAnonymousMappingFile = -1;
+            /** @brief OS 가 받는 스레드 이름 길이 상한입니다(리눅스 `comm` 은 종료 문자 포함 16 바이트). */
+            static constexpr uint32 kMaxPosixNameLength = 15;
 
             /**
              * @brief 이 스레드의 대체 시그널 스택입니다. 스레드가 끝날 때 스택을 끄고 돌려준다.
@@ -72,10 +81,24 @@ namespace sw
                 }
             };
 #elif defined( SW_PLATFORM_WEB )
-            // 웹은 크래시 스택을 깔 것이 없다(`ThreadCrashStack::initializeCurrentThread`)
+            // 웹은 크래시 스택을 깔 것이 없다(`ThreadUtil::initializeCurrentThreadCrashStack`)
 #else
     #error "Unsupported platform"
 #endif
+
+            /** @brief @p pName 을 @p maxBytes 바이트 안에서 UTF-8 글자 경계로 잘라 @p pOutName(`maxBytes + 1` 칸)에 담습니다. 플랫폼마다 같은 규칙으로 자른다. */
+            static void copyTruncatedAtCharacter( const utf8* pName, utf8* pOutName, uint32 maxBytes )
+            {
+                size_t length = 0;
+                while ( length < maxBytes && pName[length] != '\0' )
+                {
+                    ++length;
+                }
+                // 잘렸으면 `pName[length]` 가 잘려 나가는 첫 바이트다.
+                length = CharUtil::floorToUTF8Boundary( pName, length );
+                Memory::copy( pOutName, pName, length );
+                pOutName[length] = '\0';
+            }
 
             /** @brief 이 스레드가 로더 락을 쥐고 있으면(DllMain · DLL 언로드 중의 정적 소멸자) true 입니다. 리눅스는 늘 false 입니다. */
             static bool isLoaderLockHeldByThisThread()
@@ -168,7 +191,72 @@ namespace sw
         // 웹(wasm)은 비정규 수 모드가 IEEE 그대로로 고정이다.
     }
 
-    void ThreadCrashStack::initializeCurrentThread()
+    void ThreadUtil::setCurrentThreadName( const utf8* pName )
+    {
+        if ( pName == nullptr || pName[0] == '\0' )
+            return;
+
+#if defined( SW_PLATFORM_WINDOWS )
+        // SetThreadDescription 은 UTF-16 을 받는다. 63 바이트 안의 UTF-8 은 63 단위 안의 UTF-16 이라 넘치지 않는다(넘치면 변환이 실패해 이름이 아예 붙지 않았다).
+        utf8 arrShort[kMaxNameLength + 1]{};
+        threadInternal::copyTruncatedAtCharacter( pName, arrShort, kMaxNameLength );
+        utf16       arrWide[constant::buffer::kMax64]{};
+        const int32 written = MultiByteToWideChar( CP_UTF8, 0, arrShort, -1, arrWide, static_cast<int32>( constant::buffer::kMax64 ) );
+        if ( written <= 0 )
+            return;
+        SetThreadDescription( GetCurrentThread(), arrWide );
+#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        // comm 은 15 바이트까지다. 넘기면 pthread_setname_np 가 ERANGE 로 아무것도 하지 않으므로 잘라서 넘긴다.
+        utf8 arrShort[threadInternal::kMaxPosixNameLength + 1]{};
+        threadInternal::copyTruncatedAtCharacter( pName, arrShort, threadInternal::kMaxPosixNameLength );
+        pthread_setname_np( pthread_self(), arrShort );
+#elif defined( SW_PLATFORM_WEB )
+        // 브라우저 개발자 도구의 워커 이름(웹에는 커널 스레드 이름이 없다).
+        emscripten_set_thread_name( pthread_self(), pName );
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    bool ThreadUtil::tryGetCurrentThreadName( utf8* pOutName, uint32 capacity )
+    {
+        if ( pOutName == nullptr || capacity == 0 )
+            return false;
+        pOutName[0] = '\0';
+
+#if defined( SW_PLATFORM_WINDOWS )
+        PWSTR pWide = nullptr;
+        if ( FAILED( GetThreadDescription( GetCurrentThread(), &pWide ) ) || pWide == nullptr )
+            return false;
+        const int32 written = WideCharToMultiByte( CP_UTF8, 0, pWide, -1, pOutName, static_cast<int32>( capacity ), nullptr, nullptr );
+        LocalFree( pWide );
+        if ( written <= 0 )
+        {
+            pOutName[0] = '\0';
+            return false;
+        }
+        pOutName[capacity - 1] = '\0';
+        return pOutName[0] != '\0';
+#elif defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
+        utf8 arrShort[threadInternal::kMaxPosixNameLength + 1]{};
+        if ( pthread_getname_np( pthread_self(), arrShort, sizeof( arrShort ) ) != 0 )
+            return false;
+        uint32 length = 0;
+        while ( length + 1 < capacity && arrShort[length] != '\0' )
+        {
+            pOutName[length] = arrShort[length];
+            ++length;
+        }
+        pOutName[length] = '\0';
+        return length > 0;
+#elif defined( SW_PLATFORM_POSIX )
+        return false;
+#else
+    #error "Unsupported platform"
+#endif
+    }
+
+    void ThreadUtil::initializeCurrentThreadCrashStack()
     {
 #if defined( SW_PLATFORM_WINDOWS )
         ULONG guaranteeBytes = threadInternal::kStackGuaranteeBytes;
@@ -200,7 +288,7 @@ namespace sw
 #endif
     }
 
-    void ThreadCrashStack::releaseCurrentThread()
+    void ThreadUtil::releaseCurrentThreadCrashStack()
     {
 #if defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
         t_signalStack.release();
@@ -216,7 +304,7 @@ namespace sw
         if ( pName == nullptr || pName[0] == '\0' )
             SW_LOW_LEVEL_FATAL( "sw::thread 에 이름이 없다 - 디버거 · 프로파일러 · 크래시 보고가 같은 이름으로 보도록 생성자에 이름을 준다" );
         StartContext context;
-        ThreadName::copyTruncatedAtCharacter( pName, context._arrName, ThreadName::kMaxLength );
+        threadInternal::copyTruncatedAtCharacter( pName, context._arrName, ThreadUtil::kMaxNameLength );
         context._memoryTag = Memory::getCurrentMemoryTag();
         return context;
     }
@@ -224,8 +312,8 @@ namespace sw
     void thread::notifyStarted( const StartContext& context )
     {
         Memory::setCurrentMemoryTag( context._memoryTag ); // 스레드가 끝날 때까지다 — 되돌릴 바깥 태그가 없다
-        ThreadName::setCurrentThreadName( context._arrName );
-        ThreadCrashStack::initializeCurrentThread();
+        ThreadUtil::setCurrentThreadName( context._arrName );
+        ThreadUtil::initializeCurrentThreadCrashStack();
         ThreadUtil::setSimulationFloatingPointMode();
         threadInternal::notifyAcquired( threadInternal::getJoinKey( ThreadUtil::getCurrentThreadID() ) );
     }

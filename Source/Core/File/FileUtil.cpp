@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Concurrency/ThreadRole.h"
+#include "Core/Concurrency/ScopedDisallowDiskIO.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/File/FileSession.h"
 #include "Core/File/FileWritePolicy.h"

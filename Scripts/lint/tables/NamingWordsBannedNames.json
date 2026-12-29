@@ -7607,7 +7607,7 @@
     "appendFormatTruncated": "StringBuilder::appendFormat — 테스트만 부르던 fixed_string 멤버를 지웠다",
     "CatalogReadResult": "XMLElementReadResult — 엔진 표 읽기와 카탈로그 루트 읽기가 같은 결과(읽은 수 · 틀린 수)를 두 형식으로 들었다. 결과는 엔진 한 형식이고 카탈로그 표 읽기는 XMLCatalogLoader::readInDocumentOrder · readInTableOrder 다",
     "validateWithTable": "XMLCatalogLoader::readAndValidate — 카탈로그 읽기의 참조 검사와 성공 판정은 한 길에 둔다(입구가 둘이라 한쪽만 쿠킹 표 줄을 보고 또 한쪽은 문맥 오류를 보지 않았다)",
-    "pushBounded": "BoundedLockedSwapQueue::push — 상한을 부르는 쪽이 매번 넘기면 다른 쌓는 길이 상한을 빼먹는다. 용량은 큐가 생성 인자로 든다",
+    "pushBounded": "LockedSwapQueue<T, 용량>::tryPush — 상한을 부르는 쪽이 매번 넘기면 다른 쌓는 길이 상한을 빼먹는다. 용량은 큐 형식의 인자다",
     "isAbandonedWriteTemp": "FileUtil::removeAbandonedWriteTempFiles( folder, listOwnedTarget ) — 파일 이름 접미로 임시를 골라 지우면 사용자 파일(x.tmp12_3)까지 지웠다. 부르는 쪽이 밝힌 소유 대상의 임시만 지운다",
     "makeWriteTempPath": "AtomicWriteTemp::make( target ).getPath() — 임시 이름은 짓고 읽는 형식 하나가 맡는다",
     "kLocalSlotTempMarker": "FileUtil::removeAbandonedWriteTempFiles 에 슬롯 파일 목록을 넘긴다 — 경로 부분 문자열(.swls.tmp)로 임시를 고르지 않는다",
@@ -12752,6 +12752,10 @@
     "DevOnly": "DevReflect — REFLECT · REFLECT_BODY 지정자다. FUNCTION 지정자는 TestCallable 이라 reapply 하지 않는다",
     "SW_REFLECT_BODY_DevOnly": "SW_REFLECT_BODY_DevReflect — 지정자 DevReflect 를 고르는 매크로다",
     "_bDevOnly": "_bDevReflect — 형식 칸은 _bDevReflect, 함수 칸은 _bTestCallable 이라 reapply 하지 않는다",
+    "ThreadName": "ThreadUtil — 지금 스레드의 OS 이름은 setCurrentThreadName · tryGetCurrentThreadName 이다",
+    "ThreadCrashStack": "ThreadUtil — initializeCurrentThreadCrashStack · releaseCurrentThreadCrashStack",
+    "BoundedLockedSwapQueue": "LockedSwapQueue<T, 용량> — 상한 큐는 용량 인자를 주고 tryPush 로 쌓는다",
+    "LockedSwapQueueStorage": "LockedSwapQueue — 큐는 한 형식이고 상한은 형식 인자다",
     "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

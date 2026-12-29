@@ -700,15 +700,15 @@ SW_TEST_CASE( TurnRelayPolicyTest, BadConfigRefusesToStart )
 SW_TEST_CASE_F( TurnRelayTest, TruncatedMessagesAreMalformed )
 {
     const uint8 arrJoin[] = { NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayJoinMessage>() };
-    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _server, 0, { { arrJoin, 1 } }, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _server, 0, arrJoin, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     const uint8 arrAction[] = { NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayActionMessage>(), 7 };
-    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _server, 0, { { arrAction, 2 } }, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( _server, 0, arrAction, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( _server.findRoom( 7 ) == nullptr );
 
     Client& client = addClient();
     client._relay.join( 7 );
     const uint8 arrShort[] = { NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayAppliedMessage>(), 7 };
-    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( client._relay, 0, { { arrShort, 2 } }, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
+    SW_EXPECT_TRUE( INetMessageHandlerTestAccess::handleMessage( client._relay, 0, arrShort, NetChannelType::ReliableOrdered ) == NetHandleResult::Malformed );
     SW_EXPECT_TRUE( client._relay.getActions().empty() );
 }
 
