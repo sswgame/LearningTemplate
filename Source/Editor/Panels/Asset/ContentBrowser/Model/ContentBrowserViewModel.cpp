@@ -206,9 +206,7 @@ namespace sw::editor
         , _history{}
         , _fileActions{}
         , _pendingMoves{}
-        , _moveRequestSourceAbs{}
-        , _moveRequestFolderAbs{}
-        , _moveRequestPlan{}
+        , _moveRequest{}
         , _referenceSearch{}
         , _importQueue{}
         , _typeFilter{}
@@ -226,7 +224,6 @@ namespace sw::editor
         , _bRootsDirty{ SW_TRUE }
         , _bFolderDirty{ SW_TRUE }
         , _bListingRecursive{ SW_FALSE }
-        , _bMoveRequestPlanned{ SW_FALSE }
     {
     }
 
@@ -705,42 +702,24 @@ namespace sw::editor
 
     void ContentBrowserViewModel::requestMoveToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs )
     {
-        _moveRequestSourceAbs = sourceAbs;
-        _moveRequestFolderAbs = folderAbs;
-        _moveRequestPlan      = EditorAssetMovePlan{};
-        _bMoveRequestPlanned  = SW_FALSE;
+        _moveRequest.request( sourceAbs, folderAbs );
     }
 
     bool ContentBrowserViewModel::updateMoveRequest()
     {
-        if ( hasMoveRequest() == false )
-            return false;
-        if ( _bMoveRequestPlanned == SW_TRUE )
-            return true;
-        const EditorAssetIndex* pIndex = findCurrentReferenceIndex();
-        if ( pIndex == nullptr )
-            return false;                                                                                                             // 역색인이 마지막 변경을 따라오면 계획한다 — 낡은 색인으로 세운 계획은 고칠 참조를 빠뜨린다
-        (void)ContentBrowserFileActions::planMoveToFolder( _moveRequestSourceAbs, _moveRequestFolderAbs, *pIndex, _moveRequestPlan ); // 옮길 수 없으면 `_failure` 를 창이 보인다
-        _bMoveRequestPlanned = SW_TRUE;
-        return true;
+        return _moveRequest.isActive() && _moveRequest.update( findCurrentReferenceIndex() );
     }
 
     bool ContentBrowserViewModel::confirmMoveRequest()
     {
-        const AbsolutePath sourceAbs = _moveRequestSourceAbs;
-        const AbsolutePath folderAbs = _moveRequestFolderAbs;
-        cancelMoveRequest();
-        if ( sourceAbs.empty() )
-            return false;
-        return moveAssetToFolder( sourceAbs, folderAbs ); // 적용 때 계획을 다시 세운다(확인을 기다리는 사이 파일이 바뀌었을 수 있다)
+        AbsolutePath sourceAbs;
+        AbsolutePath folderAbs;
+        return _moveRequest.take( sourceAbs, folderAbs ) && moveAssetToFolder( sourceAbs, folderAbs ); // 적용 때 계획을 다시 세운다(확인을 기다리는 사이 파일이 바뀌었을 수 있다)
     }
 
     void ContentBrowserViewModel::cancelMoveRequest()
     {
-        _moveRequestSourceAbs = {};
-        _moveRequestFolderAbs = {};
-        _moveRequestPlan      = EditorAssetMovePlan{};
-        _bMoveRequestPlanned  = SW_FALSE;
+        _moveRequest.cancel();
     }
 
     bool ContentBrowserViewModel::confirmDeleteAsset()
@@ -877,6 +856,48 @@ namespace sw::editor
             return false;
         outbCurrent = pHotReload->isReferenceIndexCurrent();
         return true;
+    }
+
+    ContentBrowserViewModel::MoveRequest::MoveRequest()
+        : _sourceAbs{}
+        , _folderAbs{}
+        , _plan{}
+        , _bPlanned{ SW_FALSE }
+    {
+    }
+
+    void ContentBrowserViewModel::MoveRequest::request( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs )
+    {
+        _sourceAbs = sourceAbs;
+        _folderAbs = folderAbs;
+        _plan      = EditorAssetMovePlan{};
+        _bPlanned  = SW_FALSE;
+    }
+
+    bool ContentBrowserViewModel::MoveRequest::update( const EditorAssetIndex* pIndex )
+    {
+        if ( _bPlanned == SW_TRUE )
+            return true;
+        if ( pIndex == nullptr )
+            return false;                                                                            // 낡은 색인으로 세운 계획은 고칠 참조를 빠뜨린다
+        (void)ContentBrowserFileActions::planMoveToFolder( _sourceAbs, _folderAbs, *pIndex, _plan ); // 옮길 수 없으면 `_failure` 를 창이 보인다
+        _bPlanned = SW_TRUE;
+        return true;
+    }
+
+    bool ContentBrowserViewModel::MoveRequest::take( AbsolutePath& outSourceAbs, AbsolutePath& outFolderAbs )
+    {
+        if ( isActive() == false )
+            return false;
+        outSourceAbs = _sourceAbs;
+        outFolderAbs = _folderAbs;
+        cancel();
+        return true;
+    }
+
+    void ContentBrowserViewModel::MoveRequest::cancel()
+    {
+        request( {}, {} );
     }
 
     ContentBrowserReferenceSearch::ContentBrowserReferenceSearch()

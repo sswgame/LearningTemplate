@@ -41,26 +41,18 @@ namespace sw::editor
         , _localizationSheet{}
         , _listLocalizationProject{}
         , _listGameDataFile{}
-        , _gameDataPath{}
-        , _selectedGameDataRawText{}
-        , _savedGameDataRawText{}
-        , _pGameDataDraftStack{ make_unique<CommandStack>( UndoBufferLimit::makeDraft() ) }
-        , _inheritanceSource{}
-        , _gameDataDocument{ *_pGameDataDraftStack }
+        , _gameData{}
         , _localizationJob{}
         , _gameDataJob{}
         , _selectedProjectIndex{}
         , _requestedProjectIndex{ 0 }
-        , _gameDataLoadCount{ 0 }
         , _sheetRevision{ 1 }
         , _bLocalizationLoaded{ SW_FALSE }
         , _bGameDataLoaded{ SW_FALSE }
         , _bLocalizationDirty{ SW_FALSE }
-        , _bGameDataDirty{ SW_FALSE }
     {
         SW_ASSERT( _readInteraction.isBound() );
-        _gameDataDocument.setInheritanceSource( &_inheritanceSource ); // 없으면 `_base` 행의 상속값이 안 보인다
-        _selectedProjectIndex.select( 0 );                             // 프로젝트 목록이 오기 전에도 첫 항목이다
+        _selectedProjectIndex.select( 0 ); // 프로젝트 목록이 오기 전에도 첫 항목이다
     }
 
     DataTableViewModel::~DataTableViewModel() = default;
@@ -326,7 +318,7 @@ namespace sw::editor
     bool DataTableViewModel::saveDocument( AssetWriter& writer )
     {
         saveLocalization( writer ); // 고친 것이 있을 때만 쓴다
-        const bool bGameDataSaved = _gameDataPath.empty() || saveGameDataFile( writer );
+        const bool bGameDataSaved = _gameData.getPath().empty() || saveGameDataFile( writer );
         return bGameDataSaved && isAnyDirty() == false;
     }
 
@@ -334,8 +326,8 @@ namespace sw::editor
     {
         if ( _bLocalizationDirty )
             EditorLocalizationCommands::collectLocalizationFiles( _localizationSheet, outListPath );
-        if ( _gameDataPath.empty() == false )
-            outListPath.push_back( _gameDataPath );
+        if ( _gameData.getPath().empty() == false )
+            outListPath.push_back( _gameData.getPath() );
     }
 
     void DataTableViewModel::revertLocalization( AssetWriter& writer )
@@ -518,43 +510,12 @@ namespace sw::editor
 
     void DataTableViewModel::applyDocument( string_view /*path*/, DataTableGameDataFile&& staged, ReadResult /*result*/ ) noexcept
     {
-        // 경로와 글을 함께 넘겨받아 저장이 다른 파일에 쓰지 않는다
-        _gameDataPath = std::move( staged._diskPath );
-        openGameDataText( std::move( staged._text ) );
-    }
-
-    void DataTableViewModel::openGameDataText( string&& text )
-    {
-        _selectedGameDataRawText = std::move( text );
-        _savedGameDataRawText    = _selectedGameDataRawText;
-        (void)_gameDataDocument.load( _selectedGameDataRawText ); // 깨진 원문도 글 상자로 고치게 열린다
-        ++_gameDataLoadCount;
-        _bGameDataDirty = SW_FALSE;
+        _gameData.open( std::move( staged ) );
     }
 
     bool DataTableViewModel::saveGameDataFile( AssetWriter& writer )
     {
-        if ( _gameDataPath.empty() )
-            return false;
-        // 로그는 전체 경로로 적는다 — 팩마다 같은 이름의 표(*.flags.xml · *.quests.xml)가 있다.
-        if ( _gameDataDocument.isParsed() == false )
-        {
-            SW_LOG_ERROR_ID( "DataTablePanel.GameDataNotValidXML", "Game data table '%#' is not saved - the text is not valid XML: %#", _gameDataPath.c_str(), _gameDataDocument.getError().c_str() );
-            return false;
-        }
-        const AssetWriteResult written = writer.writeText( _gameDataPath, _selectedGameDataRawText );
-        if ( written == AssetWriteResult::Refused )
-            return false; // 문이 이미 알렸다
-        if ( written == AssetWriteResult::Failed )
-        {
-            SW_LOG_ERROR_ID( "DataTablePanel.CouldNotWriteGame", "Could not write game data table '%#'", _gameDataPath.c_str() );
-            return false;
-        }
-        _savedGameDataRawText = _selectedGameDataRawText;
-        _gameDataDocument.markSaved();
-        _bGameDataDirty = SW_FALSE;
-        SW_LOG_INFO_ID( "DataTablePanel.SavedGameDataTable", "Saved game data table %#", _gameDataPath.c_str() );
-        return true;
+        return _gameData.save( writer );
     }
 
     void DataTableViewModel::reloadGameDataFiles()
@@ -566,24 +527,93 @@ namespace sw::editor
 
     void DataTableViewModel::commitGameDataRawEdit()
     {
-        _gameDataDocument.replaceText( _selectedGameDataRawText );
-        _bGameDataDirty = SW_TRUE;
+        _gameData.syncTableFromRawText();
         _pRecorder->notifyEdited( "Edit Game Data Text" ); // 글 상자를 치는 동안은 상호작용 구간 하나다
     }
 
     void DataTableViewModel::commitGameDataTableEdit()
     {
-        _selectedGameDataRawText = _gameDataDocument.getText();
-        _bGameDataDirty          = SW_TRUE;
+        _gameData.syncRawTextFromTable();
         _pRecorder->notifyEdited( "Edit Game Data Table" );
     }
 
     bool DataTableViewModel::applyGameDataText( string_view text )
     {
-        _selectedGameDataRawText = text;
-        _gameDataDocument.replaceText( _selectedGameDataRawText ); // 깨진 원문도 글 상자로 고치게 둔다
-        _bGameDataDirty = _selectedGameDataRawText != _savedGameDataRawText ? SW_TRUE : SW_FALSE;
-        ++_gameDataLoadCount;
+        _gameData.restoreText( text );
         return true; // 원문을 그대로 받으므로 지지 않는다
+    }
+
+    // ------------------------------------------------------------------------------
+    // GameDataFile
+    // ------------------------------------------------------------------------------
+    DataTableViewModel::GameDataFile::GameDataFile()
+        : _path{}
+        , _rawText{}
+        , _savedRawText{}
+        , _pDraftStack{ make_unique<CommandStack>( UndoBufferLimit::makeDraft() ) }
+        , _inheritanceSource{}
+        , _table{ *_pDraftStack }
+        , _loadCount{ 0 }
+        , _bDirty{ SW_FALSE }
+    {
+        _table.setInheritanceSource( &_inheritanceSource ); // 없으면 `_base` 행의 상속값이 안 보인다
+    }
+
+    DataTableViewModel::GameDataFile::~GameDataFile() = default;
+
+    void DataTableViewModel::GameDataFile::open( DataTableGameDataFile&& file )
+    {
+        // 경로와 글을 함께 넘겨받아 저장이 다른 파일에 쓰지 않는다
+        _path         = std::move( file._diskPath );
+        _rawText      = std::move( file._text );
+        _savedRawText = _rawText;
+        (void)_table.load( _rawText ); // 깨진 원문도 글 상자로 고치게 열린다
+        ++_loadCount;
+        _bDirty = SW_FALSE;
+    }
+
+    bool DataTableViewModel::GameDataFile::save( AssetWriter& writer )
+    {
+        if ( _path.empty() )
+            return false;
+        // 로그는 전체 경로로 적는다 — 팩마다 같은 이름의 표(*.flags.xml · *.quests.xml)가 있다.
+        if ( _table.isParsed() == false )
+        {
+            SW_LOG_ERROR_ID( "DataTablePanel.GameDataNotValidXML", "Game data table '%#' is not saved - the text is not valid XML: %#", _path.c_str(), _table.getError().c_str() );
+            return false;
+        }
+        const AssetWriteResult written = writer.writeText( _path, _rawText );
+        if ( written == AssetWriteResult::Refused )
+            return false; // 문이 이미 알렸다
+        if ( written == AssetWriteResult::Failed )
+        {
+            SW_LOG_ERROR_ID( "DataTablePanel.CouldNotWriteGame", "Could not write game data table '%#'", _path.c_str() );
+            return false;
+        }
+        _savedRawText = _rawText;
+        _table.markSaved();
+        _bDirty = SW_FALSE;
+        SW_LOG_INFO_ID( "DataTablePanel.SavedGameDataTable", "Saved game data table %#", _path.c_str() );
+        return true;
+    }
+
+    void DataTableViewModel::GameDataFile::syncTableFromRawText()
+    {
+        _table.replaceText( _rawText );
+        _bDirty = SW_TRUE;
+    }
+
+    void DataTableViewModel::GameDataFile::syncRawTextFromTable()
+    {
+        _rawText = _table.getText();
+        _bDirty  = SW_TRUE;
+    }
+
+    void DataTableViewModel::GameDataFile::restoreText( string_view text )
+    {
+        _rawText = text;
+        _table.replaceText( _rawText ); // 깨진 원문도 글 상자로 고치게 둔다
+        _bDirty = _rawText != _savedRawText ? SW_TRUE : SW_FALSE;
+        ++_loadCount;
     }
 } // namespace sw::editor

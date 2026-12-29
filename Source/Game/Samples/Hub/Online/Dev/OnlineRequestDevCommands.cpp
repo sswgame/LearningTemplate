@@ -19,6 +19,7 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardClient.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxClient.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/MatchmakingClient.h"
+#include "Game/Framework/Kits/Feature/Online/Social/Runtime/FriendList.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Samples/Hub/Online/Dev/HubOnlineDevContext.h"

@@ -325,13 +325,13 @@ namespace sw::editor
          */
         void requestMoveToFolder( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs );
         /** @brief 확인을 기다리는 옮기기가 있으면 true 입니다. */
-        bool hasMoveRequest() const { return _moveRequestSourceAbs.empty() == false; }
+        bool hasMoveRequest() const { return _moveRequest.isActive(); }
         /** @brief 역색인이 따라왔고 아직 계획하지 않았으면 계획합니다. 확인 대화상자가 그릴 때마다 부른다. 계획했으면 true 입니다. */
         bool updateMoveRequest();
         /** @brief 계획한 옮기기의 미리보기입니다(`updateMoveRequest` 가 true 일 때만 뜻이 있다). */
-        const EditorAssetMovePlan& getMoveRequestPlan() const { return _moveRequestPlan; }
+        const EditorAssetMovePlan& getMoveRequestPlan() const { return _moveRequest.getPlan(); }
         /** @brief 확인을 기다리는 옮기기의 대상 폴더(디스크 경로)입니다. */
-        const AbsolutePath& getMoveRequestFolderPath() const { return _moveRequestFolderAbs; }
+        const AbsolutePath& getMoveRequestFolderPath() const { return _moveRequest.getFolderPath(); }
         /** @brief 계획한 옮기기를 적용합니다(트랜잭션 — 지면 되돌린다). */
         bool confirmMoveRequest();
         /** @brief 기다리던 옮기기를 버립니다. */
@@ -387,6 +387,34 @@ namespace sw::editor
         static string describeSourceControlStatus( const AssetEntry& entry );
 
     private:
+        /**
+         * @class MoveRequest
+         * @brief 끌어 놓은 옮기기 하나의 확인 대기입니다. 원본이 비었으면 기다리는 것이 없고, 계획은 역색인이 따라온 뒤 한 번 세운다.
+         */
+        class MoveRequest
+        {
+        public:
+            MoveRequest();
+
+            bool                       isActive() const { return _sourceAbs.empty() == false; }
+            const EditorAssetMovePlan& getPlan() const { return _plan; }
+            const AbsolutePath&        getFolderPath() const { return _folderAbs; }
+
+            /** @brief 새 옮기기를 기다리게 합니다(앞 것은 버린다). */
+            void request( const AbsolutePath& sourceAbs, const AbsolutePath& folderAbs );
+            /** @brief 아직 계획하지 않았으면 @p pIndex 로 계획합니다. 역색인이 따라오기 전(nullptr)이면 미룬다. 계획했으면 true 입니다. */
+            bool update( const EditorAssetIndex* pIndex );
+            /** @brief 기다리던 옮기기의 원본 · 대상 폴더를 꺼내고 비웁니다. 기다리는 것이 없으면 false 입니다. */
+            bool take( AbsolutePath& outSourceAbs, AbsolutePath& outFolderAbs );
+            void cancel();
+
+        private:
+            AbsolutePath        _sourceAbs; ///< 원본(파일 · 폴더)
+            AbsolutePath        _folderAbs; ///< 대상 폴더
+            EditorAssetMovePlan _plan;      ///< 미리보기(`_bPlanned` 일 때만 뜻이 있다)
+            uint8               _bPlanned : 1;
+        };
+
         /** @brief 루트 목록을 다시 구성합니다. 지금 폴더가 숨긴 팩 안이면 첫 루트로 옮긴다. */
         void refreshRoots();
         /** @brief 지금 폴더의 목록을 워커에 청합니다. */
@@ -428,9 +456,7 @@ namespace sw::editor
         ContentBrowserHistory                                                           _history;                 /**< 뒤로 가기 · 앞으로 가기 이력 */
         ContentBrowserFileActions                                                       _fileActions;             /**< 이름 바꾸기와 삭제 확인을 기다리는 상태, 디스크를 바꾸는 작업 */
         ContentBrowserMoveQueue                                                         _pendingMoves;            /**< 역색인이 따라오기를 기다리는 옮기기(`commitRename` · `moveAssetToFolder`) */
-        AbsolutePath                                                                    _moveRequestSourceAbs;    /**< 확인을 기다리는 끌어 놓기의 원본(파일 · 폴더). 비었으면 없다 */
-        AbsolutePath                                                                    _moveRequestFolderAbs;    /**< 그 대상 폴더 */
-        EditorAssetMovePlan                                                             _moveRequestPlan;         /**< 그 계획(미리보기) */
+        MoveRequest                                                                     _moveRequest;             /**< 확인을 기다리는 끌어 놓기 */
         ContentBrowserReferenceSearch                                                   _referenceSearch;         /**< 마지막 참조 찾기의 결과(색인은 `AssetHotReloadSubsystem` 의 것) */
         ContentBrowserImportQueue                                                       _importQueue;             /**< 파일 대화상자가 고른 임포트 경로. 메인 스레드가 꺼내 임포트한다 */
         ContentBrowserTypeFilter                                                        _typeFilter;              /**< 종류 필터 목록과 고른 필터. 종류 등록이 바뀌면 다시 만든다 */
@@ -445,9 +471,8 @@ namespace sw::editor
         ContentBrowserFavoriteList                                                      _favorites;               /**< 즐겨찾기 표와 지금 언어로 푼 이름 */
         vector<AbsolutePath>                                                            _listFavoriteFolder;      /**< 즐겨찾기마다 푼 디스크 폴더(`loadFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */
         uint32                                                                          _gameRootCount;           /**< `_listRoot` 가운데 게임 팩 루트의 수(`refreshRoots` 가 센다) */
-        uint8                                                                           _bRootsDirty         : 1;
-        uint8                                                                           _bFolderDirty        : 1;
-        uint8                                                                           _bListingRecursive   : 1; /**< 지금 목록에 하위 폴더의 파일까지 포함한다(검색 중) */
-        uint8                                                                           _bMoveRequestPlanned : 1; /**< 확인을 기다리는 옮기기의 계획을 세웠다(역색인이 따라온 뒤) */
+        uint8                                                                           _bRootsDirty       : 1;
+        uint8                                                                           _bFolderDirty      : 1;
+        uint8                                                                           _bListingRecursive : 1; /**< 지금 목록에 하위 폴더의 파일까지 포함한다(검색 중) */
     };
 } // namespace sw::editor

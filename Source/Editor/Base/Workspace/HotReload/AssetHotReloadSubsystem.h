@@ -142,13 +142,13 @@ namespace sw::editor
          * @brief 임포트 잡이 도는 중이거나 기다리는 원본이 있으면 true 입니다. 이 동안 임포트 결과를 읽는 쪽(캐시 리로드 · 검증)은 미뤄진다.
          * @details 자동화 시나리오가 "임포트 끝" 을 알 수 있도록 감시 값 `Editor.AssetImportBusy` 로도 나간다. 감시 울타리(`pollContentWatchFence`)도 이 값이 거짓이 될 때까지 기다린다.
          */
-        [[nodiscard]] bool isImportBusy() const { return _bImportInFlight || _queuedImport.empty() == false; }
+        [[nodiscard]] bool isImportBusy() const { return _importQueue.isBusy(); }
         /** @brief 지금 도는 임포트 잡의 원본 수입니다(없으면 0). 상태줄이 보인다. */
-        [[nodiscard]] size_t getRunningImportCount() const { return _bImportInFlight ? _runningImport.size() : 0u; }
+        [[nodiscard]] size_t getRunningImportCount() const { return _importQueue.getRunningCount(); }
         /** @brief 아직 잡에 싣지 않고 기다리는 원본 수입니다. */
-        [[nodiscard]] size_t getQueuedImportCount() const { return _queuedImport.size(); }
+        [[nodiscard]] size_t getQueuedImportCount() const { return _importQueue.getQueuedCount(); }
         /** @brief 끝난(성공 · 실패 · 건너뜀 포함) 원본 임포트의 누적 수입니다. 시나리오가 `WaitUntil` 로 기다리는 값이다. */
-        [[nodiscard]] uint64 getFinishedImportCount() const { return _finishedImportCount; }
+        [[nodiscard]] uint64 getFinishedImportCount() const { return _importQueue.getFinishedCount(); }
 
         /** @brief 임포트가 제 산출물이 아닌 파일을 덮게 되어 멈춘 원본 하나입니다(`AssetImportSummary::_listOverwriteRefused` 의 에디터 쪽 — 다시 올릴 임포터를 함께 든다). */
         struct OverwriteQuestion
@@ -167,6 +167,49 @@ namespace sw::editor
         void answerOverwrite( bool bOverwrite );
 
     private:
+        /**
+         * @class ImportQueue
+         * @brief 바뀐 원본을 모아 한 번에 잡 하나로 워커에서 임포트하는 대기열입니다. 에디터 스레드에서만 부릅니다.
+         * @details 원본은 기다리거나(`_queued`) 지금 잡이 읽는다(`_running`). 결과를 아직 안 가져온 동안(`_bInFlight`)만 `_running` 이 뜻이 있다.
+         *          끝난 원본의 뒤처리(캐시 리로드 · 덮어쓰기 질문 · 역참조)는 바깥이 한다.
+         */
+        class ImportQueue
+        {
+        public:
+            ImportQueue();
+
+            bool   isBusy() const { return _bInFlight || _queued.empty() == false; }
+            bool   isInFlight() const { return _bInFlight; }
+            size_t getRunningCount() const { return _bInFlight ? _running.size() : 0u; }
+            size_t getQueuedCount() const { return _queued.size(); }
+            uint64 getFinishedCount() const { return _finishedCount; }
+            /** @brief 끝난 원본 임포트 하나를 셉니다. */
+            void recordFinished() { ++_finishedCount; }
+
+            /**
+             * @brief 원본 하나를 기다리게 합니다. 같은 원본이 이미 기다리면 합친다.
+             * @details 같은 원본을 지금 임포트하는 중이면 잡을 취소한다(다음 원본 전에 멈춘다) — 그 잡이 읽은 내용은 낡았다.
+             */
+            void request( string_view relativePath, AssetSourceBatchImporterFunction pfnImport );
+            /** @brief 기다리는 원본 전부를 잡 하나로 시작합니다. 앞 잡이 아직 돌면 오류를 남기고 그대로 기다린다. */
+            void start();
+            /** @brief 잡의 결과를 꺼냅니다. 결과를 잃었으면 오류를 남기고 돌던 원본을 버립니다. */
+            AsyncLoadState poll( EditorAssetImportResult& outResult );
+            /** @brief 끝난 잡의 원본 목록(결과와 같은 차례)을 넘기고 도는 잡이 없는 상태로 돌립니다. */
+            vector<EditorAssetImportItem> takeRunning();
+            /** @brief 돌거나 기다리는 원본의 경로를 @p outListPath 뒤에 붙입니다(돌던 것 먼저). */
+            void appendPaths( vector<string>& outListPath ) const;
+            /** @brief 도는 잡을 취소하고 끝날 때까지 기다린 뒤 결과를 버리고 비웁니다(종료 — 내려간 모듈의 코드를 도는 워커를 남기지 않는다). */
+            void shutdown();
+
+        private:
+            unique_ptr<EditorAssetImportJob>          _pJob;
+            UniqueList<EditorAssetImportItem, string> _queued;        ///< 아직 잡에 싣지 않은 원본. 키는 소문자 경로다
+            UniqueList<EditorAssetImportItem, string> _running;       ///< 지금 도는 잡의 원본(키는 같다)
+            uint64                                    _finishedCount; ///< 끝난 원본 임포트의 누적 수
+            uint8                                     _bInFlight : 1; ///< 잡을 시작했고 결과를 아직 안 가져왔다
+        };
+
         /** @brief 바뀐 파일을 반영합니다(`applyChangedFile`). 에디터가 저장하며 이미 반영한 그 내용이면(`applySavedAsset` 의 내용 해시) 건너뛴다. */
         void handleChangedFile( const string& relativePath );
         /** @brief 바뀐 파일의 캐시를 다시 읽고(`reloadChangedAsset`) 그것을 펼쳐 넣은 로드된 에셋을 연쇄로 다시 읽습니다(`reloadDependents`). */
@@ -191,8 +234,6 @@ namespace sw::editor
 
         /** @brief 끝난 잡의 결과를 가져오고 다음 잡을 시작하며, 더 할 일이 없으면 미룬 파일을 처리합니다. */
         void pollImportJob();
-        /** @brief 기다리는 원본 전부를 잡 하나로 시작합니다. */
-        void startQueuedImport();
         /** @brief 끝난 잡의 결과를 정리합니다. 취소로 건너뛴 원본은 다시 기다리게 한다. */
         void finishImport( EditorAssetImportResult& result );
         /** @brief 미룬 파일을 처리합니다(임포트가 모두 끝났을 때). */
@@ -261,21 +302,17 @@ namespace sw::editor
         static void appendQuestionPaths( const vector<OverwriteQuestion>& listQuestion, vector<string>& inoutListPath );
 
     private:
-        unique_ptr<AssetReferenceTracker>                                                _pReferenceTracker;     ///< 에디터 전역의 참조 역색인(연쇄 리로드 · 콘텐츠 브라우저)
-        unordered_map<string, uint64>                                                    _mapAppliedContentHash; ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
-        uint64                                                                           _cascadeReloadCount;    ///< 연쇄로 다시 읽은 에셋의 누적 수
-        unique_ptr<EditorAssetImportJob>                                                 _pImportJob;
-        UniqueList<EditorAssetImportItem, string>                                        _queuedImport;                ///< 아직 잡에 싣지 않은 원본. 키는 소문자 경로다
-        UniqueList<EditorAssetImportItem, string>                                        _runningImport;               ///< 지금 도는 잡의 원본(키는 같다)
+        unique_ptr<AssetReferenceTracker>                                                _pReferenceTracker;           ///< 에디터 전역의 참조 역색인(연쇄 리로드 · 콘텐츠 브라우저)
+        unordered_map<string, uint64>                                                    _mapAppliedContentHash;       ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
+        uint64                                                                           _cascadeReloadCount;          ///< 연쇄로 다시 읽은 에셋의 누적 수
+        ImportQueue                                                                      _importQueue;                 ///< 바뀐 원본의 임포트
         UniqueList<string>                                                               _deferredFile;                ///< 임포트가 도는 동안 미룬 바뀐 파일
         UniqueList<string>                                                               _pendingCascade;              ///< 역색인의 첫 스캔을 기다리는 바뀐 파일(`reloadDependents`)
         vector<OverwriteQuestion>                                                        _listOverwriteQuestion;       ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
         uint64                                                                           _overwriteQuestionGeneration; ///< `_listOverwriteQuestion` 이 바뀔 때마다 늘어난다
-        uint8                                                                            _bImportInFlight      : 1;    ///< 잡을 시작했고 결과를 아직 안 가져왔다
         uint8                                                                            _bChangedPathsUnknown : 1;    ///< 개별 파일을 모르는 변경이 있었다(한도 초과)
         uint8                                                                            _bFenceWaiting        : 1;    ///< 표지 사건을 기다리는 중이다
         uint8                                                                            _bFenceSeen           : 1;    ///< 표지 파일의 사건이 왔다
-        uint64                                                                           _finishedImportCount;         ///< 끝난 원본 임포트의 누적 수
         optional<MonotonicNanoseconds>                                                   _fenceImportDeadline;         ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 비었다)
         Subscription                                                                     _assetWatch;                  ///< 에셋 종류 감시 구독
         Subscription                                                                     _contentWatch;                ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다

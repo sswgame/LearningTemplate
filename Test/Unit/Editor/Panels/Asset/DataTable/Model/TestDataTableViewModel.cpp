@@ -21,7 +21,6 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 실행 중 현지화가 엔진 서비스를 직접 쓴다
 #include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Text/Localization/LocalizationSubsystemTestAccess.h"
-#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
 
 SW_TEST_FILE_BEGIN( TestDataTableViewModel )
@@ -42,17 +41,16 @@ namespace
     /** @struct DataTableViewModelTestAccess @brief `DataTableViewModel` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct DataTableViewModelTestAccess
     {
-        static constexpr const utf8* kSelectedGameDataRawTextField = "_selectedGameDataRawText";
         static constexpr const utf8* kSetLocalizationProjects = "setLocalizationProjects";
         static constexpr const utf8* kAcceptLoadedSheet = "acceptLoadedSheet";
         static constexpr const utf8* kComputeReloadResult = "computeReloadResult";
         static constexpr const utf8* kSetGameDataFiles = "setGameDataFiles";
 
-        static const string& getGameDataRawText( const DataTableViewModel& self ) { return test::ReflectedFieldRead::readReference<string>( self, kSelectedGameDataRawTextField ); }
+        static const string& getGameDataRawText( DataTableViewModel& self ) { return self.editGameDataRawText(); }
 
         static void replaceGameDataRawText( DataTableViewModel& self, string_view text )
         {
-            test::ReflectedFieldRead::edit<string>( self, kSelectedGameDataRawTextField ) = text;
+            self.editGameDataRawText() = text;
             self.commitGameDataRawEdit();
         }
         static void                                         setLocalizationProjects( DataTableViewModel& self, vector<string> listProject ) { test::ReflectedMethod<void( vector<string> )>::call( self, kSetLocalizationProjects, std::move( listProject ) ); }
