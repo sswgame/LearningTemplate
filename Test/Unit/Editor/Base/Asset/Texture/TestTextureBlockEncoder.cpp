@@ -249,7 +249,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, CookedVariantLoadsWithTheFamilyFormat )
     const AbsolutePath root       = test::TestRunner::makeScratchPath( "TextureVariantCook" );
     const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/odd.tga" );
     const AbsolutePath outputPath = root.join( "Content/engine/resource/textures/odd.astc.dds" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes ).has_value() );
 
     TextureFormatFamily family;
     family._name   = "ASTC";

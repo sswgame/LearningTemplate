@@ -136,7 +136,7 @@ SW_TEST_CASE( TerrainLODTest, CrossingBench, ._pTags = "bench", ._pDisabledReaso
     asset._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
     vector<uint8> bytes;
     asset.saveToMemory( bytes );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "bench.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "bench.heightfield" ), bytes ).has_value() );
 
     GameObjectManager manager;
     GameObject*       pObject = manager.createGameObject( hashed_string( "Terrain" ) );

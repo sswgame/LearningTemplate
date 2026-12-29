@@ -54,14 +54,6 @@ namespace sw
         return CheckoutRuleSuspension{ FileWritePolicyInternal::s_policySlots._checkoutRule };
     }
 
-    expected<void> FileWritePolicy::validateWriteAllowed( const AbsolutePath& path )
-    {
-        const expected<FileWriteTarget> target = FileWriteTarget::open( path );
-        if ( target.has_value() == false )
-            return unexpected( target.error() );
-        return {};
-    }
-
     expected<void> FileWritePolicy::validateWriteAllowed( const FileWriteTarget& target )
     {
         const AbsolutePath&         path    = target.getPath();

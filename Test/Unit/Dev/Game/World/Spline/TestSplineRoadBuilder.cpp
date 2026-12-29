@@ -374,7 +374,7 @@ SW_TEST_CASE( SplineRoadCookTest, TerrainLayersBakeIntoTheCookedHeightfield )
     flat._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } ); // 0 은 높이 범위의 아래 끝이다
     vector<uint8> bytes;
     flat.saveToMemory( bytes );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes ).has_value() );
 
     StringBuilder<constant::buffer::kMax1024> terrain;
     terrain.appendFormat( "<node id=\"1\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "
@@ -590,7 +590,7 @@ SW_TEST_CASE( SplineRoadCookTest, PrefabRoadFlattensATerrainInAnotherPart )
     flat._listHeight.assign( static_cast<size_t>( kResolution ) * kResolution, uint16{ 0 } );
     vector<uint8> bytes;
     flat.saveToMemory( bytes );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "flat.heightfield" ), bytes ).has_value() );
 
     StringBuilder<constant::buffer::kMax1024> terrain;
     terrain.appendFormat( "<Prefab formatVersion=\"0\" name=\"Ground\"><GameObject _schemaVersion=\"0\" _name=\"Ground\" _bActive=\"true\"><_listComponent><TerrainComponent _materialPath=\"guid:f8349c02da55a1d5c28265c9247af3a9\" _localPosition=\"-64,0,-64\" "

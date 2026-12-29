@@ -5,6 +5,7 @@
 #include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Path/PathRules.h"
 
 namespace sw
 {
@@ -15,7 +16,7 @@ namespace sw
             /** @brief 메모리 소스의 폴더 키입니다(끝 구분자를 떼고 `/` 로 맞춘다). */
             static string makeFolderKey( string_view folder )
             {
-                return PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folder ) );
+                return string{ PathRules::trimTrailingSlashes( PathUtil::normalizeSeparators( folder ) ) };
             }
 
             /** @brief @p key 가 @p folderKey 아래(자신은 빼고)에 있으면 그 뒤 글을 돌려줍니다. 아니면 빈 글입니다. */

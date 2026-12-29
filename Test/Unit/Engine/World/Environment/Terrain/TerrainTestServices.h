@@ -28,7 +28,7 @@ namespace sw::test
             asset._listHeight.assign( static_cast<size_t>( resolution ) * resolution, uint16{ 0 } );
             vector<uint8> bytes;
             asset.saveToMemory( bytes );
-            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes.data(), static_cast<uint64>( bytes.size() ) ).has_value() );
+            SW_EXPECT_TRUE( FileUtil::writeFile( domain.makeDiskPath( pFileName ), bytes ).has_value() );
             return ScopedScratchDomain::makeID( pFileName ).str();
         }
     };

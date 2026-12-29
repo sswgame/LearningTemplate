@@ -99,8 +99,6 @@ namespace sw
         /** @brief 바꿔 끼우지 않을 임시를 지우고 `endTemp` 합니다. 지우지 못하면 기록에 남겨 이 프로세스가 끝난 뒤 회수가 지운다. */
         void discardTemp( const AbsolutePath& tempPath );
 
-        /** @brief @p root 아래 주인이 끝난 세션의 남은 임시만 거둡니다(기록 주인 없음 — 기동). 다른 기록이 남은 세션 폴더는 그 주인이 거둘 때까지 둔다. */
-        static void recoverAbandoned( const AbsolutePath& root ) { recoverAbandonedWith( root, nullptr, nullptr ); }
         /**
          * @brief @p root 아래 주인이 끝난 세션(잠금을 잡을 수 있는 폴더)마다 잠금을 쥔 채 기록에 남은 임시를 지우고 @p recoverRecords( 세션 폴더 ) 를 부릅니다.
          *        그 뒤 잠금 파일 말고 남은 것이 없으면 폴더를 지운다. 기록 주인이 거두지 못한 것이 남으면 폴더를 두고 다음 회수가 다시 본다.
@@ -108,7 +106,7 @@ namespace sw
          *          잡지 못한 세션(주인이 살아 있거나 다른 회수자가 쥐었다)은 건너뛴다. 주인이 살았는지 따로 묻는 입구는 두지 않는다 — 묻고 난 뒤 넘겨받으면 그 사이에 둘이 함께 넘겨받는다.
          *          임시는 기록에 `+` 로 적혔고 `-` 가 없으며 지금 있는 일반 파일일 때만 지운다. 덧붙이다 끊긴 마지막 줄(줄 바꿈 없음)은 그 임시를 아직 만들지 않은 줄이다.
          *          `kHasProcessFileLock` 가 거짓이면 아무것도 하지 않는다.
-         * @param recoverRecords `void( const AbsolutePath& sessionFolder )` 함수 · 함수 객체입니다. 그 세션의 기록(자동 저장 · 저널 · 장부 · 버릴 더미)을 거둔다.
+         * @param recoverRecords `void( const AbsolutePath& sessionFolder )` 함수 · 함수 객체입니다. 그 세션의 기록(자동 저장 · 저널 · 장부 · 버릴 더미)을 거둔다. 거둘 기록이 없는 쪽(기동)은 빈 함수를 준다 — 남은 기록은 그 주인이 거둘 때까지 폴더째 남는다.
          */
         template <typename Func>
         static void recoverAbandoned( const AbsolutePath& root, Func&& recoverRecords )

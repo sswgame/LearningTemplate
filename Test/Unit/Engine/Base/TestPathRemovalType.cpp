@@ -48,7 +48,7 @@ struct PathRemovalTypeTestInternal
             if ( index % 4 == 3 )
                 continue;
             const AbsolutePath file = bFolder ? path.join( "inner.bin" ) : path;
-            SW_REQUIRE_TRUE( FileUtil::writeFile( file, &byte, 1 ).has_value() );
+            SW_REQUIRE_TRUE( FileUtil::writeFile( file, { &byte, 1 } ).has_value() );
         }
     }
 

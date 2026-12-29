@@ -350,7 +350,7 @@ namespace sw::editor
     bool EditorLocalizationCommands::collectGameDataFiles( const GameDataFolder& dataFolder, vector<GameDataFileEntry>& outList )
     {
         vector<DiskPath> listFile;
-        const bool       bListed = EditorContentScan::collectFiles( dataFolder._absolutePath, EditorContentScan::kArrDataXMLExtension, SW_COUNT_OF( EditorContentScan::kArrDataXMLExtension ), listFile, ScanDepth::Recursive ); // 표는 묶음 폴더(`hub/` · `velmora/`) 아래에 있다
+        const bool       bListed = EditorContentScan::collectFiles( dataFolder._absolutePath, EditorContentScan::kArrDataXMLExtension, listFile, ScanDepth::Recursive ); // 표는 묶음 폴더(`hub/` · `velmora/`) 아래에 있다
 
         for ( const DiskPath& file : listFile )
         {

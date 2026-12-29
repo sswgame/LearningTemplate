@@ -116,11 +116,6 @@ namespace sw
          */
         static bool isSameAssetID( string_view lhs, string_view rhs );
         /**
-         * @brief 경로 끝의 `/` · `\` 를 모두 뗍니다. 루트 `/` 와 드라이브 루트 `C:/` · `C:\` 는 남깁니다(`C:` 는 그 드라이브의 현재 폴더라 다른 경로다).
-         * @details 끝 구분자 규칙은 이 하나다 — `getFolderPart` · `joinPath` 도 같은 규칙을 쓴다. 구분자는 바꾸지 않는다(필요하면 `normalizeSeparators` 를 먼저).
-         */
-        static string trimTrailingSlashes( string_view path );
-        /**
          * @brief 글 경로(에셋 id · 설정이 적는 프로젝트 상대 경로 · 폴더 이름)를 `/` 로 이어 붙입니다.
          * @details 디스크 경로는 받지 않는다 — 절대 루트면 오류(`File.JoinDiskPath`)를 남기고 빈 글이다. 디스크 경로는 `AbsolutePath::join` 이 잇는다(`..` · 널을 거절하고 형식이 남는다).
          * @param root 글 루트(끝 슬래시와 구분자는 정규화합니다)

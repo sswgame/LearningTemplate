@@ -94,7 +94,7 @@ namespace
         static constexpr string_view kValidAttributes = "_name=\"Sparks\" _texturePath=\"game/vfx/spark.dds\" _blendMode=\"Additive\" _maxParticles=\"64\" _duration=\"1\" _spawnRate=\"40\" "
                                                         "_lifetimeMin=\"0.4\" _lifetimeMax=\"0.8\" _velocityMin=\"-1, 2, -1\" _velocityMax=\"1, 4, 1\" _gravity=\"0, -9.8, 0\"";
 
-        [[nodiscard]] static bool writeScratchFile( const AbsolutePath& path, string_view text ) { return FileUtil::writeFile( path, reinterpret_cast<const uint8*>( text.data() ), text.size() ).has_value(); }
+        [[nodiscard]] static bool writeScratchFile( const AbsolutePath& path, string_view text ) { return FileUtil::writeFile( path, text ).has_value(); }
     };
     using Util = VFXEffectDefTestUtil;
 } // namespace

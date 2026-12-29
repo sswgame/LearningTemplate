@@ -135,7 +135,7 @@ SW_TEST_CASE( LocalStoreFileTest, SlotIsAFileUnderTheRoot )
         SW_EXPECT_TRUE( FileUtil::isRegularFile( root.join( "save/slot0.swls" ) ) );
     }
     const AbsolutePath userFile = root.join( "save/notes.tmp12_3" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( userFile, reinterpret_cast<const uint8*>( "z" ), 1 ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( userFile, "z" ).has_value() );
     FileLocalStoreBackend restarted{ root };
     SW_EXPECT_TRUE( FileUtil::exists( userFile ) );
     vector<LocalSlotEntry> listSlotInfo;
@@ -224,7 +224,7 @@ SW_TEST_CASE( LocalStoreFileTest, CorruptSlotFallsBackToThePreviousGeneration )
     previousPath.appendFormat( "%#%#", slotPath.str(), FileLocalStoreBackend::kPreviousGenerationSuffix );
     SW_REQUIRE_TRUE( FileUtil::isRegularFile( FileUtil::toDiskPath( previousPath.view() ) ) );
     const uint8 arrGarbage[4] = { 0xDE, 0xAD, 0xBE, 0xEF };
-    SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, arrGarbage, sizeof( arrGarbage ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( slotPath, arrGarbage ).has_value() );
 
     fixture.restart();
     {
@@ -235,7 +235,7 @@ SW_TEST_CASE( LocalStoreFileTest, CorruptSlotFallsBackToThePreviousGeneration )
     }
 
     fixture._store.reset();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( previousPath.view() ), arrGarbage, sizeof( arrGarbage ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( FileUtil::toDiskPath( previousPath.view() ), arrGarbage ).has_value() );
     fixture.restart();
     SW_EXPECT_TRUE( Contract::read( fixture.getStore(), "save/slot0" )._result == LocalStoreResult::Corrupt );
 

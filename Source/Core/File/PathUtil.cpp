@@ -175,11 +175,6 @@ namespace sw
         return true;
     }
 
-    string PathUtil::trimTrailingSlashes( string_view path )
-    {
-        return string{ PathRules::trimTrailingSlashes( path ) };
-    }
-
     string PathUtil::joinPath( string_view root, string_view relative )
     {
         if ( root.empty() )

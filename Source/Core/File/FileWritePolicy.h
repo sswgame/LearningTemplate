@@ -74,11 +74,6 @@ namespace sw
          * @details 거절하면 경로와 규칙의 이유를 오류로 남기고 `AccessDenied`(대상은 경로)입니다. 규칙이 없으면 값이다. `FileWriteTarget::open` 이 부른다.
          */
         [[nodiscard]] static expected<void> validateWriteAllowed( const FileWriteTarget& target );
-        /**
-         * @brief 경로를 스스로 여는 서드파티 저장(DDS 저장 · SQLite)이 쓰기 전에 묻는 입구입니다. @p path 로 `FileWriteTarget::open` 을 해 보고 그 결과만 돌려준다.
-         * @details 그런 호출과 OS · C 런타임의 직접 쓰기는 `FileUtil` 쓰기 경로를 우회한 것이라 판정 뒤 링크를 바꾸는 경합이 남는다. 엔진의 쓰기는 `FileUtil` 입구를 쓴다.
-         */
-        [[nodiscard]] static expected<void> validateWriteAllowed( const AbsolutePath& path );
         /** @brief @p path 가 아직 없으면 이름 규칙에 맞는지 봅니다(있으면 값). 거절하면 경로와 이유를 오류로 남기고 `AccessDenied` 입니다. `validateWriteAllowed` 가 새 자리에 부른다. */
         [[nodiscard]] static expected<void> validateCreateAllowed( const AbsolutePath& path );
         /**

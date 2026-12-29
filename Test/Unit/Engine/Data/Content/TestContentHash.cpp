@@ -160,7 +160,7 @@ SW_TEST_CASE( ContentHashCacheTest, CacheFromAnotherVersionIsDropped )
     {
         bytes[8 + byteIndex] = static_cast<uint8>( otherVersion >> ( 8 * byteIndex ) );
     }
-    SW_REQUIRE_TRUE( FileUtil::writeFile( cachePath, bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( cachePath, bytes ).has_value() );
     ContentHashCacheSubsystem second;
     SW_REQUIRE_TRUE( second.load( cachePath ).has_value() );
     SW_EXPECT_EQUAL( second.loadFileHash( path ).value(), ContentHash::computeBytesHash( makeBytes( "versioned" ) ) );

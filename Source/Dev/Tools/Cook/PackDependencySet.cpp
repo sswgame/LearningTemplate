@@ -458,7 +458,7 @@ namespace sw
                     const bool       bFound  = entry._guid.has_value() && _graph.getSource().tryGetAssetID( *entry._guid, guidAssetID );
                     expected<string> assetID = ContentPackManifest::makeEntryID( packRoot, entry, bFound ? optional<string>{ std::move( guidAssetID ) } : nullopt );
                     if ( assetID.has_value() )
-                        return PathUtil::normalizePath( PathUtil::trimTrailingSlashes( *assetID ) ).str();
+                        return PathUtil::normalizePath( PathRules::trimTrailingSlashes( *assetID ) ).str();
                     SW_LOG_ERROR_ID( "PackReachability.ManifestEntryUnresolved", "Pack cook: %# - %#", ContentPackManifest::makeAssetID( packRoot ), assetID.error() );
                     _bFailed = SW_TRUE;
                     return {};

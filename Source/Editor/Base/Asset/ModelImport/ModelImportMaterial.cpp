@@ -232,7 +232,7 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "ModelImporter.ImageNameTaken", "The embedded image would overwrite '%#', which holds another image - rename one of the images in the source", sourceID.c_str() );
                     return ImageWrite::Failed;
                 }
-                if ( bExists == false && FileUtil::writeFile( rawPath, bytes.data(), bytes.size() ).has_value() == false )
+                if ( bExists == false && FileUtil::writeFile( rawPath, bytes ).has_value() == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteImage", "Failed to write the embedded image %#", rawPath.c_str() );
                     return ImageWrite::Failed;

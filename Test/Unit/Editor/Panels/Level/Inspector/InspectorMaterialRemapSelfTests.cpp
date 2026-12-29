@@ -124,7 +124,7 @@ namespace sw::editor
                     if ( bImageCopied == false || AssetMeta::saveSidecar( imagePath, AssetGUID::create(), { typeOverride } ) == false )
                         return false;
                     const float32 arrPosition[18]{ 0, 0, 0, 1, 0, 0, 0, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0, 1 };
-                    if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) ).has_value() == false )
+                    if ( FileUtil::writeFile( modelFolder.join( "pair.bin" ), { reinterpret_cast<const uint8*>( arrPosition ), sizeof( arrPosition ) } ).has_value() == false )
                         return false;
                     const string_view json = R"({ "asset": { "version": "2.0" }, "scene": 0, "scenes": [ { "nodes": [ 0 ] } ], "nodes": [ { "mesh": 0 } ],
                         "buffers": [ { "uri": "pair.bin", "byteLength": 72 } ],

@@ -218,7 +218,7 @@ namespace sw
     bool Archive::saveToFile( const AbsolutePath& fileName ) const
     {
         if ( _dataSize > 0 )
-            return FileUtil::writeFile( fileName, getData(), _dataSize ).has_value();
+            return FileUtil::writeFile( fileName, { getData(), static_cast<size_t>( _dataSize ) } ).has_value();
         return false;
     }
 

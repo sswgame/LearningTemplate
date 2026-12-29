@@ -377,23 +377,6 @@ namespace sw
                 return AtomicWriteResult::ReplaceFailed;
             }
 
-            /** @brief 바이트 `writeFile` 의 바꿔 끼우기 본체입니다. 크기를 확인하고 원자적으로 씁니다. */
-            [[nodiscard]] static AtomicWriteResult writeBytes( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileWriteParams params )
-            {
-                if ( size == 0 || pData == nullptr )
-                    return AtomicWriteResult::WriteFailed;
-                // 32 비트 대상(wasm32)은 size_t 가 uint64 보다 좁다 — 메모리에 있는 버퍼라 넘을 수 없지만, 넘는 값이 오면 잘라 쓰지 않고 거절한다.
-                if constexpr ( sizeof( size_t ) < sizeof( uint64 ) )
-                {
-                    if ( size > static_cast<uint64>( std::numeric_limits<size_t>::max() ) )
-                    {
-                        SW_LOG_ERROR_ID( "File.WriteTooLarge", "Writing %# refused: %# bytes do not fit this target's address space", fileName.str(), size );
-                        return AtomicWriteResult::WriteFailed;
-                    }
-                }
-                return FileUtilInternal::writeAtomically( fileName, pData, static_cast<size_t>( size ), params.getSync(), params.getAccess(), params.getFailureLog() );
-            }
-
             /**
              * @brief `writeFile` 의 덧붙이기 본체입니다. 쓰기 · 닫기 결과를 확인합니다.
              * @details `Durable` 은 돌아오기 전에 내용을, 새로 만든 파일이면 폴더 항목도 내린다. 되돌리기 기록(쓰기 앞 기록)처럼 다음 디스크 변경보다 먼저 남아야 하는 줄의 자리다.
@@ -652,16 +635,16 @@ namespace sw
         FileUtilInternal::bumpRemovalEpoch();
     }
 
-    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const uint8* pData, const uint64 size, const FileWriteParams params )
+    expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const vector_reference<const uint8> bytes, const FileWriteParams params )
     {
+        if ( bytes.data() == nullptr && bytes.empty() == false )
+            return FileUtilInternal::failIO( "writeFile", fileName.str() );
         if ( params.getPlacement() == FileWriteMode::Append )
-        {
-            const bool bMissingData = pData == nullptr && size != 0;
-            if ( size > static_cast<uint64>( std::numeric_limits<size_t>::max() ) || bMissingData )
-                return FileUtilInternal::failIO( "writeFile", fileName.str() );
-            return FileUtilInternal::appendBytes( fileName, pData, static_cast<size_t>( size ), params.getSync() );
-        }
-        return FileUtilInternal::toWriteResult( FileUtilInternal::writeBytes( fileName, pData, size, params ), "writeFile", fileName.str() );
+            return FileUtilInternal::appendBytes( fileName, bytes.data(), bytes.size(), params.getSync() );
+        if ( bytes.empty() )
+            return FileUtilInternal::toWriteResult( AtomicWriteResult::WriteFailed, "writeFile", fileName.str() );
+        return FileUtilInternal::toWriteResult( FileUtilInternal::writeAtomically( fileName, bytes.data(), bytes.size(), params.getSync(), params.getAccess(), params.getFailureLog() ),
+                                                "writeFile", fileName.str() );
     }
 
     expected<void> FileUtil::writeFile( const AbsolutePath& fileName, const string_view text, const FileWriteParams params )
@@ -746,26 +729,16 @@ namespace sw
     }
 
     template <typename PathType>
-    bool FileUtil::collectFilesInto( const DiskPath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<PathType>& outListFilePath, const ScanDepth depth,
-                                     const StopToken& stopToken )
+    bool FileUtil::collectFilesInto( const DiskPath& folder, const FileExtensionFilter& filter, vector<PathType>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
         if ( isFolder( folder ) == false )
             return false;
 
-        const auto isWanted = [pFilterExtension, filterCount]( string_view path )
-        {
-            for ( size_t index = 0; index < filterCount; ++index )
-            {
-                if ( PathUtil::hasExtension( path, pFilterExtension[index] ) )
-                    return true;
-            }
-            return filterCount == 0;
-        };
-        const bool bWalked  = forEachFolderEntry( folder, depth, [&outListFilePath, &isWanted, stopToken]( const FolderEntry& entry )
+        const bool bWalked  = forEachFolderEntry( folder, depth, [&outListFilePath, &filter, stopToken]( const FolderEntry& entry )
         {
             if ( stopToken.isStopRequested() )
                 return false;
-            if ( entry._bFolder || isWanted( entry._path ) == false )
+            if ( entry._bFolder || filter.matches( entry._path ) == false )
                 return true;
             outListFilePath.push_back( PathType{ string( entry._path ) } ); // 절대 폴더 아래의 `/` 구분 항목이라 다시 검사하지 않는다
             return true;
@@ -793,26 +766,14 @@ namespace sw
         return bWalked;
     }
 
-    bool FileUtil::collectFiles( const AbsolutePath& folder, string_view filterExtension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
+    bool FileUtil::collectFiles( const AbsolutePath& folder, const FileExtensionFilter& filter, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return collectFilesInto( folder, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
+        return collectFilesInto( folder, filter, outListFilePath, depth, stopToken );
     }
 
-    bool FileUtil::collectFiles( const DiskPath& folder, string_view filterExtension, vector<DiskPath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
+    bool FileUtil::collectFiles( const DiskPath& folder, const FileExtensionFilter& filter, vector<DiskPath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return collectFilesInto( folder, &filterExtension, filterExtension.empty() ? 0u : 1u, outListFilePath, depth, stopToken );
-    }
-
-    bool FileUtil::collectFiles( const AbsolutePath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<AbsolutePath>& outListFilePath, const ScanDepth depth,
-                                 const StopToken& stopToken )
-    {
-        return collectFilesInto( folder, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
-    }
-
-    bool FileUtil::collectFiles( const DiskPath& folder, const string_view* pFilterExtension, const size_t filterCount, vector<DiskPath>& outListFilePath, const ScanDepth depth,
-                                 const StopToken& stopToken )
-    {
-        return collectFilesInto( folder, pFilterExtension, filterCount, outListFilePath, depth, stopToken );
+        return collectFilesInto( folder, filter, outListFilePath, depth, stopToken );
     }
 
     bool FileUtil::collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, const ScanDepth depth )
@@ -1232,7 +1193,7 @@ namespace sw
         string temp;
         if ( PlatformFileSystem::tryGetTempFolder( temp ) == false )
             return {};
-        return toDiskPath( PathUtil::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
+        return toDiskPath( PathRules::trimTrailingSlashes( temp ) ); // OS 가 준 끝 구분자는 여기서 한 규칙으로 뗀다(드라이브 루트는 남긴다)
     }
 
     bool FileUtil::forEachFolderEntry( const DiskPath& folder, const ScanDepth depth, const FolderEntryVisitFunction visit, void* pContext )
@@ -1241,7 +1202,7 @@ namespace sw
             return false;
 
         FileUtilInternal::WalkContext walk;
-        walk._folder   = PathUtil::trimTrailingSlashes( folder.str() );
+        walk._folder   = string{ PathRules::trimTrailingSlashes( folder.str() ) };
         walk._depth    = depth;
         walk._visit    = visit;
         walk._pContext = pContext;

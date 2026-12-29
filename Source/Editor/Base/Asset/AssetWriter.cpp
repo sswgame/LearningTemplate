@@ -260,7 +260,7 @@ namespace sw::editor
     AssetWriteResult AssetWriter::writeBytes( const DiskPath& path, span<const uint8> bytes )
     {
         const auto writeTo = [bytes]( const AbsolutePath& writable )
-        { return FileUtil::writeFile( writable, bytes.data(), bytes.size() ).has_value(); };
+        { return FileUtil::writeFile( writable, bytes ).has_value(); };
         const AssetWriteResult written = writeThrough( path, writeTo );
         if ( written == AssetWriteResult::Written )
             setBaseline( path, ContentHash::computeBytesHash( bytes.data(), bytes.size() ) );

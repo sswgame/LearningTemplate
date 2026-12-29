@@ -99,7 +99,7 @@ namespace sw
                     const expected<void> opened = pSession->open( root );
                     if ( opened.has_value() )
                     {
-                        FileSession::recoverAbandoned( root );
+                        FileSession::recoverAbandoned( root, []( const AbsolutePath& /*sessionFolder*/ ) {} ); // 임시만 거둔다 — 다른 기록은 그 주인(에디터 · 산출물 정리)이 거둔다
                         return *pSession;
                     }
                     // 소스 트리는 세션 폴더에 파일 트랜잭션 저널 · 저장 잠금 장부 · 자동 저장 넘겨받기를 둔다(에디터 데이터를 지키는 기록이라 멈춘다).
@@ -257,8 +257,7 @@ namespace sw
                 continue;
             }
             const bool bRecordedTempRemoved = FileSessionInternal::removeRecordedTempFiles( folder );
-            if ( recoverRecords != nullptr )
-                recoverRecords( pContext, folder );
+            recoverRecords( pContext, folder );
             // 잠금 파일은 쥔 채 지운다 — 놓은 뒤 지우면 그 틈에 다른 회수가 잡아 같은 폴더를 거둔다
             const bool bOnlyLockLeft = bRecordedTempRemoved && FileSessionInternal::countEntries( folder ) == 1 && FileUtil::tryRemoveFile( lockPath );
             PlatformFileUtil::closeNativeFile( claim );

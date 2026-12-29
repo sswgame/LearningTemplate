@@ -1015,7 +1015,7 @@ namespace sw::editor
                     vector<uint8> bytes;
                     imported._clip.makeBytes( bytes );
                     const AbsolutePath clipPath = ModelImportUtil::makeSidePath( clipFolder, imported._fileStem, AnimationClip::kExtension );
-                    if ( FileUtil::writeFile( clipPath, bytes.data(), bytes.size() ).has_value() == false )
+                    if ( FileUtil::writeFile( clipPath, bytes ).has_value() == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.FailedWriteAnimationClip", "Failed to write animation clip %#", clipPath.c_str() );
                         return false;

@@ -76,7 +76,7 @@ namespace sw
                     finish( pFetch, false );
                     return;
                 }
-                const bool bWritten = FileUtil::writeFile( request._localPath, pBytes, size ).has_value();
+                const bool bWritten = FileUtil::writeFile( request._localPath, { pBytes, static_cast<size_t>( size ) } ).has_value();
                 if ( bWritten == false )
                     SW_LOG_ERROR_ID( "WebPackChunkSource.WriteFailed", "Chunk pack '%#' was fetched but could not be written to %#", request._url, request._localPath.str() );
                 finish( pFetch, bWritten );

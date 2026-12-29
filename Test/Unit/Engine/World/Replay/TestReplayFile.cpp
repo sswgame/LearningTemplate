@@ -148,7 +148,7 @@ SW_TEST_CASE( ReplayFileTest, DiskFileRoundTripsAndRefusesBadFiles )
     source.write( bytes );
     bytes.pop_back();
     const AbsolutePath cutPath = test::TestRunner::makeScratchPath( "cut.swreplay" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( cutPath, bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( cutPath, bytes ).has_value() );
     SW_EXPECT_LOG( "Replay.Truncated" );
     SW_EXPECT_FALSE( file.readFile( cutPath, kBuildID ) );
     SW_EXPECT_TRUE( isSentinel( file ) );

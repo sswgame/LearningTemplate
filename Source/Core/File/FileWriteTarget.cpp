@@ -5,12 +5,13 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/File/PlatformFileSystem.h"
+#include "Core/Path/PathRules.h"
 
 namespace sw
 {
     expected<FileWriteTarget> FileWriteTarget::open( const AbsolutePath& path )
     {
-        const string trimmed = PathUtil::trimTrailingSlashes( path.str() );
+        const string trimmed{ PathRules::trimTrailingSlashes( path.str() ) };
         const string name{ PathUtil::getFileNamePart( trimmed ) };
         if ( path.empty() || name.empty() )
             return unexpected( Error{ ErrorType::InvalidArgument, "a write target needs a file or folder name", path.str() } );

@@ -891,7 +891,7 @@ namespace sw
     bool AssetPaths::isDLCPack( string_view packRoot )
     {
         const string dlcDomain = findDLCDomain( packRoot );
-        return dlcDomain.empty() == false && StringUtil::equals( dlcDomain, PathUtil::trimTrailingSlashes( packRoot ), TextCase::IgnoreCase );
+        return dlcDomain.empty() == false && StringUtil::equals( dlcDomain, PathRules::trimTrailingSlashes( packRoot ), TextCase::IgnoreCase );
     }
 
     AbsolutePath AssetPaths::joinContentPath( const AbsolutePath& contentRoot, string_view assetID )

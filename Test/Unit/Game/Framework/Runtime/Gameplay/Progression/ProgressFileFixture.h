@@ -60,7 +60,7 @@ namespace sw::test
         [[nodiscard]] bool corruptCloudFile( const utf8* pFileName, vector<uint8>& outBytes ) const
         {
             outBytes = { 0xDE, 0xAD, 0xBE, 0xEF };
-            return FileUtil::writeFile( makeCloudPath( pFileName ), outBytes.data(), outBytes.size() ).has_value();
+            return FileUtil::writeFile( makeCloudPath( pFileName ), outBytes ).has_value();
         }
 
         /** @brief 플랫폼 클라우드 파일 @p pFileName 이 저장소에서 놓인 경로입니다. */

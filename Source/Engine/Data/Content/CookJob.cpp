@@ -7,6 +7,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Path/PathRules.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -273,7 +274,7 @@ namespace sw
 
     uint64 CookJob::computeListingHash( const AbsolutePath& folderPath, const vector<AbsolutePath>& listFile )
     {
-        const string   root = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( folderPath.str() ) );
+        const string   root{ PathRules::trimTrailingSlashes( PathUtil::normalizeSeparators( folderPath.str() ) ) };
         vector<string> listRelative;
         listRelative.reserve( listFile.size() );
         for ( const AbsolutePath& filePath : listFile )

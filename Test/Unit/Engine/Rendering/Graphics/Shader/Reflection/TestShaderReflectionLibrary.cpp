@@ -86,7 +86,7 @@ SW_TEST_CASE( ShaderReflectionLibraryTest, TruncatedManifestIsRejected )
     const AbsolutePath path = folder.join( ShaderReflectionLibrary::getManifestFileName() );
     vector<uint8>      bytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, bytes.data(), bytes.size() - 1 ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, { bytes.data(), bytes.size() - 1 } ).has_value() );
     SW_EXPECT_LOG( "ShaderReflectionLibrary.ReflectionManifestCorrupt" );
     SW_EXPECT_FALSE( ShaderReflectionLibrary::loadManifestFile( path, mapEntry ) );
     SW_EXPECT_TRUE( mapEntry.empty() );

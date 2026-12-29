@@ -8,6 +8,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
+#include "Core/Path/PathRules.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
@@ -398,7 +399,7 @@ namespace sw
             SW_LOG_ERROR_ID( "AssetIO.CannotListAssetFolder", "Cannot list '%#' - an asset folder is a relative asset id without '..'", relativeFolder );
             return ReadResult::Invalid;
         }
-        const string folder = PathUtil::trimTrailingSlashes( PathUtil::normalizeSeparators( relativeFolder ) );
+        const string folder{ PathRules::trimTrailingSlashes( PathUtil::normalizeSeparators( relativeFolder ) ) };
 
         // 찾는 순서는 읽기와 같다 — 낱개 파일을 허용하면 디스크가 먼저(같은 이름이면 그 표기가 남는다), 그다음 우선순위 순서의 팩.
         vector<string>     listCandidate;

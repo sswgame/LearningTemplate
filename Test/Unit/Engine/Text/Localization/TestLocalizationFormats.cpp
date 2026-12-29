@@ -731,7 +731,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, CookedProjectReadsOnlyTheLookupChain 
         SW_REQUIRE_TRUE( cookManager.mountProject( projectID, sw::LocalizationScope::Game ) );
         SW_REQUIRE_TRUE( cookManager.cookBinaryTable( culture, bytes ) );
         const sw::string cookedPath = projectDoc.makeCookedTablePath( "engine/test.locproject.xml", culture );
-        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( project.getParent().join( sw::PathUtil::getFileNamePart( cookedPath ) ), bytes.data(), bytes.size() ).has_value() );
+        SW_REQUIRE_TRUE( sw::FileUtil::writeFile( project.getParent().join( sw::PathUtil::getFileNamePart( cookedPath ) ), bytes ).has_value() );
     }
 
     // 배포본에는 저작 표가 없다 — 지워도 읽힌다.

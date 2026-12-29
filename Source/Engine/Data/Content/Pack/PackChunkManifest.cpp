@@ -5,6 +5,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Path/PathRules.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
 
@@ -68,7 +69,7 @@ namespace sw
 
     string PackChunkManifest::makeDomainStem( string_view domain )
     {
-        string stem = PathUtil::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() );
+        string stem{ PathRules::trimTrailingSlashes( PathUtil::normalizePath( domain ).str() ) };
         std::replace( stem.begin(), stem.end(), '/', '_' );
         return stem;
     }

@@ -358,7 +358,7 @@ namespace sw::editor
                              absPath.str() );
             return false;
         }
-        return FileUtil::writeFile( absPath, reinterpret_cast<const uint8*>( text->data() ), text->size() ).has_value();
+        return FileUtil::writeFile( absPath, *text ).has_value();
     }
 
     bool MeshModifierStack::loadFromFile( const DiskPath& absolutePath )

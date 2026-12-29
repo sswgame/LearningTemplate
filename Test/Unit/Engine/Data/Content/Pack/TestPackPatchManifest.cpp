@@ -59,7 +59,7 @@ namespace
             if ( FileUtil::readFile( path, bytes ).has_value() == false || offset >= bytes.size() )
                 return false;
             bytes[static_cast<size_t>( offset )] ^= 0x5Au;
-            return FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value();
+            return FileUtil::writeFile( path, bytes ).has_value();
         }
 
         /** @brief 파일 끝의 헤더를 읽습니다. */

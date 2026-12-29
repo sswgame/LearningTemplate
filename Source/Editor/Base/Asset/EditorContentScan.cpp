@@ -48,7 +48,7 @@ namespace sw::editor
                 return bListed;
             }
 
-            /** @brief 훑은 목록에서 곁 서술을 뺍니다(`collectFiles` 네 판의 공통 몸통). @p bListed 를 그대로 돌려줍니다. */
+            /** @brief 훑은 목록에서 곁 서술을 뺍니다(`collectFiles` 두 판의 공통 몸통). @p bListed 를 그대로 돌려줍니다. */
             template <typename PathType>
             [[nodiscard]] static bool keepListed( const bool bListed, vector<PathType>& inoutListFilePath )
             {
@@ -70,26 +70,14 @@ namespace sw::editor
         return assetID.find( "/automation/" ) != string_view::npos;
     }
 
-    bool EditorContentScan::collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
+    bool EditorContentScan::collectFiles( const AbsolutePath& folder, const FileExtensionFilter& filter, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, extension, outListFilePath, depth, stopToken ), outListFilePath );
+        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, filter, outListFilePath, depth, stopToken ), outListFilePath );
     }
 
-    bool EditorContentScan::collectFiles( const DiskPath& folder, string_view extension, vector<DiskPath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
+    bool EditorContentScan::collectFiles( const DiskPath& folder, const FileExtensionFilter& filter, vector<DiskPath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )
     {
-        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, extension, outListFilePath, depth, stopToken ), outListFilePath );
-    }
-
-    bool EditorContentScan::collectFiles( const AbsolutePath& folder, const string_view* pExtension, size_t extensionCount, vector<AbsolutePath>& outListFilePath, const ScanDepth depth,
-                                          const StopToken& stopToken )
-    {
-        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, pExtension, extensionCount, outListFilePath, depth, stopToken ), outListFilePath );
-    }
-
-    bool EditorContentScan::collectFiles( const DiskPath& folder, const string_view* pExtension, size_t extensionCount, vector<DiskPath>& outListFilePath, const ScanDepth depth,
-                                          const StopToken& stopToken )
-    {
-        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, pExtension, extensionCount, outListFilePath, depth, stopToken ), outListFilePath );
+        return EditorContentScanInternal::keepListed( FileUtil::collectFiles( folder, filter, outListFilePath, depth, stopToken ), outListFilePath );
     }
 
     bool EditorContentScan::isDataXMLPath( string_view path )

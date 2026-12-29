@@ -98,7 +98,7 @@ SW_TEST_CASE( EditorTexturePipelineTest, BlockCompressedImportAlignsTheTopLevelT
     const AbsolutePath root       = test::TestRunner::makeScratchPath( "TextureBlockAlign" );
     const AbsolutePath sourcePath = root.join( "Content/engine/raw/textures/odd.tga" );
     const AbsolutePath outputPath = root.join( "Content/engine/resource/textures/odd.dds" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes.data(), bytes.size() ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( sourcePath, bytes ).has_value() );
 
     SW_REQUIRE_TRUE( TextureImporter::importTexture( sourcePath, outputPath, TextureImportRule{} ) ); // 기본 규칙은 BC7 · 밉
     vector<uint8> written;
@@ -134,7 +134,7 @@ namespace
             bytes.push_back( pixels[index + 0] );
             bytes.push_back( pixels[index + 3] );
         }
-        return FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value();
+        return FileUtil::writeFile( path, bytes ).has_value();
     }
 
     /** @brief R8G8B8A8 로 임포트한 DDS 의 픽셀 바이트(모든 밉, 맨 위부터)입니다. 머리 길이는 파일 크기에서 픽셀 크기를 빼서 구한다. */
