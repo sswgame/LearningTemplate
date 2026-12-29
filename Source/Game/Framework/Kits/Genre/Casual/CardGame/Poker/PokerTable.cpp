@@ -58,17 +58,17 @@ namespace sw
             /** @brief 숫자별 장수를 (장수 내림, 숫자 내림) 순서로 늘어놓고, 서로 다른 숫자의 개수를 반환합니다. */
             static int32 makeGroups( const uint8* pRank, uint8* pOutGroupRank, uint8* pOutGroupCount )
             {
-                uint8 counts[PokerHandValue::kAceHigh + 1]{};
+                uint8 arrCount[PokerHandValue::kAceHigh + 1]{};
                 for ( int32 index = 0; index < kHandSize; ++index )
                 {
-                    ++counts[pRank[index]];
+                    ++arrCount[pRank[index]];
                 }
                 int32 groupCount = 0;
                 for ( int32 count = 4; count >= 1; --count )
                 {
                     for ( int32 rank = PokerHandValue::kAceHigh; rank >= 2; --rank )
                     {
-                        if ( counts[rank] != count )
+                        if ( arrCount[rank] != count )
                             continue;
                         pOutGroupRank[groupCount]  = static_cast<uint8>( rank );
                         pOutGroupCount[groupCount] = static_cast<uint8>( count );

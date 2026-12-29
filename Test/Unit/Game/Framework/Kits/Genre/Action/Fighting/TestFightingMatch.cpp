@@ -1691,11 +1691,11 @@ SW_TEST_CASE_F( FightingRulesTest, MeterFillsFromContactsAndPaysForTheExMove )
     run( 30 );
     SW_EXPECT_EQUAL( 40, fighter( 0 )._meter );
     SW_EXPECT_EQUAL( 10, fighter( 1 )._meter );
-    const vector<uint8> byteList = saveBytes();
+    const vector<uint8> savedBytes = saveBytes();
     press( 0, kFightingButton1 | kFightingButton2 );
     SW_EXPECT_EQUAL( *exIndex, fighter( 0 )._moveIndex );
     SW_EXPECT_EQUAL( 0, fighter( 0 )._meter );
-    SW_REQUIRE_TRUE( _match.loadState( byteList ) );
+    SW_REQUIRE_TRUE( _match.loadState( savedBytes ) );
     SW_EXPECT_EQUAL( 40, fighter( 0 )._meter );
 
     SW_REQUIRE_TRUE( open( "charger", "basic" ) );

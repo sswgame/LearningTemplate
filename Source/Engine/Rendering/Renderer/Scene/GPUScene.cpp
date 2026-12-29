@@ -1087,7 +1087,7 @@ namespace sw
             pair.second._slot.release( pDevice );
         }
         _mapMaterialGroupBuffer.clear();
-        _pUploadedMaterialGroups.reset(); // 버퍼를 놓았다 — 다음 업로드가 목록이 같아도 다시 올린다
+        _pListUploadedMaterialGroup.reset(); // 버퍼를 놓았다 — 다음 업로드가 목록이 같아도 다시 올린다
         for ( GPUMeshBatchBinding& gpu : _listBatchBinding )
         {
             gpu._materialBuffer = nullptr;
@@ -1304,9 +1304,9 @@ namespace sw
         SW_PROFILE_SCOPE( "RT.GPUScene.uploadMaterials" );
         // 게임 스레드는 공유 중인 목록을 베껴 고친다(`GPUSceneSnapshot::getMutableMaterialGroups`) — 지난번 올린 목록과 같은 객체면 어느 원소도 바뀌지 않았다.
         // 지난 목록을 붙들고 있어 주소가 다시 쓰이지 않고, 게임 스레드도 이 목록을 제자리에서 고치지 않는다.
-        shared_ptr<const vector<GPUMaterialGroup>> pGroups = _snapshot.shareMaterialGroups();
+        shared_ptr<const vector<GPUMaterialGroup>> pListGroup = _snapshot.shareMaterialGroups();
         // 한 그룹이라도 못 올렸으면 목록을 "올린 것" 으로 닫지 않는다. 닫으면 값이 바뀌기 전까지 다시 내지 않아 낡은 버퍼로 그린다.
-        if ( pGroups != _pUploadedMaterialGroups )
+        if ( pListGroup != _pListUploadedMaterialGroup )
         {
             RHISubmitResult result = RHISubmitResult::Accepted;
             for ( const GPUMaterialGroup& group : _snapshot.getMaterialGroups() )
@@ -1316,9 +1316,9 @@ namespace sw
                 result = mergeSubmitResults( result, uploadMaterialGroup( phase, group ) );
             }
             if ( result == RHISubmitResult::Accepted )
-                _pUploadedMaterialGroups = std::move( pGroups );
+                _pListUploadedMaterialGroup = std::move( pListGroup );
             else
-                _pUploadedMaterialGroups.reset();
+                _pListUploadedMaterialGroup.reset();
         }
         bindBatchMaterials();
     }

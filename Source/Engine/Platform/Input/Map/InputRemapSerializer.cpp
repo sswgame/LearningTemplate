@@ -71,7 +71,7 @@ namespace sw
         struct InputRemapSerializerInternal
         {
             static constexpr const utf8* kRootElement    = "UserBindings";
-            static constexpr const utf8* kRootChildren[] = { "action" };
+            static constexpr const utf8* kArrRootChild[] = { "action" };
 
             /** @brief 원소 하나를 스키마로 읽습니다(자식 원소는 없어야 한다). */
             template <typename TParams>

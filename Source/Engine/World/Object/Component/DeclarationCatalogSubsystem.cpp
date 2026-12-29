@@ -94,7 +94,7 @@ namespace sw
                 // 표마다 한 번, 목록 차례로 읽는다. 하나가 틀리면 뒤의 표는 읽지 않는다.
                 bool bDeclared = true;
 #define SW_DECLARATION_TABLE_READ( id, type, bRequiredInEnginePack ) \
-    bDeclared = bDeclared && declareTable<id##Catalog>( pack, pManifest, DeclarationCatalogSubsystem::k##id##TableFile, pOutAdded != nullptr ? &pOutAdded->_list##id##Names : nullptr );
+    bDeclared = bDeclared && declareTable<id##Catalog>( pack, pManifest, DeclarationCatalogSubsystem::k##id##TableFile, pOutAdded != nullptr ? &pOutAdded->_list##id : nullptr );
                 SW_DECLARATION_TABLE_LIST( SW_DECLARATION_TABLE_READ )
 #undef SW_DECLARATION_TABLE_READ
                 return bDeclared;

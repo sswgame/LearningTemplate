@@ -1276,10 +1276,10 @@ namespace sw
                 string text;
                 if ( AssetIO::readTextFile( item._absPath, text ) == false )
                     return false;
-                const expected<vector<AssetIdentityRedirect>> rows = AssetRedirect::parseIdentityRows( text, item._absPath.str() );
-                if ( rows.has_value() == false )
+                const expected<vector<AssetIdentityRedirect>> listRow = AssetRedirect::parseIdentityRows( text, item._absPath.str() );
+                if ( listRow.has_value() == false )
                     return false;
-                inoutIndex._listRedirect.insert( inoutIndex._listRedirect.end(), rows->begin(), rows->end() );
+                inoutIndex._listRedirect.insert( inoutIndex._listRedirect.end(), listRow->begin(), listRow->end() );
                 return true;
             }
 

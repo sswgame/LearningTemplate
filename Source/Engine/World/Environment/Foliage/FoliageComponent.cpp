@@ -783,8 +783,8 @@ namespace sw
         vector<PlacementCandidate>* const      pListCandidate = _listLayerCandidate.data();
         const vector<PlacedVolumeShape>* const pListExclusion = &listExclusion;
         engine::parallelFor( span<vector<PlacementInstance>>( outListLayerInstance ), ParallelSchedule::byCost(),
-                             [pSelf, pTerrain, pDirtyArea, pListExclusion, pArrCandidate]( uint32 layerIndex, vector<PlacementInstance>& outListInstance )
-        { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pListExclusion, &pArrCandidate[layerIndex], outListInstance ); } );
+                             [pSelf, pTerrain, pDirtyArea, pListExclusion, pListCandidate]( uint32 layerIndex, vector<PlacementInstance>& outListInstance )
+        { pSelf->computeLayerInstances( layerIndex, pTerrain, pDirtyArea, *pListExclusion, &pListCandidate[layerIndex], outListInstance ); } );
     }
 
     void FoliageComponent::computeLayerInstances( uint32 layerIndex, const TerrainComponent* pTerrain, const AABB2D* pDirtyArea, const vector<PlacedVolumeShape>& listExclusion,
@@ -832,13 +832,13 @@ namespace sw
                     materials._listMeshImpostor[meshIndex] = Internal::createImpostorMaterial( layer, pMesh->getImpostor(), layer._listMesh[meshIndex]._meshID.path() );
             }
         }
-        const expected<map<FoliageCellKey, vector<uint32>>> cells = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, FoliageComponentInternal::kMinCellSize ) );
-        if ( cells.has_value() == false )
+        const expected<map<FoliageCellKey, vector<uint32>>> mapCell = Internal::groupByCell( listInstance, listMesh, MathUtil::max( _cellSize, FoliageComponentInternal::kMinCellSize ) );
+        if ( mapCell.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - %#", layer._name.c_str(), cells.error() );
+            SW_LOG_ERROR_ID( "FoliageComponent.FoliageCellOutOfRange", "Foliage layer '%#' is not built - %#", layer._name.c_str(), mapCell.error() );
             return;
         }
-        const map<FoliageCellKey, vector<uint32>>& mapCellToInstance = *cells;
+        const map<FoliageCellKey, vector<uint32>>& mapCellToInstance = *mapCell;
 
         // 이 레이어의 지금 셀을 키로 찾는다. 내용 해시가 같은 셀은 그대로 두고(레지스트리도 그대로), 다른 셀만 새 배치로 바꾼다.
         map<FoliageCellKey, uint32> mapKeyToCell;

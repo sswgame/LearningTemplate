@@ -313,13 +313,13 @@ SW_TEST_CASE( MeshMergeTest, MorphedWeldedGeometryMatchesWeldThenApply )
     vector<BodyMorphWeight> listWeight( 2 );
     listWeight[0] = BodyMorphWeight{ hashed_string( "Belly" ), 0.5f };
     listWeight[1] = BodyMorphWeight{ hashed_string( "Chest" ), 0.0f };
-    const vector_reference<const BodyMorphWeight> listWeight( listWeight.data(), listWeight.size() );
+    const vector_reference<const BodyMorphWeight> listWeightView( listWeight.data(), listWeight.size() );
 
     AppearanceGeometry expectedGeometry;
     CharacterMeshUtil::makeWeldedGeometry( *mesh, expectedGeometry );
-    expectedGeometry.applyMorphs( listWeight );
+    expectedGeometry.applyMorphs( listWeightView );
     AppearanceGeometry morphed;
-    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, listWeight, morphed );
+    CharacterMeshUtil::makeMorphedWeldedGeometry( *mesh, listWeightView, morphed );
 
     SW_REQUIRE_EQUAL( expectedGeometry.getVertexCount(), morphed.getVertexCount() );
     SW_REQUIRE_EQUAL( expectedGeometry._listIndex.size(), morphed._listIndex.size() );

@@ -648,7 +648,7 @@ namespace sw::editor
                 /** @brief 다시 만들 그룹을 정합니다. 고리에 없고 삼각형에만 있는 점(그룹 안쪽 점)이 있는 그룹은 다시 만들지 않고 점을 모두 남깁니다. */
                 void markRebuildGroups( const vector<Triangle>& listTriangle )
                 {
-                    _rebuilds.assign( _listTag.size(), SW_FALSE );
+                    _listRebuild.assign( _listTag.size(), SW_FALSE );
                     for ( size_t group = 0; group < _listTag.size(); ++group )
                     {
                         if ( _listGroupLoop[group].empty() )
@@ -675,7 +675,7 @@ namespace sw::editor
                             _listGroupLoop[group].clear();
                             continue;
                         }
-                        _rebuilds[group] = SW_TRUE;
+                        _listRebuild[group] = SW_TRUE;
                     }
                 }
 
@@ -734,7 +734,7 @@ namespace sw::editor
                                 _mapKeep[key] = SW_TRUE;
                             }
                         }
-                        _rebuilds[group] = SW_FALSE;
+                        _listRebuild[group] = SW_FALSE;
                         return false;
                     }
                     for ( const uint32 index : _listGroupTriangle[group] )
@@ -761,7 +761,7 @@ namespace sw::editor
 
                 size_t getGroupCount() const { return _listTag.size(); }
                 /** @brief @p group 이 다시 만들 그룹인지 반환합니다. `markRebuildGroups` 가 정하고 `rebuildGroup` 이 막히면 끈다. */
-                bool isRebuildGroup( size_t group ) const { return _rebuilds[group] != SW_FALSE; }
+                bool isRebuildGroup( size_t group ) const { return _listRebuild[group] != SW_FALSE; }
 
             private:
                 /**
@@ -857,7 +857,7 @@ namespace sw::editor
                 unordered_map<uint64, float3>  _mapPoint;
                 vector<vector<vector<uint64>>> _listGroupLoop; ///< 그룹마다 경계 고리(점 키)
                 unordered_map<uint64, uint8>   _mapKeep;       ///< 빼면 안 되는 점
-                vector<uint8>                  _rebuilds;      ///< 다시 만들 그룹
+                vector<uint8>                  _listRebuild;   ///< 다시 만들 그룹
             };
 
             /**

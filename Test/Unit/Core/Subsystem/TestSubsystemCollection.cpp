@@ -542,11 +542,11 @@ SW_TEST_CASE( SubsystemTimingReportTest, EnabledCollectionRecordsInitTimeAndLogs
         if ( StringUtil::contains( line, "Shutdown.PhaseEnded" ) )
             listStepLine.push_back( line );
     }
-    const utf8* const expectedArray[] = { "Timed 종료 단계 끝: Second stop", "Timed 종료 단계 끝: First stop", "Timed 종료 단계 끝: Second", "Timed 종료 단계 끝: First" };
-    SW_REQUIRE_EQUAL( SW_COUNT_OF( expectedArray ), listStepLine.size() );
-    for ( size_t index = 0; index < SW_COUNT_OF( expectedArray ); ++index )
+    const utf8* const arrExpected[] = { "Timed 종료 단계 끝: Second stop", "Timed 종료 단계 끝: First stop", "Timed 종료 단계 끝: Second", "Timed 종료 단계 끝: First" };
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( arrExpected ), listStepLine.size() );
+    for ( size_t index = 0; index < SW_COUNT_OF( arrExpected ); ++index )
     {
-        SW_EXPECT_TRUE_MSG( StringUtil::contains( listStepLine[index], expectedArray[index] ), listStepLine[index].c_str() );
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( listStepLine[index], arrExpected[index] ), listStepLine[index].c_str() );
     }
 }
 

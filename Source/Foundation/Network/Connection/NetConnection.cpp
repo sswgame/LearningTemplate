@@ -234,7 +234,7 @@ namespace sw
         sent._bNotificationCompleted = SW_TRUE;
         for ( int32 index = 0; index < sent._notifiedCount; ++index )
         {
-            _listDeliveryNotification.push_back( NetDeliveryNotification{ sent._arrNotifiedTag[index], constant::invalid_index::kInt32, sent._notifiedTypes[index], result } );
+            _listDeliveryNotification.push_back( NetDeliveryNotification{ sent._arrNotifiedTag[index], constant::invalid_index::kInt32, sent._arrNotifiedType[index], result } );
         }
     }
 
@@ -535,8 +535,8 @@ namespace sw
                         NetFlowDirection::Send );
             if ( front._bNotified == SW_TRUE )
             {
-                sent._arrNotifiedTag[sent._notifiedCount] = front._notificationTag;
-                sent._notifiedTypes[sent._notifiedCount]  = front._buffer.data()[0];
+                sent._arrNotifiedTag[sent._notifiedCount]  = front._notificationTag;
+                sent._arrNotifiedType[sent._notifiedCount] = front._buffer.data()[0];
                 ++sent._notifiedCount;
             }
             freeBuffer( front._buffer );

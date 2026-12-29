@@ -253,9 +253,9 @@ namespace sw
                     else
                     {
                         UIStyleState state{ UIStyleState::None };
-                        for ( uint32 index = 0; index < SW_COUNT_OF( kUIStyleStateNames ); ++index )
+                        for ( uint32 index = 0; index < SW_COUNT_OF( kArrUIStyleStateName ); ++index )
                         {
-                            if ( StringUtil::equals( identifier, string_view( kUIStyleStateNames[index] ) ) )
+                            if ( StringUtil::equals( identifier, string_view( kArrUIStyleStateName[index] ) ) )
                                 state = static_cast<UIStyleState>( BitUtil::bit( index ) );
                         }
                         if ( state == UIStyleState::None )

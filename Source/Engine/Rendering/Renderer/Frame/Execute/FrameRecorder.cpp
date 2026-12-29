@@ -2515,7 +2515,7 @@ namespace sw
             }
             const uint32               batchIndex       = ( inoutState._pOrder != nullptr ) ? ( *inoutState._pOrder )[orderIndex] : orderIndex;
             const GPUMeshBatch&        head             = inoutState._listBatch[batchIndex];
-            const GPUMeshBatchBinding& headBinding      = inoutState._bindings[batchIndex];
+            const GPUMeshBatchBinding& headBinding      = inoutState._listBinding[batchIndex];
             const bool                 bHeadNotDrawable = headBinding.hasGeometry() == false || head.hasDrawSlots() == false || shouldDrawBatchInPass( *inoutState._pMaterialFilter, head, headBinding ) == false ||
                                                           shouldDrawCasterBatch( inoutState._casterFilter, head ) == false || shouldDrawHighlightBatch( inoutState._highlightStyleFilter, head ) == false;
             if ( bHeadNotDrawable )
@@ -2563,8 +2563,8 @@ namespace sw
         state._listShadowTile = listShadowTile;
         state._casterFilter   = context._shadowCasterFilter;
         state._listBatch      = bTransparentPass ? _state._gpuScene.getTransparentBatches() : _state._gpuScene.getOpaqueBatches();
-        state._bindings       = bTransparentPass ? _state._gpuScene.getTransparentBatchBindings() : _state._gpuScene.getOpaqueBatchBindings();
-        SW_ASSERT( state._bindings.size() == state._listBatch.size() );
+        state._listBinding    = bTransparentPass ? _state._gpuScene.getTransparentBatchBindings() : _state._gpuScene.getOpaqueBatchBindings();
+        SW_ASSERT( state._listBinding.size() == state._listBatch.size() );
         // 시간만 보면 무엇이 비싼지 알 수 없다. 배치가 몇 개로 묶였는지가 해석의 전제다.
         SW_PROFILE_COUNT( ProfileKey::kDrawGPUBatchCount.c_str(), state._listBatch.size() );
 
@@ -2629,8 +2629,8 @@ namespace sw
     DrawGroupBreak FrameRecorder::findDrawGroupBreak( const BatchDrawState& state, uint32 headIndex, uint32 otherIndex ) const
     {
         const GPUMeshBatch&        other                  = state._listBatch[otherIndex];
-        const GPUMeshBatchBinding& otherBinding           = state._bindings[otherIndex];
-        const GPUMeshBatchBinding& headBinding            = state._bindings[headIndex];
+        const GPUMeshBatchBinding& otherBinding           = state._listBinding[otherIndex];
+        const GPUMeshBatchBinding& headBinding            = state._listBinding[headIndex];
         const bool                 bOtherBatchNotDrawable = otherBinding.hasGeometry() == false || other.hasDrawSlots() == false || shouldDrawBatchInPass( *state._pMaterialFilter, other, otherBinding ) == false;
         if ( bOtherBatchNotDrawable )
             return DrawGroupBreak::Excluded;
@@ -2662,7 +2662,7 @@ namespace sw
         // 정적 스위치(유리의 MATERIAL_BLEND_TRANSLUCENT 같은)가 쿠킹되기만 하고 한 번도 걸리지 않는다.
         // 표는 기록 전에 다 풀렸다(`FramePSOManager::populateBatchPSOTable`). 여기서는 읽기만 한다.
         const GPUMeshBatch&          head          = inoutState._listBatch[headIndex];
-        const GPUMeshBatchBinding&   headBinding   = inoutState._bindings[headIndex];
+        const GPUMeshBatchBinding&   headBinding   = inoutState._listBinding[headIndex];
         const uint32                 argumentIndex = inoutState._batchOffset + headIndex;
         const GPUMeshBatchPSO&       headPSO       = inoutState.getBatchPSO( headIndex );
         const RHIPipelineStateHandle batchPSO      = headPSO._pso;

@@ -57,7 +57,7 @@ namespace sw
 
         template <typename... Args, typename = std::enable_if_t<( sizeof...( Args ) > 0 && sizeof...( Args ) <= N && ( std::is_convertible_v<Args, T> && ... ) )>>
         constexpr array( Args&&... args ) // NOLINT(misc-explicit-constructor): std::array 의 집합체 초기화 `= { a }` 자리다
-            : _elems{ static_cast<T>( std::forward<Args>( args ) )... }
+            : _arrElement{ static_cast<T>( std::forward<Args>( args ) )... }
         {
         }
 
@@ -74,7 +74,7 @@ namespace sw
             for ( const T& item : list )
             {
                 if ( index < N )
-                    _elems[index++] = item;
+                    _arrElement[index++] = item;
             }
         }
 
@@ -91,7 +91,7 @@ namespace sw
             SW_SCOPED_RACE_READ(); // 원소 접근은 읽기 가드다(`vector::at` 의 주석)
             if ( position >= N )
                 throw std::out_of_range( "array::at: index out of range" );
-            return _elems[position];
+            return _arrElement[position];
         }
 
         [[nodiscard]] const_reference at( size_type position ) const
@@ -99,53 +99,53 @@ namespace sw
             SW_SCOPED_RACE_READ();
             if ( position >= N )
                 throw std::out_of_range( "array::at: index out of range" );
-            return _elems[position];
+            return _arrElement[position];
         }
 
         [[nodiscard]] constexpr reference operator[]( size_type position ) noexcept
         {
             SW_CHECK_INDEX( position, N );
-            return _elems[position];
+            return _arrElement[position];
         }
 
         [[nodiscard]] constexpr const_reference operator[]( size_type position ) const noexcept
         {
             SW_CHECK_INDEX( position, N );
-            return _elems[position];
+            return _arrElement[position];
         }
 
         [[nodiscard]] constexpr reference front() noexcept
         {
             SW_CHECK_INDEX( 0, N );
-            return _elems[0];
+            return _arrElement[0];
         }
 
         [[nodiscard]] constexpr const_reference front() const noexcept
         {
             SW_CHECK_INDEX( 0, N );
-            return _elems[0];
+            return _arrElement[0];
         }
 
         [[nodiscard]] constexpr reference back() noexcept
         {
             SW_CHECK_INDEX( 0, N );
-            return _elems[N > 0 ? N - 1 : 0];
+            return _arrElement[N > 0 ? N - 1 : 0];
         }
 
         [[nodiscard]] constexpr const_reference back() const noexcept
         {
             SW_CHECK_INDEX( 0, N );
-            return _elems[N > 0 ? N - 1 : 0];
+            return _arrElement[N > 0 ? N - 1 : 0];
         }
 
         [[nodiscard]] constexpr pointer data() noexcept
         {
-            return std::data( _elems );
+            return std::data( _arrElement );
         }
 
         [[nodiscard]] constexpr const_pointer data() const noexcept
         {
-            return std::data( _elems );
+            return std::data( _arrElement );
         }
 
         // ------------------------------------------------------------------------------
@@ -153,32 +153,32 @@ namespace sw
         // ------------------------------------------------------------------------------
         [[nodiscard]] constexpr iterator begin() noexcept
         {
-            return std::data( _elems );
+            return std::data( _arrElement );
         }
 
         [[nodiscard]] constexpr const_iterator begin() const noexcept
         {
-            return std::data( _elems );
+            return std::data( _arrElement );
         }
 
         [[nodiscard]] constexpr const_iterator cbegin() const noexcept
         {
-            return std::data( _elems );
+            return std::data( _arrElement );
         }
 
         [[nodiscard]] constexpr iterator end() noexcept
         {
-            return std::data( _elems ) + N;
+            return std::data( _arrElement ) + N;
         }
 
         [[nodiscard]] constexpr const_iterator end() const noexcept
         {
-            return std::data( _elems ) + N;
+            return std::data( _arrElement ) + N;
         }
 
         [[nodiscard]] constexpr const_iterator cend() const noexcept
         {
-            return std::data( _elems ) + N;
+            return std::data( _arrElement ) + N;
         }
 
         [[nodiscard]] reverse_iterator rbegin() noexcept { return reverse_iterator( end() ); }
@@ -210,7 +210,7 @@ namespace sw
             SW_SCOPED_RACE_WRITE();
             for ( size_type index = 0; index < N; ++index )
             {
-                _elems[index] = value;
+                _arrElement[index] = value;
             }
         }
 
@@ -221,13 +221,13 @@ namespace sw
             for ( size_type index = 0; index < N; ++index )
             {
                 using std::swap;
-                swap( _elems[index], other._elems[index] );
+                swap( _arrElement[index], other._arrElement[index] );
             }
         }
 
     private:
         static constexpr size_t kStorageCount = N > 0 ? N : 1;
-        T                       _elems[kStorageCount]{};
+        T                       _arrElement[kStorageCount]{};
     };
 
     // ------------------------------------------------------------------------------

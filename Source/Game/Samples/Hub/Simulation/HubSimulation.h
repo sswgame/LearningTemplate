@@ -206,8 +206,8 @@ namespace sw
     {
     public:
         /** @brief 놓인 것의 id 는 이 수부터 놓인 차례대로입니다. 아바타 id 와 함께 복제 객체 id 로 쓰므로 범위는 `HubNetIDRanges` 가 나눠 준다. */
-        static constexpr uint32 kPlacementIDBase = kHubNetIDRanges._listPlacement._first;
-        static constexpr uint32 kMaxPlacement    = kHubNetIDRanges._listPlacement.getCount();
+        static constexpr uint32 kPlacementIDBase = kHubNetIDRanges._placements._first;
+        static constexpr uint32 kMaxPlacement    = kHubNetIDRanges._placements.getCount();
         static constexpr int32  kMaxLevelStep    = 64;
 
         HubSimulation();

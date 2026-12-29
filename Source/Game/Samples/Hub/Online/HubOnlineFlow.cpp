@@ -53,13 +53,13 @@ namespace sw
             static void showRemovalNotification( KickReason reason )
             {
                 // `KickReason` 의 None 다음 차례다
-                static constexpr const utf8* kNotificationKeys[] = { SW_LOCKEYREF( "Hub", "RemovedForAbuse" ), SW_LOCKEYREF( "Hub", "RemovedForCheating" ), SW_LOCKEYREF( "Hub", "RemovedForIdling" ),
-                                                                     SW_LOCKEYREF( "Hub", "RemovedForOther" ) };
-                static_assert( std::size( kNotificationKeys ) + 1 == static_cast<size_t>( KickReason::Count ) );
+                static constexpr const utf8* kArrNotificationKey[] = { SW_LOCKEYREF( "Hub", "RemovedForAbuse" ), SW_LOCKEYREF( "Hub", "RemovedForCheating" ), SW_LOCKEYREF( "Hub", "RemovedForIdling" ),
+                                                                       SW_LOCKEYREF( "Hub", "RemovedForOther" ) };
+                static_assert( std::size( kArrNotificationKey ) + 1 == static_cast<size_t>( KickReason::Count ) );
                 IPlayerNotificationSink* const pNotifications = game::findSubsystem<IPlayerNotificationSink>();
                 const bool                     bKnownReason   = reason != KickReason::None && reason < KickReason::Count;
                 if ( pNotifications != nullptr && bKnownReason )
-                    pNotifications->postNotification( kNotificationKeys[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), PlayerNotificationType::Info );
+                    pNotifications->postNotification( kArrNotificationKey[static_cast<size_t>( reason ) - 1], Duration::fromSeconds( 6 ), PlayerNotificationType::Info );
             }
 
             /** @brief 활성 씬의 방 설정 초안(`ContentRulesComponent::isRoomDraft`)에서 선언 기본값과 다르게 고른 값을 로비 설정으로 옮깁니다. 범위 검사는 매치 서버가 다시 한다. */

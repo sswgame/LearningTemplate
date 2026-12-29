@@ -19,7 +19,7 @@
 namespace sw
 {
     /**
-     * @brief `FUNCTION( DevOnly )` 메서드 한 줄의 서술자입니다(생성 코드의 상수 표 `kDevMethods`, 배포 구성에는 없다). 호출 함수는 캡처 없는 람다의 포인터라 표가 상수 초기화된다.
+     * @brief `FUNCTION( DevOnly )` 메서드 한 줄의 서술자입니다(생성 코드의 상수 표 `kArrDevMethod`, 배포 구성에는 없다). 호출 함수는 캡처 없는 람다의 포인터라 표가 상수 초기화된다.
      * @details 비공개 메서드를 테스트 · 개발 코드가 부르게 하는 길이다(언리얼 `UFUNCTION` 이 비공개여도 `ProcessEvent` 로 불리는 자리). 일반 메서드(`FunctionDesc`)와 달리 인자를 `TaskArgs` 로
      *          복사하지 않고 인자 주소 배열을 선언 형식 그대로 넘기므로 반사되지 않은 형식 · 참조 · 이동 전용 형식도 된다. 호출 틀과 서명 키는 `DevMethodSignature.h`.
      */
@@ -115,7 +115,7 @@ namespace sw
     };
 
     /**
-     * @brief 프로퍼티 하나의 서술자 줄(`static constexpr ::sw::PropertyDesc kProperties[]`)입니다.
+     * @brief 프로퍼티 하나의 서술자 줄(`static constexpr ::sw::PropertyDesc kArrProperty[]`)입니다.
      * @details 글은 리터럴, 함수는 캡처 없는 람다의 포인터, 래퍼는 정적 객체 주소라 표가 상수 초기화된다. 이름 해시는 따로 싣지 않는다 —
      *          intern 항목이 이미 갖고 있어(`PropertyInfo::getNameHash`) 둘째 사본은 낡을 수만 있다. 드문 칸은 곁 표의 주소라 흔한 줄은 세 칸이다.
      */

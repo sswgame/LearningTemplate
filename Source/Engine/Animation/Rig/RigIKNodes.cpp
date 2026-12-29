@@ -1231,7 +1231,7 @@ namespace sw
         /**
          * @brief 발 디딤 노드(`RigFootPlacementNode`)의 출력 핀입니다. 멤버 하나가 핀 하나이고 선언 순서가 `readOutput` 이 받는 핀 번호다(`StructRows`).
          * @details 원소 있는 핀(`_footOffset`)은 끝에 둔다 — 그 앞의 핀마다 게임 스레드 사본 칸(`_arrOutput`)이 하나씩 있다.
-         *          노드 클래스 안에 두지 않는다: 안긴 형식의 멤버 기본값은 감싼 클래스가 끝나기 전에는 상수(`kOutputPins`)로 만들 수 없다.
+         *          노드 클래스 안에 두지 않는다: 안긴 형식의 멤버 기본값은 감싼 클래스가 끝나기 전에는 상수(`kArrOutputPin`)로 만들 수 없다.
          */
         struct RigFootPlacementOutputPins
         {
@@ -1424,7 +1424,7 @@ namespace sw
 
             bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
             {
-                if ( ref._pin == OutputPinRows::getIndex( kOutputPins, &OutputPins::_footOffset ) )
+                if ( ref._pin == OutputPinRows::getIndex( kArrOutputPin, &OutputPins::_footOffset ) )
                 {
                     if ( ref._element >= _listFoot.size() )
                         return false;
@@ -1463,10 +1463,10 @@ namespace sw
 
             using OutputPins    = RigFootPlacementOutputPins;
             using OutputPinRows = StructRows<OutputPins, RigOutputPin>;
-            static constexpr OutputPins kOutputPins{};
+            static constexpr OutputPins kArrOutputPin{};
 
             /** @brief 원소 없는 출력 핀의 게임 스레드 사본입니다(준비 단계가 지난 평가 값을 옮긴다). */
-            float32& getOutputValue( RigOutputPin OutputPins::* pPin ) { return _arrOutput[OutputPinRows::getIndex( kOutputPins, pPin )]; }
+            float32& getOutputValue( RigOutputPin OutputPins::* pPin ) { return _arrOutput[OutputPinRows::getIndex( kArrOutputPin, pPin )]; }
 
         private:
             RigFootPlacementParams _params{};      ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)

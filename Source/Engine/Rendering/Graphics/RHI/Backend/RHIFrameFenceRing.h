@@ -84,16 +84,16 @@ namespace sw
         // 2) 진행 — 렌더 스레드
         // ------------------------------------------------------------------------------
         /**
-         * @brief 기록 칸을 앞 프레임이 아직 쓰면 그 프레임을 기다립니다(앞서가기 상한). @p waitFunction( slot, serial ) 은 그 프레임이 끝났거나 장치를 잃었으면 true 를 돌려줍니다.
+         * @brief 기록 칸을 앞 프레임이 아직 쓰면 그 프레임을 기다립니다(앞서가기 상한). @p fnWait( slot, serial ) 은 그 프레임이 끝났거나 장치를 잃었으면 true 를 돌려줍니다.
          * @return 칸이 비었으면 true 입니다. 대기가 실패하면 false 이고 워터마크는 그대로입니다.
          */
         template <typename FnWait>
-        bool waitForRecordingSlot( FnWait&& waitFunction )
+        bool waitForRecordingSlot( FnWait&& fnWait )
         {
             const uint64 busySerial = getRecordingSlotBusySerial();
             if ( busySerial == 0 )
                 return true;
-            if ( waitFunction( getSlot( busySerial ), busySerial ) == false )
+            if ( fnWait( getSlot( busySerial ), busySerial ) == false )
                 return false;
             markCompleted( busySerial );
             return true;
@@ -107,13 +107,13 @@ namespace sw
             return submitted;
         }
 
-        /** @brief 오래된 순서로 @p isDoneFunction( slot, serial ) 이 true 인 프레임을 끝난 것으로 거둡니다. 새 워터마크를 돌려줍니다. */
+        /** @brief 오래된 순서로 @p fnIsDone( slot, serial ) 이 true 인 프레임을 끝난 것으로 거둡니다. 새 워터마크를 돌려줍니다. */
         template <typename FnIsDone>
-        uint64 retire( FnIsDone&& isDoneFunction )
+        uint64 retire( FnIsDone&& fnIsDone )
         {
             uint64       completed = getCompletedSerial();
             const uint64 last      = getLastSubmittedSerial();
-            while ( completed < last && isDoneFunction( getSlot( completed + 1 ), completed + 1 ) )
+            while ( completed < last && fnIsDone( getSlot( completed + 1 ), completed + 1 ) )
             {
                 ++completed;
             }

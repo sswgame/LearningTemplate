@@ -138,7 +138,7 @@ namespace sw
 
         /**
          * @brief 틱 중에 칸의 대기 자리에 값을 씁니다. 칸의 주인 오브젝트를 틱하는 스레드만 부릅니다.
-         * @details 칸이 처음 대기에 들 때만 @p pPendingSlotList(틱 디스패치가 청크마다 스레드 상태에 넣어 둔 목록)에 번호를 올린다. 목록이 없으면
+         * @details 칸이 처음 대기에 들 때만 @p pListPendingSlot(틱 디스패치가 청크마다 스레드 상태에 넣어 둔 목록)에 번호를 올린다. 목록이 없으면
          *          (도우미 칸이 다 찬 드문 경우, 틱 청크 밖) 쓰지 않고 false 를 돌려 부른 쪽이 쓰기 큐나 세터로 간다.
          */
         [[nodiscard]] bool tryWritePending( uint32 slot, LocalValueBit bit, const float3& value, vector<uint32>* pListPendingSlot )

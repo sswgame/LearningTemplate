@@ -99,12 +99,12 @@ SW_TEST_CASE( RectLightTest, BuilderAppendsTheTableOnceAndKeepsProbeUnits )
     SW_EXPECT_EQUAL( 0u, first );
     SW_EXPECT_EQUAL( first, again );
     SW_EXPECT_TRUE( volume._probeBase * shaderslot::kLightProbeFloat4Count >= LTCTable::kFloat4Count );
-    const shared_ptr<const vector<float4>> pElements = builder.getElements();
-    SW_REQUIRE_NOT_NULL( pElements );
-    SW_REQUIRE_EQUAL( static_cast<size_t>( volume._probeBase * shaderslot::kLightProbeFloat4Count + LightProbeElementBuilder::computeRealtimeElementCount( 1 ) ), pElements->size() );
+    const shared_ptr<const vector<float4>> pListElement = builder.getElements();
+    SW_REQUIRE_NOT_NULL( pListElement );
+    SW_REQUIRE_EQUAL( static_cast<size_t>( volume._probeBase * shaderslot::kLightProbeFloat4Count + LightProbeElementBuilder::computeRealtimeElementCount( 1 ) ), pListElement->size() );
     const float4 expected = LTCTable::getElement( LTCTable::kFloat4Count - 1u );
-    SW_EXPECT_NEAR( expected._x, ( *pElements )[LTCTable::kFloat4Count - 1u]._x, 0.0f );
-    SW_EXPECT_NEAR( expected._w, ( *pElements )[LTCTable::kFloat4Count - 1u]._w, 0.0f );
+    SW_EXPECT_NEAR( expected._x, ( *pListElement )[LTCTable::kFloat4Count - 1u]._x, 0.0f );
+    SW_EXPECT_NEAR( expected._w, ( *pListElement )[LTCTable::kFloat4Count - 1u]._w, 0.0f );
 }
 
 /** @brief [RectLightTest] 면광원이 있는 씬만 표를 붙이고, 원소는 binding_slots.hlsli 8 절 배치(경계 구 = 반경 + 반 대각선, 반 크기, 양면, 표 자리)다 */

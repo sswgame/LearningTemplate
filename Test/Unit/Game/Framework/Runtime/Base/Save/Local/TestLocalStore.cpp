@@ -74,11 +74,11 @@ namespace
         const AbsolutePath         keyPath = test::makeScratchPath( caseName ).join( LocalDeviceKeyProvider::kKeyFileName );
         SW_REQUIRE_TRUE( FileUtil::writeFile( keyPath, keyBytes ).has_value() );
 
-        uint8 keys[ILocalStoreKeyProvider::kKeySize]{};
+        uint8 arrKey[ILocalStoreKeyProvider::kKeySize]{};
         {
             LocalDeviceKeyProvider keyProvider{ keyPath, &provider };
             SW_EXPECT_LOG( "LocalDeviceKeyProvider.UnreadableKeyReplaced" );
-            SW_REQUIRE_TRUE( keyProvider.tryGetSealKey( keys ) ); // 예전에는 IOError 로 멈춰 사용자가 파일을 지울 때까지 저장 · 읽기가 막혔다
+            SW_REQUIRE_TRUE( keyProvider.tryGetSealKey( arrKey ) ); // 예전에는 IOError 로 멈춰 사용자가 파일을 지울 때까지 저장 · 읽기가 막혔다
         }
         StringBuilder<constant::buffer::kMax512> setAsidePath;
         setAsidePath.appendFormat( "%#%#", keyPath.str(), LocalDeviceKeyProvider::kUnreadableKeySuffix );
@@ -86,10 +86,10 @@ namespace
         SW_REQUIRE_TRUE( FileUtil::readTextFile( FileUtil::toDiskPath( setAsidePath.view() ), keptBytes ).has_value() );
         SW_EXPECT_TRUE( keptBytes == keyBytes ); // 지우지 않는다 — 다른 사용자의 파일이었으면 되돌려 놓을 수 있다
 
-        uint8                  reloadedKeys[ILocalStoreKeyProvider::kKeySize]{};
+        uint8                  arrReloadedKey[ILocalStoreKeyProvider::kKeySize]{};
         LocalDeviceKeyProvider restarted{ keyPath, &provider };
-        SW_REQUIRE_TRUE( restarted.tryGetSealKey( reloadedKeys ) );
-        SW_EXPECT_TRUE( Memory::compare( keys, reloadedKeys, sizeof( keys ) ) == 0 );
+        SW_REQUIRE_TRUE( restarted.tryGetSealKey( arrReloadedKey ) );
+        SW_EXPECT_TRUE( Memory::compare( arrKey, arrReloadedKey, sizeof( arrKey ) ) == 0 );
     }
 } // namespace
 

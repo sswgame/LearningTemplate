@@ -309,7 +309,7 @@ namespace sw
         /** @brief 지형 편집 뒤의 다시 계산입니다. 들고 있는 후보 판정을 쓸 수 있으면 편집 사각형 안만 다시 판정하고, 아니면 `rebuildFoliage` 로 통째로 계산합니다. 틱 밖에서만 부른다. */
         void refreshFromTerrainEdits();
         /**
-         * @brief 레이어 @p layerIndex 의 배치를 계산합니다. 지형 위면 후보 판정을 @p pCandidates(그 레이어의 `_listLayerCandidate` 칸)에 들고, @p pDirtyArea 가 있으면 그 안의 후보만 다시 판정합니다.
+         * @brief 레이어 @p layerIndex 의 배치를 계산합니다. 지형 위면 후보 판정을 @p pListCandidate(그 레이어의 `_listLayerCandidate` 칸)에 들고, @p pDirtyArea 가 있으면 그 안의 후보만 다시 판정합니다.
          * @param pTerrain 표면 지형입니다. nullptr 이면 오너 높이의 평면이고 후보 판정을 들지 않습니다.
          * @param listExclusion 부르는 쪽이 게임 스레드에서 모은 제외 모양입니다(`collectExclusionShapes`). 워커가 씬 레지스트리를 읽지 않게 넘겨받는다.
          */

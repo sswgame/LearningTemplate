@@ -1496,7 +1496,7 @@ namespace sw
         CollectJob job{};
         job._pBuilder           = this;
         job._pScene             = input._pScene;
-        job._ppPrimitive        = input._pListPrimitive->getAll().data();
+        job._ppPrimitive        = input._pPrimitives->getAll().data();
         job._pEntry             = input._pListInstanceEntry->data();
         job._meshCount          = input._meshCount;
         job._pPreviousMap       = bPreviousAligned ? std::as_const( _listPrimitiveToCandidate ).data() : nullptr;

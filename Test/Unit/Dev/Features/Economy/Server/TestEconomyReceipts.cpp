@@ -599,7 +599,7 @@ namespace
             input._pItemCatalog           = &_items;
             input._randomRoll             = randomRoll;
             input._bRandomReady           = SW_TRUE;
-            input._receipt._items.push_back( ReceiptLineItem{ "com.x.blade", quantity } );
+            input._receipt._listItem.push_back( ReceiptLineItem{ "com.x.blade", quantity } );
             return redeemInput( _database, input );
         }
 

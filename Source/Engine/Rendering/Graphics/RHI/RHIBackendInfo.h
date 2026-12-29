@@ -329,10 +329,10 @@ namespace sw
 // 쿠킹 표가 플랫폼마다 낸 매크로(`SW_RHI_BACKEND_ORDER_<플랫폼>` · `SW_RHI_SCENARIO_BACKENDS_<플랫폼>` · `SW_RHI_PLATFORM_DEFAULT_BACKEND_<플랫폼>`)를 플랫폼 목록(`SW_BUILD_PLATFORM_LIST`) 차례로 편다.
 // 플랫폼을 `#elif` 로 다시 나열하지 않는다 — 플랫폼을 더하면 쿠킹 표에 줄 하나이고, 줄이 없으면 그 플랫폼의 매크로가 없어 모든 플랫폼의 컴파일이 멈춘다.
 #define SW_RHI_BACKEND_ENUMERATOR_ROW( Backend ) RHIBackend::Backend,
-#define SW_RHI_PLATFORM_BACKEND_ARRAYS( id, text, macro )                                                          \
-    static constexpr RHIBackend kArrOrder##id[]  = { SW_RHI_BACKEND_ORDER_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) }; \
-    static constexpr RHIBackend kScenarios##id[] = { SW_RHI_SCENARIO_BACKENDS_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
-#define SW_RHI_PLATFORM_ROW( id, text, macro ) { RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_##id, kArrOrder##id, kScenarios##id },
+#define SW_RHI_PLATFORM_BACKEND_ARRAYS( id, text, macro )                                                            \
+    static constexpr RHIBackend kArrOrder##id[]    = { SW_RHI_BACKEND_ORDER_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) }; \
+    static constexpr RHIBackend kArrScenario##id[] = { SW_RHI_SCENARIO_BACKENDS_##id( SW_RHI_BACKEND_ENUMERATOR_ROW ) };
+#define SW_RHI_PLATFORM_ROW( id, text, macro ) { RHIBackend::SW_RHI_PLATFORM_DEFAULT_BACKEND_##id, kArrOrder##id, kArrScenario##id },
         SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_BACKEND_ARRAYS )
         static constexpr Row kArrRow[] = { SW_BUILD_PLATFORM_LIST( SW_RHI_PLATFORM_ROW ) };
 #undef SW_RHI_PLATFORM_ROW

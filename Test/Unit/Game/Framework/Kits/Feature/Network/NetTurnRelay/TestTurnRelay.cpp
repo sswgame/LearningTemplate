@@ -522,18 +522,18 @@ SW_TEST_CASE_F( TurnRelayTest, ActionsWaitBehindQueuedNotifications )
     SW_EXPECT_TRUE( _serverPeers._listSent.empty() );
 
     _server.update( MonotonicNanoseconds{} );
-    vector<uint8> typeLists[2];
+    vector<uint8> arrListType[2];
     for ( const FakeNetPeers::Sent& sent : _serverPeers._listSent )
     {
-        typeLists[sent._connectionID].push_back( sent._bytes[0] );
+        arrListType[sent._connectionID].push_back( sent._bytes[0] );
     }
-    SW_REQUIRE_EQUAL( typeLists[0].size(), size_t{ 2 } );
-    SW_EXPECT_EQUAL( typeLists[0][0], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayStartedMessage>() );
-    SW_EXPECT_EQUAL( typeLists[0][1], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayAppliedMessage>() );
-    SW_REQUIRE_EQUAL( typeLists[1].size(), size_t{ 3 } );
-    SW_EXPECT_EQUAL( typeLists[1][0], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayJoinedMessage>() );
-    SW_EXPECT_EQUAL( typeLists[1][1], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayStartedMessage>() );
-    SW_EXPECT_EQUAL( typeLists[1][2], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayAppliedMessage>() );
+    SW_REQUIRE_EQUAL( arrListType[0].size(), size_t{ 2 } );
+    SW_EXPECT_EQUAL( arrListType[0][0], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayStartedMessage>() );
+    SW_EXPECT_EQUAL( arrListType[0][1], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayAppliedMessage>() );
+    SW_REQUIRE_EQUAL( arrListType[1].size(), size_t{ 3 } );
+    SW_EXPECT_EQUAL( arrListType[1][0], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayJoinedMessage>() );
+    SW_EXPECT_EQUAL( arrListType[1][1], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayStartedMessage>() );
+    SW_EXPECT_EQUAL( arrListType[1][2], NetTurnRelayMessage::Table::getTypeOf<NetTurnRelayAppliedMessage>() );
 }
 
 // 알림을 읽지 않는 연결은 상한에서 끊는다. 끊긴 연결의 큐는 다음 연결이 물려받지 않는다.

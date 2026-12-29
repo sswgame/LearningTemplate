@@ -847,7 +847,7 @@ SW_TEST_CASE( GuildLogicTest, StorageMovesFundsOnce )
     SW_EXPECT_EQUAL( int64( 10 ), fixture.getBalanceOf( kOfficer ) );
     SW_EXPECT_TRUE( fixture.isOnlyBalanceChange( withdrawn, kOfficer ) );
 
-    const GuildCompletion listed = fixture.storages( kMember );
+    const GuildCompletion listed = fixture.listStorage( kMember );
     SW_REQUIRE_EQUAL( size_t( 1 ), listed._listStorage.size() );
     SW_EXPECT_TRUE( listed._listBalanceChange.empty() );
     SW_EXPECT_EQUAL( string( "cur.gold" ), listed._listStorage[0]._assetID.getText() );
@@ -1066,11 +1066,11 @@ SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
     SW_EXPECT_EQUAL( int64( 6 ), fixture.getBalanceOf( kOfficer, "cur.gem" ) );
     SW_EXPECT_TRUE( fixture.setGrant( GuildOperation::GrantWithdrawal, kMember, kOfficer, 10, 1 ) == SocialResult::Ok );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 5, "test/gem.wd5", "cur.gem", kMember )._result == SocialResult::NotAllowed ); // 남은 한도 4
-    const GuildCompletion ownGrants = fixture.storages( kMember );                                                                                    // 준 사람의 목록에만 남은 한도가 실린다
+    const GuildCompletion ownGrants = fixture.listStorage( kMember );                                                                                    // 준 사람의 목록에만 남은 한도가 실린다
     SW_REQUIRE_EQUAL( size_t( 1 ), ownGrants._listGrant.size() );
     SW_EXPECT_EQUAL( kOfficer, ownGrants._listGrant[0]._otherID );
     SW_EXPECT_EQUAL( int64( 4 ), ownGrants._listGrant[0]._remaining );
-    SW_EXPECT_TRUE( fixture.storages( kOfficer )._listGrant.empty() );
+    SW_EXPECT_TRUE( fixture.listStorage( kOfficer )._listGrant.empty() );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 4, "test/gem.wd6", "cur.gem", kMember )._result == SocialResult::Ok );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 4, "test/gem.wd6", "cur.gem", kMember )._result == SocialResult::Ok ); // 한도를 다 쓴 뒤 다시 온 같은 요청
     SW_EXPECT_EQUAL( int64( 10 ), fixture.getBalanceOf( kOfficer, "cur.gem" ) );
@@ -1091,7 +1091,7 @@ SW_TEST_CASE( GuildLogicTest, NonTransferableShareNeedsDepositorGrant )
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 1, "test/gold.wd", "cur.gold", kMember )._result.hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_TRUE( fixture.transfer( GuildOperation::Withdraw, kOfficer, 1, "test/gold.wd" )._result == SocialResult::Ok );
 
-    const GuildCompletion listed = fixture.storages( kOfficer );
+    const GuildCompletion listed = fixture.listStorage( kOfficer );
     SW_REQUIRE_EQUAL( size_t( 2 ), listed._listStorage.size() );
     SW_EXPECT_EQUAL( string( "cur.gold" ), listed._listStorage[0]._assetID.getText() );
     SW_EXPECT_EQUAL( int64( 9 ), listed._listStorage[0]._amount );
@@ -1166,7 +1166,7 @@ SW_TEST_CASE( GuildLogicTest, DepositorShareReturnsOnLeaveAndKick )
     SW_EXPECT_TRUE( kicked._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( int64( 20 ), fixture.getBalanceOf( kOfficer, "cur.gem" ) );
     SW_EXPECT_TRUE( fixture.isOnlyBalanceChange( kicked, kOfficer, "cur.gem" ) ); // 알림은 내보낸 사람이 아니라 몫을 돌려받은 사람에게 간다
-    SW_EXPECT_TRUE( fixture.storages( kMaster )._listStorage.empty() );
+    SW_EXPECT_TRUE( fixture.listStorage( kMaster )._listStorage.empty() );
     SW_EXPECT_TRUE( fixture.runKeyed( GuildOperation::Leave, kMaster, kInvalidAccountID, "test/leave.2" ) == SocialResult::Ok ); // 남은 몫 · 허용이 없어 해산된다
 }
 
@@ -1393,7 +1393,7 @@ SW_TEST_CASE( GuildLogicTest, StoragePagesReachEveryItem )
     int32                    pageCount = 0;
     while ( true )
     {
-        GuildCompletion page = fixture.storages( kMember, cursor, 7 );
+        GuildCompletion page = fixture.listStorage( kMember, cursor, 7 );
         SW_REQUIRE_TRUE( page._result == SocialResult::Ok );
         SW_REQUIRE_TRUE( page._listStorage.size() <= size_t( 7 ) );
         listAll.insert( listAll.end(), page._listStorage.begin(), page._listStorage.end() );
@@ -1444,18 +1444,18 @@ SW_TEST_CASE( GuildLogicTest, StoragePageSizeIsCappedByTheServer )
         SW_REQUIRE_TRUE( LedgerStore::executeTransfer( fixture._database, request, result ) == LedgerResult::Ok );
     }
 
-    const GuildCompletion capped = fixture.storages( kMember, GuildStorageCursor{}, 1000000 );
+    const GuildCompletion capped = fixture.listStorage( kMember, GuildStorageCursor{}, 1000000 );
     SW_REQUIRE_TRUE( capped._result == SocialResult::Ok );
     SW_EXPECT_EQUAL( size_t( GuildLimit::kMaxStoragePage ), capped._listStorage.size() );
     SW_REQUIRE_FALSE( capped._storageNextCursor.isEnd() );
-    const GuildCompletion rest = fixture.storages( kMember, capped._storageNextCursor, 1000000 );
+    const GuildCompletion rest = fixture.listStorage( kMember, capped._storageNextCursor, 1000000 );
     SW_EXPECT_EQUAL( size_t( 10 ), rest._listStorage.size() );
     SW_EXPECT_TRUE( rest._storageNextCursor.isEnd() );
 
-    SW_EXPECT_TRUE( fixture.storages( kMember, GuildStorageCursor{}, 0 )._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( fixture.storages( kMember, GuildStorageCursor{}, -5 )._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( fixture.storages( kMember, GuildStorageCursor{ LedgerAssetID{}, kMaster } )._result.hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_TRUE( fixture.storages( kOutside )._result == SocialResult::NotInGuild );
+    SW_EXPECT_TRUE( fixture.listStorage( kMember, GuildStorageCursor{}, 0 )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.listStorage( kMember, GuildStorageCursor{}, -5 )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.listStorage( kMember, GuildStorageCursor{ LedgerAssetID{}, kMaster } )._result.hasError( OnlineError::kInvalidRequest ) );
+    SW_EXPECT_TRUE( fixture.listStorage( kOutside )._result == SocialResult::NotInGuild );
 }
 
 /**

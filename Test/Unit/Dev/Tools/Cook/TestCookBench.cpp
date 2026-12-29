@@ -85,10 +85,10 @@ namespace
             PackSplitSettings split;
             split._maxPackBytes = uint64{ 1024 } * 1024; // 1 MiB — 항목 1 만 개가 열 몫쯤으로 갈린다
             const Stopwatch                  splitWatch;
-            const expected<vector<PackPart>> parts = PackCooker::splitIntoParts( listSplitEntry, split, {} );
-            SW_LOG_INFO_ID( "CookBenchTest.PackWriteCost", "%# files: write %# us / split %# us (%# parts)", entryCount, writeMicros, splitWatch.getElapsed().toMicroseconds(),
-                            parts.has_value() ? parts->size() : size_t{ 0 } );
-            return bWritten && parts.has_value();
+            const expected<vector<PackPart>> listPart = PackCooker::splitIntoParts( listSplitEntry, split, {} );
+            SW_LOG_INFO_ID( "CookBenchTest.PackWriteCost", "%# files: write %# us / split %# us (%# listPart)", entryCount, writeMicros, splitWatch.getElapsed().toMicroseconds(),
+                            listPart.has_value() ? listPart->size() : size_t{ 0 } );
+            return bWritten && listPart.has_value();
         }
 
         /**

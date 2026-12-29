@@ -104,16 +104,16 @@ namespace sw
 
             /**
              * @brief 쿼리 결과가 나올 때까지 @p deadline 안에서 `GetData` 를 되묻습니다(양보하며 돈다). 즉시 컨텍스트 잠금 아래에서 부른다.
-             * @details 실패하면 @p reportFailureFunction( hr ) 로 장치 손실을 알리고 시한까지 돌지 않는다. 시한이 지나도 false 다.
+             * @details 실패하면 @p fnReportFailure( hr ) 로 장치 손실을 알리고 시한까지 돌지 않는다. 시한이 지나도 false 다.
              */
             template <typename FnReportFailure>
-            static bool spinForQueryData( ID3D11DeviceContext* pContext, ID3D11Query* pQuery, void* pData, uint32 byteSize, const Deadline& deadline, FnReportFailure&& reportFailureFunction )
+            static bool spinForQueryData( ID3D11DeviceContext* pContext, ID3D11Query* pQuery, void* pData, uint32 byteSize, const Deadline& deadline, FnReportFailure&& fnReportFailure )
             {
                 for ( HRESULT hr = pContext->GetData( pQuery, pData, byteSize, 0 ); hr != S_OK; hr = pContext->GetData( pQuery, pData, byteSize, 0 ) )
                 {
                     if ( FAILED( hr ) )
                     {
-                        reportFailureFunction( hr );
+                        fnReportFailure( hr );
                         return false;
                     }
                     if ( deadline.isExpired() )

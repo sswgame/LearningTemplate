@@ -311,7 +311,7 @@ SW_TEST_CASE( LogTest, WriteLogDeliversEveryLevel )
         sw::LogLevel::Error,
         sw::LogLevel::Trace,
     };
-    constexpr const utf8* expectedMessages[] = {
+    constexpr const utf8* arrExpectedMessage[] = {
         "[TestLog] Info level log",
         "[TestLog] Warning level log",
         "[TestLog] Error level log",
@@ -326,7 +326,7 @@ SW_TEST_CASE( LogTest, WriteLogDeliversEveryLevel )
     {
         const sw::LogEntry& entry = listEntry[logIndex];
         SW_EXPECT_EQUAL( static_cast<uint32>( arrExpectedLevel[logIndex] ), static_cast<uint32>( entry._level ) );
-        SW_EXPECT_EQUAL( sw::string( expectedMessages[logIndex] ), entry._message );
+        SW_EXPECT_EQUAL( sw::string( arrExpectedMessage[logIndex] ), entry._message );
         SW_EXPECT_EQUAL( sw::string( SW_LOG_TAG ), entry._tag );
         SW_EXPECT_FALSE( entry._file.empty() );
         SW_EXPECT_TRUE( entry._line > 0 );

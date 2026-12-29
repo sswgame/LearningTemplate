@@ -122,10 +122,10 @@ namespace sw
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( HubPawnReplicationComponent );
 
-        static constexpr uint32 kMaxMount               = kHubNetIDRanges._listMount.getCount(); ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
-        static constexpr uint32 kMaxFloor               = 16;                                    ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
-        static constexpr uint32 kMountNetObjectIDBase   = kHubNetIDRanges._listMount._first;     ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
-        static constexpr uint32 kGimmickNetObjectIDBase = kHubNetIDRanges._gimmicks._first;      ///< 기믹 조각 복제 객체 id 범위의 시작
+        static constexpr uint32 kMaxMount               = kHubNetIDRanges._mounts.getCount(); ///< 씬에 둘 수 있는 말 수(`_mountNumber` 의 Max)
+        static constexpr uint32 kMaxFloor               = 16;                                 ///< 씬에 둘 수 있는 움직이는 바닥 수(`_floorNumber` 의 Max)
+        static constexpr uint32 kMountNetObjectIDBase   = kHubNetIDRanges._mounts._first;     ///< 말 n 의 복제 객체 id 는 이 수 + n - 1 이다
+        static constexpr uint32 kGimmickNetObjectIDBase = kHubNetIDRanges._gimmicks._first;   ///< 기믹 조각 복제 객체 id 범위의 시작
 
         explicit HubPawnReplicationComponent( GameObject& owner );
         ~HubPawnReplicationComponent() override;

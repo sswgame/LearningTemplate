@@ -25,39 +25,39 @@ namespace sw
     class RHIStagingRing
     {
     public:
-        /** @brief @p createFunction( 바이트, 버퍼& ) 로 링 버퍼를 만들고 할당기를 세웁니다. 만들지 못하면 false 입니다(이유는 만드는 쪽이 남긴다). */
+        /** @brief @p fnCreate( 바이트, 버퍼& ) 로 링 버퍼를 만들고 할당기를 세웁니다. 만들지 못하면 false 입니다(이유는 만드는 쪽이 남긴다). */
         template <typename FnCreate>
-        [[nodiscard]] bool initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 dedicatedMaxBytes, FnCreate&& createFunction )
+        [[nodiscard]] bool initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 dedicatedMaxBytes, FnCreate&& fnCreate )
         {
-            if ( createFunction( capacityBytes, _buffer ) == false )
+            if ( fnCreate( capacityBytes, _buffer ) == false )
                 return false;
             _allocator.initialize( capacityBytes, alignmentBytes, dedicatedMaxBytes );
             return true;
         }
 
-        /** @brief 단독 버퍼와 링 버퍼를 @p destroyFunction( 버퍼& ) 로 지우고 할당기를 내립니다. GPU 는 쉬었다(종료 2단계). */
+        /** @brief 단독 버퍼와 링 버퍼를 @p fnDestroy( 버퍼& ) 로 지우고 할당기를 내립니다. GPU 는 쉬었다(종료 2단계). */
         template <typename FnDestroy>
-        void shutdown( FnDestroy&& destroyFunction )
+        void shutdown( FnDestroy&& fnDestroy )
         {
             {
                 ScopedLock<mutex> dedicatedLock{ _dedicatedMutex };
-                destroyFunction( _dedicatedBuffer );
+                fnDestroy( _dedicatedBuffer );
             }
-            destroyFunction( _buffer );
+            fnDestroy( _buffer );
             _allocator.shutdown();
         }
 
         /**
-         * @brief @p sizeBytes 구간을 잡습니다. 차 있으면 @p retireFunction() 로 끝난 전송을 걷고 한 번 더 본다. 단독 구간이면 @p createFunction 로 그 크기의 단독 버퍼를 만든다.
+         * @brief @p sizeBytes 구간을 잡습니다. 차 있으면 @p fnRetire() 로 끝난 전송을 걷고 한 번 더 본다. 단독 구간이면 @p fnCreate 로 그 크기의 단독 버퍼를 만든다.
          * @details 결과 옮기기 · 못 받은 구간 놓기 · 이유 로그는 `RHIStagingAllocator` 한 곳이다(잃은 장치면 `Full` 도 `Rejected`, 계약 2). 단독 버퍼를 만들지 못하면 `Rejected` 다.
          */
         template <typename FnRetire, typename FnCreate, typename FnDestroy>
-        [[nodiscard]] RHISubmitResult allocate( uint64 sizeBytes, const RHITransferSerials& serials, const utf8* pBackend, const utf8* pCaller, FnRetire&& retireFunction, FnCreate&& createFunction,
-                                                FnDestroy&& destroyFunction, RHIStagingSpan& outSpan )
+        [[nodiscard]] RHISubmitResult allocate( uint64 sizeBytes, const RHITransferSerials& serials, const utf8* pBackend, const utf8* pCaller, FnRetire&& fnRetire, FnCreate&& fnCreate,
+                                                FnDestroy&& fnDestroy, RHIStagingSpan& outSpan )
         {
-            const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( _allocator, serials, sizeBytes, pBackend, pCaller, [&retireFunction]
+            const RHISubmitResult submitResult = RHIStagingAllocator::allocateAndComplete( _allocator, serials, sizeBytes, pBackend, pCaller, [&fnRetire]
             {
-                retireFunction();
+                fnRetire();
                 return true;
             }, outSpan );
             if ( submitResult != RHISubmitResult::Accepted || outSpan.isDedicated() == false )
@@ -65,15 +65,15 @@ namespace sw
             // 할당기가 단독 구간을 내줬다면 앞선 단독 구간은 이미 돌아왔다 — 남은 버퍼(아직 회수가 지우지 않은 것)를 GPU 가 더 쓰지 않는다.
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       dedicatedLock{ _dedicatedMutex };
-            destroyFunction( _dedicatedBuffer );
-            if ( createFunction( outSpan.getSizeBytes(), _dedicatedBuffer ) )
+            fnDestroy( _dedicatedBuffer );
+            if ( fnCreate( outSpan.getSizeBytes(), _dedicatedBuffer ) )
                 return RHISubmitResult::Accepted;
             return RHIStagingAllocator::rejectDedicatedBufferFailure( _allocator, outSpan, pBackend, pCaller );
         }
 
         /** @brief 할당기가 단독 구간을 돌려받았으면 그 일회성 버퍼를 지웁니다(링 하나 크기 넘는 메모리를 쥐고 있지 않는다). 어느 스레드에서나 부른다. */
         template <typename FnDestroy>
-        void destroyIdleDedicated( const RHITransferSerials& serials, FnDestroy&& destroyFunction )
+        void destroyIdleDedicated( const RHITransferSerials& serials, FnDestroy&& fnDestroy )
         {
             // 판정은 락 안에서 한다 — 밖에서 보면 그 사이 다른 스레드가 새 단독 구간을 받아 버퍼를 만들 수 있다.
             ScopedLock<mutex> dedicatedLock{ _dedicatedMutex };
@@ -81,7 +81,7 @@ namespace sw
                 return;
             _allocator.freeCompleted( serials.getWatermark() );
             if ( _allocator.hasLiveDedicated() == false )
-                destroyFunction( _dedicatedBuffer );
+                fnDestroy( _dedicatedBuffer );
         }
 
         RHIStagingAllocator& getAllocator() { return _allocator; }

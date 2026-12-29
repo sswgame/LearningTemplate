@@ -126,10 +126,10 @@ namespace sw
                         return;
                     StringBuilder<constant::buffer::kMax128> builder;
                     builder.appendFormat( "%#%#%#", slot._pTypeName, slot._pPart != nullptr ? "." : "", slot._pPart != nullptr ? slot._pPart : "" );
-                    for ( uint32 index = 0; index < SW_COUNT_OF( kUIStyleStateNames ); ++index )
+                    for ( uint32 index = 0; index < SW_COUNT_OF( kArrUIStyleStateName ); ++index )
                     {
                         if ( EnumUtil::hasAnyFlag( slot._states, static_cast<UIStyleState>( BitUtil::bit( index ) ) ) )
-                            builder.appendFormat( ":%#", kUIStyleStateNames[index] );
+                            builder.appendFormat( ":%#", kArrUIStyleStateName[index] );
                     }
                     builder.appendFormat( " %#", WidgetStyle::StaticType()->getProperties()[static_cast<size_t>( field )]._name.view() );
                     _missing = builder.toString();

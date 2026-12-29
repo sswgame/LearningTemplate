@@ -170,7 +170,7 @@ namespace sw
                     return false;
                 const string id = CodeGenerator::sanitizeIdentifier( fullyQualifiedName );
                 emit.linef( "// ── %#", fullyQualifiedName );
-                emit.linef( "static constexpr ::sw::EditorMetadataRow kRows_%#[] =", id );
+                emit.linef( "static constexpr ::sw::EditorMetadataRow kArrRow_%#[] =", id );
                 emit.line( "{" );
                 emit.push();
                 for ( const string& row : listRow )
@@ -179,7 +179,7 @@ namespace sw
                 }
                 emit.pop();
                 emit.line( "};" );
-                emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ { %#, kRows_%#, %#u } };", pType, id, CodeEmit::quoted( fullyQualifiedName ), id,
+                emit.linef( "static const ::sw::%#EditorMetadataSource    s_%#_editorMetadata{ { %#, kArrRow_%#, %#u } };", pType, id, CodeEmit::quoted( fullyQualifiedName ), id,
                             static_cast<uint32>( listRow.size() ) );
                 emit.linef( "static const ::sw::%#EditorMetadataAutoRegister s_%#_editorMetadataAutoRegister{ &s_%#_editorMetadata };", pType, id, id );
                 emit.blank();
@@ -480,19 +480,19 @@ namespace sw
 
     void CodeGenerator::emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kProperties` 와 같은 모양). 인자 표를 먼저 쓴다.
+        // 메서드는 상수 초기화되는 서술자 표 하나다(프로퍼티의 `kArrProperty` 와 같은 모양). 인자 표를 먼저 쓴다.
         vector<string> listParamTable;
         for ( size_t methodIndex = 0; methodIndex < typeInfo._listMethod.size(); ++methodIndex )
         {
             const ParsedFunctionInfo&               method = typeInfo._listMethod[methodIndex];
             StringBuilder<constant::buffer::kMax64> tableName;
-            tableName.appendFormat( "kMethodParams%#", static_cast<uint32>( methodIndex ) );
+            tableName.appendFormat( "kArrMethodParam%#", static_cast<uint32>( methodIndex ) );
             listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), method._listParameter, _session, true ) );
             // 상수가 0 이면 "함수 상한 없음" 과 구별되지 않는다 — 컴파일에서 멈춘다.
             if ( method._maxCallsPerSecondName.empty() == false )
                 emit.linef( "static_assert( ( %# ) >= 1, \"MaxCallsPerSecond must be at least 1\" );", method._maxCallsPerSecondName );
         }
-        emit.line( "static constexpr FunctionDesc kMethods[] =" );
+        emit.line( "static constexpr FunctionDesc kArrMethod[] =" );
         emit.line( "{" );
         emit.push();
         for ( size_t methodIndex = 0; methodIndex < typeInfo._listMethod.size(); ++methodIndex )
@@ -555,7 +555,7 @@ namespace sw
         // 서명은 선언 한 곳에서 읽는다(`decltype( &Self::이름 )`, 계산하지 않는 식). 함수 주소를 상수 식에 쓰지 않고 캡처 없는 람다로 부른다 — 내보낸 클래스의 멤버 주소는 가져오는 DLL 에서 상수가 아닐 수 있다.
         // 비공개여도 이 등록기가 `REFLECT_BODY()` 의 friend 라 닿고, 람다 본문은 그 접근을 물려받는다.
         emit.line( emitdirective::kIfNotShipping );
-        emit.line( "static constexpr DevMethodDesc kDevMethods[] =" );
+        emit.line( "static constexpr DevMethodDesc kArrDevMethod[] =" );
         emit.line( "{" );
         emit.push();
         for ( const ParsedFunctionInfo& method : typeInfo._listDevMethod )
@@ -587,10 +587,10 @@ namespace sw
         for ( size_t eventIndex = 0; eventIndex < typeInfo._listEvent.size(); ++eventIndex )
         {
             StringBuilder<constant::buffer::kMax64> tableName;
-            tableName.appendFormat( "kEventParams%#", static_cast<uint32>( eventIndex ) );
+            tableName.appendFormat( "kArrEventParam%#", static_cast<uint32>( eventIndex ) );
             listParamTable.push_back( CodeGeneratorInternal::emitParameterTable( emit, tableName.toString(), typeInfo._listEvent[eventIndex]._listParameter, _session, false ) );
         }
-        emit.line( "static constexpr EventDesc kEvents[] =" );
+        emit.line( "static constexpr EventDesc kArrEvent[] =" );
         emit.line( "{" );
         emit.push();
         for ( size_t eventIndex = 0; eventIndex < typeInfo._listEvent.size(); ++eventIndex )
@@ -718,7 +718,7 @@ namespace sw
                 emit.linef( "static_assert( std::is_base_of_v<::%#, decltype( Self::%# )>, \"port %# must derive from %#\" );", entry._interfaceFullyQualifiedName, entry._portMember,
                             entry._portMember, entry._interfaceSpelling );
             }
-            emit.line( "static constexpr TypeInterfaceDesc kInterfaces[] =" );
+            emit.line( "static constexpr TypeInterfaceDesc kArrInterface[] =" );
             emit.line( "{" );
             emit.push();
             for ( const ParsedInterfaceExport& entry : typeInfo._listInterfaceExport )
@@ -727,7 +727,7 @@ namespace sw
             }
             emit.pop();
             emit.line( "};" );
-            listPart.push_back( CodeGeneratorInternal::makeCall( "withInterfaces", "kInterfaces" ) );
+            listPart.push_back( CodeGeneratorInternal::makeCall( "withInterfaces", "kArrInterface" ) );
         }
         // 컴포넌트 생성 함수는 타입 줄의 칸이다(언리얼 `UClass` 의 생성자 칸과 같은 자리). 이름으로 만드는 길은 이 칸만 본다.
         // 람다로 감싼다 — 내보낸 클래스(`GameObject`)의 함수 주소를 상수 식에 바로 쓰면 가져오는 DLL 에서 상수가 아닐 수 있다.
@@ -750,35 +750,35 @@ namespace sw
             listPart.push_back( CodeGeneratorInternal::makeCall( pWith, pTableName ) );
         };
         addTextTable( "kRemovedFieldNames", "withRemovedFieldNames", typeInfo._listRemovedProperty );
-        addTextTable( "kTypeAliases", "withAliases", CodeGeneratorInternal::makeAliasList( typeInfo._listAlias, typeInfo._fullyQualifiedName ) );
+        addTextTable( "kArrTypeAlias", "withAliases", CodeGeneratorInternal::makeAliasList( typeInfo._listAlias, typeInfo._fullyQualifiedName ) );
         addTextTable( "kRetiredTypeNames", "withRetiredTypeNames", typeInfo._listRemovedType );
 
         emitPropertyTable( emit, typeInfo );
         if ( typeInfo._listProperty.empty() == false )
-            listPart.push_back( CodeGeneratorInternal::makeCall( "withProperties", "kProperties" ) );
+            listPart.push_back( CodeGeneratorInternal::makeCall( "withProperties", "kArrProperty" ) );
         // 개발 구성 칸 표는 배포에 없다. 사슬 끝은 늘 `withLayoutSchema` 라 가운데 줄을 갈라도 된다.
         if ( typeInfo._listDevProperty.empty() == false )
         {
             listPart.push_back( emitdirective::kIfNotShipping );
-            listPart.push_back( CodeGeneratorInternal::makeCall( "withDevProperties", "kDevProperties" ) );
+            listPart.push_back( CodeGeneratorInternal::makeCall( "withDevProperties", "kArrDevProperty" ) );
             listPart.push_back( emitdirective::kEndif );
         }
         if ( typeInfo._listEvent.empty() == false )
         {
             emitEventList( emit, typeInfo );
-            listPart.push_back( CodeGeneratorInternal::makeCall( "withEvents", "kEvents" ) );
+            listPart.push_back( CodeGeneratorInternal::makeCall( "withEvents", "kArrEvent" ) );
         }
         if ( typeInfo._listMethod.empty() == false )
         {
             emitMethodList( emit, typeInfo );
-            listPart.push_back( CodeGeneratorInternal::makeCall( "withMethods", "kMethods" ) );
+            listPart.push_back( CodeGeneratorInternal::makeCall( "withMethods", "kArrMethod" ) );
         }
         // 개발 메서드 표도 개발 구성에만 든다(칸 표와 같은 자리). 사슬 끝은 늘 `withLayoutSchema` 다.
         if ( typeInfo._listDevMethod.empty() == false )
         {
             emitDevMethodList( emit, typeInfo );
             listPart.push_back( emitdirective::kIfNotShipping );
-            listPart.push_back( CodeGeneratorInternal::makeCall( "withDevMethods", "kDevMethods" ) );
+            listPart.push_back( CodeGeneratorInternal::makeCall( "withDevMethods", "kArrDevMethod" ) );
             listPart.push_back( emitdirective::kEndif );
         }
         _layoutSchema.emitRegistration( emit, typeIndex );
@@ -897,8 +897,8 @@ namespace sw
         const vector<string>                    listAlias = CodeGeneratorInternal::makeAliasList( enumInfo._listAlias, enumInfo._fullyQualifiedName );
         if ( listAlias.empty() == false )
         {
-            tableEmit.textTable( "kEnumAliases", listAlias );
-            aliases.appendFormat( ", kEnumAliases, %#u", static_cast<uint32>( listAlias.size() ) );
+            tableEmit.textTable( "kArrEnumAlias", listAlias );
+            aliases.appendFormat( ", kArrEnumAlias, %#u", static_cast<uint32>( listAlias.size() ) );
         }
         // `_listText` 는 별칭 칸 뒤의 끝 칸이다. 별칭이 없어도 자리를 채워야 닿는다.
         if ( bHasText )
@@ -1051,7 +1051,7 @@ namespace sw
             StringBuilder<constant::buffer::kMax1024> aliasTable;
             for ( const string& alias : registration._listAlias )
             {
-                aliasTable.appendFormat( "%#\"%#\"", aliasTable.size() > 0 ? ", " : "\t\tstatic constexpr const ::utf8* kAliases[] = { ", alias );
+                aliasTable.appendFormat( "%#\"%#\"", aliasTable.size() > 0 ? ", " : "\t\tstatic constexpr const ::utf8* kArrAlias[] = { ", alias );
             }
             const bool bAlias = aliasTable.size() > 0;
             if ( bAlias )
@@ -1059,7 +1059,7 @@ namespace sw
 
             out.appendFormat( "\t// --- %# ---\n\tstatic const ::sw::TypeDesc& getBuiltin_%#Desc()\n\t{\n%#", canonical, canonical, aliasTable.view() );
             out.appendFormat( "\t\tstatic constexpr ::sw::TypeDesc kType = ::sw::TypeDesc::makePrimitive( \"%#\", \"%#\", sizeof( %# ) )%#;\n\t\treturn kType;\n\t}\n", canonical, moduleName,
-                              registration._cppType, bAlias ? ".withAliases( kAliases )" : "" );
+                              registration._cppType, bAlias ? ".withAliases( kArrAlias )" : "" );
             out.appendFormat( "\tstatic ::sw::TypeAutoRegister s_Builtin_%#_autoRegister{ &getBuiltin_%#Desc };\n\n", canonical, canonical );
         }
         out.appendFormat( "\tvoid forceLinkBuiltinTypes();\n"
@@ -1169,7 +1169,7 @@ namespace sw
         if ( output._listText.empty() == false )
         {
             StringBuilder<constant::buffer::kMax64> tableName;
-            tableName.appendFormat( "kMetaText%#", propIndex );
+            tableName.appendFormat( "kArrMetaText%#", propIndex );
             StringBuilder<constant::buffer::kMax1024> rows;
             for ( const auto& [member, text] : output._listText )
             {
@@ -1413,13 +1413,13 @@ namespace sw
         if ( typeInfo._listProperty.empty() == false )
         {
             emit.linef( "static_assert( ::sw::generated::GeneratedTypeUtil::isEveryPropertyValueAllowed<%#>() );", declTypes.view() );
-            emitTable( "kProperties", typeInfo._listProperty, 0 );
+            emitTable( "kArrProperty", typeInfo._listProperty, 0 );
         }
         // 개발 구성 칸(`_listDevProperty`)은 따로 표를 내고 `#if !defined( SW_SHIPPING )` 안에 둔다 — 배포의 칸 · 서술자는 그대로다.
         if ( typeInfo._listDevProperty.empty() == false )
         {
             emit.line( emitdirective::kIfNotShipping );
-            emitTable( "kDevProperties", typeInfo._listDevProperty, static_cast<uint32>( typeInfo._listProperty.size() ) );
+            emitTable( "kArrDevProperty", typeInfo._listDevProperty, static_cast<uint32>( typeInfo._listProperty.size() ) );
             emit.line( emitdirective::kEndif );
         }
     }

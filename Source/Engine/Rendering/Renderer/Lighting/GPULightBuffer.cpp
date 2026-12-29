@@ -362,12 +362,12 @@ namespace sw
         { return entry._bUsed == SW_FALSE; } );
         if ( _listSourceScratch.empty() )
         {
-            _pElements.reset();
+            _pListElement.reset();
             _listKey.clear();
             _listProfileSlotBuilt.clear();
             return;
         }
-        if ( _pElements != nullptr && _listKeyScratch == _listKey )
+        if ( _pListElement != nullptr && _listKeyScratch == _listKey )
             return;
         rebuildElements();
         _listKey.swap( _listKeyScratch );
@@ -377,51 +377,51 @@ namespace sw
     void LightProbeElementBuilder::rebuildElements()
     {
         // 렌더 스레드가 지난 묶음을 아직 들고 있을 수 있어 새로 만든다(제자리에 쓰지 않는다). 열쇠가 바뀐 프레임에만 온다.
-        shared_ptr<vector<float4>> pElements = make_shared<vector<float4>>();
-        pElements->reserve( _elementCountScratch );
+        shared_ptr<vector<float4>> pListElement = make_shared<vector<float4>>();
+        pListElement->reserve( _elementCountScratch );
         for ( const Source& source : _listSourceScratch )
         {
             if ( source._pGrid != nullptr )
             {
                 for ( const SH9Color& probe : source._pGrid->_listProbe )
                 {
-                    GPULightBufferInternal::appendSH9( probe, *pElements );
+                    GPULightBufferInternal::appendSH9( probe, *pListElement );
                 }
             }
             else if ( source._pReflection != nullptr )
             {
-                GPULightBufferInternal::appendTexels( source._pReflection->_listTexel, *pElements );
+                GPULightBufferInternal::appendTexels( source._pReflection->_listTexel, *pListElement );
             }
             else if ( source._pSkyLight != nullptr )
             {
-                GPULightBufferInternal::appendTexels( source._pSkyLight->_reflection._listTexel, *pElements );
+                GPULightBufferInternal::appendTexels( source._pSkyLight->_reflection._listTexel, *pListElement );
             }
             else if ( source._pProfile != nullptr )
             {
                 // 수직 칸 넷을 float4 하나에(셰이더 LightProfile::evaluate 과 같은 차례), 프로브 단위로 올린 덧칸은 0 이다.
-                const size_t           first    = pElements->size();
+                const size_t           first    = pListElement->size();
                 const vector<float32>& listBake = source._pProfile->_listBakedValue;
                 for ( size_t index = 0; index + 3u < listBake.size(); index += 4u )
                 {
-                    pElements->push_back( float4{ listBake[index], listBake[index + 1u], listBake[index + 2u], listBake[index + 3u] } );
+                    pListElement->push_back( float4{ listBake[index], listBake[index + 1u], listBake[index + 2u], listBake[index + 3u] } );
                 }
-                pElements->resize( first + computeLightProfileElementCount(), float4{} );
+                pListElement->resize( first + computeLightProfileElementCount(), float4{} );
             }
             else if ( source._bLTCTable != 0 )
             {
-                const size_t first = pElements->size();
+                const size_t first = pListElement->size();
                 for ( uint32 index = 0; index < LTCTable::kFloat4Count; ++index )
                 {
-                    pElements->push_back( LTCTable::getElement( index ) );
+                    pListElement->push_back( LTCTable::getElement( index ) );
                 }
-                pElements->resize( first + computeLTCTableElementCount(), float4{} ); // 프로브 단위로 올린 덧칸
+                pListElement->resize( first + computeLTCTableElementCount(), float4{} ); // 프로브 단위로 올린 덧칸
             }
             else
             {
-                pElements->resize( pElements->size() + computeRealtimeElementCount( source._realtimeProbeCount ), float4{} ); // SH9 0 자리 + 모먼트 0 자리(모름)
+                pListElement->resize( pListElement->size() + computeRealtimeElementCount( source._realtimeProbeCount ), float4{} ); // SH9 0 자리 + 모먼트 0 자리(모름)
             }
         }
-        _pElements = std::move( pElements );
+        _pListElement = std::move( pListElement );
     }
 
     void GPULightBuffer::collectSceneLights( const Scene* pScene, vector<GPULight>& outList, vector<LocalShadowLight>* pOutListShadowLight, LightProbeElementBuilder* pOutProbeElement,
@@ -552,7 +552,7 @@ namespace sw
     }
 
     void GPULightBuffer::populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const vector<GPULight>& listMaskVolumeElement,
-                                   const shared_ptr<const vector<float4>>& pProbeElements, bool bProbeWritable )
+                                   const shared_ptr<const vector<float4>>& pListProbeElement, bool bProbeWritable )
     {
         _bProbeWritable = bProbeWritable ? SW_TRUE : SW_FALSE;
         // 상한(GPU 구간을 뺀 몫)은 GPU 구간 수를 아는 update 가 맞춘다.
@@ -560,7 +560,7 @@ namespace sw
         _listSourceToUploaded.clear();
         _listTileScratch.assign( listShadowTileElement.begin(), listShadowTileElement.end() );
         _listMaskScratch.assign( listMaskVolumeElement.begin(), listMaskVolumeElement.end() );
-        _pProbeElements = pProbeElements;
+        _pListProbeElement = pListProbeElement;
     }
 
     void GPULightBuffer::update( const RHIUploadPhase& phase, const vector<float4x4>& listGridViewProj, LightGridProducer producer, uint32 requestedGPULightSlotCount )
@@ -796,17 +796,17 @@ namespace sw
     {
         IRHIDevice* const pDevice = &phase.getDevice();
         // 라이트 프로브 SH9(t13). 볼륨 원소가 라이트 목록에 있으면 그 프로브들이 여기 있다 — 못 올리면 볼륨 원소가 빈 버퍼를 가리키므로 오류로 남긴다.
-        if ( _pProbeElements == nullptr || _pProbeElements->empty() )
+        if ( _pListProbeElement == nullptr || _pListProbeElement->empty() )
             return;
 
-        const vector<float4>& listProbeElement  = *_pProbeElements;
+        const vector<float4>& listProbeElement  = *_pListProbeElement;
         const uint32          probeElementCount = static_cast<uint32>( listProbeElement.size() );
         const uint32          probeStride       = static_cast<uint32>( sizeof( float4 ) );
         // 실시간 볼륨이 있으면 프로브 갱신 컴퓨트가 이 버퍼를 쓴다 — UAV 가 있는 버퍼로 잡는다(UAV 없이 잡혀 있던 버퍼는 다시 잡는다. 백엔드가 거절한 버퍼는 한 번만 다시 해 본다).
         const bool bWritable = _bProbeWritable == SW_TRUE;
         // 컴퓨트가 쓰지 않는 버퍼에 이미 같은 묶음이 들어 있으면 올리지 않는다(베이크 프로브만 있는 씬은 내용이 바뀔 때만 올린다).
         // 컴퓨트가 쓰는 프레임은 예전처럼 올린다 — 0 자리를 다시 까는 흐름을 바꾸지 않는다.
-        const bool bSameElements = bWritable == false && _pUploadedProbeElements == _pProbeElements;
+        const bool bSameElements = bWritable == false && _pListUploadedProbeElement == _pListProbeElement;
         const bool bSameBuffer   = _probeBuffer.isValid() && _uploadedProbeBufferGeneration == _probeBuffer._generation;
         if ( bSameElements && bSameBuffer )
         {
@@ -814,23 +814,23 @@ namespace sw
             return;
         }
         // 컴퓨트가 쓰지 않는 버퍼는 지난 묶음과 견주어 바뀐 구간만 올린다(같은 버퍼 · 같은 원소 수일 때). 컴퓨트가 쓰는 버퍼는 GPU 가 덮어써 견줄 수 없다.
-        const bool bComparable = bWritable == false && _pUploadedProbeElements != nullptr && _pUploadedProbeElements->size() == listProbeElement.size() && _probeBuffer.isValid() &&
+        const bool bComparable = bWritable == false && _pListUploadedProbeElement != nullptr && _pListUploadedProbeElement->size() == listProbeElement.size() && _probeBuffer.isValid() &&
                                  _uploadedProbeBufferGeneration == _probeBuffer._generation;
         if ( bComparable )
         {
             [[maybe_unused]] uint32 uploadedBytes = 0;
-            const RHISubmitResult   result        = _probeBuffer.uploadChangedRegions( phase, _pUploadedProbeElements->data(), probeElementCount, listProbeElement.data(), probeElementCount,
+            const RHISubmitResult   result        = _probeBuffer.uploadChangedRegions( phase, _pListUploadedProbeElement->data(), probeElementCount, listProbeElement.data(), probeElementCount,
                                                                                        nullptr, _listScratchRegion, uploadedBytes );
             SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", uploadedBytes );
             _probeElementCount = probeElementCount;
             // 못 올렸으면 올린 묶음을 잊는다. 다음 프레임이 통째로 다시 낸다.
             if ( result == RHISubmitResult::Accepted )
-                _pUploadedProbeElements = _pProbeElements;
+                _pListUploadedProbeElement = _pListProbeElement;
             else
-                _pUploadedProbeElements.reset();
+                _pListUploadedProbeElement.reset();
             return;
         }
-        _pUploadedProbeElements.reset();
+        _pListUploadedProbeElement.reset();
         SW_PROFILE_COUNT( "RT.LightProbe.uploadBytes", probeElementCount * probeStride );
         bool       bDeniedNow = false;
         const bool bReady     = GPULightBufferInternal::tryEnsureCapacityPreferUAV( pDevice, _probeBuffer, probeStride, probeElementCount, bWritable, _bProbeUAVDenied, bDeniedNow );
@@ -841,7 +841,7 @@ namespace sw
             const bool bUploaded = _probeBuffer.upload( phase, listProbeElement.data(), probeElementCount * probeStride ) == RHISubmitResult::Accepted;
             _probeElementCount   = probeElementCount;
             if ( bWritable == false && bUploaded )
-                _pUploadedProbeElements = _pProbeElements;
+                _pListUploadedProbeElement = _pListProbeElement;
             _uploadedProbeBufferGeneration = _probeBuffer._generation;
         }
         else
@@ -951,7 +951,7 @@ namespace sw
         _gpuGridBuffer.release( pDevice );
         _gpuGridViewBuffer.release( pDevice );
         _probeBuffer.release( pDevice );
-        _pUploadedProbeElements.reset();
+        _pListUploadedProbeElement.reset();
         _probeElementCount = 0;
         _count             = 0;
         _cpuCount          = 0;

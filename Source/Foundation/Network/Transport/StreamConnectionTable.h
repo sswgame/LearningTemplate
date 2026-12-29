@@ -65,14 +65,14 @@ namespace sw
         StreamConnectionTable& operator=( const StreamConnectionTable& ) = delete;
 
         /**
-         * @brief 빈 슬롯 하나를 잡아 @p openLockedFunction(TConnection&, uint32 index) 로 엽니다(표 잠금과 그 연결의 잠금 안). 열린 수를 하나 올린다.
+         * @brief 빈 슬롯 하나를 잡아 @p fnOpenLocked(TConnection&, uint32 index) 로 엽니다(표 잠금과 그 연결의 잠금 안). 열린 수를 하나 올린다.
          * @return 연 슬롯. 표가 가득 찼으면(`kCapacity`) nullptr 이고 @p outHandle 은 그대로다.
          */
         template <typename FnOpenLocked>
-        TConnection* allocate( FnOpenLocked&& openLockedFunction, StreamConnectionHandle& outHandle )
+        TConnection* allocate( FnOpenLocked&& fnOpenLocked, StreamConnectionHandle& outHandle )
         {
             ScopedLock<mutex> lock{ _mutex };
-            return allocateLocked( openLockedFunction, outHandle );
+            return allocateLocked( fnOpenLocked, outHandle );
         }
 
         /**
@@ -82,7 +82,7 @@ namespace sw
          *          위 층이 `rebindRemote` 로 원래 주소를 알려 줄 때 센다.
          */
         template <typename FnOpenLocked>
-        TConnection* allocateAccepted( const NetAddress& remote, const StreamTransportDesc& settings, FnOpenLocked&& openLockedFunction, StreamConnectionHandle& outHandle )
+        TConnection* allocateAccepted( const NetAddress& remote, const StreamTransportDesc& settings, FnOpenLocked&& fnOpenLocked, StreamConnectionHandle& outHandle )
         {
             const bool        bCounted = settings._maxConnectionsPerRemote > 0 && settings._bBehindProxy == SW_FALSE;
             const uint64      limitKey = bCounted ? remote.makeLimitKey() : 0;
@@ -97,7 +97,7 @@ namespace sw
                 _counters.add( StreamTransportStat::RejectedPerRemoteCount );
                 return nullptr;
             }
-            TConnection* pConnection = allocateLocked( openLockedFunction, outHandle );
+            TConnection* pConnection = allocateLocked( fnOpenLocked, outHandle );
             if ( pConnection == nullptr )
             {
                 _counters.add( StreamTransportStat::RejectedAtCapacityCount ); // 슬롯 표(`kCapacity`)가 가득 찼다
@@ -173,17 +173,17 @@ namespace sw
         }
 
         /**
-         * @brief 닫힘을 알린 슬롯을 돌려줍니다. 그 연결의 잠금 안에서 @p freeLockedFunction(TConnection&) 로 비운 뒤 빈 칸 목록에 넣는다.
+         * @brief 닫힘을 알린 슬롯을 돌려줍니다. 그 연결의 잠금 안에서 @p fnFreeLocked(TConnection&) 로 비운 뒤 빈 칸 목록에 넣는다.
          * @details 표 잠금을 먼저 잡는다(`allocate` 와 같은 순서). 비우기 전에 빈 칸 목록에 넣으면 다른 스레드가 아직 닫는 중인 슬롯을 연다.
          */
         template <typename FnFreeLocked>
-        void release( TConnection& connection, uint32 index, FnFreeLocked&& freeLockedFunction )
+        void release( TConnection& connection, uint32 index, FnFreeLocked&& fnFreeLocked )
         {
             ScopedLock<mutex> lock{ _mutex };
             {
                 ScopedLock<mutex> connectionLock{ connection.getMutex() };
                 decrementRemoteLocked( connection );
-                freeLockedFunction( connection );
+                fnFreeLocked( connection );
             }
             _freeSlot.push( index );
             _openCount.fetch_sub( 1, std::memory_order_relaxed );
@@ -233,7 +233,7 @@ namespace sw
         }
 
         template <typename FnOpenLocked>
-        TConnection* allocateLocked( FnOpenLocked& openLockedFunction, StreamConnectionHandle& outHandle ) SW_REQUIRES_LOCK( _mutex )
+        TConnection* allocateLocked( FnOpenLocked& fnOpenLocked, StreamConnectionHandle& outHandle ) SW_REQUIRES_LOCK( _mutex )
         {
             uint32 index = 0;
             if ( _freeSlot.tryPop( index ) == false )
@@ -245,7 +245,7 @@ namespace sw
             }
             TConnection&      connection = *_listSlot.find( index );
             ScopedLock<mutex> connectionLock{ connection.getMutex() };
-            openLockedFunction( connection, index );
+            fnOpenLocked( connection, index );
             _openCount.fetch_add( 1, std::memory_order_relaxed );
             outHandle = connection.makeHandle( index );
             return &connection;

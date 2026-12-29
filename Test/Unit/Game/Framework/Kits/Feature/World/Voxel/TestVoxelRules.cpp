@@ -470,16 +470,16 @@ SW_TEST_CASE( VoxelWorldTest, StateRoundTripsAndBumpsRevisions )
     VoxelFixture fixture;
     fixture.layFloor( 2 );
     SW_REQUIRE_TRUE( fixture._world.setBlock( 20, 9, 20, fixture._glass ) );
-    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
+    const vector<uint8> savedBytes = VoxelFixture::save( fixture._world );
 
     VoxelFixture                              restored;
     const VoxelFixture::ChunkRevisionSnapshot before( restored._world );
-    Archive                                   reading( savedList.data(), savedList.size() );
+    Archive                                   reading( savedBytes.data(), savedBytes.size() );
     SW_REQUIRE_TRUE( restored._world.readState( reading ) );
     SW_EXPECT_TRUE( restored._world.getBlock( 20, 9, 20 ) == restored._glass );
     SW_EXPECT_EQUAL( uint32( 32 * 32 ), countWorldBlocks( restored._world, restored._stone ) );
     SW_EXPECT_TRUE( before.hasChanged( restored._world, 1, 1 ) ); // 이미 만든 메시가 낡은 것이 된다
-    SW_EXPECT_TRUE( VoxelFixture::save( restored._world ) == savedList );
+    SW_EXPECT_TRUE( VoxelFixture::save( restored._world ) == savedBytes );
 }
 
 SW_TEST_CASE( VoxelWorldTest, IslandBytesLoadOnlyOnTheSameSeed )
@@ -508,7 +508,7 @@ SW_TEST_CASE( VoxelWorldTest, BrokenIslandBytesAreRefused )
 
     VoxelFixture target;
     SW_REQUIRE_TRUE( target._world.setBlock( 2, 2, 2, target._stone ) );
-    const vector<uint8> beforeList = VoxelFixture::save( target._world );
+    const vector<uint8> beforeBytes = VoxelFixture::save( target._world );
     for ( size_t size = 0; size < bytes.size(); ++size )
     {
         const vector<uint8> truncatedBytes( bytes.begin(), bytes.begin() + static_cast<ptrdiff_t>( size ) );
@@ -526,7 +526,7 @@ SW_TEST_CASE( VoxelWorldTest, BrokenIslandBytesAreRefused )
     Memory::copy( foreignList.data(), bytes.data(), sizeof( uint32 ) );
     SW_EXPECT_FALSE( VoxelGameModeComponent::readIsland( foreignList, kSeed, target._world ) );
 
-    SW_EXPECT_TRUE( VoxelFixture::save( target._world ) == beforeList ); // 거절은 월드를 바꾸지 않는다
+    SW_EXPECT_TRUE( VoxelFixture::save( target._world ) == beforeBytes ); // 거절은 월드를 바꾸지 않는다
     SW_REQUIRE_TRUE( VoxelGameModeComponent::readIsland( bytes, kSeed, target._world ) );
     SW_EXPECT_TRUE( target._world.getBlock( 20, 9, 20 ) == target._glass );
 }
@@ -553,56 +553,56 @@ SW_TEST_CASE( VoxelWorldTest, CraftedStateLeavesTheWorldAlone )
 {
     VoxelFixture fixture;
     SW_REQUIRE_TRUE( fixture._world.setBlock( 1, 1, 1, fixture._stone ) ); // 청크 (0, 0) 만 바뀌었다 — 세이브에 청크 하나
-    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
+    const vector<uint8> savedBytes = VoxelFixture::save( fixture._world );
 
     // 청크 수가 줄었다(감사 A-6): 실린 청크가 줄어든 월드 안이거나 밖이어도 공기면 읽고, 밖에 블록이 남으면 버리지 않고 거절한다
     VoxelFixture target;
     VoxelWorld   other;
     SW_REQUIRE_TRUE( other.initialize( 1, 1, target._catalog ) );
-    Archive inside( savedList.data(), savedList.size() );
+    Archive inside( savedBytes.data(), savedBytes.size() );
     SW_EXPECT_TRUE( other.readState( inside ) );
     VoxelFixture outsideAir;
     SW_REQUIRE_TRUE( outsideAir._world.setBlock( 20, 9, 20, outsideAir._stone ) ); // 청크 (1, 1) 을 바꿨다가 되돌린다 — 실리지만 공기다
     SW_REQUIRE_TRUE( outsideAir._world.setBlock( 20, 9, 20, kVoxelAirBlock ) );
-    const vector<uint8> outsideAirs = VoxelFixture::save( outsideAir._world );
-    Archive             emptyOutside( outsideAirs.data(), outsideAirs.size() );
+    const vector<uint8> outsideAirBytes = VoxelFixture::save( outsideAir._world );
+    Archive             emptyOutside( outsideAirBytes.data(), outsideAirBytes.size() );
     SW_EXPECT_TRUE( other.readState( emptyOutside ) );
     VoxelFixture outside;
     SW_REQUIRE_TRUE( outside._world.setBlock( 20, 9, 20, outside._stone ) ); // 청크 (1, 1)
-    const vector<uint8> outsideList = VoxelFixture::save( outside._world );
-    Archive             wrongSize( outsideList.data(), outsideList.size() );
+    const vector<uint8> outsideBytes = VoxelFixture::save( outside._world );
+    Archive             wrongSize( outsideBytes.data(), outsideBytes.size() );
     SW_EXPECT_FALSE( other.readState( wrongSize ) );
 
     SW_REQUIRE_TRUE( target._world.setBlock( 2, 2, 2, target._stone ) );
 
     // 팔레트 밖 번호 — 머리 · 청크 수 · 팔레트 · 실린 청크 수 · 첫 청크 좌표 뒤 첫 구간의 번호(uint16 낮은 바이트)다
     const size_t  firstBlockOffset = VoxelFixture::measureRunsOffset( fixture._world );
-    vector<uint8> badBlocks     = savedList;
-    badBlocks[firstBlockOffset] = 200;
-    Archive badBlock( badBlocks.data(), badBlocks.size() );
+    vector<uint8> badBlockBytes     = savedBytes;
+    badBlockBytes[firstBlockOffset] = 200;
+    Archive badBlock( badBlockBytes.data(), badBlockBytes.size() );
     SW_EXPECT_FALSE( target._world.readState( badBlock ) );
 
     // 더 새 판 — 머리의 판 칸(태그 uint32 뒤)을 올린다
     SW_EXPECT_LOG( "FormatUpgrade.NewerThanSupported" );
-    vector<uint8> newerVersions     = savedList;
-    newerVersions[sizeof( uint32 )] = 1;
-    Archive newerVersion( newerVersions.data(), newerVersions.size() );
+    vector<uint8> newerVersionBytes     = savedBytes;
+    newerVersionBytes[sizeof( uint32 )] = 1;
+    Archive newerVersion( newerVersionBytes.data(), newerVersionBytes.size() );
     SW_EXPECT_FALSE( target._world.readState( newerVersion ) );
 
     // 잘린 바이트
-    Archive truncated( savedList.data(), savedList.size() - 1 );
+    Archive truncated( savedBytes.data(), savedBytes.size() - 1 );
     SW_EXPECT_FALSE( target._world.readState( truncated ) );
 
     // 청크를 넘는 구간 — 첫 구간 길이를 부풀린다
-    vector<uint8> longRuns                                               = savedList;
-    longRuns[firstBlockOffset + sizeof( uint16 ) + sizeof( uint32 ) - 1] = 0x7f;
-    Archive longRun( longRuns.data(), longRuns.size() );
+    vector<uint8> longRunBytes                                               = savedBytes;
+    longRunBytes[firstBlockOffset + sizeof( uint16 ) + sizeof( uint32 ) - 1] = 0x7f;
+    Archive longRun( longRunBytes.data(), longRunBytes.size() );
     SW_EXPECT_FALSE( target._world.readState( longRun ) );
 
     // 월드 밖 청크 좌표 — 첫 청크 x 를 저장된 청크 수(2)로 바꾼다
-    vector<uint8> badChunks                                         = savedList;
-    badChunks[firstBlockOffset - sizeof( int32 ) - sizeof( int32 )] = 2;
-    Archive badChunk( badChunks.data(), badChunks.size() );
+    vector<uint8> badChunkBytes                                         = savedBytes;
+    badChunkBytes[firstBlockOffset - sizeof( int32 ) - sizeof( int32 )] = 2;
+    Archive badChunk( badChunkBytes.data(), badChunkBytes.size() );
     SW_EXPECT_FALSE( target._world.readState( badChunk ) );
 
     SW_EXPECT_TRUE( target._world.getBlock( 2, 2, 2 ) == target._stone ); // 거절은 상태를 바꾸지 않는다
@@ -683,16 +683,16 @@ SW_TEST_CASE( VoxelWorldTest, UnloadStoresOnlyChangedChunksAndReloadRestoresThem
     SW_EXPECT_EQUAL( uint32( 1 ), world.getStoredChunkCount() );
 
     // 세이브는 저장본 하나만 싣는다 — 같은 생성 훅의 새 월드가 읽으면 바뀐 블록과 생성 블록이 함께 나온다
-    const vector<uint8> savedList = VoxelFixture::save( world );
+    const vector<uint8> savedBytes = VoxelFixture::save( world );
     VoxelWorld          restored;
     SW_REQUIRE_TRUE( restored.initialize( 4, 4, fixture._catalog ) );
     restored.setChunkGenerator( []( const VoxelWorld&, int32, int32, vector<VoxelBlockIndex>& ) {} );
-    Archive reading( savedList.data(), savedList.size() );
+    Archive reading( savedBytes.data(), savedBytes.size() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( uint32( 1 ), restored.getStoredChunkCount() );
     SW_REQUIRE_TRUE( restored.loadChunk( 1, 1 ) );
     SW_EXPECT_TRUE( restored.getBlock( 20, 7, 20 ) == fixture._glass );
-    SW_EXPECT_TRUE( VoxelFixture::save( restored ) == savedList );
+    SW_EXPECT_TRUE( VoxelFixture::save( restored ) == savedBytes );
 }
 
 // 세이브는 블록을 id 팔레트로 적는다 — blocks.xml 중간에 블록이 끼어 순서가 바뀌어도 옛 세이브는 같은 블록으로 읽혀야 한다.
@@ -702,7 +702,7 @@ SW_TEST_CASE( VoxelWorldTest, SaveSurvivesCatalogReorder )
     fixture.layFloor( 2 );
     SW_REQUIRE_TRUE( fixture._world.setBlock( 20, 9, 20, fixture._glass ) );
     SW_REQUIRE_TRUE( fixture._world.setBlock( 3, 4, 5, fixture._water ) );
-    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
+    const vector<uint8> savedBytes = VoxelFixture::save( fixture._world );
 
     // 새 블록을 맨 앞에 넣고 나머지 순서도 뒤집은 카탈로그다
     VoxelBlockCatalog reordered;
@@ -721,7 +721,7 @@ SW_TEST_CASE( VoxelWorldTest, SaveSurvivesCatalogReorder )
     SW_REQUIRE_TRUE( stone != fixture._stone && glass != fixture._glass );
     SW_REQUIRE_TRUE( world.initialize( 2, 2, reordered ) );
 
-    Archive reading( savedList.data(), savedList.size() );
+    Archive reading( savedBytes.data(), savedBytes.size() );
     SW_REQUIRE_TRUE( world.readState( reading ) );
     VoxelFixture::loadAll( world ); // 바닥을 깐 네 청크 모두 저장본에서 올라온다
     SW_EXPECT_TRUE( world.getBlock( 20, 9, 20 ) == glass );
@@ -736,7 +736,7 @@ SW_TEST_CASE( VoxelWorldTest, RebindingTheCatalogKeepsTheBlocksByID )
     VoxelFixture fixture;
     fixture.layFloor( 2 );
     SW_REQUIRE_TRUE( fixture._world.setBlock( 20, 9, 20, fixture._glass ) );
-    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
+    const vector<uint8> savedBytes = VoxelFixture::save( fixture._world );
 
     VoxelBlockCatalog reordered;
     for ( const utf8* pID : { "sand", "glass", "water", "stone" } )
@@ -747,7 +747,7 @@ SW_TEST_CASE( VoxelWorldTest, RebindingTheCatalogKeepsTheBlocksByID )
         SW_REQUIRE_TRUE( reordered.addBlock( block ).has_value() );
     }
     fixture._world.relinkCatalog( reordered );
-    Archive reading( savedList.data(), savedList.size() );
+    Archive reading( savedBytes.data(), savedBytes.size() );
     SW_REQUIRE_TRUE( fixture._world.readState( reading ) );
     SW_EXPECT_TRUE( fixture._world.getBlock( 20, 9, 20 ) == reordered.findBlockIndex( hashed_string( "glass" ) ).value() );
     SW_EXPECT_EQUAL( uint32( 32 * 32 ), countWorldBlocks( fixture._world, reordered.findBlockIndex( hashed_string( "stone" ) ).value() ) );
@@ -757,7 +757,7 @@ SW_TEST_CASE( VoxelWorldTest, RebindingTheCatalogKeepsTheBlocksByID )
 SW_TEST_CASE( VoxelWorldTest, SaveWithUnknownBlockIsRefused )
 {
     VoxelFixture        fixture;
-    const vector<uint8> savedList = VoxelFixture::save( fixture._world );
+    const vector<uint8> savedBytes = VoxelFixture::save( fixture._world );
 
     VoxelBlockCatalog onlyStone;
     VoxelBlockDef     block;
@@ -766,7 +766,7 @@ SW_TEST_CASE( VoxelWorldTest, SaveWithUnknownBlockIsRefused )
     SW_REQUIRE_TRUE( onlyStone.addBlock( block ).has_value() );
     VoxelWorld world;
     SW_REQUIRE_TRUE( world.initialize( 2, 2, onlyStone ) );
-    Archive reading( savedList.data(), savedList.size() );
+    Archive reading( savedBytes.data(), savedBytes.size() );
     SW_EXPECT_FALSE( world.readState( reading ) );
 }
 

@@ -134,7 +134,7 @@ namespace sw
         /** @brief 이번 수집을 끝냅니다. 열쇠가 지난번과 다를 때만 원소를 펼쳐 새 묶음을 만든다. 잡은 자리가 없으면 묶음은 nullptr 입니다. */
         void finish();
         /** @brief 마지막 `finish` 의 원소 묶음입니다(자리가 없었으면 nullptr). 같은 내용이면 같은 포인터다. */
-        const shared_ptr<const vector<float4>>& getElements() const { return _pElements; }
+        const shared_ptr<const vector<float4>>& getElements() const { return _pListElement; }
         /**
          * @brief 이번 수집의 스카이 라이트 상수입니다(FrameCB, binding_slots.hlsli 8 절). 스카이 라이트가 없으면 모두 0 이다(단계 수 0 — 셰이더가 읽지 않는다).
          */
@@ -181,15 +181,15 @@ namespace sw
         vector<uint64>                   _listKeyScratch;                                          ///< 이번 수집의 열쇠(원본마다 두 단어)
         vector<uint32>                   _listMeshChangeScratch;                                   ///< `getMutableMeshChangeScratch`
         vector<const void*>              _listChangedOwnerScratch;                                 ///< `getMutableChangedOwnerScratch`
-        vector<uint64>                   _listKey;                                                 ///< `_pElements` 를 만든 열쇠
+        vector<uint64>                   _listKey;                                                 ///< `_pListElement` 를 만든 열쇠
         vector<Source>                   _listSourceScratch;                                       ///< 이번 수집의 원본(차례대로)
         uint32                           _elementCountScratch{ 0 };                                ///< 이번 수집에서 잡은 원소 수(float4)
         uint32                           _ltcTableBaseScratch{ constant::invalid_index::kUint32 }; ///< 이번 수집의 LTC 표 첫 원소(잡지 않았으면 무효)
         SkyLightConstants                _skyLight{};                                              ///< 이번 수집의 스카이 라이트 상수(`getSkyLight`)
-        shared_ptr<const vector<float4>> _pElements;                                               ///< 마지막으로 만든 묶음
+        shared_ptr<const vector<float4>> _pListElement;                                            ///< 마지막으로 만든 묶음
         vector<LightProfileEntry>        _listProfileEntry;                                        ///< 경로마다 읽은 IES 프로필(수집을 넘어 쥔다. 못 읽은 경로도 남아 다시 읽지 않는다)
         vector<LightProfileSlot>         _listProfileSlotScratch;                                  ///< 이번 수집이 붙인 IES 판
-        vector<LightProfileSlot>         _listProfileSlotBuilt;                                    ///< `_pElements` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
+        vector<LightProfileSlot>         _listProfileSlotBuilt;                                    ///< `_pListElement` 를 만든 판 — 열쇠가 가리키는 주소가 다른 객체에 다시 쓰이지 않게 쥔다
     };
 
     /**
@@ -254,13 +254,13 @@ namespace sw
          * @brief 이번 프레임의 라이트와 그림자 타일 원소를 업로드 목록에 담습니다. 업로드는 뷰가 정해진 뒤 `update` 가 합니다.
          * @details 상한 처리(`shaderslot::kMaxFrameLight` 에서 GPU 구간을 뺀 몫)는 GPU 구간 수를 아는 `update` 가 합니다.
          *          @p listShadowTileElement(점광과 스폿 그림자 타일)는 라이트 뒤에 붙고 `getCount` 에 들지 않습니다.
-         *          @p pProbeElements(라이트 프로브 SH9 · 반사 프로브 텍셀, `LightProbeElementBuilder`)는 따로 프로브 버퍼(t13)로 올라갑니다. 불변 공유 값이라 베끼지 않고,
+         *          @p pListProbeElement(라이트 프로브 SH9 · 반사 프로브 텍셀, `LightProbeElementBuilder`)는 따로 프로브 버퍼(t13)로 올라갑니다. 불변 공유 값이라 베끼지 않고,
          *          지난번에 올린 묶음과 같은 포인터면 다시 올리지 않는다(실시간 볼륨이 있어 컴퓨트가 버퍼를 쓰는 프레임은 예전처럼 올린다 — 0 자리를 다시 깐다).
          * @param listMaskVolumeElement 마스크 볼륨 원소(`MaskVolumeComponent::collectGPUElements`, binding_slots.hlsli 10 절 SW_MASK_*). 그림자 타일 뒤에 붙고 `getCount` 에 들지 않는다.
          * @param bProbeWritable 실시간 프로브 볼륨이 있어 컴퓨트(`probe_update.hlsl`)가 프로브 버퍼를 쓴다 — 프로브 버퍼가 UAV 가 있는 기본 힙 버퍼가 된다.
          */
         void populate( const vector<GPULight>& listLight, const vector<GPULight>& listShadowTileElement, const vector<GPULight>& listMaskVolumeElement,
-                       const shared_ptr<const vector<float4>>& pProbeElements, bool bProbeWritable );
+                       const shared_ptr<const vector<float4>>& pListProbeElement, bool bProbeWritable );
 
         /**
          * @brief 라이트 버퍼를 올리고, 뷰마다 라이트 그리드를 준비합니다.
@@ -375,8 +375,8 @@ namespace sw
         RHIStructuredBuffer              _gpuGridBuffer;                           ///< GPU 생산자의 그리드 단어(기본 힙 UAV, t12 · 컴퓨트 u0)
         RHIStructuredBuffer              _gpuGridViewBuffer;                       ///< GPU 생산자의 뷰 정보(float4 × SW_LIGHT_GRID_VIEW_FLOAT4_COUNT, 컴퓨트 t1)
         RHIStructuredBuffer              _probeBuffer;                             ///< 라이트 프로브 SH9 · 반사 프로브 텍셀(float4, t13)
-        shared_ptr<const vector<float4>> _pProbeElements;                          ///< 이번 프레임의 프로브 원소(`populate` 가 담고 `update` 가 올린다)
-        shared_ptr<const vector<float4>> _pUploadedProbeElements;                  ///< 프로브 버퍼에 들어 있는 묶음(컴퓨트가 쓰지 않은 것만. 쥐고 있어 같은 주소의 다른 묶음이 생기지 않는다)
+        shared_ptr<const vector<float4>> _pListProbeElement;                       ///< 이번 프레임의 프로브 원소(`populate` 가 담고 `update` 가 올린다)
+        shared_ptr<const vector<float4>> _pListUploadedProbeElement;               ///< 프로브 버퍼에 들어 있는 묶음(컴퓨트가 쓰지 않은 것만. 쥐고 있어 같은 주소의 다른 묶음이 생기지 않는다)
         uint32                           _probeElementCount{ 0 };                  ///< 이번 프레임에 올린 프로브 원소 수(0 이면 프로브 버퍼를 걸지 않는다)
         uint8                            _bProbeWritable{ SW_FALSE };              ///< 이번 프레임에 컴퓨트가 프로브 버퍼를 쓴다(`populate`)
         vector<GPULight>                 _listLightScratch;                        ///< 이번 프레임의 CPU 라이트(`populate` 가 담고 `update` 가 상한을 맞춰 올린다)
@@ -387,7 +387,7 @@ namespace sw
         vector<GPULight>                 _listUploadScratch;                       ///< CPU 라이트 · GPU 구간(죽은 라이트) · 그림자 타일을 이어 붙여 한 번에 업로드하는 임시 버퍼(프레임마다 다시 쓴다)
         vector<GPULight>                 _listUploadedLight;                       ///< 라이트 버퍼에 지난번에 올린 내용(바뀐 구간만 올리려고 견준다 — `_listUploadScratch` 와 바꿔 쓴다)
         vector<RHIBufferCopyRegion>      _listScratchRegion;                       ///< 바뀐 구간 조각(라이트 · 프로브가 프레임마다 다시 쓴다)
-        uint64                           _uploadedProbeBufferGeneration{ 0 };      ///< `_pUploadedProbeElements` 를 올린 프로브 버퍼의 세대 번호
+        uint64                           _uploadedProbeBufferGeneration{ 0 };      ///< `_pListUploadedProbeElement` 를 올린 프로브 버퍼의 세대 번호
         uint64                           _uploadedLightBufferGeneration{ 0 };      ///< `_listUploadedLight` 를 올린 버퍼의 세대 번호(`RHIStructuredBuffer::_generation` — 다시 만들어졌으면 통째로 올린다)
         uint32                           _uploadedCPUCount{ 0 };                   ///< `_listUploadedLight` 의 CPU 라이트 수(구간 배치가 바뀌면 통째로 올린다)
         uint32                           _uploadedGPULightCount{ 0 };              ///< `_listUploadedLight` 의 GPU 구간 슬롯 수

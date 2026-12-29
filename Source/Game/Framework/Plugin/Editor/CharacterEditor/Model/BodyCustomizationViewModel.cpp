@@ -325,7 +325,7 @@ namespace sw::editor
 
     bool BodyCustomizationViewModel::setSectionGroups( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view groups )
     {
-        return visuals.setAttribute( BodyCustomizationViewModelInternal::makeSectionPath( row ), XMLFields::getFieldAttributeName( &AppearanceSectionDef::_groups ).c_str(), groups );
+        return visuals.setAttribute( BodyCustomizationViewModelInternal::makeSectionPath( row ), XMLFields::getFieldAttributeName( &AppearanceSectionDef::_listGroup ).c_str(), groups );
     }
 
     bool BodyCustomizationViewModel::setSectionDyeable( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, bool bDyeable )

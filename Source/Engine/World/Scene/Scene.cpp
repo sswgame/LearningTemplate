@@ -1047,7 +1047,7 @@ namespace sw
                 InstanceMember{ gameObjectNode._instanceAnchorFileID, gameObjectNode._idScope, gameObjectNode._instancePartPath, gameObjectNode._instanceTopOverrideXML };
         }
         if ( gameObjectNode._listDataLayer.empty() == false )
-            _objectDataLayerTable.set( pGo->getObjectID(), gameObjectNode._dataLayers );
+            _objectDataLayerTable.set( pGo->getObjectID(), gameObjectNode._listDataLayer );
         // 셀 짓기는 하위 레벨(다른 씬 파일)과 떠 둔 상태도 지나므로 이 씬의 파일을 적지 않는다. 그쪽은 부른 쪽이 씬 경로를 적는다.
         const string_view               sourceName = build == NodeBuild::Cell ? string_view{} : string_view( _sourcePath );
         const SceneInternal::StateApply applied    = SceneInternal::applyGameObjectState( pGo, gameObjectNode, prefabInstanceState, sourceName, context._batch );

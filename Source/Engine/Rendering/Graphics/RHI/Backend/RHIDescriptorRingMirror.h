@@ -33,16 +33,16 @@ namespace sw
         }
 
         /**
-         * @brief 링이 @p slot 에 들어온 직후 부릅니다. 그 슬롯에 예약된 번호마다 @p writeFunction( index ) 를 부르고 비웁니다.
-         * @details @p writeFunction 는 등록표의 지금 값으로 쓰고, 죽은 번호(그 사이 해제)는 건너뛴다 — 해제는 펜스 뒤에야 번호를 다시 내므로 쓸 것이 없다.
+         * @brief 링이 @p slot 에 들어온 직후 부릅니다. 그 슬롯에 예약된 번호마다 @p fnWrite( index ) 를 부르고 비웁니다.
+         * @details @p fnWrite 는 등록표의 지금 값으로 쓰고, 죽은 번호(그 사이 해제)는 건너뛴다 — 해제는 펜스 뒤에야 번호를 다시 내므로 쓸 것이 없다.
          */
         template <typename FnWrite>
-        void flushSlot( uint32 slot, FnWrite&& writeFunction )
+        void flushSlot( uint32 slot, FnWrite&& fnWrite )
         {
             vector<RHIDescriptorIndex>& listPending = _arrPending[slot % constant::render::kMaxFrameCountInFlight];
             for ( const RHIDescriptorIndex index : listPending )
             {
-                writeFunction( index );
+                fnWrite( index );
             }
             listPending.clear();
         }

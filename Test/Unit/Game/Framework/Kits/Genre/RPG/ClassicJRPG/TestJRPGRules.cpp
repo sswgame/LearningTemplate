@@ -1451,7 +1451,7 @@ SW_TEST_CASE( JRPGTest, CatalogReadsDefinitions )
     SW_EXPECT_EQUAL( 100, pHero->_base[sw::JRPGStat::MaxHP] );
     SW_EXPECT_EQUAL( 10, pHero->_base[sw::JRPGStat::Intellect] );
     SW_EXPECT_EQUAL( 10, pHero->_growth[sw::JRPGStat::MaxHP] );
-    SW_EXPECT_EQUAL( 0, catalog.findEnemy( "slime" )->_arrStat[sw::JRPGStat::Luck] ); // 적지 않은 칸은 0 이다
+    SW_EXPECT_EQUAL( 0, catalog.findEnemy( "slime" )->_stats[sw::JRPGStat::Luck] ); // 적지 않은 칸은 0 이다
     SW_EXPECT_EQUAL( 4u, pHero->_listLearn.size() );
 
     const sw::JRPGEnemyDef* pWyrd = catalog.findEnemy( "wyrd" );

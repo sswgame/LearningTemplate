@@ -644,18 +644,18 @@ SW_TEST_CASE( BattleRoyaleMatchTest, ReadRejectsBrokenBytes )
         broken.stepFrames( 3 );
         sw::vector<sw::BattleRoyaleSupplyDrop>& listDrop = sw::test::ReflectedFieldRead::edit<sw::vector<sw::BattleRoyaleSupplyDrop>>( *broken._match, MatchTestAccess::kSupplyDrops );
         SW_REQUIRE_EQUAL( size_t( 1 ), listDrop.size() );
-        SW_REQUIRE_FALSE( listDrop[0]._items.empty() );
+        SW_REQUIRE_FALSE( listDrop[0]._listItem.empty() );
         breakDrop( listDrop[0] );
         expectRejected( broken );
     };
     expectDropRejected( [nan]( sw::BattleRoyaleSupplyDrop& drop )
     { drop._position._x = nan; } );
     expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
-    { drop._items.back()._count = 0; } );
+    { drop._listItem.back()._count = 0; } );
     expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
-    { drop._items.back()._count = -3; } );
+    { drop._listItem.back()._count = -3; } );
     expectDropRejected( []( sw::BattleRoyaleSupplyDrop& drop )
-    { drop._items.back()._quality = -1; } ); // 품질은 0 이상
+    { drop._listItem.back()._quality = -1; } ); // 품질은 0 이상
 
     MatchFixture withDrop;
     SW_REQUIRE_TRUE( withDrop.setUp( kMatchXML, 1 ) );

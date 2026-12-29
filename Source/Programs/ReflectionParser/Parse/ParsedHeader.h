@@ -417,12 +417,12 @@ namespace sw
         vector<ParsedPropertyInfo>   _listProperty;
         /**
          * @brief 개발 구성에서만 칸이 되는 상태 선언 멤버(`PROPERTY( Transient )` · `PROPERTY( CustomState )` 단독)입니다(`MemberCollector::collectDevProperties`).
-         * @details 생성 코드가 따로 표(`kDevProperties` · `withDevProperties`)를 `#if !defined( SW_SHIPPING )` 안에 낸다 — 배포의 칸 · 서술자는 그대로이고, 런타임도 병합 목록에 넣지 않아
+         * @details 생성 코드가 따로 표(`kArrDevProperty` · `withDevProperties`)를 `#if !defined( SW_SHIPPING )` 안에 낸다 — 배포의 칸 · 서술자는 그대로이고, 런타임도 병합 목록에 넣지 않아
          *          직렬화 · 인스펙터 · 되돌리기 같은 칸 걷기가 보지 않는다(`TypeInfo::_listDevProperty`). 일반 칸 목록과 따로 두어 그 목록을 읽는 검사 · 레이아웃 스키마 · 목록 산출물이 바뀌지 않는다.
          */
         vector<ParsedPropertyInfo> _listDevProperty;
         vector<ParsedFunctionInfo> _listMethod;
-        /** @brief `FUNCTION( DevOnly )` 메서드입니다(`MemberCollector::collectMethod`). 생성 코드가 개발 구성에만 표(`kDevMethods` · `withDevMethods`)를 낸다. `_listMethod` 와 따로라 그 목록을 읽는 검사 · 목록 산출물이 바뀌지 않는다. */
+        /** @brief `FUNCTION( DevOnly )` 메서드입니다(`MemberCollector::collectMethod`). 생성 코드가 개발 구성에만 표(`kArrDevMethod` · `withDevMethods`)를 낸다. `_listMethod` 와 따로라 그 목록을 읽는 검사 · 목록 산출물이 바뀌지 않는다. */
         vector<ParsedFunctionInfo>    _listDevMethod;
         vector<ParsedEventInfo>       _listEvent;
         vector<ParsedInterfaceExport> _listInterfaceExport; ///< `PROPERTY( Interface = I )` 포트들(선언 차례)

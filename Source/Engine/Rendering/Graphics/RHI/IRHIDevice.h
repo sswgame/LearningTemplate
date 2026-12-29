@@ -1591,16 +1591,16 @@ namespace sw
     protected:
         /**
          * @brief GPU 의 한 지점을 기다립니다. 다섯 백엔드의 펜스 · 이벤트 쿼리 · 퓨처 대기가 모두 이 입구를 쓴다.
-         * @details @p waitSliceFunction( Duration slice ) → `RHIFenceWaitStep` 은 조각 시간만큼 기다려 보고, 지나지 않았으면 장치 소실 여부를 물어 답한다.
+         * @details @p fnWaitSlice( Duration slice ) → `RHIFenceWaitStep` 은 조각 시간만큼 기다려 보고, 지나지 않았으면 장치 소실 여부를 물어 답한다.
          *          제한 시간(`_gpuWaitTimeout`)을 넘기거나 장치를 잃었으면 진단 로그를 남기고 `reportDeviceLost` 로 넘긴 뒤 false 다. 이미 잃은 장치는 기다리지 않는다.
          * @param pWhat 무엇을 기다렸는지(로그 · 장치 소실 원인 글)
          */
         template <typename FnWaitSlice>
-        [[nodiscard]] bool waitForGPU( const utf8* pWhat, FnWaitSlice&& waitSliceFunction )
+        [[nodiscard]] bool waitForGPU( const utf8* pWhat, FnWaitSlice&& fnWaitSlice )
         {
             if ( isDeviceLost() )
                 return false;
-            const RHIFenceWaitResult result = RHIFenceWait::run( SystemMonotonicClock{}, _gpuWaitTimeout, waitSliceFunction );
+            const RHIFenceWaitResult result = RHIFenceWait::run( SystemMonotonicClock{}, _gpuWaitTimeout, fnWaitSlice );
             if ( result == RHIFenceWaitResult::Reached )
                 return true;
             reportGPUWaitFailure( pWhat, result );

@@ -45,17 +45,17 @@ namespace sw
         static constexpr Duration kSlice = Duration::fromMilliseconds( 500 );
 
         /**
-         * @brief @p waitSliceFunction( Duration slice ) → `RHIFenceWaitStep` 을 시한까지 부릅니다. 적어도 한 번은 부르고, 시한이 지난 뒤에는 더 부르지 않는다.
+         * @brief @p fnWaitSlice( Duration slice ) → `RHIFenceWaitStep` 을 시한까지 부릅니다. 적어도 한 번은 부르고, 시한이 지난 뒤에는 더 부르지 않는다.
          * @details 조각 시간은 남은 시간을 넘지 않는다(시한이 지났으면 0 — 기다리지 않고 한 번 묻는다). 폴링 백엔드(DX11 이벤트 쿼리)는 조각 시간을 무시하고 바로 돌아와도 된다.
          */
         template <typename FnWaitSlice>
-        [[nodiscard]] static RHIFenceWaitResult run( const IClock& clock, Duration timeout, FnWaitSlice&& waitSliceFunction )
+        [[nodiscard]] static RHIFenceWaitResult run( const IClock& clock, Duration timeout, FnWaitSlice&& fnWaitSlice )
         {
             const Deadline deadline = Deadline::after( clock, timeout );
             for ( ;; )
             {
                 const Duration         remaining = deadline.getRemaining();
-                const RHIFenceWaitStep step      = waitSliceFunction( remaining < kSlice ? remaining : kSlice );
+                const RHIFenceWaitStep step      = fnWaitSlice( remaining < kSlice ? remaining : kSlice );
                 if ( step == RHIFenceWaitStep::Reached )
                     return RHIFenceWaitResult::Reached;
                 if ( step == RHIFenceWaitStep::DeviceLost )

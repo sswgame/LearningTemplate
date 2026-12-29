@@ -91,21 +91,21 @@ namespace sw
         /** @brief `parseRoot` 를 하고 실패하면 @p context 에 경고를 적습니다. 구문 오류에 적는 이름은 @p context 의 출처 이름입니다. 테스트와 에디터 미리보기가 씁니다. */
         [[nodiscard]] static bool parseRootOrWarn( XMLDocument& outDocument, string_view xmlText, ValidationContext& context, const utf8* pRootName, XMLNode& outRoot );
         /**
-         * @brief 에셋 @p assetID 를 열어 루트 @p pRootName 을 찾고 @p readFunction 로 읽은 뒤 문맥을 한 번 알립니다. 손으로 읽는 XML 파일의 로드 입구입니다.
-         * @details @p readFunction 는 `bool( const XMLDocument& document, const XMLNode& root, ValidationContext& context )` 이고 루트를 찾았을 때만 부른다.
-         *          못 읽은 파일 · 없는 루트는 오류다(`loadRootOrWarn` 은 경고). 루트가 없거나 @p readFunction 가 false 이거나 문맥에 오류가 하나라도 남으면 false 다(카탈로그 판정 `XMLCatalogLoader::readAndValidate` 와 같다).
+         * @brief 에셋 @p assetID 를 열어 루트 @p pRootName 을 찾고 @p fnRead 로 읽은 뒤 문맥을 한 번 알립니다. 손으로 읽는 XML 파일의 로드 입구입니다.
+         * @details @p fnRead 는 `bool( const XMLDocument& document, const XMLNode& root, ValidationContext& context )` 이고 루트를 찾았을 때만 부른다.
+         *          못 읽은 파일 · 없는 루트는 오류다(`loadRootOrWarn` 은 경고). 루트가 없거나 @p fnRead 가 false 이거나 문맥에 오류가 하나라도 남으면 false 다(카탈로그 판정 `XMLCatalogLoader::readAndValidate` 와 같다).
          *          실패할 때 쓰던 값을 두려면 바깥을 `StagedRead::into` 로 감싼다(판정이 끝난 뒤에 옮긴다).
          */
         template <typename TRead>
-        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const TRead& readFunction )
+        [[nodiscard]] static bool loadAssetDocument( const AssetID& assetID, const utf8* pRootName, const TRead& fnRead )
         {
-            return loadAssetDocument( assetID, pRootName, &readFunction, &XMLReadUtil::invokeDocumentRead<TRead> );
+            return loadAssetDocument( assetID, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
         }
         /** @brief `loadAssetDocument` 의 떼어 낸 글 판입니다(테스트 · 에디터 미리 보기). @p sourceName 은 문맥의 출처 이름입니다. */
         template <typename TRead>
-        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const TRead& readFunction )
+        [[nodiscard]] static bool loadDetachedDocument( string_view xmlText, string_view sourceName, const utf8* pRootName, const TRead& fnRead )
         {
-            return loadDetachedDocument( xmlText, sourceName, pRootName, &readFunction, &XMLReadUtil::invokeDocumentRead<TRead> );
+            return loadDetachedDocument( xmlText, sourceName, pRootName, &fnRead, &XMLReadUtil::invokeDocumentRead<TRead> );
         }
         /** @brief 루트만 보는 읽기 멤버 @p pfnReadRoot( root, context ) 를 @p owner 에 부르는 `loadAssetDocument` 입니다. 에셋 판과 글 판이 같은 멤버를 넘긴다. */
         template <typename TOwner>

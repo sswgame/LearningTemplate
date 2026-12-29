@@ -592,8 +592,8 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, RegisterTypeDescAliasesAndInheritedMet
         { "play", "play", "void", nullptr, nullptr, 0u, kInvoke, nullptr, sw::FunctionMetadataFlag::Const },
         { "rewind", "rewind", "void", nullptr, nullptr, 0u, kInvoke },
     };
-    static constexpr const utf8*  kAliases[] = { "swtest::OldDescBase" };
-    static constexpr sw::TypeDesc kBase      = sw::TypeDesc{ "DescBase", "swtest::DescBase", "", "TestTypeDesc", 4 }.withMethods( kArrBaseMethod ).withAliases( kAliases );
+    static constexpr const utf8*  kArrAlias[] = { "swtest::OldDescBase" };
+    static constexpr sw::TypeDesc kBase      = sw::TypeDesc{ "DescBase", "swtest::DescBase", "", "TestTypeDesc", 4 }.withMethods( kArrBaseMethod ).withAliases( kArrAlias );
     static constexpr sw::TypeDesc kDerived   = sw::TypeDesc{ "DescDerived", "swtest::DescDerived", "swtest::DescBase", "TestTypeDesc", 8 }.withMethods( kArrDerivedMethod ).withVersion( 3u );
     registry.registerType( kBase );
     registry.registerType( kDerived );
@@ -736,10 +736,10 @@ namespace
         info._fullyQualifiedName            = sw::hashed_string( "swtest::ReregisterProbe" );
         info._moduleName                    = sw::hashed_string( "TestReregister" );
         info._size                          = 16;
-        static const utf8* const kNames[] = { "_a", "_b", "_c" };
+        static const utf8* const kArrName[] = { "_a", "_b", "_c" };
         for ( uint32 index = 0; index < propertyCount; ++index )
         {
-            info._listProperty.push_back( sw::PropertyInfo{ sw::hashed_string( kNames[index] ), sw::hashed_string( "int32" ), static_cast<size_t>( index ) * 4u } );
+            info._listProperty.push_back( sw::PropertyInfo{ sw::hashed_string( kArrName[index] ), sw::hashed_string( "int32" ), static_cast<size_t>( index ) * 4u } );
         }
         info._listProperty[0]._metadata.edit()._flags |= sw::PropertyMetadataFlag::SaveGame;
         return info;

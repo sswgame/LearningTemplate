@@ -67,12 +67,12 @@ namespace
     /** @brief 큐 사건의 종류를 차례로 이은 글입니다(G 그래픽스 제출 · F 비동기 제출 · J 대기). */
     string joinQueueTypes( const test::FakeRHIDevice& device )
     {
-        string types;
+        string arrType;
         for ( const auto& queueEvent : device._listQueueEvent )
         {
-            types.push_back( queueEvent._type );
+            arrType.push_back( queueEvent._type );
         }
-        return types;
+        return arrType;
     }
 
     /** @brief 패스가 돌 때 앞 그래프의 비동기 묶음이 아직 남았는지 적는 콜백입니다. */
@@ -719,12 +719,12 @@ SW_TEST_CASE( RenderGraphTest, ExecuteOnQueuesForksOnceAfterTheLastPass )
     SW_EXPECT_TRUE( static_cast<test::FakeRHICommandList*>( pGraphics.get() )->_bOpen == SW_TRUE ); // 열린 채로 돌려준다
 
     // G F1 G J1 — 그래프의 그래픽스 패스를 모두 넘긴 뒤 묶음을 내고, 조인에서 넘긴 뒤 기다린다.
-    const char   types[]  = { 'G', 'F', 'G', 'J' };
+    const char   arrType[]  = { 'G', 'F', 'G', 'J' };
     const uint64 arrValue[] = { 0, 1, 0, 1 };
     SW_REQUIRE_EQUAL( size_t( 4 ), device._listQueueEvent.size() );
     for ( size_t eventIndex = 0; eventIndex < device._listQueueEvent.size(); ++eventIndex )
     {
-        SW_EXPECT_EQUAL( types[eventIndex], device._listQueueEvent[eventIndex]._type );
+        SW_EXPECT_EQUAL( arrType[eventIndex], device._listQueueEvent[eventIndex]._type );
         SW_EXPECT_EQUAL( arrValue[eventIndex], device._listQueueEvent[eventIndex]._value );
     }
     // 비동기 리스트는 한 번 열고 닫았다(Light · Probe 가 한 묶음).

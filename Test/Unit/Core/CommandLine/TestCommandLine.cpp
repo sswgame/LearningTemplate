@@ -625,8 +625,8 @@ SW_TEST_CASE( CommandLineTest, FlagIsReadBeforeParse )
     utf8* argvOn[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-W=800" ), const_cast<utf8*>( "-layer-test-flag" ) };
     SW_EXPECT_TRUE( sw::CommandLine::isFlagGivenBeforeParse( 3, argvOn, kLayerFlag ) );
 
-    utf8* argvDashes[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "--layer-test-flag=true" ) };
-    SW_EXPECT_TRUE( sw::CommandLine::isFlagGivenBeforeParse( 2, argvDashes, kLayerFlag ) );
+    utf8* argvDash[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "--layer-test-flag=true" ) };
+    SW_EXPECT_TRUE( sw::CommandLine::isFlagGivenBeforeParse( 2, argvDash, kLayerFlag ) );
 
     utf8* argvOff[] = { const_cast<utf8*>( "TestApp.exe" ), const_cast<utf8*>( "-layer-test-flag=0" ) };
     SW_EXPECT_FALSE( sw::CommandLine::isFlagGivenBeforeParse( 2, argvOff, kLayerFlag ) );

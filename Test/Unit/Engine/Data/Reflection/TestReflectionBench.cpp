@@ -88,19 +88,19 @@ SW_TEST_CASE( ReflectionBenchTest, FindInheritedPropertyCost, ._pTags = "bench",
     static constexpr int32        kDepthCount    = 6; ///< 기반 하나와 그 아래 다섯
     static constexpr int32        kFindCount     = 1000000;
     static constexpr const utf8*  kModule        = "ReflectionBenchDepth";
-    static constexpr PropertyDesc kProperties0[] = { { "depth0", "int32", 0u } };
-    static constexpr PropertyDesc kProperties1[] = { { "depth1", "int32", 4u } };
-    static constexpr PropertyDesc kProperties2[] = { { "depth2", "int32", 8u } };
-    static constexpr PropertyDesc kProperties3[] = { { "depth3", "int32", 12u } };
-    static constexpr PropertyDesc kProperties4[] = { { "depth4", "int32", 16u } };
-    static constexpr PropertyDesc kProperties5[] = { { "depth5", "int32", 20u } };
+    static constexpr PropertyDesc kArrProperty0[] = { { "depth0", "int32", 0u } };
+    static constexpr PropertyDesc kArrProperty1[] = { { "depth1", "int32", 4u } };
+    static constexpr PropertyDesc kArrProperty2[] = { { "depth2", "int32", 8u } };
+    static constexpr PropertyDesc kArrProperty3[] = { { "depth3", "int32", 12u } };
+    static constexpr PropertyDesc kArrProperty4[] = { { "depth4", "int32", 16u } };
+    static constexpr PropertyDesc kArrProperty5[] = { { "depth5", "int32", 20u } };
     static constexpr TypeDesc     kArrDesc[]     = {
-        TypeDesc{ "BenchDepth0", "swtest::BenchDepth0", "", kModule, 4 }.withProperties( kProperties0 ),
-        TypeDesc{ "BenchDepth1", "swtest::BenchDepth1", "swtest::BenchDepth0", kModule, 8 }.withProperties( kProperties1 ),
-        TypeDesc{ "BenchDepth2", "swtest::BenchDepth2", "swtest::BenchDepth1", kModule, 12 }.withProperties( kProperties2 ),
-        TypeDesc{ "BenchDepth3", "swtest::BenchDepth3", "swtest::BenchDepth2", kModule, 16 }.withProperties( kProperties3 ),
-        TypeDesc{ "BenchDepth4", "swtest::BenchDepth4", "swtest::BenchDepth3", kModule, 20 }.withProperties( kProperties4 ),
-        TypeDesc{ "BenchDepth5", "swtest::BenchDepth5", "swtest::BenchDepth4", kModule, 24 }.withProperties( kProperties5 ),
+        TypeDesc{ "BenchDepth0", "swtest::BenchDepth0", "", kModule, 4 }.withProperties( kArrProperty0 ),
+        TypeDesc{ "BenchDepth1", "swtest::BenchDepth1", "swtest::BenchDepth0", kModule, 8 }.withProperties( kArrProperty1 ),
+        TypeDesc{ "BenchDepth2", "swtest::BenchDepth2", "swtest::BenchDepth1", kModule, 12 }.withProperties( kArrProperty2 ),
+        TypeDesc{ "BenchDepth3", "swtest::BenchDepth3", "swtest::BenchDepth2", kModule, 16 }.withProperties( kArrProperty3 ),
+        TypeDesc{ "BenchDepth4", "swtest::BenchDepth4", "swtest::BenchDepth3", kModule, 20 }.withProperties( kArrProperty4 ),
+        TypeDesc{ "BenchDepth5", "swtest::BenchDepth5", "swtest::BenchDepth4", kModule, 24 }.withProperties( kArrProperty5 ),
     };
     static_assert( SW_COUNT_OF( kArrDesc ) == static_cast<size_t>( kDepthCount ) );
 

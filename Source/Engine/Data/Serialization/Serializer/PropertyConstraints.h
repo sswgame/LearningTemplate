@@ -32,12 +32,12 @@ namespace sw
          */
         SW_API static bool isRequiredValueMissing( const PropertyInfo& prop, bool bWritten, const string_view* pWrittenText, RequiredScope scope );
         /**
-         * @brief 원소 하나에서 빠진 필수 칸마다 @p missingFunction( 칸 색인 ) 을 부릅니다. 필드 읽기(`XMLFields` 속성 · `JSONFields` 키)의 필수 단계이고, 형식마다 다른 것은 칸 글을 찾는 법뿐이다.
+         * @brief 원소 하나에서 빠진 필수 칸마다 @p fnMissing( 칸 색인 ) 을 부릅니다. 필드 읽기(`XMLFields` 속성 · `JSONFields` 키)의 필수 단계이고, 형식마다 다른 것은 칸 글을 찾는 법뿐이다.
          * @details 판정 범위는 `InheritParent` 칸이 비어 있지 않게 적혔으면 `Inherited`, 아니면 `Root` 다(부모를 가리키는 원소는 `RequiredAtRoot` 칸을 물려받는다).
-         * @param findFieldFunction `( 칸 색인, string& outText, bool& bOutText ) -> bool`. 칸이 적혔으면 true 이고, 글 하나로 적혔으면 @p bOutText 를 켜고 글을 넣는다(객체 · 목록 · 비밀은 글이 아니다).
+         * @param fnFindField `( 칸 색인, string& outText, bool& bOutText ) -> bool`. 칸이 적혔으면 true 이고, 글 하나로 적혔으면 @p bOutText 를 켜고 글을 넣는다(객체 · 목록 · 비밀은 글이 아니다).
          */
         template <typename TList, typename FnFindField, typename FnMissing>
-        static void forEachMissingRequired( const TList& listProperty, FnFindField&& findFieldFunction, FnMissing&& missingFunction )
+        static void forEachMissingRequired( const TList& listProperty, FnFindField&& fnFindField, FnMissing&& fnMissing )
         {
             RequiredScope scope = RequiredScope::Root;
             string        text;
@@ -48,7 +48,7 @@ namespace sw
                     continue;
                 bText = false;
                 text.clear();
-                const bool bWritten = findFieldFunction( propIndex, text, bText );
+                const bool bWritten = fnFindField( propIndex, text, bText );
                 if ( bWritten && text.empty() == false )
                     scope = RequiredScope::Inherited;
             }
@@ -56,10 +56,10 @@ namespace sw
             {
                 bText = false;
                 text.clear();
-                const bool        bWritten = findFieldFunction( propIndex, text, bText );
+                const bool        bWritten = fnFindField( propIndex, text, bText );
                 const string_view textView( text );
                 if ( isRequiredValueMissing( listProperty[propIndex], bWritten, bText ? &textView : nullptr, scope ) )
-                    missingFunction( propIndex );
+                    fnMissing( propIndex );
             }
         }
         /** @brief 이름 · 경로 형식(hashed_string · TagID · FlagName · AttributeName · AssetTagName · DataPath · AssetID · CatalogKey · AssetRef<…>)인지 봅니다 — 빈 값이 "없음" 인 형식이다. 글(`string`)은 빈 값도 값이라 넣지 않는다. */

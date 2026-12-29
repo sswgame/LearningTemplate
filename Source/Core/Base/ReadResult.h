@@ -45,15 +45,15 @@ namespace sw
     struct SW_API StagedRead
     {
         /**
-         * @brief @p readFunction 로 `T{}` 에 읽고, 참이면 @p outTarget 으로 옮깁니다. 거짓이면 @p outTarget 은 부르기 전 값 그대로입니다.
-         * @param readFunction `bool( T& staged )`. 읽기 · 검사 · 읽은 뒤 단계를 모두 @p staged 에 한다.
+         * @brief @p fnRead 로 `T{}` 에 읽고, 참이면 @p outTarget 으로 옮깁니다. 거짓이면 @p outTarget 은 부르기 전 값 그대로입니다.
+         * @param fnRead `bool( T& staged )`. 읽기 · 검사 · 읽은 뒤 단계를 모두 @p staged 에 한다.
          */
         template <typename T, typename TRead>
-        [[nodiscard]] static bool into( T& outTarget, const TRead& readFunction )
+        [[nodiscard]] static bool into( T& outTarget, const TRead& fnRead )
         {
             static_assert( std::is_move_assignable_v<T>, "a staged read builds T{} and moves it into the target" );
             T staged{}; // 기본 생성은 형식 특성으로 묻지 않는다. 빈 값을 읽기에만 열려고 생성자를 private 으로 두고 `friend struct StagedRead;` 하는 형식(EngineDefaultAssets)이 있다
-            if ( readFunction( staged ) == false )
+            if ( fnRead( staged ) == false )
                 return false;
             outTarget = std::move( staged );
             return true;

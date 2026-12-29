@@ -293,14 +293,14 @@ namespace sw
         template <typename Body, typename... Ts>
         struct ParallelRangeIntoJob
         {
-            std::tuple<span<Ts>...> _outputs;          ///< 항목 수와 같은 길이이거나 빈 출력들(호출 스레드가 만들었다)
+            std::tuple<span<Ts>...> _listOutput;       ///< 항목 수와 같은 길이이거나 빈 출력들(호출 스레드가 만들었다)
             const Body*             _pBody{ nullptr }; ///< 구간 하나를 처리하는 본문 — `( uint32 start, uint32 end, span<Ts>... )`
 
             /** @brief 출력마다 [start, end) 를 잘라 본문을 부릅니다. */
             void runRange( uint32 start, uint32 end ) const
             {
                 std::apply( [this, start, end]( const span<Ts>&... listOutput )
-                { ( *_pBody )( start, end, sliceOutput( listOutput, start, end )... ); }, _outputs );
+                { ( *_pBody )( start, end, sliceOutput( listOutput, start, end )... ); }, _listOutput );
             }
 
             /** @brief @p output 의 [start, end) 입니다. 빈 출력은 빈 채로 둡니다. */

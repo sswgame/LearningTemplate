@@ -267,7 +267,7 @@ namespace
     class ITestImplementation
     {
     public:
-        static constexpr const utf8* kProviderKits[] = { "test.implA", "test.implB" };
+        static constexpr const utf8* kArrProviderKit[] = { "test.implA", "test.implB" };
 
         ITestImplementation()          = default;
         virtual ~ITestImplementation() = default;

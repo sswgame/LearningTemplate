@@ -144,21 +144,21 @@ namespace sw
     {
         if ( _bCaptured == SW_TRUE || other._bCaptured == SW_TRUE )
             AssetReadTrace::recordContextRead( AssetReadTrace::kAllTagsKey );
-        return _tags == other._tags;
+        return _listTag == other._listTag;
     }
 
     const vector<string>& AssetTagSet::getTags() const
     {
         if ( _bCaptured == SW_TRUE )
             AssetReadTrace::recordContextRead( AssetReadTrace::kAllTagsKey );
-        return _tags;
+        return _listTag;
     }
 
     bool AssetTagSet::contains( string_view tag ) const
     {
         if ( _bCaptured == SW_TRUE )
             AssetReadTrace::recordContextRead( tag );
-        return VectorUtil::contains( _tags, tag );
+        return VectorUtil::contains( _listTag, tag );
     }
 
     bool AssetTagSet::contains( string_view axisName, string_view value ) const
@@ -168,9 +168,9 @@ namespace sw
 
     void AssetTagSet::add( string_view tag )
     {
-        if ( VectorUtil::contains( _tags, tag ) )
+        if ( VectorUtil::contains( _listTag, tag ) )
             return; // 쓰기는 묻는 것이 아니다 — 읽기 기록에 남기지 않는다
-        _tags.emplace_back( tag );
+        _listTag.emplace_back( tag );
         VectorUtil::sort( _listTag );
     }
 

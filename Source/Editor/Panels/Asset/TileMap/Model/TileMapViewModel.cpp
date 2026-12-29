@@ -158,10 +158,10 @@ namespace sw::editor
 
         static void collectFlagValues( const TileMapViewModel& self, vector<uint64>& outListValue )
         {
-            const vector<uint8>& flags = self._map.getFlagLayer( self._flagLayer );
+            const vector<uint8>& listFlag = self._map.getFlagLayer( self._flagLayer );
             for ( size_t cellIndex = 0; cellIndex < outListValue.size(); ++cellIndex )
             {
-                outListValue[cellIndex] = flags[cellIndex];
+                outListValue[cellIndex] = listFlag[cellIndex];
             }
         }
 

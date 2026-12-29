@@ -492,7 +492,7 @@ namespace sw::editor
 
         ImGui::Separator();
         ImGui::TextUnformatted( SW_LOCKEY( "EdText", "EdgeWarpPresets" ) );
-        const utf8* edges[] = { "N", "E", "S", "W" };
+        const utf8* arrEdge[] = { "N", "E", "S", "W" };
         for ( int32 edgeIndex = 0; edgeIndex < TileMapViewModel::kEdgeCount; ++edgeIndex )
         {
             TileMapViewModel::TileWarpTarget& preset = _document.editEdgePreset( edgeIndex );
@@ -501,7 +501,7 @@ namespace sw::editor
             const ImGuiStyle& style       = ImGui::GetStyle();
             const float32     numberWidth = EditorChrome::measureColumns( kLayerNumberColumns );
             ImGui::AlignTextToFramePadding();
-            ImGui::TextDisabled( "%s", edges[edgeIndex] );
+            ImGui::TextDisabled( "%s", arrEdge[edgeIndex] );
             ImGui::SameLine( EditorChrome::measureColumns( 2.0f ) + ImGui::GetStyle().ItemSpacing.x ); // 글자 폭(N · W)과 무관하게 칸 시작을 맞춘다
             EditorWidth::fillLeaving( 2.0f * ( numberWidth + style.ItemSpacing.x ) + EditorChrome::measureSmallButton( SW_LOCKEY( "EdVerb", "Apply" ) ) + style.ItemSpacing.x ).applyToNextItem();
             EditorWidgets::inputText( SW_WIDGET_ID( "##target" ), preset._target );

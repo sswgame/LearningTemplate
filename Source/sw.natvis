@@ -12,7 +12,7 @@
     <Expand>
       <ArrayItems>
         <Size>$T2</Size>
-        <ValuePointer>($T1*)&amp;_elems</ValuePointer>
+        <ValuePointer>($T1*)&amp;_arrElement</ValuePointer>
       </ArrayItems>
     </Expand>
   </Type>
@@ -196,7 +196,7 @@
       <Item Name="[capacity]" ExcludeView="simple">$T2</Item>
       <IndexListItems>
         <Size>_count</Size>
-        <ValueNode>_arrItem._elems[(_head + $i) &amp; ($T2 - 1)]</ValueNode>
+        <ValueNode>_arrItem._arrElement[(_head + $i) &amp; ($T2 - 1)]</ValueNode>
       </IndexListItems>
     </Expand>
   </Type>

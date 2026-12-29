@@ -13,14 +13,14 @@ using namespace sw;
  */
 SW_TEST_CASE( AssetRedirectTest, IdentityRowsAreParsedAndChecked )
 {
-    const expected<vector<AssetIdentityRedirect>> rows = AssetRedirect::parseIdentityRows( "<Redirects>"
+    const expected<vector<AssetIdentityRedirect>> listRow = AssetRedirect::parseIdentityRows( "<Redirects>"
                                                                                            "<IdentityRedirect from=\"0000000000000000000000000000000a\" to=\"0000000000000000000000000000000b\"/>"
                                                                                            "</Redirects>",
                                                                                            "common/redirects.xml" );
-    SW_REQUIRE_TRUE( rows.has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, rows->size() );
-    SW_EXPECT_TRUE( ( *rows )[0]._from == *AssetGUID::tryParse( "0000000000000000000000000000000a" ) );
-    SW_EXPECT_TRUE( ( *rows )[0]._to == *AssetGUID::tryParse( "0000000000000000000000000000000b" ) );
+    SW_REQUIRE_TRUE( listRow.has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listRow->size() );
+    SW_EXPECT_TRUE( ( *listRow )[0]._from == *AssetGUID::tryParse( "0000000000000000000000000000000a" ) );
+    SW_EXPECT_TRUE( ( *listRow )[0]._to == *AssetGUID::tryParse( "0000000000000000000000000000000b" ) );
 
     const utf8* const arrBad[] = {
         "<Redirects><IdentityRedirect from=\"common/a.xml\" to=\"0000000000000000000000000000000b\"/></Redirects>",

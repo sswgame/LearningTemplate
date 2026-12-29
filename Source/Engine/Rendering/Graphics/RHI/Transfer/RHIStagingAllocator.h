@@ -156,16 +156,16 @@ namespace sw
         [[nodiscard]] static RHISubmitResult rejectDedicatedBufferFailure( RHIStagingAllocator& tracker, RHIStagingSpan& span, const utf8* pBackend, const utf8* pCaller );
 
         /**
-         * @brief 구간을 잡고, 차 있으면 @p retireFunction() 로 끝난 전송을 걷어 한 번 더 본 뒤 `completeAllocation` 으로 마무리합니다. 링 템플릿(DX12 · Vulkan)과 GL 이 같이 쓰는 순서다.
-         * @param retireFunction `bool()` 입니다. 걷지 못했으면(GL 이 컨텍스트를 빌리지 못했다) false 를 돌려주고 그때는 다시 보지 않는다.
+         * @brief 구간을 잡고, 차 있으면 @p fnRetire() 로 끝난 전송을 걷어 한 번 더 본 뒤 `completeAllocation` 으로 마무리합니다. 링 템플릿(DX12 · Vulkan)과 GL 이 같이 쓰는 순서다.
+         * @param fnRetire `bool()` 입니다. 걷지 못했으면(GL 이 컨텍스트를 빌리지 못했다) false 를 돌려주고 그때는 다시 보지 않는다.
          * @tparam TSerials `RHITransferSerials` 입니다. 이 헤더가 그 정의를 끌어오지 않으려고 형식 인자로 받는다.
          */
         template <typename TSerials, typename FnRetire>
-        [[nodiscard]] static RHISubmitResult allocateAndComplete( RHIStagingAllocator& tracker, const TSerials& serials, uint64 sizeBytes, const utf8* pBackend, const utf8* pCaller, FnRetire&& retireFunction,
+        [[nodiscard]] static RHISubmitResult allocateAndComplete( RHIStagingAllocator& tracker, const TSerials& serials, uint64 sizeBytes, const utf8* pBackend, const utf8* pCaller, FnRetire&& fnRetire,
                                                                   RHIStagingSpan& outSpan )
         {
             RHIStagingAllocateResult result = tracker.allocate( sizeBytes, serials.getWatermark(), outSpan );
-            if ( result == RHIStagingAllocateResult::Full && retireFunction() )
+            if ( result == RHIStagingAllocateResult::Full && fnRetire() )
                 result = tracker.allocate( sizeBytes, serials.getWatermark(), outSpan );
             return completeAllocation( tracker, serials, result, sizeBytes, pBackend, pCaller, outSpan );
         }

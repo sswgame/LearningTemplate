@@ -63,7 +63,7 @@ namespace sw
         };
 
         /** @brief 엔진 패스 · 렌더러가 읽는 표지입니다. 표지 머리를 붙이기 전의 이름을 거절하는 데 씁니다(`findRenamedTag`). */
-        constexpr const utf8* kEngineTagDefines[] = { kMaterialOutlineDefine, kMaterialShadowCastOffDefine, kMaterialOrderIndependentDefine, kMaterialMeshletCullingDefine };
+        constexpr const utf8* kArrEngineTagDefine[] = { kMaterialOutlineDefine, kMaterialShadowCastOffDefine, kMaterialOrderIndependentDefine, kMaterialMeshletCullingDefine };
     } // namespace
 
     const utf8* MaterialPermutation::findRenamedTag( string_view define )
@@ -72,7 +72,7 @@ namespace sw
         const string_view     name       = getDefineName( define );
         if ( name.substr( 0, kOldPrefix.size() ) != kOldPrefix )
             return nullptr;
-        for ( const utf8* pTag : kEngineTagDefines )
+        for ( const utf8* pTag : kArrEngineTagDefine )
         {
             if ( name.substr( kOldPrefix.size() ) == string_view( pTag ).substr( string_view( kMaterialTagPrefix ).size() ) )
                 return pTag;

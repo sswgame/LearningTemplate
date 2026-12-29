@@ -229,10 +229,10 @@ namespace sw
             SW_LOG_ERROR_ID( "PortraitRenderer.PortraitSizeOutOfRange", "초상화 크기 %# 가 %#..%# 밖이다", size, kMinSize, kMaxSize );
             return false;
         }
-        const expected<vector<string>> parsedList = parsePrefabList( prefabList );
-        if ( parsedList.has_value() == false )
+        const expected<vector<string>> listParsed = parsePrefabList( prefabList );
+        if ( listParsed.has_value() == false )
         {
-            SW_LOG_ERROR_ID( "PortraitRenderer.PrefabListRejected", "초상화 목록을 굽지 않는다: %#", parsedList.error() );
+            SW_LOG_ERROR_ID( "PortraitRenderer.PrefabListRejected", "초상화 목록을 굽지 않는다: %#", listParsed.error() );
             return false;
         }
         const AbsolutePath folder = outputFolder.empty() ? ProcessRoots::get()._output.join( "Portraits" ) : outputFolder;
@@ -263,7 +263,7 @@ namespace sw
             listPath.clear();
             heldBytes = 0;
         };
-        for ( const string& path : *parsedList )
+        for ( const string& path : *listParsed )
         {
             if ( bAllSucceeded == false )
                 continue;

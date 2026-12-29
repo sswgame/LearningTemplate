@@ -47,20 +47,20 @@ namespace sw
             {
                 ++levelCount;
             }
-            shared_ptr<vector<NestedContainerInfo>> pLevels = make_shared<vector<NestedContainerInfo>>();
-            pLevels->resize( levelCount ); // 단계끼리 주소로 잇는다 — 채우기 전에 한 번만 잡는다
+            shared_ptr<vector<NestedContainerInfo>> pListLevel = make_shared<vector<NestedContainerInfo>>();
+            pListLevel->resize( levelCount ); // 단계끼리 주소로 잇는다 — 채우기 전에 한 번만 잡는다
             size_t levelIndex = 0;
             for ( const NestedContainerDesc* pLevel = pOuter; pLevel != nullptr; pLevel = pLevel->_pElementNested )
             {
-                NestedContainerInfo& info = ( *pLevels )[levelIndex++];
+                NestedContainerInfo& info = ( *pListLevel )[levelIndex++];
                 info._category            = pLevel->_category;
                 info._typeName            = hashed_string( pLevel->_pTypeName );
                 info._elementTypeName     = hashed_string( pLevel->_pElementTypeName );
                 info._keyTypeName         = hashed_string( pLevel->_pKeyTypeName );
                 info._pWrapper            = pLevel->_pWrapper;
-                info._pElementNested      = levelIndex < levelCount ? &( *pLevels )[levelIndex] : nullptr;
+                info._pElementNested      = levelIndex < levelCount ? &( *pListLevel )[levelIndex] : nullptr;
             }
-            return pLevels;
+            return pListLevel;
         }
 
         /** @brief 컨테이너가 아닌 칸에서 `MaxCount` 로 세는 길이를 읽습니다. */
@@ -127,7 +127,7 @@ namespace sw
         , _listAlias{}
         , _metadata{}
         , _pValueBindings{}
-        , _pNestedLevels{}
+        , _pListNestedLevel{}
         , _bitOffset{ 0 }
         , _bIsContainer{ SW_FALSE }
         , _bIsBitField{ SW_FALSE }
@@ -416,8 +416,8 @@ namespace sw
             if ( container._pNested != nullptr )
             {
                 _container._typeName       = hashed_string( container._pNested->_pTypeName );
-                _pNestedLevels             = makeNestedLevels( container._pNested->_pElementNested );
-                _container._pElementNested = _pNestedLevels != nullptr ? _pNestedLevels->data() : nullptr;
+                _pListNestedLevel          = makeNestedLevels( container._pNested->_pElementNested );
+                _container._pElementNested = _pListNestedLevel != nullptr ? _pListNestedLevel->data() : nullptr;
             }
         }
         if ( desc._pBinding == nullptr )

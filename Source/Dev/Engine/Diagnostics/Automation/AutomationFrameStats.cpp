@@ -18,9 +18,9 @@ namespace sw
     namespace
     {
         // 스코프 줄의 칸 이름(`FrameProfileScopeSummary`) — 프레임 하나의 값이라 시간 칸 다섯이 같은 값을 받는다.
-        constexpr const utf8* kScopeTimeKeys[] = { SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _avgMicro ), SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _p50Micro ),
-                                                   SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _p99Micro ), SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _minMicro ),
-                                                   SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _maxMicro ) };
+        constexpr const utf8* kArrScopeTimeKey[] = { SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _avgMicro ), SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _p50Micro ),
+                                                     SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _p99Micro ), SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _minMicro ),
+                                                     SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _maxMicro ) };
         // `FrameProfileScopeSummary::_callsPerFrameX10` 의 배율
         constexpr uint64 kCallsPerFrameScale = 10;
     } // namespace
@@ -159,7 +159,7 @@ namespace sw
             writer.beginObject();
             writer.key( SW_PROPERTY_NAME_TEXT( FrameProfileScopeSummary, _name ) );
             writer.valueString( scope._pName );
-            for ( const utf8* const pKey : kScopeTimeKeys )
+            for ( const utf8* const pKey : kArrScopeTimeKey )
             {
                 writer.key( pKey );
                 writer.valueInt( micro );

@@ -120,7 +120,7 @@ namespace sw
     #error "Unsupported platform"
 #endif
 
-            /** @brief 읽은 표본을 세기 합(@p sum · @p count)에 더하고, @p pOutSamples 를 주면 끝에 붙입니다. */
+            /** @brief 읽은 표본을 세기 합(@p sum · @p count)에 더하고, @p pOutListSample 를 주면 끝에 붙입니다. */
             static void accumulate( const int16* pSample, uint32 sampleCount, float32& sum, uint32& count, vector<int16>* pOutListSample )
             {
                 for ( uint32 index = 0; index < sampleCount; ++index )

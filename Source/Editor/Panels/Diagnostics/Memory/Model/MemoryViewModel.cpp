@@ -323,15 +323,15 @@ namespace sw::editor
         if ( _currentIndex.isSet() == false )
             return;
 
-        const MemorySnapshot& snapshot                    = *_listSnapshot[static_cast<size_t>( _currentIndex.get() )];
-        outState._cpuText                                 = StringUtil::formatByteSize( snapshot._cpuLiveBytes );
-        outState._gpuText                                 = StringUtil::formatByteSize( snapshot._gpuLiveBytes );
-        outState._gpuDescription                          = snapshot._gpuDescription;
-        outState._source                                  = snapshot._source;
-        const optional<vector<RHIMemoryHeapStats>>& heaps = _listSnapshotHeap[static_cast<size_t>( _currentIndex.get() )];
+        const MemorySnapshot& snapshot                       = *_listSnapshot[static_cast<size_t>( _currentIndex.get() )];
+        outState._cpuText                                    = StringUtil::formatByteSize( snapshot._cpuLiveBytes );
+        outState._gpuText                                    = StringUtil::formatByteSize( snapshot._gpuLiveBytes );
+        outState._gpuDescription                             = snapshot._gpuDescription;
+        outState._source                                     = snapshot._source;
+        const optional<vector<RHIMemoryHeapStats>>& listHeap = _listSnapshotHeap[static_cast<size_t>( _currentIndex.get() )];
         outState._listHeapRow.clear();
-        if ( heaps.has_value() )
-            populateHeapRows( *heaps, outState._listHeapRow );
+        if ( listHeap.has_value() )
+            populateHeapRows( *listHeap, outState._listHeapRow );
 
         // 태그 막대 — 살아 있는 바이트가 큰 태그부터(로그 보고 · Profiler 메모리 탭과 같은 순서).
         vector<const MemoryRow*> listTag;

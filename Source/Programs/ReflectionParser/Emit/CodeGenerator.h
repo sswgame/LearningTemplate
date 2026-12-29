@@ -84,9 +84,9 @@ namespace sw
         bool hasStateValueProperty() const;
         /** @brief 타입 서술자(`TypeDesc`)와 등록자를 출력합니다. */
         void emitTypeAutoRegister( CodeEmitBuffer& outBuffer, const ParsedTypeInfo& typeInfo, size_t typeIndex ) const;
-        /** @brief 프로퍼티 서술자 표(`kProperties`)와 그 곁 표들 · 값 타입 검사를 출력합니다. */
+        /** @brief 프로퍼티 서술자 표(`kArrProperty`)와 그 곁 표들 · 값 타입 검사를 출력합니다. */
         void emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
-        /** @brief 칸 하나의 곁 표(메타데이터 · 컨테이너 · 드문 칸)를 출력하고 `kProperties` 의 줄 글을 돌려줍니다. 일반 칸과 개발 구성 칸이 같은 줄을 쓴다. */
+        /** @brief 칸 하나의 곁 표(메타데이터 · 컨테이너 · 드문 칸)를 출력하고 `kArrProperty` 의 줄 글을 돌려줍니다. 일반 칸과 개발 구성 칸이 같은 줄을 쓴다. */
         string emitPropertyRow( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
         /** @brief 프로퍼티 메타데이터 표(`kMeta<색인>`)를 출력하고 그 주소 식을 돌려줍니다. 적은 것이 없으면 표 없이 `nullptr` 입니다. 필드 이름 꼴 범위는 @p typeInfo 의 필드를 읽는 함수가 됩니다. */
         string emitPropertyMetadata( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedPropertyInfo& prop, uint32 propIndex ) const;
@@ -100,7 +100,7 @@ namespace sw
         void emitEventList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
         /** @brief 메서드 목록을 출력합니다. */
         void emitMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
-        /** @brief `FUNCTION( DevOnly )` 메서드 표(`kDevMethods`)를 `#if !defined( SW_SHIPPING )` 안에 출력합니다. */
+        /** @brief `FUNCTION( DevOnly )` 메서드 표(`kArrDevMethod`)를 `#if !defined( SW_SHIPPING )` 안에 출력합니다. */
         void emitDevMethodList( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const;
         /** @brief 메서드 호출용 invoker 람다를 출력합니다. */
         void emitMethodInvoker( CodeEmit& emit, const ParsedTypeInfo& typeInfo, const ParsedFunctionInfo& method, const string& callArgs ) const;

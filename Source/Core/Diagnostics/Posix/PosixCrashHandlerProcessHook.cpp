@@ -82,12 +82,12 @@ namespace sw
             static void reportCrash( CrashHandler& handler, int32 signalNumber, const utf8* pReason, const void* pFaultAddress, void* pPlatformContext )
             {
                 // nanosleep 은 시그널 안에서 불러도 된다(async-signal-safe).
-                const auto sleepFunction = []()
+                const auto fnSleep = []()
                 {
                     const timespec waitStep{ 0, kReportWaitStepMilliseconds * constant::time::kNanosecondsPerMillisecond };
                     ::nanosleep( &waitStep, nullptr );
                 };
-                if ( CrashHandlerProcessHook::tryClaimReport( getCurrentThreadID(), sleepFunction ) == false )
+                if ( CrashHandlerProcessHook::tryClaimReport( getCurrentThreadID(), fnSleep ) == false )
                     return;
 
                 // 시한을 설정한다(CrashHandler::setReportDeadline). 보고는 죽어 가는 프로세스 안에서 돈다 — glibc 는 힙 손상을 malloc 의 락을

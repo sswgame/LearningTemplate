@@ -59,7 +59,7 @@ namespace sw
         /** @brief 세션 ID 글자입니다(16 자리 16진수 + 널). */
         struct ProcessSessionText
         {
-            utf8 _texts[kProcessSessionTextCapacity]{};
+            utf8 _arrText[kProcessSessionTextCapacity]{};
         };
 
         /**
@@ -73,7 +73,7 @@ namespace sw
             const uint64 mixed       = nowTicks ^ ( wallSeconds << 16 ) ^ SecureRandom::nextUint64();
 
             ProcessSessionText session{};
-            CharUtil::writeHexDigits( session._texts, mixed, CharUtil::kMaxHexDigitCount, HexCase::Lower );
+            CharUtil::writeHexDigits( session._arrText, mixed, CharUtil::kMaxHexDigitCount, HexCase::Lower );
             return session;
         }
     } // namespace

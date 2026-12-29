@@ -48,7 +48,7 @@ namespace sw
         public:
             explicit LockstepNetSimulationSession( NetSimulationWorld& world )
                 : _lockstep{}
-                , _tickInputs{}
+                , _listTickInput{}
                 , _input{}
                 , _state{ LockstepNetSimulationGame::kStateSeed }
                 , _submittedCount{ 0 }
@@ -72,10 +72,10 @@ namespace sw
                     _input.assign( 1, static_cast<uint8>( _submittedCount + static_cast<uint32>( world.getWorldIndex() ) ) );
                     _submittedCount += _lockstep.submitLocalInput( _input ) ? 1u : 0u; // 앞선 틱이 다 찼으면(상대가 늦다) 같은 입력을 다음 틱에 다시 낸다
                 }
-                while ( _lockstep.tryAdvance( _tickInputs ) )
+                while ( _lockstep.tryAdvance( _listTickInput ) )
                 {
                     const uint32 tick = _lockstep.getCurrentTick() - 1;
-                    for ( const vector<uint8>& listPlayerInput : _tickInputs )
+                    for ( const vector<uint8>& listPlayerInput : _listTickInput )
                     {
                         for ( const uint8 value : listPlayerInput )
                         {
@@ -102,7 +102,7 @@ namespace sw
 
         private:
             LockstepSession       _lockstep;
-            vector<vector<uint8>> _tickInputs;         ///< `tryAdvance` 가 채우는 플레이어 순서의 입력
+            vector<vector<uint8>> _listTickInput;      ///< `tryAdvance` 가 채우는 플레이어 순서의 입력
             vector<uint8>         _input;              ///< 낼 입력. 틱마다 새로 잡지 않는다
             uint32                _state;              ///< 지금까지의 모든 입력을 접은 값(체크섬)
             uint32                _submittedCount;     ///< 예약에 성공한 내 입력 수(다음 입력의 내용이 된다)

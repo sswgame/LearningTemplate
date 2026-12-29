@@ -369,7 +369,7 @@ namespace sw
         [[nodiscard]] static bool save( const GameObject* pGameObject, vector<uint8>& outBuffer, const ObjectSaveParams& params );
         /**
          * @brief 저작 상태가 가리키는 다른 오브젝트의 런타임 id(0 제외)를 @p outListReferencedID 뒤에 더합니다(`ObjectSaveParams::_pOutListReferencedID`, 바이트는 버린다).
-         * @param pSavedIDMap 씬 저장과 같은 길로 쓰게 하는 저장 id 표(없으면 런타임 id 그대로). 쿠커가 셀 · 데이터 레이어를 넘는 참조를 찾는다
+         * @param pMapSavedID 씬 저장과 같은 길로 쓰게 하는 저장 id 표(없으면 런타임 id 그대로). 쿠커가 셀 · 데이터 레이어를 넘는 참조를 찾는다
          * @return 상태를 쓰지 못하면 false 입니다(그때 목록은 끝까지 모이지 않았다).
          */
         [[nodiscard]] static bool collectReferencedIDs( const GameObject* pGameObject, const ObjectSavedIDMap* pMapSavedID, vector<uint64>& outListReferencedID );

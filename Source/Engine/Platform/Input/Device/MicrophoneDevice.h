@@ -69,7 +69,7 @@ namespace sw
         bool               isOpen() const;
         /**
          * @brief 지난 호출 뒤에 들어온 표본의 RMS(0 ~ 1)입니다. 닫혀 있거나 새 표본이 없으면 앞 값(닫혔으면 0)입니다.
-         * @param pOutSamples 주면 그 표본(16 kHz 모노)을 녹음 순서대로 끝에 붙입니다. 세기와 표본은 같은 한 번의 읽기에서 나온다.
+         * @param pOutListSample 주면 그 표본(16 kHz 모노)을 녹음 순서대로 끝에 붙입니다. 세기와 표본은 같은 한 번의 읽기에서 나온다.
          */
         float32 pollLevel( vector<int16>* pOutListSample = nullptr );
 

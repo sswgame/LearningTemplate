@@ -284,13 +284,13 @@ SW_TEST_CASE( FrameViewResourcesTest, MeshOutlineRunsOnlyInSceneEffectViews )
  */
 SW_TEST_CASE( FrameViewResourcesTest, EmptyOverdrawPassesLeaveTheViewPlan )
 {
-    static constexpr const utf8* kOverdrawPasses[] = { "Sky",              "Fog",                   "LensFlare",         "Transparent",    "MeshOutline",
+    static constexpr const utf8* kArrOverdrawPass[] = { "Sky",              "Fog",                   "LensFlare",         "Transparent",    "MeshOutline",
                                                         "HighlightOutline", "HighlightOccludedMask", "HighlightOccluded", "HighlightSense", "LateOcclusion" };
     ViewSelectionFixture         fixture;
     SW_REQUIRE_TRUE( fixture.load() );
     FrameViewResources::ViewPassSceneState sceneState{};
     (void)fixture.select( sceneState );
-    for ( const utf8* pPassName : kOverdrawPasses )
+    for ( const utf8* pPassName : kArrOverdrawPass )
     {
         SW_EXPECT_TRUE_MSG( fixture.isDropped( pPassName ), pPassName );
     }
@@ -304,7 +304,7 @@ SW_TEST_CASE( FrameViewResourcesTest, EmptyOverdrawPassesLeaveTheViewPlan )
     sceneState._bMainView          = SW_TRUE;
     sceneState._highlightStyleMask = 0xFF;
     (void)fixture.select( sceneState );
-    for ( const utf8* pPassName : kOverdrawPasses )
+    for ( const utf8* pPassName : kArrOverdrawPass )
     {
         SW_EXPECT_TRUE_MSG( fixture.isRunning( pPassName ), pPassName );
     }

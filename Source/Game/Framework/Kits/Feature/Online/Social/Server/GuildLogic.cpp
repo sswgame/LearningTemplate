@@ -88,7 +88,7 @@ namespace sw
             GuildAccountActivityStoreRecord _account;
             vector<GuildBaseStoreRecord>    _listBase; ///< 정책의 `_listBase` 와 같은 순서이다
             vector<uint64>                  _listBaseVersion;
-            vector<uint8>                   _baseDirtyList;
+            vector<uint8>                   _listBaseDirty;
             uint64                          _guildVersion{ 0 };
             uint64                          _accountVersion{ 0 };
         };

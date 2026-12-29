@@ -264,7 +264,7 @@ namespace sw
      *     const RHIDescriptorIndex index = _bindless._texture.allocate( texture );     // 꽉 차면 kInvalidDescriptorIndex
      *     if ( _bindless._texture.release( index, RHIBindlessReuse::AfterFence ) )   // 비었으면 false(이중 해제)
      *         enqueueGPURelease( [=] { lock; _bindless._texture.finishRelease( index ); }, key );
-     *     _bindless._texture.releaseTexture( RHIBindlessReuse::AfterFence, texture, deferFunction ); // 텍스처를 부술 때 그 번호만
+     *     _bindless._texture.releaseTexture( RHIBindlessReuse::AfterFence, texture, fnDefer ); // 텍스처를 부술 때 그 번호만
      * @endcode
      */
     template <typename TEntry, typename TOwnerOf = RHIBindlessOwnerOf<TEntry>>
@@ -311,17 +311,17 @@ namespace sw
 
         /**
          * @brief @p entry 를 빈 칸에 넣고 번호를 줍니다. 빈 값이거나 표가 차면 kInvalidDescriptorIndex 입니다.
-         * @param writeFunction 번호가 정해진 뒤, 값을 넣기 전에 디스크립터를 쓰는 훅입니다(`bool( RHIDescriptorIndex )`). false 면 칸을 바로 돌려받고 실패합니다.
+         * @param fnWrite 번호가 정해진 뒤, 값을 넣기 전에 디스크립터를 쓰는 훅입니다(`bool( RHIDescriptorIndex )`). false 면 칸을 바로 돌려받고 실패합니다.
          */
         template <typename FnWrite>
-        [[nodiscard]] RHIDescriptorIndex allocate( const TEntry& entry, FnWrite&& writeFunction )
+        [[nodiscard]] RHIDescriptorIndex allocate( const TEntry& entry, FnWrite&& fnWrite )
         {
             if ( entry == TEntry{} )
                 return kInvalidDescriptorIndex;
             uint32 index{ 0 };
             if ( _pAllocator->tryAllocate( index ) == false )
                 return kInvalidDescriptorIndex;
-            if ( writeFunction( static_cast<RHIDescriptorIndex>( index ) ) == false )
+            if ( fnWrite( static_cast<RHIDescriptorIndex>( index ) ) == false )
             {
                 _pAllocator->free( index );
                 return kInvalidDescriptorIndex;
@@ -397,17 +397,17 @@ namespace sw
         /** @brief AfterFence 로 비운 칸을 빈 목록에 넣습니다(펜스가 지난 뒤 — 해제 큐 콜백이 잠금 아래에서 부른다). */
         void finishRelease( RHIDescriptorIndex index ) { _pAllocator->free( index ); }
 
-        /** @brief 버퍼 @p buffer 의 산 칸을 모두 비우고 칸마다 @p releasedFunction( index ) 를 부릅니다(버퍼를 부술 때). 주인 목록만 보므로 칸 수와 무관하다. */
+        /** @brief 버퍼 @p buffer 의 산 칸을 모두 비우고 칸마다 @p fnReleased( index ) 를 부릅니다(버퍼를 부술 때). 주인 목록만 보므로 칸 수와 무관하다. */
         template <typename FnReleased>
-        void unregisterBuffer( RHIBindlessReuse reuse, RHIBufferHandle buffer, FnReleased&& releasedFunction )
+        void unregisterBuffer( RHIBindlessReuse reuse, RHIBufferHandle buffer, FnReleased&& fnReleased )
         {
-            releaseOwned( _mapBufferIndex, buffer, reuse, releasedFunction );
+            releaseOwned( _mapBufferIndex, buffer, reuse, fnReleased );
         }
-        /** @brief 텍스처 @p texture 의 산 칸을 모두 비우고 칸마다 @p releasedFunction( index ) 를 부릅니다(텍스처를 부술 때). 빌린 칸(`RHIBindlessLink::Borrowed`)은 놓지 않는다. */
+        /** @brief 텍스처 @p texture 의 산 칸을 모두 비우고 칸마다 @p fnReleased( index ) 를 부릅니다(텍스처를 부술 때). 빌린 칸(`RHIBindlessLink::Borrowed`)은 놓지 않는다. */
         template <typename FnReleased>
-        void unregisterTexture( RHIBindlessReuse reuse, RHITextureHandle texture, FnReleased&& releasedFunction )
+        void unregisterTexture( RHIBindlessReuse reuse, RHITextureHandle texture, FnReleased&& fnReleased )
         {
-            releaseOwned( _mapTextureIndex, texture, reuse, releasedFunction );
+            releaseOwned( _mapTextureIndex, texture, reuse, fnReleased );
         }
 
         /** @brief @p index 가 산 칸인지 봅니다. */
@@ -484,7 +484,7 @@ namespace sw
                 map.erase( key );
         }
         template <typename Handle, typename FnReleased>
-        void releaseOwned( OwnerIndexMap<Handle>& map, Handle key, RHIBindlessReuse reuse, FnReleased& releasedFunction )
+        void releaseOwned( OwnerIndexMap<Handle>& map, Handle key, RHIBindlessReuse reuse, FnReleased& fnReleased )
         {
             if ( key == nullptr )
                 return;
@@ -497,7 +497,7 @@ namespace sw
             for ( const RHIDescriptorIndex index : listIndex )
             {
                 if ( release( index, reuse ) )
-                    releasedFunction( index );
+                    fnReleased( index );
             }
         }
 

@@ -143,7 +143,7 @@ namespace sw
 
     /**
      * @brief 파이프라인 출력에 쓰는 예약어입니다. 디바이스가 주는 백버퍼를 가리킵니다.
-     * @details `_attachments` 에 선언되지 않는 유일한 출력이라 검증에서 예외로 다룬다.
+     * @details `_listAttachment` 에 선언되지 않는 유일한 출력이라 검증에서 예외로 다룬다.
      */
     inline constexpr const utf8* kSwapchainOutputName = "Swapchain";
 

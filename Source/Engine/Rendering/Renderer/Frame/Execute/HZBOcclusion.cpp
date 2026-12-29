@@ -82,8 +82,8 @@ namespace sw
 
         // 깊이 사본은 방금 RT 로 썼고 복사 풀스크린이 끝에 RW 텍스처 상태로 넘겨 두었다(`FramePassRecorder::recordDepthHistory` · `recordSceneDepthHZB` — 짓는 세 자리 모두 그 복사 뒤다).
         ComputeShaderParameters<HZBBuildShader> parameters;
-        parameters._hzb           = target._hzb._uav;
-        parameters._listTileDepth = target._occlusionTiles._uav;
+        parameters._hzb        = target._hzb._uav;
+        parameters._tileDepths = target._occlusionTiles._uav;
         if ( parameters.apply( cmd, pipeline ) == false )
             return false;
         shadermath::HZBBuildRootConstants constants{};

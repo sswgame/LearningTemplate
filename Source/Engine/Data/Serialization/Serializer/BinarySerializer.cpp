@@ -349,7 +349,7 @@ namespace sw
             }
 
             /**
-             * @brief 머리 없는 본문을 소프트로 읽습니다. 모르는 · 읽지 못한 칸은 @p pOutOrphans 로 넘어갑니다.
+             * @brief 머리 없는 본문을 소프트로 읽습니다. 모르는 · 읽지 못한 칸은 @p pOutListOrphan 로 넘어갑니다.
              * @return 스트림이 비었거나 깨졌으면(머리 · 태그 · 크기) `NotParsed`, 범위 밖 값 · 금지된 필드 · 되돌리지 못한 필드면 `Rejected`(orphan 은 끝까지 모은다)입니다.
              */
             [[nodiscard]] static SerializeReadResult readSoft( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize,

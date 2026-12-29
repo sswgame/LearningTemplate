@@ -896,7 +896,7 @@ namespace sw
     {
         _objectLayerPairFilter.setLayers( layers );
         // 서 있는 캐릭터도 새 표로 바닥을 다시 찾는다 — 디딘 바디의 레이어 값은 그대로라 `isCharacterResting` 의 대조가 표의 변화를 보지 못한다.
-        _listCharacter.forEach( []( CharacterRecord& record )
+        _characters.forEach( []( CharacterRecord& record )
         { record._rest._bStill = false; } );
     }
 

@@ -54,12 +54,12 @@ namespace sw
             }
             static string numberToText( const UIBindingValue& value )
             {
-                utf8 buffers[constant::buffer::kMax64];
+                utf8 arrBuffer[constant::buffer::kMax64];
                 if ( value._bInteger )
-                    StringUtil::formatNumber( buffers, sizeof( buffers ), MathUtil::roundToInt<int64>( value._number ) );
+                    StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), MathUtil::roundToInt<int64>( value._number ) );
                 else
-                    StringUtil::formatNumber( buffers, sizeof( buffers ), value._number );
-                return buffers;
+                    StringUtil::formatNumber( arrBuffer, sizeof( arrBuffer ), value._number );
+                return arrBuffer;
             }
 
             static bool   textToBool( const UIBindingValue& value ) { return value._text.empty() == false; }

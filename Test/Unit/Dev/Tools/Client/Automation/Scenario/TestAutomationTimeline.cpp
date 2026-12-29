@@ -163,12 +163,12 @@ SW_TEST_CASE( AutomationTimelineTest, DescribeNamesTypesStepsAndTheLongestWait )
     timeline.recordFrame( AutomationFrameType::ScheduledWait, makeMilliseconds( 10 ) );
     timeline.recordFrame( AutomationFrameType::ConditionHold, makeMilliseconds( 20 ) );
     timeline.closeWait( "Expect", 5, 2 );
-    static constexpr const utf8* kStepTypes[]              = { "LoadScene", "Screenshot", "Expect", "Press", "Record" };
+    static constexpr const utf8* kArrStepType[]              = { "LoadScene", "Screenshot", "Expect", "Press", "Record" };
     static constexpr int64       kArrStepFrameMilliseconds[] = { 40, 30, 20, 10, 1 };
-    for ( size_t index = 0; index < std::size( kStepTypes ); ++index )
+    for ( size_t index = 0; index < std::size( kArrStepType ); ++index )
     {
         timeline.recordFrame( AutomationFrameType::StepRan, makeMilliseconds( kArrStepFrameMilliseconds[index] ) );
-        timeline.recordStepFrame( kStepTypes[index], makeMilliseconds( kArrStepFrameMilliseconds[index] ) );
+        timeline.recordStepFrame( kArrStepType[index], makeMilliseconds( kArrStepFrameMilliseconds[index] ) );
     }
     timeline.recordStepFrame( "Expect", makeMilliseconds( 15 ) ); // 같은 종류는 한 칸에 더한다 — 35 ms 로 둘째가 된다
 

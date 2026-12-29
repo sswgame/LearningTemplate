@@ -532,12 +532,12 @@ SW_TEST_CASE( MeshModifierParamEditTest, SafeStrideTreatsZeroAsOne )
 // 낸 이름은 선언의 글을 그대로 가리켜 '\0' 으로 끝난다(패널이 위젯에 그대로 넘긴다).
 SW_TEST_CASE( MeshModifierParamEditTest, GroupOrderKeepsFirstSeenOrderAndMergesSameText )
 {
-    const utf8                   shapeCopies[] = "Shape"; // 리터럴 "Shape" 와 글은 같고 주소는 다르다
+    const utf8                   arrShapeCopy[] = "Shape"; // 리터럴 "Shape" 와 글은 같고 주소는 다르다
     vector<MeshModifierParamDef> listDef( 5 );
     listDef[0]._pGroup = "Falloff";
     listDef[1]._pGroup = "Shape";
     listDef[2]._pGroup = nullptr;
-    listDef[3]._pGroup = shapeCopies;
+    listDef[3]._pGroup = arrShapeCopy;
     listDef[4]._pGroup = "";
     vector<const utf8*> listGroup{ "stale" };
     MeshModifierParamUtil::makeGroupOrder( listDef, listGroup );

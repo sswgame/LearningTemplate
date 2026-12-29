@@ -217,13 +217,13 @@ namespace
 
         bool prepare()
         {
-            const utf8* names[2] = { "Walker0", "Walker1" };
+            const utf8* arrName[2] = { "Walker0", "Walker1" };
             if ( _recorded.prepare() == false || _restored.prepare() == false )
                 return false;
             for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
             {
                 const float32 z = agentIndex == 0 ? -1.0f : 1.0f;
-                if ( _recorded.spawnAgent( names[agentIndex], float3{ -6.0f, 0.5f, z }, float3{} ) == nullptr )
+                if ( _recorded.spawnAgent( arrName[agentIndex], float3{ -6.0f, 0.5f, z }, float3{} ) == nullptr )
                     return false;
             }
             _recorded.getObjects().beginPlay();
@@ -240,7 +240,7 @@ namespace
                 return false;
             for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
             {
-                NavMeshAgentComponent* pAgent = _restored.spawnAgent( names[agentIndex], float3{ -6.0f, 0.5f, 0.0f }, float3{} );
+                NavMeshAgentComponent* pAgent = _restored.spawnAgent( arrName[agentIndex], float3{ -6.0f, 0.5f, 0.0f }, float3{} );
                 if ( pAgent == nullptr )
                     return false;
                 _mapObjectID.emplace( _recorded._listAgent[agentIndex]->getOwner().getObjectID(), pAgent->getOwner().getObjectID() );

@@ -45,15 +45,15 @@ namespace sw::editor
         }
 
         /**
-         * @brief @p TPanel 을 @p readFunction( const TPanel& ) 에 넘겨 읽고 그 답(값을 냈는지)을 돌려줍니다. 패널이 없으면 값이 없고, @p bOpenOnly 면 닫힌 패널도 값이 없습니다.
+         * @brief @p TPanel 을 @p fnRead( const TPanel& ) 에 넘겨 읽고 그 답(값을 냈는지)을 돌려줍니다. 패널이 없으면 값이 없고, @p bOpenOnly 면 닫힌 패널도 값이 없습니다.
          * @details 에디터 범위에 패널 등록부가 없으면(에디터를 켜지 않은 실행) 패널이 없는 것과 같다. 닫힌 패널은 시나리오가 일부러 만드는 상태라 조용히 값이 없다.
          */
         template <typename TPanel, bool bOpenOnly = true, typename TFnRead>
-        [[nodiscard]] static bool readPanel( const TFnRead& readFunction )
+        [[nodiscard]] static bool readPanel( const TFnRead& fnRead )
         {
             const EditorPanelCollectionSubsystem* const pPanels = findInEditorScope<EditorPanelCollectionSubsystem>();
             const TPanel* const                         pPanel  = pPanels != nullptr ? pPanels->findPanel<TPanel>() : nullptr;
-            return pPanel != nullptr && ( bOpenOnly == false || pPanel->isOpen() ) && readFunction( *pPanel );
+            return pPanel != nullptr && ( bOpenOnly == false || pPanel->isOpen() ) && fnRead( *pPanel );
         }
 
         /**

@@ -106,17 +106,17 @@ namespace sw
         const vector<Group>& getGroups() const { return _listGroup; }
         /** @brief 묶음이 든 씬 오브젝트(문서 몫 · 떠 둔 몫)를 고치며 돕니다. 짓지 않은 묶음은 저장이 문서 몫을 그대로 쓰므로 에셋 경로 바꾸기(`Scene::remapAssetPaths`)가 함께 고친다. */
         template <typename FnVisit>
-        void forEachHeldNode( FnVisit&& visitFunction )
+        void forEachHeldNode( FnVisit&& fnVisit )
         {
             for ( Group& group : _listGroup )
             {
                 for ( SceneDocument::GameObjectNode& node : group._listNode )
                 {
-                    visitFunction( node );
+                    fnVisit( node );
                 }
                 for ( SceneDocument::GameObjectNode& node : group._listHeldNode )
                 {
-                    visitFunction( node );
+                    fnVisit( node );
                 }
             }
         }

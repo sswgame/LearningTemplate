@@ -347,8 +347,8 @@ namespace sw
                     const string       oidText( oid );
                     ASN1_OBJECT*       pObject = OBJ_txt2obj( oidText.c_str(), 1 );
                     ASN1_OCTET_STRING* pValue  = ASN1_OCTET_STRING_new();
-                    constexpr uint8    kNullValues[2]{ 0x05, 0x00 }; // ASN.1 NULL 의 DER 인코딩
-                    X509_EXTENSION*    pExtension = pObject != nullptr && pValue != nullptr && ASN1_OCTET_STRING_set( pValue, kNullValues, sizeof( kNullValues ) ) == 1
+                    constexpr uint8    kArrNullValue[2]{ 0x05, 0x00 }; // ASN.1 NULL 의 DER 인코딩
+                    X509_EXTENSION*    pExtension = pObject != nullptr && pValue != nullptr && ASN1_OCTET_STRING_set( pValue, kArrNullValue, sizeof( kArrNullValue ) ) == 1
                                                       ? X509_EXTENSION_create_by_OBJ( nullptr, pObject, 0, pValue )
                                                       : nullptr;
                     bMade                         = pExtension != nullptr && X509_add_ext( pCertificate, pExtension, kAppendLocation ) == 1;

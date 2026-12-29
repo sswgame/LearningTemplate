@@ -38,17 +38,17 @@ namespace sw
 
         struct HubOnlineKioskComponentInternal
         {
-            static constexpr const utf8* kPostType      = "Post";
-            static constexpr const utf8* kStashType     = "Stash";
-            static constexpr const utf8* kGuildType     = "Guild";
-            static constexpr const utf8* kChannelType   = "Channel";
-            static constexpr const utf8* kLobbyType     = "Lobby";
-            static constexpr const utf8* kPartSeparator = "   ";                                                                                                                                ///< 한 줄에 덧붙는 조각 사이
-            static constexpr const utf8* kLevelNames[]  = { SW_LOCKEYREF( "HubKiosk", "LevelSmooth" ), SW_LOCKEYREF( "HubKiosk", "LevelNormal" ), SW_LOCKEYREF( "HubKiosk", "LevelCrowded" ) }; ///< `ChannelEntry::_level` 차례의 현지화 키
-            static_assert( std::size( kLevelNames ) == ChannelEntry::kCrowdedLevel + 1 );
+            static constexpr const utf8* kPostType       = "Post";
+            static constexpr const utf8* kStashType      = "Stash";
+            static constexpr const utf8* kGuildType      = "Guild";
+            static constexpr const utf8* kChannelType    = "Channel";
+            static constexpr const utf8* kLobbyType      = "Lobby";
+            static constexpr const utf8* kPartSeparator  = "   ";                                                                                                                                ///< 한 줄에 덧붙는 조각 사이
+            static constexpr const utf8* kArrLevelName[] = { SW_LOCKEYREF( "HubKiosk", "LevelSmooth" ), SW_LOCKEYREF( "HubKiosk", "LevelNormal" ), SW_LOCKEYREF( "HubKiosk", "LevelCrowded" ) }; ///< `ChannelEntry::_level` 차례의 현지화 키
+            static_assert( std::size( kArrLevelName ) == ChannelEntry::kCrowdedLevel + 1 );
             /** @brief 서버 설정(`Hub.online.json`)의 `_nameKey` 가 가리키는 채널 이름입니다. 글 수집이 이 자리로 원문 표에 남깁니다. */
-            [[maybe_unused]] static constexpr const utf8* kChannelNameKeys[] = { SW_LOCKEYREF( "Hub", "ChannelNormal" ), SW_LOCKEYREF( "Hub", "ChannelPvp" ),
-                                                                                 SW_LOCKEYREF( "Hub", "ChannelVeteran" ) };
+            [[maybe_unused]] static constexpr const utf8* kArrChannelNameKey[] = { SW_LOCKEYREF( "Hub", "ChannelNormal" ), SW_LOCKEYREF( "Hub", "ChannelPvp" ),
+                                                                                   SW_LOCKEYREF( "Hub", "ChannelVeteran" ) };
 
             static const utf8* getRoleName( GuildRole role )
             {
@@ -567,7 +567,7 @@ namespace sw
             listPart.push_back( SW_LOCALIZED_MESSAGE( "HubKiosk", "Channel" )
                                     .addInteger( "number", entry._number )
                                     .addKey( "name", entry._nameKey.c_str() )
-                                    .addKey( "level", HubOnlineKioskComponentInternal::kLevelNames[level] )
+                                    .addKey( "level", HubOnlineKioskComponentInternal::kArrLevelName[level] )
                                     .addInteger( "experience", entry._experiencePercent )
                                     .str() );
             if ( entry._bPlayerKill == SW_TRUE )

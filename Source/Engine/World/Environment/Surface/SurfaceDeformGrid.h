@@ -198,8 +198,8 @@ namespace sw
              * @return 누른 칸의 사각형입니다(꺼져 있거나 닿는 안쪽 칸이 없으면 빈 사각형).
              */
             TexelRect press( float32 cellX, float32 cellZ, float32 radiusCells, float32 depth );
-            /** @brief @p deltaTime 만큼 걷고, 값이 바뀐 칸의 타일을 @p dirtyTiles(한 변 @p tileCount 타일, 행은 z)에 적습니다. */
-            void advance( float32 deltaTime, span<uint8> dirtyTiles, uint32 tileCount );
+            /** @brief @p deltaTime 만큼 걷고, 값이 바뀐 칸의 타일을 @p listDirtyTile(한 변 @p tileCount 타일, 행은 z)에 적습니다. */
+            void advance( float32 deltaTime, span<uint8> listDirtyTile, uint32 tileCount );
             /** @brief 창이 옮겨 가 옛 칸 (x, z) 가 새 칸 (x − @p shiftX, z − @p shiftZ) 가 되게 내용을 밉니다. 벗어나는 물결은 버린다. */
             void shift( int32 shiftX, int32 shiftZ );
             /** @brief 칸 번호 @p index(행은 z)의 높이(m)입니다. */
@@ -214,7 +214,7 @@ namespace sw
             struct StepJob;
 
             /** @brief 한 걸음 걷습니다. 인자는 `advance` 와 같다. */
-            void step( span<uint8> dirtyTiles, uint32 tileCount );
+            void step( span<uint8> listDirtyTile, uint32 tileCount );
 
         private:
             vector<float32> _listHeight{};   ///< 이번 걸음의 높이(m). 처음 누를 때 잡는다
@@ -240,8 +240,8 @@ namespace sw
 
         /** @brief 도장이 바꾼 사각형 @p rect 에 걸친 타일을 자국이 남은 타일이자 보낼 타일로 적습니다. */
         void markStamped( const TexelRect& rect );
-        /** @brief @p rect 에 걸친 타일을 타일 깃발 @p inoutTileFlags(행은 z)에 켭니다. */
-        void markTiles( const TexelRect& rect, vector<uint8>& inoutTileFlags ) const;
+        /** @brief @p rect 에 걸친 타일을 타일 깃발 @p inoutListTileFlag(행은 z)에 켭니다. */
+        void markTiles( const TexelRect& rect, vector<uint8>& inoutListTileFlag ) const;
         /** @brief 자국을 옮겨 놓은 칸 (@p x, @p z) 의 타일을 자국이 남은 타일로 적습니다. */
         void markActiveAt( uint32 x, uint32 z );
         /** @brief 타일 (@p tileX, @p tileZ) 의 칸 사각형입니다(격자 끝에서 잘린다). */

@@ -537,11 +537,11 @@ def find_pending_property_ctor_problems(root: Path, found: Mapping[str, list[Fin
         return []
     # 색인에는 짝 .cpp 가 있는 헤더를 모두 넘긴다. 묻는 헤더만 넘기면 색인이 나머지를 지운 파일로 보고 버려서, 파일 하나만 보는 실행 다음의 lint --all 이 헤더 약 640 개를 다시 뽑는다.
     # 짝 헤더가 없는 .cpp 의 헤더 이름은 넘기지 않는다 — 없는 파일은 키가 없어 실행마다 다시 읽으려고 git 을 두 번 띄웠다.
-    repo_list = list_repo_files(root)
-    set_repo = set(repo_list)
-    paired_list = [path for path in repo_list if path.endswith(".h") and path[:-len(".h")] + ".cpp" in set_repo]
+    list_repo = list_repo_files(root)
+    set_repo = set(list_repo)
+    list_paired = [path for path in list_repo if path.endswith(".h") and path[:-len(".h")] + ".cpp" in set_repo]
     # 사실은 걸린 .cpp 의 짝 헤더 것만 읽는다 — 저장소의 헤더를 요약 하나로 접어 읽던 때는 생성자를 고친 커밋마다 토큰 약 1 천 개를 읽고 폈다.
-    facts = open_facts(root, "cpp-style-property-defaults", [__file__], paired_list, extract_header_property_defaults,
+    facts = open_facts(root, "cpp-style-property-defaults", [__file__], list_paired, extract_header_property_defaults,
                        want=[path[:-len(".cpp")] + ".h" for path in map_pending])
     list_problem: list[str] = []
     for path, list_finding in map_pending.items():
@@ -913,10 +913,10 @@ class CppStyleRule(LintRule):
         code = file.code
         list_plain: list[tuple[int, str]] = []
         list_finding: list[Finding] = []
-        class_list = collect_classes(code)
-        list_finding += find_paren_init_problems(code, [info.name for info in class_list], file.path)
+        list_class = collect_classes(code)
+        list_finding += find_paren_init_problems(code, [info.name for info in list_class], file.path)
         list_finding += find_unmarked_enum_problems(code, file.code_with_macros, file.path)
-        for info in class_list:
+        for info in list_class:
             list_finding += find_multiple_base_problems(info, file.path)
             list_finding += find_pass_key_base_problems(info, file.path)
             list_plain += find_pure_interface_export_problems(info)

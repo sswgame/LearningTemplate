@@ -130,9 +130,9 @@ namespace sw
         using ApplyFunction         = void ( * )( GimmickComponent& self, const GimmickActuatorContext& context );
         using OffTickSampleFunction = float32 ( * )( const GimmickTriggerComponent& trigger );
 
-        const utf8*           _paramNames[kMaxParam]{}; ///< 함수가 읽는 매개변수 이름(빈 칸은 nullptr). 함수의 칸 순서다. 종류가 선언하지 않은 이름이면 `linkParams` 가 회로를 멈춘다
-        const utf8*           _pOutput{ nullptr };      ///< 작동기가 읽는 출력 이름(없으면 nullptr)
-        bool                  _bPulse{ false };         ///< 출력이 켜진 스텝마다 한 번씩 도는 펄스 작동기(`recordPulse`). 아니면 틱의 마지막 값만 적용한다
+        const utf8*           _arrParamName[kMaxParam]{}; ///< 함수가 읽는 매개변수 이름(빈 칸은 nullptr). 함수의 칸 순서다. 종류가 선언하지 않은 이름이면 `linkParams` 가 회로를 멈춘다
+        const utf8*           _pOutput{ nullptr };        ///< 작동기가 읽는 출력 이름(없으면 nullptr)
+        bool                  _bPulse{ false };           ///< 출력이 켜진 스텝마다 한 번씩 도는 펄스 작동기(`recordPulse`). 아니면 틱의 마지막 값만 적용한다
         TargetNeed            _targetNeed{ TargetNeed::Nothing };
         BindFunction          _pBind{ nullptr };           ///< 노드를 묶을 때 한 번 부른다(대상이 없으면 nullptr 을 받는다). false 면 그 노드를 묶지 않는다
         OffTickSampleFunction _pSampleOffTick{ nullptr };  ///< 틱 밖에서 받아 두는 값(`_listPlateWeight`). 남의 컴포넌트를 읽어 틱의 스텝이 바로 부를 수 없는 것

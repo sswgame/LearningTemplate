@@ -199,17 +199,17 @@ namespace sw
 
     private:
         /**
-         * @brief @p readFunction 로 새 값에 읽고(`StagedRead`), 다 읽었을 때만 @p outTarget 으로 옮깁니다. desc 읽기와 데이터 에셋 읽기가 이 한 길을 지난다.
+         * @brief @p fnRead 로 새 값에 읽고(`StagedRead`), 다 읽었을 때만 @p outTarget 으로 옮깁니다. desc 읽기와 데이터 에셋 읽기가 이 한 길을 지난다.
          * @details 원문의 `_base` 는 옮긴 뒤에 쓴다. `_pOutBaseID` 가 @p outTarget 의 칸을 가리켜도 덮이지 않고, 실패하면 그 칸도 부르기 전 값 그대로다.
          */
         template <typename T, typename TRead>
-        [[nodiscard]] static bool readStaged( T& outTarget, const ReflectedXMLReadParams& params, const TRead& readFunction )
+        [[nodiscard]] static bool readStaged( T& outTarget, const ReflectedXMLReadParams& params, const TRead& fnRead )
         {
             string                 baseID;
             ReflectedXMLReadParams stagedParams = params;
             stagedParams._pOutBaseID            = params._pOutBaseID != nullptr ? &baseID : nullptr;
             if ( StagedRead::into( outTarget, [&]( T& staged )
-            { return readFunction( staged, stagedParams ); } ) == false )
+            { return fnRead( staged, stagedParams ); } ) == false )
                 return false;
             if ( params._pOutBaseID != nullptr )
                 *params._pOutBaseID = std::move( baseID );

@@ -356,7 +356,7 @@ namespace sw
                 {
                     const vector<float3>& listVertex = geometry.getVertices();
                     const vector<uint32>& listIndex  = geometry.getIndices();
-                    const vector<uint8>&  areaList   = geometry.getTriangleAreas();
+                    const vector<uint8>&  listArea   = geometry.getTriangleAreas();
                     static_assert( sizeof( float3 ) == sizeof( float32 ) * 3, "float3 must be three packed floats for Recast" );
                     const float32* pVertex     = reinterpret_cast<const float32*>( listVertex.data() );
                     const int32    vertexCount = static_cast<int32>( listVertex.size() );
@@ -373,7 +373,7 @@ namespace sw
                         listTriangleIndex[slot * 3 + 0] = static_cast<int32>( listIndex[triangleIndex * 3 + 0] );
                         listTriangleIndex[slot * 3 + 1] = static_cast<int32>( listIndex[triangleIndex * 3 + 1] );
                         listTriangleIndex[slot * 3 + 2] = static_cast<int32>( listIndex[triangleIndex * 3 + 2] );
-                        triangleAreas[slot]             = RecastUtil::toRecastArea( areaList[triangleIndex] );
+                        triangleAreas[slot]             = RecastUtil::toRecastArea( listArea[triangleIndex] );
                     }
                     const int32 triangleCount = static_cast<int32>( listTriangle.size() );
                     rcClearUnwalkableTriangles( &context, config.walkableSlopeAngle, pVertex, vertexCount, listTriangleIndex.data(), triangleCount, triangleAreas.data() );

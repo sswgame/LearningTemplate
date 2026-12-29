@@ -204,22 +204,22 @@ SW_TEST_CASE( PackSceneChunkPlanTest, SplitFollowsSceneChunksDeterministically )
         {    "textures/rock.dds",          "shared"},
         {"audio/music/alpha.ogg", "scene_hub_alpha"}
     };
-    const expected<vector<PackPart>> parts = PackCooker::splitIntoParts( listEntry, split, mapAssigned );
-    SW_REQUIRE_TRUE( parts.has_value() );
+    const expected<vector<PackPart>> listPart = PackCooker::splitIntoParts( listEntry, split, mapAssigned );
+    SW_REQUIRE_TRUE( listPart.has_value() );
     const vector<PackSplitEntry>     listReversed( listEntry.rbegin(), listEntry.rend() );
-    const expected<vector<PackPart>> reversedParts = PackCooker::splitIntoParts( listReversed, split, mapAssigned );
-    SW_REQUIRE_TRUE( reversedParts.has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 4 }, parts->size() ); // 기본 · music · scene_hub_alpha · shared
-    SW_REQUIRE_EQUAL( parts->size(), reversedParts->size() );
-    for ( size_t index = 0; index < parts->size(); ++index )
+    const expected<vector<PackPart>> listReversedPart = PackCooker::splitIntoParts( listReversed, split, mapAssigned );
+    SW_REQUIRE_TRUE( listReversedPart.has_value() );
+    SW_REQUIRE_EQUAL( size_t{ 4 }, listPart->size() ); // 기본 · music · scene_hub_alpha · shared
+    SW_REQUIRE_EQUAL( listPart->size(), listReversedPart->size() );
+    for ( size_t index = 0; index < listPart->size(); ++index )
     {
-        SW_EXPECT_TRUE( ( *parts )[index]._chunk == ( *reversedParts )[index]._chunk );
-        SW_EXPECT_TRUE( ( *parts )[index]._listPathHash == ( *reversedParts )[index]._listPathHash );
+        SW_EXPECT_TRUE( ( *listPart )[index]._chunk == ( *listReversedPart )[index]._chunk );
+        SW_EXPECT_TRUE( ( *listPart )[index]._listPathHash == ( *listReversedPart )[index]._listPathHash );
     }
-    SW_EXPECT_TRUE( ( *parts )[0].contains( PackStreamWriter::makePathHash( "data/gamesettings.xml" ) ) );
-    SW_EXPECT_TRUE( ( *parts )[1]._chunk == "music" && ( *parts )[1].contains( PackStreamWriter::makePathHash( "audio/music/alpha.ogg" ) ) ); // 패턴이 이긴다
-    SW_EXPECT_TRUE( ( *parts )[2]._chunk == "scene_hub_alpha" && ( *parts )[2]._listPathHash.size() == 3 );
-    SW_EXPECT_TRUE( ( *parts )[3]._chunk == "shared" && ( *parts )[3].contains( PackStreamWriter::makePathHash( "textures/rock.dds" ) ) );
+    SW_EXPECT_TRUE( ( *listPart )[0].contains( PackStreamWriter::makePathHash( "data/gamesettings.xml" ) ) );
+    SW_EXPECT_TRUE( ( *listPart )[1]._chunk == "music" && ( *listPart )[1].contains( PackStreamWriter::makePathHash( "audio/music/alpha.ogg" ) ) ); // 패턴이 이긴다
+    SW_EXPECT_TRUE( ( *listPart )[2]._chunk == "scene_hub_alpha" && ( *listPart )[2]._listPathHash.size() == 3 );
+    SW_EXPECT_TRUE( ( *listPart )[3]._chunk == "shared" && ( *listPart )[3].contains( PackStreamWriter::makePathHash( "textures/rock.dds" ) ) );
 
     const unordered_map<string, string> mapClash{
         { "textures/alpha.dds", "music" }

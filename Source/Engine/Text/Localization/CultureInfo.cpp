@@ -276,7 +276,7 @@ namespace sw
         : _listDigit{ "0", "1", "2", "3", "4", "5", "6", "7", "8", "9" }
         , _pluralRuleSet{}
         , _ordinalRuleSet{}
-        , _pCurrencyList{}
+        , _pListCurrency{}
     {
         // 불변 문화권(`CultureInfo{}`)의 패턴이다. 표 읽기는 이 값으로 빈 칸을 메우지 않는다(필수 칸).
         _datePatterns._short  = "y-MM-dd";
@@ -426,9 +426,9 @@ namespace sw
 
     const CurrencyInfo* CultureInfo::findCurrency( string_view code ) const
     {
-        if ( _pCurrencyList == nullptr )
+        if ( _pListCurrency == nullptr )
             return nullptr;
-        return VectorUtil::findBy<&CurrencyInfo::_code>( *_pCurrencyList, code );
+        return VectorUtil::findBy<&CurrencyInfo::_code>( *_pListCurrency, code );
     }
 
     string_view CultureInfo::findDatePattern( string_view styleName ) const
@@ -589,7 +589,7 @@ namespace sw
         Reader            reader;
         reader._source             = XMLSourceText{ sourceName, document.getSourceText() };
         reader._mapNumberingSystem = _mapNumberingSystem;
-        reader._listCurrency       = _pCurrencyList != nullptr ? *_pCurrencyList : vector<CurrencyInfo>{};
+        reader._listCurrency       = _pListCurrency != nullptr ? *_pListCurrency : vector<CurrencyInfo>{};
         // 루트에는 칸이 없다(판만 적는다) — 읽을 값이 없어 모르는 이름만 알린다(오류는 context 에 있다).
         static constexpr const utf8* kArrRootAttribute[] = { AssetXMLFormat::kXMLAttributeName };
         (void)root.reportUnknownAttributes( kArrRootAttribute, context );
@@ -598,14 +598,14 @@ namespace sw
         if ( read.has_value() == false )
             return read;
         _mapNumberingSystem = std::move( reader._mapNumberingSystem );
-        _pCurrencyList      = make_shared<const vector<CurrencyInfo>>( std::move( reader._listCurrency ) );
+        _pListCurrency      = make_shared<const vector<CurrencyInfo>>( std::move( reader._listCurrency ) );
         for ( auto& [code, info] : reader._mapCulture )
         {
             _mapCulture[code] = std::move( info );
         }
         for ( auto& [code, info] : _mapCulture )
         {
-            info._pCurrencyList = _pCurrencyList; // 앞서 읽은 문화권도 새 통화를 본다
+            info._pListCurrency = _pListCurrency; // 앞서 읽은 문화권도 새 통화를 본다
         }
         return {};
     }
@@ -646,16 +646,16 @@ namespace sw
 
     const CurrencyInfo* CultureTable::findCurrency( string_view code ) const
     {
-        if ( _pCurrencyList == nullptr )
+        if ( _pListCurrency == nullptr )
             return nullptr;
-        return VectorUtil::findBy<&CurrencyInfo::_code>( *_pCurrencyList, code );
+        return VectorUtil::findBy<&CurrencyInfo::_code>( *_pListCurrency, code );
     }
 
     void CultureTable::clear()
     {
         _mapCulture.clear();
         _mapNumberingSystem.clear();
-        _pCurrencyList.reset();
+        _pListCurrency.reset();
     }
 
     void CultureTable::collectCultureCodes( vector<string>& outListCode ) const

@@ -18,16 +18,16 @@ namespace sw
             }
         }
         _playback.update();
-        vector<vector<uint8>> packets;
-        _capture.update( pManager, bTalking, packets );
+        vector<vector<uint8>> listPacket;
+        _capture.update( pManager, bTalking, listPacket );
         if ( pSession != nullptr )
         {
-            for ( const vector<uint8>& packet : packets )
+            for ( const vector<uint8>& packet : listPacket )
             {
                 pSession->submitVoice( packet );
             }
         }
-        return static_cast<uint32>( packets.size() );
+        return static_cast<uint32>( listPacket.size() );
     }
 
     void SeatVoiceChat::close()

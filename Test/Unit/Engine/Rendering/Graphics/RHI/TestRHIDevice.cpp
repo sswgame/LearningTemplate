@@ -344,11 +344,11 @@ SW_TEST_CASE( RHIDeviceShutdownTest, EachPhaseIsLoggedWhenItEnds )
         if ( StringUtil::contains( line, "Shutdown.PhaseEnded" ) )
             listPhaseLine.push_back( line );
     }
-    const utf8* const expectedArray[] = { "renderThread", "gpuIdle", "releases", "resourceOwners", "gpuIdle", "releases", "commandRecording", "nativeDevice" };
-    SW_REQUIRE_EQUAL( SW_COUNT_OF( expectedArray ), listPhaseLine.size() );
-    for ( size_t index = 0; index < SW_COUNT_OF( expectedArray ); ++index )
+    const utf8* const arrExpected[] = { "renderThread", "gpuIdle", "releases", "resourceOwners", "gpuIdle", "releases", "commandRecording", "nativeDevice" };
+    SW_REQUIRE_EQUAL( SW_COUNT_OF( arrExpected ), listPhaseLine.size() );
+    for ( size_t index = 0; index < SW_COUNT_OF( arrExpected ); ++index )
     {
-        SW_EXPECT_TRUE_MSG( StringUtil::contains( listPhaseLine[index], expectedArray[index] ), listPhaseLine[index].c_str() );
+        SW_EXPECT_TRUE_MSG( StringUtil::contains( listPhaseLine[index], arrExpected[index] ), listPhaseLine[index].c_str() );
     }
 }
 

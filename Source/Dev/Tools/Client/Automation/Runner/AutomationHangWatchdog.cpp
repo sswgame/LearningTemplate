@@ -122,7 +122,7 @@ namespace sw
         : _snapshot{}
         , _settings{}
         , _arrResultName{}
-        , _failureTypeNames{}
+        , _arrFailureTypeName{}
         , _thread{}
         , _state{ static_cast<uint32>( State::Idle ) }
     {
@@ -139,7 +139,7 @@ namespace sw
             return;
         _settings = settings;
         AutomationHangPayload::assign( _arrResultName, AutomationHangPayload::kResultBytes, getEnumName( AutomationResult::TimedOut ) );
-        AutomationHangPayload::assign( _failureTypeNames, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureType::Hang ) );
+        AutomationHangPayload::assign( _arrFailureTypeName, AutomationHangPayload::kResultBytes, getEnumName( AutomationFailureType::Hang ) );
         _state.store( static_cast<uint32>( State::Running ) );
         _thread = thread( DevToolsThreadAccess::getKey(), "AutomationHangWatch", [this]
         { run(); } );
@@ -185,7 +185,7 @@ namespace sw
         if ( _snapshot.readRetrying( payload ) == false )
             payload = AutomationHangPayload{};
         utf8         arrReport[Internal::kReportCapacity]{};
-        const uint32 length = AutomationHangPayload::format( payload, _arrResultName, _failureTypeNames, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
+        const uint32 length = AutomationHangPayload::format( payload, _arrResultName, _arrFailureTypeName, elapsedMilliseconds, arrReport, Internal::kReportCapacity );
         if ( length == 0 )
             internal::LowLevelReportUtil::writeStandardError( "\n[Scenario] ERROR hang watchdog: the hang report did not fit its buffer - no report written\n" );
         else if ( payload._reportPath[0] != '\0' )

@@ -201,8 +201,8 @@ namespace sw
             static constexpr RingSlotReset kSlotReset = RingSlotReset::Assign;
 
             uint16               _arrReliableID[kMaxReliablePerPacket]{};
-            uint32               _arrNotifiedTag[kMaxNotifiedPerPacket]{}; ///< 이 패킷에 실은 전달 통지 메시지의 값.
-            uint8                _notifiedTypes[kMaxNotifiedPerPacket]{};  ///< 그 메시지의 종류(첫 바이트).
+            uint32               _arrNotifiedTag[kMaxNotifiedPerPacket]{};  ///< 이 패킷에 실은 전달 통지 메시지의 값.
+            uint8                _arrNotifiedType[kMaxNotifiedPerPacket]{}; ///< 그 메시지의 종류(첫 바이트).
             MonotonicNanoseconds _time{};
             int32                _byteCount{ 0 };
             int32                _reliableCount{ 0 };

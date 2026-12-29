@@ -439,10 +439,10 @@ namespace sw::editor
             static bool pasteHole( TerrainComponent& terrain, const Internal::EditRecord& record, bool bAfter )
             {
                 const TerrainHeightfield& heightfield = terrain.getHeightfield();
-                vector<uint8>             holes;
-                return heightfield.readHoleCells( holes ) &&
-                       Internal::pasteRect( bAfter ? record._listHoleAfter : record._listHoleBefore, heightfield.getResolution() - 1, record._rect, holes ) &&
-                       terrain.writeHoles( holes, record._rect );
+                vector<uint8>             listHole;
+                return heightfield.readHoleCells( listHole ) &&
+                       Internal::pasteRect( bAfter ? record._listHoleAfter : record._listHoleBefore, heightfield.getResolution() - 1, record._rect, listHole ) &&
+                       terrain.writeHoles( listHole, record._rect );
             }
         };
 

@@ -444,10 +444,10 @@ namespace sw
             static void resolvePassSelection( RenderPipelineDesc& desc )
             {
                 // 선언한 첨부마다 "앞의 늘 도는 패스가 썼다" 입니다 — 선언 차례가 도는 차례다(읽는 쪽은 쓰는 쪽보다 뒤에 선언한다).
-                vector<uint8> writtenByAlwaysPasses;
-                writtenByAlwaysPasses.assign( desc._listAttachment.size(), SW_FALSE );
-                const auto isWrittenByAlwaysPass = [&writtenByAlwaysPasses]( uint32 attachmentIndex )
-                { return writtenByAlwaysPasses[attachmentIndex] == SW_TRUE; };
+                vector<uint8> listWrittenByAlwaysPass;
+                listWrittenByAlwaysPass.assign( desc._listAttachment.size(), SW_FALSE );
+                const auto isWrittenByAlwaysPass = [&listWrittenByAlwaysPass]( uint32 attachmentIndex )
+                { return listWrittenByAlwaysPass[attachmentIndex] == SW_TRUE; };
                 for ( RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const RenderPassTypeInfo& info                = RenderPassTypeInfo::find( pass._type );
@@ -468,7 +468,7 @@ namespace sw
                     {
                         for ( const uint32 outputIndex : pass._listResolvedOutputIndex )
                         {
-                            writtenByAlwaysPasses[outputIndex] = SW_TRUE;
+                            listWrittenByAlwaysPass[outputIndex] = SW_TRUE;
                         }
                     }
 
@@ -1047,11 +1047,11 @@ namespace sw
                         ++issueCount;
                     }
                 }
-                // @p passMatchesFunction 를 만족하는 패스의 첫 컬러 출력이 @p attachment 면 true 입니다.
-                const auto isFirstOutputOfPass = [&desc]( const RenderPassAttachment& attachment, bool ( *passMatchesFunction )( const RenderGraphPassDesc& ) )
+                // @p fnPassMatches 를 만족하는 패스의 첫 컬러 출력이 @p attachment 면 true 입니다.
+                const auto isFirstOutputOfPass = [&desc]( const RenderPassAttachment& attachment, bool ( *fnPassMatches )( const RenderGraphPassDesc& ) )
                 {
-                    return ContainerUtil::containsIf( desc._listPass, [&attachment, passMatchesFunction]( const RenderGraphPassDesc& pass )
-                    { return passMatchesFunction( pass ) && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment == attachment._name; } );
+                    return ContainerUtil::containsIf( desc._listPass, [&attachment, fnPassMatches]( const RenderGraphPassDesc& pass )
+                    { return fnPassMatches( pass ) && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment == attachment._name; } );
                 };
                 const auto isTemporalPass = []( const RenderGraphPassDesc& pass )
                 { return pass._resolvedHistoryRole != EngineTextureRole::Invalid || pass._bTemporalJitter != SW_FALSE; };
@@ -1371,7 +1371,7 @@ namespace sw
                 {
                     if ( desc.findAttachment( inputName ) == nullptr )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputNotAttachments", "[%#] pass '%#': input '%#' is not in _attachments", sourcePath, pass._name, inputName );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassInputNotAttachments", "[%#] pass '%#': input '%#' is not in _listAttachment", sourcePath, pass._name, inputName );
                         ++issueCount;
                     }
                 }
@@ -1394,7 +1394,7 @@ namespace sw
                     }
                     if ( desc.findAttachment( outputName ) == nullptr )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputNotAttachments", "[%#] pass '%#': output '%#' is not in _attachments", sourcePath, pass._name, outputName );
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassOutputNotAttachments", "[%#] pass '%#': output '%#' is not in _listAttachment", sourcePath, pass._name, outputName );
                         ++issueCount;
                     }
                 }
@@ -1413,7 +1413,7 @@ namespace sw
                     const RenderPassAttachment* pDepthAttachment = desc.findAttachment( pass._depthAttachment );
                     if ( pDepthAttachment == nullptr )
                     {
-                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDepthAttachmentNot", "[%#] pass '%#': depth attachment '%#' is not in _attachments",
+                        SW_LOG_ERROR_ID( "RenderPipelineAsset.PassDepthAttachmentNot", "[%#] pass '%#': depth attachment '%#' is not in _listAttachment",
                                          sourcePath, pass._name, pass._depthAttachment );
                         ++issueCount;
                     }
@@ -2203,7 +2203,7 @@ namespace sw
 
     const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& listMaterialDefine ) const
     {
-        const bool bSceneColor = ContainerUtil::containsIf( _desc._arrPass, [&]( const RenderGraphPassDesc& pass )
+        const bool bSceneColor = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
         {
             const RenderPassTypeInfo& info = RenderPassTypeInfo::find( pass._type );
             return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.shouldDrawBatchListOf( &listMaterialDefine ) &&
@@ -2219,7 +2219,7 @@ namespace sw
             const bool bSceneColorPass = featureDefine.empty() == false && info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() == false;
             if ( bSceneColorPass == false || MaterialPermutation::hasDefineName( listMaterialDefine, featureDefine ) == false )
                 continue;
-            const bool bFeaturePass = ContainerUtil::containsIf( _desc._arrPass, [&]( const RenderGraphPassDesc& pass )
+            const bool bFeaturePass = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
             { return pass._resolvedMaterialFilter._requiredDefine == featureDefine && pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine ); } );
             if ( bFeaturePass == false )
                 return featureDefine.c_str();
@@ -2247,7 +2247,7 @@ namespace sw
             case RenderViewScreenBuffer::ExposureFalseColor:
                 break;
         }
-        return ContainerUtil::containsIf( _desc._arrPass, [&info, requiredInput]( const RenderGraphPassDesc& pass )
+        return ContainerUtil::containsIf( _desc._listPass, [&info, requiredInput]( const RenderGraphPassDesc& pass )
         {
             const bool bPass = info._requiredPass == RenderViewModePass::Tonemap ? pass.usesTonemap() : pass.supportsScreenBufferView();
             return bPass && ( requiredInput == EngineTextureRole::Invalid || pass.findInputByRole( requiredInput ) != nullptr );
@@ -2258,10 +2258,10 @@ namespace sw
     {
         if ( slot._count > 1 )
         {
-            SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassSlotDeclaredTwice", "%# passes are the %# (the first is '%#') - a single-pass lookup gets none", slot._count, pWhat, _desc._arrPass[slot._firstIndex]._name );
+            SW_LOG_ERROR_ONCE_ID( "RenderPipelineAsset.UniquePassSlotDeclaredTwice", "%# passes are the %# (the first is '%#') - a single-pass lookup gets none", slot._count, pWhat, _desc._listPass[slot._firstIndex]._name );
             return nullptr;
         }
-        return slot._count == 1 ? &_desc._arrPass[slot._firstIndex] : nullptr;
+        return slot._count == 1 ? &_desc._listPass[slot._firstIndex] : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findUniquePass( RenderPassTypeKey type ) const
@@ -2309,11 +2309,11 @@ namespace sw
 
     size_t RenderPipelineAsset::findPostProcessStart() const
     {
-        const size_t passCount  = _desc._arrPass.size();
+        const size_t passCount  = _desc._listPass.size();
         size_t       startIndex = passCount;
         for ( size_t passIndex = 0; passIndex < passCount; ++passIndex )
         {
-            const RenderPassTypeInfo& info         = RenderPassTypeInfo::find( _desc._arrPass[passIndex]._type );
+            const RenderPassTypeInfo& info         = RenderPassTypeInfo::find( _desc._listPass[passIndex]._type );
             const bool                bPostProcess = info.shouldSkipWithoutPostProcess() || info.isOutputPass();
             if ( info.shouldDrawSceneMeshes() )
                 startIndex = passCount; // 장면이 아직 그려지는 중이다 — 앞에서 찾은 효과(SSAO)는 조명의 입력이었다

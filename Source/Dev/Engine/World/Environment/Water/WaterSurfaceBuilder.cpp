@@ -151,8 +151,8 @@ namespace sw
                 }
             }
 
-            /** @brief 셀 (@p x0, @p z0)-(@p x1, @p z1) 를 가운데 부채꼴로 넣습니다. 더 촘촘한 단과 맞닿는 변(@p arrMidPoint, -x · +z · +x · -z 순)은 변의 중점을 넣어 틈(T 접합)을 없앱니다. */
-            static void appendStitchedCell( vector<MeshVertex>& outListVertex, float32 x0, float32 z0, float32 x1, float32 z1, const bool ( &arrMidPoint )[4] )
+            /** @brief 셀 (@p x0, @p z0)-(@p x1, @p z1) 를 가운데 부채꼴로 넣습니다. 더 촘촘한 단과 맞닿는 변(@p arrHasMidPoint, -x · +z · +x · -z 순)은 변의 중점을 넣어 틈(T 접합)을 없앱니다. */
+            static void appendStitchedCell( vector<MeshVertex>& outListVertex, float32 x0, float32 z0, float32 x1, float32 z1, const bool ( &arrHasMidPoint )[4] )
             {
                 const float32 midX = 0.5f * ( x0 + x1 );
                 const float32 midZ = 0.5f * ( z0 + z1 );
@@ -174,7 +174,7 @@ namespace sw
                 for ( size_t edge = 0; edge < 4; ++edge )
                 {
                     arrLoop[loopCount++] = arrCorner[edge];
-                    if ( arrMidPoint[edge] )
+                    if ( arrHasMidPoint[edge] )
                         arrLoop[loopCount++] = arrMidPoint[edge];
                 }
                 const MeshVertex center = makeVertex( float3{ midX, 0.0f, midZ }, float2{}, 0.0f, kOpenWaterDepth );

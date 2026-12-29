@@ -181,7 +181,7 @@ namespace sw
         vector<string>                         _listDigit;      ///< 숫자 체계의 글자 0 ~ 9(10 개, UTF-8 한 글자씩) — 표가 `_numberingSystem` 으로 걸어 준다
         PluralRuleSet                          _pluralRuleSet;  ///< `_mapPluralRule` 를 컴파일한 것(`plural`)
         PluralRuleSet                          _ordinalRuleSet; ///< `_mapOrdinalRule` 를 컴파일한 것(`selectordinal`)
-        shared_ptr<const vector<CurrencyInfo>> _pCurrencyList;  ///< 표의 통화 목록(`<currencies>`). 표가 문화권을 읽을 때 걸어 준다
+        shared_ptr<const vector<CurrencyInfo>> _pListCurrency;  ///< 표의 통화 목록(`<currencies>`). 표가 문화권을 읽을 때 걸어 준다
 
         CultureInfo();
 
@@ -281,6 +281,6 @@ namespace sw
     private:
         map<string, CultureInfo>               _mapCulture;
         map<string, vector<string>>            _mapNumberingSystem; ///< 숫자 체계 id → 글자 0 ~ 9
-        shared_ptr<const vector<CurrencyInfo>> _pCurrencyList;      ///< 문화권이 나눠 든다(읽을 때마다 새 목록으로 바꿔 건다)
+        shared_ptr<const vector<CurrencyInfo>> _pListCurrency;      ///< 문화권이 나눠 든다(읽을 때마다 새 목록으로 바꿔 건다)
     };
 } // namespace sw

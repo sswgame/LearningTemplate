@@ -35,14 +35,14 @@ namespace sw
         uint8                              _bInitialized{ SW_FALSE };
 
         /**
-         * @brief 새 연결 슬롯을 @p openLockedFunction(TConnection&, uint32 index) 로 엽니다. 표가 가득 찼거나 받은 연결이 주소당 상한을 넘으면 nullptr 이다(부르는 쪽이 소켓을 닫는다).
+         * @brief 새 연결 슬롯을 @p fnOpenLocked(TConnection&, uint32 index) 로 엽니다. 표가 가득 찼거나 받은 연결이 주소당 상한을 넘으면 nullptr 이다(부르는 쪽이 소켓을 닫는다).
          */
         template <typename FnOpenLocked>
-        TConnection* allocateConnection( const NetAddress& remote, StreamConnectionPhase phase, FnOpenLocked&& openLockedFunction, StreamConnectionHandle& outHandle )
+        TConnection* allocateConnection( const NetAddress& remote, StreamConnectionPhase phase, FnOpenLocked&& fnOpenLocked, StreamConnectionHandle& outHandle )
         {
             if ( phase == StreamConnectionPhase::Open )
-                return _table.allocateAccepted( remote, _settings.get(), openLockedFunction, outHandle ); // 바로 열리는 것은 받은 연결뿐이다
-            return _table.allocate( openLockedFunction, outHandle );
+                return _table.allocateAccepted( remote, _settings.get(), fnOpenLocked, outHandle ); // 바로 열리는 것은 받은 연결뿐이다
+            return _table.allocate( fnOpenLocked, outHandle );
         }
 
         /** @brief I/O 스레드를 모두 합류한 뒤 다시 initialize 할 수 있게 공통 칸을 비웁니다(`shutdown` 의 끝). */

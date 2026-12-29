@@ -626,7 +626,7 @@ namespace sw
         vector<RHIBufferCopyRegion>                   _listMaterialRegionScratch;
         vector<ResolvedGroup>                         _listResolvedGroupScratch;
         /// @brief 마지막으로 올린 머티리얼 그룹 목록입니다(공유 참조). 이번 스냅샷의 목록과 같은 객체면 올릴 것이 없다. GPU 버퍼를 놓으면 비운다.
-        shared_ptr<const vector<GPUMaterialGroup>> _pUploadedMaterialGroups;
+        shared_ptr<const vector<GPUMaterialGroup>> _pListUploadedMaterialGroup;
         vector<RHIDrawIndexedIndirectCommand>      _listScratchIndirectCommand;
         vector<GPUBatchInfo>                       _listScratchBatchInfo;
         vector<uint32>                             _listCompactSegmentCount; ///< 배치마다 압축 구간 머리면 배치 수, 아니면 0(배치 표와 함께 정한다)

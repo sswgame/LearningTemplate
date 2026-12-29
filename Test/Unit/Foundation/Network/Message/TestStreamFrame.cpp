@@ -110,10 +110,10 @@ SW_TEST_CASE( StreamFrameTest, OversizeLengthIsRejectedBeforeTheBodyArrives )
 
 SW_TEST_CASE( StreamFrameTest, UnknownTypeFlagOrShortLengthIsMalformed )
 {
-    const uint8 unknownTypes[6] = { 0x02, 0x00, 0x00, 0x00, 0x7F, 0x00 };
+    const uint8 arrUnknownType[6] = { 0x02, 0x00, 0x00, 0x00, 0x7F, 0x00 };
     const uint8 arrUnknownFlag[6] = { 0x02, 0x00, 0x00, 0x00, 0x00, 0x80 };
     const uint8 arrShort[6]       = { 0x01, 0x00, 0x00, 0x00, 0x00, 0x00 }; // 종류 · 깃발도 못 담는 길이
-    for ( const uint8* pWire : { unknownTypes, arrUnknownFlag, arrShort } )
+    for ( const uint8* pWire : { arrUnknownType, arrUnknownFlag, arrShort } )
     {
         StreamFrameDecoder decoder( 1024 );
         decoder.append( pWire, 6 );

@@ -222,9 +222,9 @@ class NameTable:
         엮어 겹친 이름(`YawUtil` · `YawUtil::fromWorld`)도 전체를 엮은 것과 같은 것을 고른다. 첫 글자가 덩어리 글자가 아닌 이름(첫 덩어리 None)은 늘 엮는다.
         """
         set_run = set(WORD_RUN.findall(code))
-        hit_set = self.banned_names.keys() & set_run
-        hit_set |= {name for run, name in self.joined_banned_names if run is None or run in set_run}
-        list_candidate = tuple(name for name in self.banned_names if name in hit_set) if hit_set else ()
+        set_hit = self.banned_names.keys() & set_run
+        set_hit |= {name for run, name in self.joined_banned_names if run is None or run in set_run}
+        list_candidate = tuple(name for name in self.banned_names if name in set_hit) if set_hit else ()
         return [match.group(1) for match in _compile_banned_names(list_candidate).finditer(code)] if list_candidate else []
 
     def find_phrase(self, name: str) -> str | None:
@@ -473,6 +473,8 @@ class NameTable:
                     if shape.match(name):
                         record(key, name, hint)
         for key, name in dict.fromkeys(collect_container_declarations(code)):
+            if path.endswith((".hlsl", ".hlsli")) and name.startswith(("_", "g_")):
+                continue   # 구조체 필드 · 전역은 C++ 가 이름으로 묶는다(NamingCpp "String-bound names")
             if key == "outb" or (CONTAINER_PREFIXED.match(name) is None and self.is_plural_name(name)):
                 record(key, name, CONTAINER_HINT[key])
         return list_row
@@ -483,7 +485,11 @@ class NameTable:
         if not words or words[-1] == "bytes":
             return False
         list_noun = [words[-1]] + [words[index - 1] for index, word in enumerate(words) if index and word in LINK_WORDS][:1]
-        return (len(words) > 1 and words[-1] in CONTAINER_TAIL) or any(noun in self.irregular_plurals or (noun not in self.known and self.find_singular(noun) != noun) for noun in list_noun)
+        return (len(words) > 1 and words[-1] in CONTAINER_TAIL) or any(self._is_plural_word(noun) for noun in list_noun)
+
+    def _is_plural_word(self, word: str) -> bool:
+        """@p word 를 단수로 되돌린 낱말이 표에 있는가 — 복수 꼴 자체가 표에 있어도(`names` · `keys`) 복수다."""
+        return word in self.irregular_plurals or any(word.endswith(plural) and (word[:-len(plural)] + singular in self.known or word[:-len(plural)] + singular in self.scoped) for plural, singular in PLURAL_ENDINGS)
 
     def classify_acronyms(self, path: str, code: str) -> list[Row]:
         """약어를 첫 글자만 대문자로 쓴 이름 — 파일 · 폴더 이름과 C++ 식별자."""
@@ -889,11 +895,13 @@ class NamingWordsRule(LintRule):
         prefix_code = strip_comments_and_strings(
             "struct A { vector<int32> _listItem; vector<int32> _items; mutable vector<int32> _tags SW_GUARDED_BY( _mutex ); float32 _arrCorner[4]; float32 _corners[4]; EnumArray<int32, B> _arrSlot; vector<uint8> _payloadBytes; };"
             "void f( bool& outbChanged, bool& bOutChanged, vector<int32>& outListItem, vector<int32>& outItems, vector<int32>& outList, const unordered_map<int32, vector<pair<int32, int32>>>& rowMap, int32 mapSize );"
-            "constexpr bool kbShipping = true; constexpr int32 kNumShards = 4; uint32 numberOfTries = 0; constexpr int32 kRanges[] = { 1 }; unordered_set<int32> itemsByID; string uniqueName; vector<int32> path; int32 items = 0;")
-        prefix_table = dict(table, _words={"a": ["item", "tag", "corner", "range", "row", "path", "by", "id", "changed", "slot"], "b": []})
+            "constexpr bool kbShipping = true; constexpr int32 kNumShards = 4; uint32 numberOfTries = 0; constexpr int32 kRanges[] = { 1 }; unordered_set<int32> itemsByID; string uniqueName; vector<int32> path; int32 items = 0;"
+            "const utf8* kNames[] = { a }; utf8 _items[4]; void g( Row ( &outRows )[3], Row ( &outArrRow )[3] ); vector<uint8> itemList; const expected<vector<Row>> rows = 0; shared_ptr<const vector<Row>> _pListRow;")
+        prefix_table = dict(table, _words={"a": ["item", "tag", "corner", "range", "row", "path", "by", "id", "changed", "slot", "name", "names"], "b": []})
         prefix_found = {(row.key, row.name) for row in NameTable(prefix_table).classify_prefixes("a.h", prefix_code, collect_declarations(prefix_code))}
         assert prefix_found == {("list", "_items"), ("list", "_tags"), ("arr", "_corners"), ("list", "outItems"), ("map", "rowMap"),
-                                ("kb", "kbShipping"), ("num", "kNumShards"), ("arr", "kRanges"), ("unique", "itemsByID")}, prefix_found   # 음성: 접두어 + 단수 · 접두어 없는 단수 · 컨테이너 자체 이름 · 바이트 버퍼 · 스칼라
+                                ("kb", "kbShipping"), ("num", "kNumShards"), ("arr", "kRanges"), ("unique", "itemsByID"),
+                                ("arr", "kNames"), ("arr", "outRows"), ("list", "itemList"), ("list", "rows")}, prefix_found   # 음성: 접두어 + 단수 · 접두어 없는 단수 · 컨테이너 자체 이름 · 바이트 버퍼 · 스칼라
         plural_table = {"_words": {"a": ["item", "entry", "child", "box", "leaf", "status"], "b": []}, "_keep": {}, "_scopedWords": {"lane": {"paths": ["Source/Game"], "hint": "h"}},
                         "_irregularPlurals": {"children": "child"}}
         found = find_word_problems([("member", "_items", "Source/a.h"), ("member", "_entries", "Source/a.h"), ("member", "_children", "Source/a.h"), ("member", "_boxes", "Source/a.h"),

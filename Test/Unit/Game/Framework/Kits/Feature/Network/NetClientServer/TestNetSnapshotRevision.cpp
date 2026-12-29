@@ -509,8 +509,8 @@ SW_TEST_CASE( NetSnapshotRevisionTest, PartialBaselinelessSnapshotKeepsWhatTheCl
     const NetDeltaSource source{ listWorld, listRelevant, listOrder, heavyOwnerState, 6, 0 };
     NetSnapshotBody      partial;
     NetSentSnapshot      firstRecord;
-    vector<uint8>        currentList;
-    NetSnapshot::writeDelta( source, nullptr, 133, partial, firstRecord, currentList );
+    vector<uint8>        currentBytes;
+    NetSnapshot::writeDelta( source, nullptr, 133, partial, firstRecord, currentBytes );
     SW_REQUIRE_EQUAL( size_t{ 1 }, firstRecord._listNetObject.size() );
     SW_EXPECT_FALSE( partial._bHasBaseline );
     SW_EXPECT_FALSE( partial._bComplete ); // 1 · 3 을 싣지 못했다
@@ -539,7 +539,7 @@ SW_TEST_CASE( NetSnapshotRevisionTest, PartialBaselinelessSnapshotKeepsWhatTheCl
     const NetDeltaSource nextSource{ listWorld, listRelevant, listOrder, lightOwnerState, 7, 0 };
     NetSnapshotBody      rest;
     NetSentSnapshot      secondRecord;
-    NetSnapshot::writeDelta( nextSource, &firstRecord, 1000, rest, secondRecord, currentList );
+    NetSnapshot::writeDelta( nextSource, &firstRecord, 1000, rest, secondRecord, currentBytes );
     SW_EXPECT_TRUE( rest._bHasBaseline );
     SW_EXPECT_TRUE( rest._bComplete );
     NetSnapshot second;

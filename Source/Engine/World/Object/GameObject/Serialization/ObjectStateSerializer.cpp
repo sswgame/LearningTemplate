@@ -279,7 +279,7 @@ namespace sw
              * @brief 오브젝트 상태를 읽고 쓰는 문맥입니다. 컴포넌트 핸들 처리기(텍스트 · 바이너리)는 여기서 한 번만 등록합니다.
              * @details 읽기는 두 형태(런타임 id · 키)를 읽는 처리기이고, 쓰기는 @p componentTextWriter · @p componentBinaryWriter 입니다. 읽기 경로는 런타임 글
              *          (`ReferenceWriter::writeRuntimeComponentText`)과 빈 바이너리 쓰기를, 쓰기 경로는 `GameObjectWriteContext` 가 저장 형태를 고르는 쓰기를 넘깁니다.
-             * @param pOutKeyTexts 읽은 키 글을 해시와 함께 모을 표입니다(`readComponentHandleText` · `readComponentHandleBinary`). 쓰기 경로는 읽지 않으므로 nullptr 입니다.
+             * @param pOutMapKeyText 읽은 키 글을 해시와 함께 모을 표입니다(`readComponentHandleText` · `readComponentHandleBinary`). 쓰기 경로는 읽지 않으므로 nullptr 입니다.
              * @param sourceName 읽는 상태가 온 파일입니다(`keepMissingComponent`). 문맥보다 오래 살아야 합니다.
              */
             static SerializeContext makeGameObjectContext( GameObject* pGameObject, SerializePurpose purpose, const SerializeContext::TextWriteFunction& componentTextWriter,
@@ -396,7 +396,7 @@ namespace sw
             /**
              * @brief 컴포넌트 핸들 텍스트(`오브젝트:컴포넌트`)를 읽습니다. 컴포넌트 자리가 숫자면 런타임 id 이고, 아니면 파일 형태의 키(`타입#n`)라서 해시로 둡니다.
              * @details 두 형태는 쓴 쪽이 정한다(`ReferenceWriter::writesFileForm`). 읽은 값은 배치가 끝날 때 이 실행의 컴포넌트로 바뀝니다(`ObjectStateBatch::finish`).
-             *          키 글은 @p pOutKeyTexts 에 해시와 함께 남긴다. 핸들은 해시만 들어, 대상이 모르는 타입(`MissingComponent`)이라 풀지 못한 참조를
+             *          키 글은 @p pOutMapKeyText 에 해시와 함께 남긴다. 핸들은 해시만 들어, 대상이 모르는 타입(`MissingComponent`)이라 풀지 못한 참조를
              *          다시 글로 저장하려면 원래 글이 있어야 한다(유니티 Missing Script 처럼 참조 글을 그대로 되쓴다).
              */
             [[nodiscard]] static bool readComponentHandleText( void* pPointer, string_view text, ObjectStateBatch::ComponentKeyTextMap* pOutMapKeyText )
@@ -424,7 +424,7 @@ namespace sw
 
             /**
              * @brief 컴포넌트 핸들 바이너리(`ReferenceWriter::writeComponentBinary` 의 짝)를 읽습니다. 핸들 16 바이트이고, 컴포넌트 자리가 키 해시면 키의 지역 id 8 바이트가 뒤따릅니다.
-             * @details 키 글은 @p pOutKeyTexts 에 남긴다(글 읽기와 같은 몫). 해시만 실으면 다른 실행에서 읽어 풀지 못한 참조를 글로 저장할 때 `#<16진>` 을 되살릴 길이 없다.
+             * @details 키 글은 @p pOutMapKeyText 에 남긴다(글 읽기와 같은 몫). 해시만 실으면 다른 실행에서 읽어 풀지 못한 참조를 글로 저장할 때 `#<16진>` 을 되살릴 길이 없다.
              */
             [[nodiscard]] static bool readComponentHandleBinary( void* pPointer, const uint8* pData, size_t size, size_t& offset, ObjectStateBatch::ComponentKeyTextMap* pOutMapKeyText )
             {

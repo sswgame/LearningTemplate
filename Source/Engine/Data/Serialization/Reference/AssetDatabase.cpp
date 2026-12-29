@@ -181,9 +181,9 @@ namespace sw
                     const string& assetID = file._assetID;
                     if ( isRootRedirectTable( assetID ) )
                     {
-                        const expected<vector<AssetIdentityRedirect>> rows = AssetRedirect::parseIdentityRows( file._text, assetID );
-                        if ( rows.has_value() )
-                            _listRedirect.insert( _listRedirect.end(), rows->begin(), rows->end() );
+                        const expected<vector<AssetIdentityRedirect>> listRow = AssetRedirect::parseIdentityRows( file._text, assetID );
+                        if ( listRow.has_value() )
+                            _listRedirect.insert( _listRedirect.end(), listRow->begin(), listRow->end() );
                         else
                             _outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueType::InvalidRedirect, assetID, {} } );
                     }

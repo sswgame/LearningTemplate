@@ -26,8 +26,8 @@ static const float kFxaaSubpix           = 0.75f;
 static const float kFxaaEdgeThreshold    = 0.166f;
 static const float kFxaaEdgeThresholdMin = 0.0833f;
 // FXAA_QUALITY__PRESET 12 의 걸음(FXAA_QUALITY__P0 .. P4).
-static const uint  kFxaaSearchStepCount                   = 5u;
-static const float kFxaaSearchSteps[kFxaaSearchStepCount] = { 1.0f, 1.5f, 2.0f, 4.0f, 12.0f };
+static const uint  kFxaaSearchStepCount                     = 5u;
+static const float kArrFxaaSearchStep[kFxaaSearchStepCount] = { 1.0f, 1.5f, 2.0f, 4.0f, 12.0f };
 
 static float Fxaa::computeLuma( float3 rgb, float hdrExposure )
 {
@@ -111,8 +111,8 @@ static float3 Fxaa::apply( float2 uv, float2 sourceTexel, float3 center, float h
         const float2 posB         = uv + ( bHorzSpan ? float2( 0.0f, lengthSign * 0.5f ) : float2( lengthSign * 0.5f, 0.0f ) );
 
         const float gradientScaled = gradient * 0.25f;
-        float2      posN           = posB - offNP * kFxaaSearchSteps[0];
-        float2      posP           = posB + offNP * kFxaaSearchSteps[0];
+        float2      posN           = posB - offNP * kArrFxaaSearchStep[0];
+        float2      posP           = posB + offNP * kArrFxaaSearchStep[0];
         float       lumaEndN       = Fxaa::sampleLuma( posN, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
         float       lumaEndP       = Fxaa::sampleLuma( posP, sourceTexel, hdrExposure, bLensSource ) - lumaPairMean;
         bool        bDoneN         = abs( lumaEndN ) >= gradientScaled;
@@ -122,8 +122,8 @@ static float3 Fxaa::apply( float2 uv, float2 sourceTexel, float3 center, float h
         {
             if ( bDoneN && bDoneP )
                 break;
-            posN -= bDoneN ? float2( 0.0f, 0.0f ) : offNP * kFxaaSearchSteps[step];
-            posP += bDoneP ? float2( 0.0f, 0.0f ) : offNP * kFxaaSearchSteps[step];
+            posN -= bDoneN ? float2( 0.0f, 0.0f ) : offNP * kArrFxaaSearchStep[step];
+            posP += bDoneP ? float2( 0.0f, 0.0f ) : offNP * kArrFxaaSearchStep[step];
             if ( step + 1u == kFxaaSearchStepCount )
                 break;
             if ( bDoneN == false )

@@ -597,10 +597,10 @@ namespace sw
         {
             // 상수 배열이라 정적 초기화에서 할당하지 않는다(vector 였을 때 bugprone-throwing-static-initialization 이 걸렸다).
             // VkInstanceCreateInfo::ppEnabledLayerNames 는 const char* const* 라 배열이 그대로 맞는다(Vulkan 명세 VkInstanceCreateInfo).
-            static constexpr const utf8* kValidationLayers[] = {
+            static constexpr const utf8* kArrValidationLayer[] = {
                 "VK_LAYER_KHRONOS_validation" };
 
-            static constexpr const utf8* kDeviceExtensions[] = {
+            static constexpr const utf8* kArrDeviceExtension[] = {
                 VK_KHR_SWAPCHAIN_EXTENSION_NAME };
 
             static constexpr int32        kAddressHexDigits = 16;
