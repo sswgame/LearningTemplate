@@ -923,8 +923,6 @@
 		<entry source="Vertical field of view in degrees. Larger values show more of the scene and stretch the edges."
 		       text="세로 시야각(도)입니다. 값이 클수록 장면이 넓게 보이고 가장자리가 늘어나 보입니다." />
 		<entry source="View Distance" text="시야 거리" />
-		<entry source="Viewport gizmo editing needs the preview scene (EditorMultiWorld)."
-		       text="뷰포트 기즈모 편집은 미리보기 씬(EditorMultiWorld)이 필요합니다." />
 		<entry source="Voice Volume" text="음성 음량" />
 		<entry source="Volumetric fog is off in the fog settings, so plain fog is drawn. Turn on Volumetric in the Fog component."
 		       text="안개 설정에서 볼륨 안개가 꺼져 평범한 안개를 그립니다. Fog 컴포넌트에서 Volumetric 을 켜세요." />

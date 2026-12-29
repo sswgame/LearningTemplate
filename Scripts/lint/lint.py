@@ -98,7 +98,7 @@ def run_clang_format_batch(files: Sequence[Path | str],
         command.extend(batch)
         return run_process(command, cwd=project_root, capture=False).return_code
 
-    # clang-format 은 자식 프로세스라 코어 수를 넘겨 띄우면 서로 경합한다 (Parallel 의 프로세스 정책).
+    # clang-format 은 자식 프로세스라 코어 수를 넘겨 띄우면 서로 경합한다.
     return run_until_non_zero(_run_single_batch, batches)
 
 

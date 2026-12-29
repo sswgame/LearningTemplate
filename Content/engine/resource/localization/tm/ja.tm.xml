@@ -913,8 +913,6 @@
 		<entry source="Velocity" text="速度" />
 		<entry source="Vertical Sync" text="垂直同期" />
 		<entry source="View Distance" text="描画距離" />
-		<entry source="Viewport gizmo editing needs the preview scene (EditorMultiWorld)."
-		       text="ビューポートギズモ編集にはプレビューシーン(EditorMultiWorld)が必要です。" />
 		<entry source="Voice Volume" text="ボイスの音量" />
 		<entry source="Volumetric fog is off in the fog settings, so plain fog is drawn. Turn on Volumetric in the Fog component."
 		       text="フォグ設定でボリュメトリックフォグがオフのため、通常のフォグを描画します。Fog コンポーネントで Volumetric をオンにしてください。" />

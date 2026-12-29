@@ -567,7 +567,7 @@ def _compile_banned_names(list_name: tuple[str, ...]) -> re.Pattern:
 # - lookup: 끝 단어가 `For` · `Of` 인 함수는 조회 동사(`_lookupWords`: get · find · compute …)로 시작해야 한다(`materialGroupFor` 는 "찾거나 만든다" 를 숨겼다).
 # - component — `…Component` 를 이어받은 형식(정의의 첫 기반 이름이 `Component` 로 끝난다)은 이름도 `Component` 로 끝나고, 컴포넌트가 아닌 형식은 `Component` 로
 #   끝나지 않는다(언리얼 `U…Component` · 유니티 `Component` 파생 관례 — docs/agents/NamingCpp.md "컴포넌트 이름"). 둘을 함께 보면 "끝이 Component 인 기반 = 컴포넌트" 가
-#   귀납으로 성립해 파일 하나만 보고 판정한다. 접미가 빠진 컴포넌트(옛 말 따라가기 AI 조종자)가 있었다(TypeNamingAudit 2026-11-21). `Component` 로 시작하는 이름(`ComponentHandle`)은 해당 없음.
+#   귀납으로 성립해 파일 하나만 보고 판정한다. 접미가 빠진 컴포넌트(옛 말 따라가기 AI 조종자)가 있었다(2026-11-21 점검). `Component` 로 시작하는 이름(`ComponentHandle`)은 해당 없음.
 # - suffix — 형식 끝말의 모양(`_suffixRules`): 기반 끝말이 이름을 정하거나(`baseNeedsName` — Subsystem), 이름 끝말이 기반을 정하거나(`nameNeedsBase` — System),
 #   멤버 짝이 있어야 하거나(`members` — Codec 은 write/read · encode/decode), 템플릿 · 코드 상수 표에 쓰지 않거나(`notTemplate` · `notConstantTable` — Def 는 Desc),
 #   같은 헤더의 주인 형식 옆에 두지 않는다(`notBesideOwner` — `TUtil` 은 `T` 의 멤버), 비복사 + 소멸자 해제 형식이면 접두가 정해지거나(`raiiPrefix` — `…Scope` 는 `Scoped…`),

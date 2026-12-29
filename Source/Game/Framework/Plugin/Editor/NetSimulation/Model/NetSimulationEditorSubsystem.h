@@ -91,7 +91,7 @@ namespace sw::editor
         /**
          * @class PreviewSceneSource
          * @brief 월드마다 미리보기 씬 하나를 만들어 빌려 주고, 돌려받으면 내립니다. 씬 키로 렌더 뷰를 찾게 합니다.
-         * @details 미리보기 씬은 활성 씬과 따로 렌더된다(씬마다 렌더러 — `EditorMultiWorld` 단계 2). 정책은 틱 없음(하니스가 매니저를 직접 틱한다) · 물리 켬 ·
+         * @details 미리보기 씬은 활성 씬과 따로 렌더된다(씬마다 렌더러). 정책은 틱 없음(하니스가 매니저를 직접 틱한다) · 물리 켬 ·
          *          오디오 끔(오디오 엔진이 하나라 월드끼리 덮어쓴다) · 플레이 없음(하니스가 `beginPlay` 를 부른다)이다.
          */
         class PreviewSceneSource final : public INetSimulationSceneSource

@@ -288,8 +288,6 @@
 		<entry source="Undo pose" text="ポーズを元に戻す" />
 		<entry source="Unsupported" text="非対応" />
 		<entry source="Up" text="上へ" />
-		<entry source="Viewport gizmo editing needs the preview scene (EditorMultiWorld)."
-		       text="ビューポートギズモ編集にはプレビューシーン(EditorMultiWorld)が必要です。" />
 		<entry source="Warp end (s)" text="ワープ終了(秒)" />
 		<entry source="Wearing {wearing, select, none {no slot items} other {the selection}} on base preset ''{basePresetID}'' (assembled {appearance} times)"
 		       text="基準プリセット ''{basePresetID}'' に {wearing, select, none {スロットアイテムなし} other {選択中のもの}} を装着(組み立て {appearance} 回)" />

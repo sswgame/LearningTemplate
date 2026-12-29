@@ -280,8 +280,6 @@
 		<entry source="Undo pose" text="포즈 실행 취소" />
 		<entry source="Unsupported" text="받지 않음" />
 		<entry source="Up" text="위로" />
-		<entry source="Viewport gizmo editing needs the preview scene (EditorMultiWorld)."
-		       text="뷰포트 기즈모 편집은 미리보기 씬(EditorMultiWorld)이 필요합니다." />
 		<entry source="Warp end (s)" text="워프 끝(초)" />
 		<entry source="Wearing {wearing, select, none {no slot items} other {the selection}} on base preset ''{basePresetID}'' (assembled {appearance} times)"
 		       text="기준 프리셋 ''{basePresetID}'' 위에 {wearing, select, none {칸 아이템 없음} other {선택한 것}} 착용(조립 {appearance}번)" />

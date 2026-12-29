@@ -83,7 +83,7 @@ namespace sw::editor
 
         /**
          * @brief 머티리얼 프로퍼티 하나를 타입에 맞는 위젯으로 그립니다. 바뀌었으면 true 입니다.
-         * @details 경우마다 짧은 `switch` 디스패처라 나누지 않습니다(`LongFunctions` 의 유지 기준). 전용 위젯을 적지 않은 타입은 값 글 칸으로 보입니다.
+         * @details 경우마다 짧은 `switch` 디스패처라 나누지 않습니다. 전용 위젯을 적지 않은 타입은 값 글 칸으로 보입니다.
          */
         static bool drawTypedProperty( MaterialProperty& prop )
         {

@@ -63,8 +63,8 @@ namespace sw
         /**
          * @struct FramePacing
          * @brief 측정 창의 프레임 페이싱 — 중앙 간격과 그 1.5 배 · 2.5 배를 넘은 프레임 수입니다.
-         * @details VSync 를 켜면 중앙 간격이 곧 화면 주기다. 1.5 배를 넘은 프레임은 주기를 하나 이상, 2.5 배는 둘 이상 놓쳤다(Candidates-graphics
-         *          VulkanVsyncFrameMiss). 고정 문턱(`kArrHitchThresholdMicro`, 60 Hz 기준)은 165 Hz 에서 주기 둘을 놓쳐도 세지 않는다 — 주사율을
+         * @details VSync 를 켜면 중앙 간격이 곧 화면 주기다. 1.5 배를 넘은 프레임은 주기를 하나 이상, 2.5 배는 둘 이상 놓쳤다.
+         *          고정 문턱(`kArrHitchThresholdMicro`, 60 Hz 기준)은 165 Hz 에서 주기 둘을 놓쳐도 세지 않는다 — 주사율을
          *          묻지 않고 측정에서 주기를 얻는다. VSync 를 끄면 중앙 간격은 프레임 비용이고 이 수는 그 대비 튐이다.
          */
         struct FramePacing

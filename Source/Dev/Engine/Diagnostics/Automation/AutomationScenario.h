@@ -231,8 +231,7 @@ namespace sw
     /**
      * @struct AutomationTestParams
      * @brief 시나리오 파일이 실행기 · 테스트에게 하는 선언 묶음입니다. 단계 형식(시작 조건 · 시간 · 단계)과 달리 시나리오를 돌리는 쪽만 읽습니다.
-     * @details Scratch · Launch · Load · editor · requireForeground · needsModule 이 여기 든다. 이 묶음이 테스트 Automation 폴더로 가는 경계다 — 형식(`AutomationScenario`)은
-     *          이 구조를 통째로 들고만 있으므로 폴더를 가를 때 이 구조만 옮기면 된다(`AutomationSplit` 3절).
+     * @details Scratch · Launch · Load · editor · requireForeground · needsModule 이 여기 든다. 단계 형식(`AutomationScenario`)은 이 구조를 통째로 들고만 있다.
      */
     struct SW_DEV_ENGINE_API AutomationTestParams
     {
