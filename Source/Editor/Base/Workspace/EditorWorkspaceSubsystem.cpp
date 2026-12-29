@@ -11,10 +11,13 @@
 
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
+#include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
+#include "Editor/Base/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
@@ -580,4 +583,13 @@ namespace sw::editor
         marker.append( kEditorName );
         return title.find( string_view{ marker } ) != string_view::npos;
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorWorkspaceSubsystem, []( SubsystemCollection& scope )
+    {
+        // 도구 기본값은 셸이 서브시스템보다 먼저 이 범위에 건다 — 아직 활성 범위가 아니라 `editor::EditorSubsystem::getSubsystem` 으로는 찾지 못한다.
+        EditorSelectionSubsystem&   selection   = EditorSubsystemRegistration::getOrCreate<EditorSelectionSubsystem>( scope );
+        EditorWorkspaceSubsystem&   workspace   = scope.emplaceSubsystem<EditorWorkspaceSubsystem>( selection, EditorUndoHistorySubsystem::makeConfiguredLimit( scope.get<EditorToolDefaults>() ) );
+        [[maybe_unused]] const bool bStackBound = scope.exposeMember( workspace, workspace.getSceneDocument().getStack() ); // `findSubsystem<CommandStack>()` 이 찾는다 — 주인과 함께 지워진다
+        SW_ASSERT( bStackBound );
+    } );
 } // namespace sw::editor

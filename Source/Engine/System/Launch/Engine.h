@@ -56,7 +56,7 @@ namespace sw
     class IEngineUI;
     namespace engine
     {
-        class EngineRegistrationList;
+        struct EngineRegistrationList;
     } // namespace engine
     enum class GameStepFlow : uint8; // Core/Time/FrameClock.h
 

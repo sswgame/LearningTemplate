@@ -10,6 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Subsystem/Subsystem.h"
 
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
+
 namespace sw
 {
     struct AutomationImage;
@@ -39,13 +41,12 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "OverdrawMeasure", MemoryTag::RenderCPU );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
 
         OverdrawMeasureSubsystem();
         ~OverdrawMeasureSubsystem() override                                   = default;
         OverdrawMeasureSubsystem( const OverdrawMeasureSubsystem& )            = delete;
         OverdrawMeasureSubsystem& operator=( const OverdrawMeasureSubsystem& ) = delete;
-
-        SubsystemHostMask getSubsystemHost() const override;
 
         /** @brief 다음 프레임의 화면을 맡깁니다. 파일을 맡기지 못하면 false 입니다. */
         [[nodiscard]] bool request( uint32 threshold );

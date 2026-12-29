@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Shell/Backend/Model/EditorDrawReleaseQueue.h"
 
@@ -317,4 +318,6 @@ namespace sw::editor
         view._renderTarget   = pTexture->getHandle();
         view._pTextureID     = registerUITexture( view._renderTarget, pTexture->getRenderTargetColorSpace() );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorRenderViewSubsystem );
 } // namespace sw::editor

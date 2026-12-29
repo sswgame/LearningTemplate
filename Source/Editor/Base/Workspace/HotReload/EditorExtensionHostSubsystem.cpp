@@ -4,85 +4,79 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
+
 namespace sw::editor
 {
+    namespace
+    {
+        struct EditorExtensionHostSubsystemInternal
+        {
+            using SubsystemRegistry = NamedEntryRegistry<EditorSubsystemRegistration>;
+
+            /** @brief 모듈 @p moduleName 이 지금 올려 둔 줄입니다(등록 순서). 모듈이 내려갔으면 빕니다. */
+            static vector<const EditorSubsystemRegistration*> collectRegistrations( string_view moduleName )
+            {
+                vector<const EditorSubsystemRegistration*> listRegistration;
+                for ( uint32 index = 0; index < SubsystemRegistry::getCount(); ++index )
+                {
+                    const EditorSubsystemRegistration& registration = SubsystemRegistry::getAt( index );
+                    if ( moduleName == registration._pModuleName )
+                        listRegistration.push_back( &registration );
+                }
+                return listRegistration;
+            }
+        };
+    } // namespace
+
     EditorExtensionHostSubsystem::EditorExtensionHostSubsystem( SubsystemCollection& scope )
         : _scope{ scope }
-        , _listEntry{}
+        , _listMounted{}
         , _syncedGeneration{ 0 }
     {
     }
 
-    EditorExtensionHostSubsystem::~EditorExtensionHostSubsystem()
+    EditorExtensionHostSubsystem::~EditorExtensionHostSubsystem() = default;
+
+    void EditorExtensionHostSubsystem::shutdownSubsystem()
     {
-        releaseAll();
+        _listMounted.clear();
+        _syncedGeneration = 0; // 다음 sync 가 다시 만든다
     }
 
     void EditorExtensionHostSubsystem::syncWithRegistry()
     {
-        using SubsystemRegistry                     = NamedEntryRegistry<EditorSubsystemRegistration>;
-        const EditorExtensionRegistrationList& list = SubsystemRegistry::getList();
-        if ( list.getGeneration() == _syncedGeneration )
+        using Internal          = EditorExtensionHostSubsystemInternal;
+        using SubsystemRegistry = Internal::SubsystemRegistry;
+        const uint32 generation = SubsystemRegistry::getList().getGeneration();
+        if ( generation == _syncedGeneration )
             return;
-        _syncedGeneration = list.getGeneration();
+        _syncedGeneration = generation;
 
-        // 1) 등록 목록에서 사라진 항목의 인스턴스를 종료한다(모듈을 내리기 전 — 줄이 빠진 그 자리에서 불린다)
-        vector<Entry> listGone = VectorUtil::extractIf( _listEntry, []( const Entry& entry )
-        { return SubsystemRegistry::find( entry._pRegistration->_pID ) != entry._pRegistration; } );
-        releaseBackToFront( listGone );
-        // 2) 새 줄은 만들어 초기화한 뒤 범위에 건다(등록 순서대로 — 내릴 때는 역순)
+        // 1) 줄이 바뀌거나 사라진 모듈의 범위를 매단 역순으로 걷는다(모듈을 내리기 전 — 줄이 빠진 그 자리에서 불린다)
+        for ( size_t index = _listMounted.size(); index-- > 0; )
+        {
+            if ( Internal::collectRegistrations( _listMounted[index]._name ) == _listMounted[index]._listRegistration )
+                continue;
+            _scope.unmountChildScope( _listMounted[index]._name );
+            VectorUtil::removeAt( _listMounted, index );
+        }
+        // 2) 새 모듈은 범위를 매달아 초기화한다. 에디터 모듈의 줄은 셸이 에디터 범위에 바로 넣었다(`ImGuiEditor::initializeEditorScope`).
         for ( uint32 index = 0; index < SubsystemRegistry::getCount(); ++index )
         {
-            const EditorSubsystemRegistration& registration = SubsystemRegistry::getAt( index );
-            if ( VectorUtil::containsBy<&Entry::_pRegistration>( _listEntry, &registration ) )
+            const string_view moduleName{ SubsystemRegistry::getAt( index )._pModuleName };
+            if ( moduleName == string_view{ SW_GAME_AUTO_REGISTER_MODULE } || VectorUtil::containsBy<&MountedModule::_name>( _listMounted, moduleName ) )
                 continue;
-
-            unique_ptr<EditorSubsystem> pSubsystem = registration._pCreate();
-            if ( pSubsystem == nullptr )
+            _listMounted.push_back( MountedModule{ string{ moduleName }, Internal::collectRegistrations( moduleName ) } );
+            SubsystemCollection& moduleScope = _scope.mountChildScope( moduleName );
+            EditorSubsystemRegistration::addModuleSubsystems( moduleScope, moduleName );
+            if ( moduleScope.initializeAll( EngineSubsystemHost::kClient ) )
                 continue;
-            if ( SubsystemCollection::initializeUnderMemoryTag( *pSubsystem ) == SubsystemInitResult::Failed )
-            {
-                SW_LOG_ERROR_ID( "EditorExtensionHostSubsystem.ExtensionEditorSubsystemFailed", "Extension editor subsystem '%#' failed to initialize", registration._pID );
-                continue;
-            }
-            if ( registration._pRegister( _scope, *pSubsystem ) == false )
-            {
-                SW_LOG_ERROR_ID( "EditorExtensionHostSubsystem.ExtensionEditorSubsystemAlready", "Extension editor subsystem '%#' is already bound in the editor scope - two modules contribute one type", registration._pID );
-                pSubsystem->shutdownSubsystem();
-                continue;
-            }
-            _listEntry.push_back( Entry{ &registration, std::move( pSubsystem ) } );
+            SW_LOG_ERROR_ID( "EditorExtensionHostSubsystem.ExtensionEditorSubsystemFailed", "Editor subsystems of extension module '%#' did not all initialize: %#", moduleName, moduleScope.getError() );
+            _scope.unmountChildScope( moduleName );
         }
     }
 
-    void EditorExtensionHostSubsystem::releaseAll()
-    {
-        vector<Entry> listTaken = std::move( _listEntry );
-        _listEntry.clear();
-        releaseBackToFront( listTaken );
-        _syncedGeneration = 0; // 다음 sync 가 다시 만든다
-    }
-
-    void EditorExtensionHostSubsystem::resetToFreshEditor()
-    {
-        for ( size_t index = _listEntry.size(); index-- > 0; )
-        {
-            _listEntry[index]._pSubsystem->resetToFreshEditor();
-        }
-    }
-
-    void EditorExtensionHostSubsystem::releaseBackToFront( vector<Entry>& listEntry )
-    {
-        while ( listEntry.empty() == false )
-        {
-            const Entry& entry = listEntry.back();
-            // 범위에서 먼저 풀어 종료 중인 서브시스템을 아무도 찾지 못하게 한다. 등록 항목의 함수는 아직 올라와 있는 모듈 안에 있다(언로드 직전에 부른다).
-            entry._pRegistration->_pUnregister( _scope );
-            entry._pSubsystem->shutdownSubsystem();
-            listEntry.pop_back();
-        }
-    }
-
-    // 이 종류의 등록 목록 — EditorModule 이미지에 하나(확장 DLL 의 등록자도 내보낸 이 함수로 오른다).
-    SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorSubsystemRegistration )
+    SW_EDITOR_SUBSYSTEM( EditorExtensionHostSubsystem, []( SubsystemCollection& scope )
+    { (void)scope.emplaceSubsystem<EditorExtensionHostSubsystem>( scope ); } );
 } // namespace sw::editor

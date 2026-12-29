@@ -5,6 +5,7 @@
 #include "Core/Log/Logger.h"
 
 #include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -76,11 +77,12 @@ namespace sw::editor
 
     SubsystemInitResult EditorUndoHistorySubsystem::initializeSubsystem()
     {
+        _pStack = &editor::EditorSubsystem::getSubsystem<CommandStack>(); // 작업 공간이 드러낸 씬 문서 스택
         // 선택 조회(②): 에디터 범위만 세우는 테스트 · 도구에는 씬 관리자 · 맡김 칸이 없다 — 그때는 비운 채로 시작한다.
         SceneSubsystem* const pSceneManager = editor::EditorSubsystem::findSubsystem<SceneSubsystem>();
         if ( pSceneManager == nullptr )
             return SubsystemInitResult::Succeeded;
-        _sceneInvalidatedSubscription = pSceneManager->onGameObjectsInvalidated().add( SW_DELEGATE_METHOD( Delegate<void()>, &CommandStack::clear, &_stack ) );
+        _sceneInvalidatedSubscription = pSceneManager->onGameObjectsInvalidated().add( SW_DELEGATE_METHOD( Delegate<void()>, &CommandStack::clear, _pStack ) );
 
         IModuleStateTable* const pStore = editor::EditorSubsystem::findSubsystem<IModuleStateTable>();
         vector<uint8>            bytes;
@@ -91,10 +93,10 @@ namespace sw::editor
         archive >> sceneGeneration;
         if ( archive.isOk() == false || sceneGeneration != pSceneManager->getSceneGeneration() )
             return SubsystemInitResult::Succeeded; // 다른 씬의 기록이다
-        if ( _stack.load( archive ) == false )
+        if ( _pStack->load( archive ) == false )
             SW_LOG_WARNING_ID( "EditorUndoHistorySubsystem.UndoHistoryPreviousEditor", "The undo history from the previous editor instance could not be read - starting empty" );
         else
-            SW_LOG_INFO_ID( "EditorUndoHistorySubsystem.ResumedUndoHistoryCommand", "Resumed the undo history: %# command(s)", static_cast<uint32>( _stack.getCommandCount() ) );
+            SW_LOG_INFO_ID( "EditorUndoHistorySubsystem.ResumedUndoHistoryCommand", "Resumed the undo history: %# command(s)", static_cast<uint32>( _pStack->getCommandCount() ) );
         return SubsystemInitResult::Succeeded;
     }
 
@@ -108,10 +110,12 @@ namespace sw::editor
             return;
         Archive archive;
         archive << pSceneManager->getSceneGeneration();
-        _stack.save( archive );
+        _pStack->save( archive );
         pStore->store( EditorUndoHistorySubsystemInternal::kStoreKey, archive.releaseBytes() );
-        _stack.clear();
+        _pStack->clear();
     }
 
     SW_EDITOR_GAME_STEP( UndoHistory, "undoHistory", EditorGameStepOrder::kUndoHistory, &EditorUndoHistorySubsystemInternal::run );
+
+    SW_EDITOR_SUBSYSTEM( EditorUndoHistorySubsystem );
 } // namespace sw::editor

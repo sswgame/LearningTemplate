@@ -14,7 +14,10 @@ namespace sw
     /** @struct SubsystemCollectionTestAccess @brief `SubsystemCollection` 의 비공개 함수와 값을 테스트에 엽니다. */
     struct SubsystemCollectionTestAccess
     {
-        static bool                     sort( SubsystemCollection& self ) { return self.sort(); }
-        static expected<SubsystemGraph> computeGraph( const vector<SubsystemNode>& listNode ) { return SubsystemCollection::computeGraph( listNode ); }
+        using Node  = SubsystemCollection::SortedOrder::Node;
+        using Graph = SubsystemCollection::SortedOrder::Graph;
+
+        static bool            sort( SubsystemCollection& self ) { return self.sort(); }
+        static expected<Graph> computeGraph( const vector<Node>& listNode ) { return SubsystemCollection::SortedOrder::computeGraph( listNode ); }
     };
 } // namespace sw

@@ -49,6 +49,5 @@ namespace sw
         registry._slotAllocator.push( _slot ); // 이중 반납은 소멸자가 한 번뿐이라 없다
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( AnimationSkinAllocationRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( AnimationSkinAllocationRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

@@ -122,7 +122,7 @@ namespace sw
          *          배포 전에 CI · 배포 묶음 만들기(`Scripts/packaging/server_image.py`)가 돌린다(언리얼 `-run=` 커맨드릿 · 서버 `-validate` 자리).
          */
         [[nodiscard]] static bool validateServerConfig( const ServerConfig& config );
-        /** @brief 호스트 서비스(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 표준 입력 · 개발 콘솔 · 디버그 채널)를 `HostLaunch::addDelegateHostSubsystem` 로 더합니다. 이름 · 의존 · 몸통이 한곳에 있다(`ServerApp.cpp`). */
+        /** @brief 호스트 서비스(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 표준 입력 · 개발 콘솔 · 디버그 채널)를 `HostLaunch::getHostSubsystems` 에 단계로 더합니다. 이름 · 의존 · 몸통이 한곳에 있다(`ServerApp.cpp`). */
         void addHostServices();
         /** @brief 서버 서비스 연결 수입니다(서비스가 없으면 0). 관측 · 드레인 · 상태가 읽는다. */
         [[nodiscard]] int32 getServiceConnectionCount() const;
@@ -273,23 +273,24 @@ namespace sw
         static constexpr const utf8* kArrAfterServiceContext[] = { kServiceContext };
         static constexpr const utf8* kArrAfterGame[]           = { HostLaunch::kGameHostSubsystemName };
         static constexpr const utf8* kArrAfterDevConsole[]     = { kDevConsole };
+        SubsystemCollection&         hostSubsystems            = _launch.getHostSubsystems();
 
         // 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표.
-        _launch.addDelegateHostSubsystem(
-            kObservability, {}, [this]
+        (void)hostSubsystems.addStep(
+            kObservability, HostLaunch::kMemoryTag, {}, [this]
         { return _observability.initialize( *_pServerConfig, _startTime ); },
             // 운영 엔드포인트는 게임을 내리는 동안에도 비우는 중(/readyz 503)을 알리다가 마지막에 닫는다. 로그를 남기므로 엔진(로거)보다 먼저 닫는다.
             [this]
         { _observability.shutdown(); } );
         // 지난 실행의 크래시를 묶어 지표로 낸다(남은 묶음 수를 지표로 내므로 관측 뒤).
-        _launch.addDelegateHostSubsystem(
-            kCrashReports, kArrAfterObservability, [this]
+        (void)hostSubsystems.addStep(
+            kCrashReports, HostLaunch::kMemoryTag, kArrAfterObservability, [this]
         { return collectPreviousCrashes(); },
             []
         { engine::EngineScopeUtil::getSubsystem<CrashReportSubsystem>().shutdown(); } ); // 묶을 폴더가 없어 초기화하지 않았어도 된다
         // 서버 문맥을 호스트 범위에 빌려 건다. 문맥이 지표 · 상태 레지스트리를 빌려주므로 관측 뒤, 게임 · 키트가 기동하며 찾으므로 게임 앞.
-        _launch.addDelegateHostSubsystem(
-            kServiceContext, kArrAfterObservability, [this]
+        (void)hostSubsystems.addStep(
+            kServiceContext, HostLaunch::kMemoryTag, kArrAfterObservability, [this]
         {
             MetricRegistry&          metricRegistry = *_observability.getMetricRegistry(); // 관측 뒤에 선다(의존 선언)
             IServerService::Context& context        = _serverServiceContext.emplace( metricRegistry );
@@ -311,8 +312,8 @@ namespace sw
         } );
         _launch.addGameHostSubsystem( nullptr, kArrAfterServiceContext );
         // 표준 입력 명령 채널.
-        _launch.addDelegateHostSubsystem(
-            kStandardInput, {}, [this]
+        (void)hostSubsystems.addStep(
+            kStandardInput, HostLaunch::kMemoryTag, {}, [this]
         {
             if ( _pServerConfig->_bConsoleInput )
                 _console.start();
@@ -320,8 +321,8 @@ namespace sw
         }, [this]
         { _console.stop(); } ); // 읽기 스레드를 멈추고, 줄 버퍼도 엔진 종료의 누수 보고 전에 해제한다
         // 개발 콘솔(명령 처리기). 명령이 게임이 올린 개발 명령 · 변수를 부르므로 게임 뒤에 서고 게임보다 먼저 내려간다.
-        _launch.addDelegateHostSubsystem(
-            kDevConsole, kArrAfterGame, [this]
+        (void)hostSubsystems.addStep(
+            kDevConsole, HostLaunch::kMemoryTag, kArrAfterGame, [this]
         {
             if ( _pDebugControl != nullptr )
                 _pDebugControl->startConsole();
@@ -332,8 +333,8 @@ namespace sw
                 _pDebugControl->stopConsole();
         } );
         // 원격 개발 명령 채널(개발 구성)과 관리 채널. 원격 줄을 개발 콘솔로 돌리므로 콘솔 뒤.
-        _launch.addDelegateHostSubsystem(
-            kDebugChannel, kArrAfterDevConsole, [this]
+        (void)hostSubsystems.addStep(
+            kDebugChannel, HostLaunch::kMemoryTag, kArrAfterDevConsole, [this]
         {
             if ( _pDebugControl != nullptr && _pDebugControl->startChannel() == false )
                 return false;
@@ -380,19 +381,15 @@ namespace sw
         _startTime = MonotonicClock::now();
         // 호스트 범위를 먼저 세운다 — 엔진 범위의 부모다. 엔진의 `ModuleLoadStage` 단계가 여기서 모듈 라이브러리 창구를 찾아 서버 대상 모듈을 올린다(`loadModuleLibraries`).
         // 종료 신호 처리기도 이 범위에 둔다 — 엔진 종료가 끝날 때까지 걸려 있어야 하고, 기동 중에 온 신호는 깃발로 남아 루프 첫 바퀴가 정상 종료한다.
-        // 걸지 못해도 서버는 선다(표준 입력 `quit` 로 끝낸다). 로거가 서기 전이라 낮은 층 보고로 알린다. 형식 하나에 인스턴스가 여럿인 서비스라 형식으로 찾게 하지 않는다(`add`).
+        // 걸지 못해도 서버는 선다(표준 입력 `quit` 로 끝낸다). 로거가 서기 전이라 낮은 층 보고로 알린다.
+        (void)_launch.getHostScope().addStep(
+            kShutdownSignal, HostLaunch::kMemoryTag, {}, []()
         {
-            const ScopedMemoryTag memoryScope{ DelegateSubsystem::kSubsystemMemoryTag };
-            (void)_launch.getHostScope().add( make_unique<DelegateSubsystem>(
-                kShutdownSignal, DelegateSubsystem::kSubsystemMemoryTag, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
-            {
-                if ( ShutdownSignal::install() == false )
-                    SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
-                return true;
-            } ),
-                SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, []()
-            { ShutdownSignal::uninstall(); } ) ) );
-        }
+            if ( ShutdownSignal::install() == false )
+                SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
+            return true;
+        }, []()
+        { ShutdownSignal::uninstall(); } );
         // 개발 계층(핫 리로드 · 개발 도구 · 개발 조종)은 DevTools.dll 이 구현한다 — GameHost 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.
         unique_ptr<IDevToolsModule> pDevToolsModule;
         if constexpr ( build::kShipping == false )

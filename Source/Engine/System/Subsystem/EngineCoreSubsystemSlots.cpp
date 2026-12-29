@@ -17,10 +17,8 @@
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_SLOT( EventDispatcherSubsystem );
     SW_ENGINE_SUBSYSTEM( EventDispatcherSubsystem, Shared, engine::kDefaultSubsystemFactory );
 
-    SW_ENGINE_SUBSYSTEM_SLOT( CompressionCodecRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( CompressionCodecRegistrySubsystem, Startup, engine::kDefaultSubsystemFactory );
 
     // 워커 수는 명령줄 `-workers=N` 이 정한다(없으면 코어 수). 명령줄은 등록 없이 코어 범위에 있어 받아도 의존을 적지 않는다(범위 수명이 보장한다).
@@ -29,7 +27,6 @@ namespace sw
     static_assert( CommandLine::getArgumentRange( CommandLineArgument::WORKERS )._minValue == 1 &&
                        CommandLine::getArgumentRange( CommandLineArgument::WORKERS )._maxValue == static_cast<int32>( TaskSubsystem::kMaxWorkerCount ),
                    "ArgumentList.xxx WORKERS range must be 1 to TaskSubsystem::kMaxWorkerCount" );
-    SW_ENGINE_SUBSYSTEM_SLOT( TaskSubsystem );
     SW_ENGINE_SUBSYSTEM( TaskSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         TaskSubsystem&     taskManager = scope.emplaceSubsystem<TaskSubsystem>();
@@ -40,7 +37,6 @@ namespace sw
     } );
 
     // 완료 콜백(팩 해제 · CRC · 스트리밍 완료 기록)은 태스크 워커에서 돈다 — IO 스레드는 다음 읽기를 거는 일만 한다. 공장이 태스크 매니저를 받으므로 그 공장이 먼저 돌고 의존이 적힌다.
-    SW_ENGINE_SUBSYSTEM_SLOT( AsyncFileIOSubsystem );
     SW_ENGINE_SUBSYSTEM( AsyncFileIOSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         AsyncFileIODesc fileIOSettings{};

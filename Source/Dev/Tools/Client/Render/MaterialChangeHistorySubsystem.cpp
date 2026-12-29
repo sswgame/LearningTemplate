@@ -140,7 +140,6 @@ namespace sw
     }
 
     // 기록은 개발 도구가 들고, 엔진 창구 칸(정의는 IMaterialChangeListener.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
-    SW_ENGINE_SUBSYSTEM_SLOT( MaterialChangeHistorySubsystem );
     SW_ENGINE_SUBSYSTEM( MaterialChangeHistorySubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         MaterialChangeHistorySubsystem& history  = scope.emplaceSubsystem<MaterialChangeHistorySubsystem>();

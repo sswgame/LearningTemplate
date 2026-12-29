@@ -9,7 +9,7 @@
 
 #include "Dev/Game/Base/Network/NetSimulationGameRegistry.h"
 
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Shell/GUI/Panel/Model/EditorPreviewViewport.h"
 
 #include "Engine/World/Scene/Scene.h"
@@ -228,5 +228,5 @@ namespace sw::editor
         return pBorrowed->_sceneKey;
     }
 
-    SW_EDITOR_SUBSYSTEM( NetSimulationEditorSubsystem, 9420 );
+    SW_EDITOR_SUBSYSTEM( NetSimulationEditorSubsystem );
 } // namespace sw::editor

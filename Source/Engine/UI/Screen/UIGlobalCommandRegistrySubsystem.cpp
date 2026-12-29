@@ -49,6 +49,5 @@ namespace sw
         return true;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( UIGlobalCommandRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( UIGlobalCommandRegistrySubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

@@ -2,6 +2,7 @@
 
 #include "Editor/Base/Commands/Asset/EditorAssetSubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -32,4 +33,6 @@ namespace sw::editor
         _previewMaterial.release();
         _folderScanCount.reset();
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorAssetSubsystem );
 } // namespace sw::editor

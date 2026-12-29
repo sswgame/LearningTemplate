@@ -8,7 +8,7 @@
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Rendering/Graphics/Lighting/LightProbeGrid.h"
@@ -19,7 +19,7 @@
 
 namespace sw::editor
 {
-    SW_EDITOR_SUBSYSTEM( EditorLightProbeBakeSubsystem, 9100 );
+    SW_EDITOR_SUBSYSTEM( EditorLightProbeBakeSubsystem );
     SW_EDITOR_GAME_STEP( LightProbeBake, "lightProbeBake", EditorGameStepOrder::kBake, &EditorBakeSubsystem::runFrame<EditorLightProbeBakeSubsystem> );
 
     SW_AUTOMATION_WATCH( editorLightProbeBakeCount, "Editor.LightProbeBakeCount", "Times a lighting.bakeProbes run finished (or was canceled) in the active scene",

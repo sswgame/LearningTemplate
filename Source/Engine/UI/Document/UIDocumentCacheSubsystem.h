@@ -45,11 +45,11 @@ namespace sw
         // Subsystem — 기동이 에셋 캐시 레지스트리에 올리고 종료가 내린다.
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "UIDocuments", MemoryTag::UI );
-        SubsystemInitResult initializeSubsystem() override;
-        void                shutdownSubsystem() override;
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
+        SubsystemInitResult                initializeSubsystem() override;
+        void                               shutdownSubsystem() override;
         /** @brief 에셋 캐시 레지스트리(`Asset`)에 오른다. */
         span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /**
          * @brief 문서를 나눠 받습니다. 처음이면 읽고 파싱합니다.

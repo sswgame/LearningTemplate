@@ -10,6 +10,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Editor/Base/EditorSubsystem.h"
 
@@ -59,6 +60,8 @@ namespace sw::editor
     auto* EditorSubsystem::findSubsystem()
     {
         static_assert( kIsAccessorOnlySubsystem<T> == false, "use the named accessor (EditorFocusUtil::getMainSceneSelection / getFocusedSelection), or ISubsystemLocator::getSubsystemFrom<T>( EditorSubsystem::findHostSubsystems() ) for host settings that workers read" );
+        static_assert( SubsystemSlotOf<std::remove_const_t<T>>::kRegistered == false || kSubsystemVisibilityOf<std::remove_const_t<T>> >= SubsystemVisibility::HostOnly,
+                       "This engine subsystem is not visible to host modules (its SW_SUBSYSTEM_SLOT is ScopeOnly)" );
         return ISubsystemLocator::findSubsystemFrom<T>( EditorSubsystem::findEditorScope(), EditorSubsystem::findHostSubsystems() );
     }
 

@@ -335,8 +335,8 @@ namespace sw
     /**
      * @struct AutomationScenarioResetRegistration
      * @brief 체인의 다음 단계 앞에서 에디터가 자기 세션을 새 프로세스처럼 되돌리는 등록 항목입니다(`SW_AUTOMATION_SCENARIO_RESET`). 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다.
-     * @details 세션은 단계마다 전역 변수 · 사용자 설정을 되돌리고 게임을 다시 시작한다(`AutomationSessionSubsystem::startStage`) — 게임과 함께 사라질 엔진 · 모듈 상태는 등록 줄의 수명
-     *          (`SubsystemLifetime::GameInstance`)이 비우므로 여기에 등록하지 않는다. 여기는 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)만이다 — 되돌리지 않으면 앞 단계가 연 팝업 · 닫은 패널이 다음 단계의 클릭을 막았다
+     * @details 세션은 단계마다 전역 변수 · 사용자 설정을 되돌리고 게임을 다시 시작한다(`AutomationSessionSubsystem::startStage`) — 게임과 함께 사라질 엔진 · 모듈 상태는 서브시스템이
+     *          스스로 비우므로(`Subsystem::resetGameInstanceState`) 여기에 등록하지 않는다. 여기는 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)만이다 — 되돌리지 않으면 앞 단계가 연 팝업 · 닫은 패널이 다음 단계의 클릭을 막았다
      *          (혼자 돌면 통과하는 시나리오가 체인에서 졌다). 언리얼 PIE 가 플레이마다 새 GameInstance 를 만드는 것과 같은 자리를 모듈 상태까지 넓힌다.
      */
     struct AutomationScenarioResetRegistration

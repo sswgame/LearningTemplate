@@ -105,11 +105,6 @@ namespace sw
     {
     }
 
-    SubsystemHostMask OverdrawMeasureSubsystem::getSubsystemHost() const
-    {
-        return EngineSubsystemHost::kClient;
-    }
-
     bool OverdrawMeasureSubsystem::request( uint32 threshold )
     {
         _pendingThreshold = threshold;

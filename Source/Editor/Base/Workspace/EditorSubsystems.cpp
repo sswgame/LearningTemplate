@@ -8,7 +8,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Base/EditorSubsystem.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Base/Workspace/Undo/CommandStack.h"
@@ -237,5 +237,5 @@ namespace sw::editor
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
     }
 
-    SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem, 10 );
+    SW_EDITOR_SUBSYSTEM( EditorFocusSubsystem );
 } // namespace sw::editor

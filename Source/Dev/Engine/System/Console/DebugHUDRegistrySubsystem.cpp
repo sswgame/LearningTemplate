@@ -327,6 +327,5 @@ namespace sw
         return result;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( DebugHUDRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( DebugHUDRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

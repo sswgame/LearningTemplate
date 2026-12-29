@@ -15,6 +15,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
@@ -32,30 +33,31 @@
 
 namespace sw
 {
+    /**
+     * @class HeadlessSubsystem
+     * @brief 명령줄의 헤드리스 작업을 돌리는 서브시스템입니다.
+     */
+    class HeadlessSubsystem final : public Subsystem
+    {
+    public:
+        /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
+        SW_SUBSYSTEM_NAME( "Headless", MemoryTag::EngineMisc );
+        SW_SUBSYSTEM_SLOT( HeadlessSubsystem, Optional, ScopeOnly );
+
+        /** @brief @p outState 에 결과를 적습니다(호스트 소유 — 이것보다 오래 산다). @p host 가 `EngineSubsystemHost::kServer` 면 클라이언트 작업을 거절합니다. */
+        HeadlessSubsystem( SubsystemHostMask host, CommandletState& outState );
+
+        SubsystemInitResult     initializeSubsystem() override;
+        span<const utf8* const> getSubsystemDependencies() const override;
+        span<const utf8* const> getSubsystemDependents() const override;
+
+    private:
+        CommandletState&  _state;
+        SubsystemHostMask _host;
+    };
+
     namespace
     {
-        /**
-         * @class HeadlessSubsystem
-         * @brief 명령줄의 헤드리스 작업을 돌리는 서브시스템입니다.
-         */
-        class HeadlessSubsystem final : public Subsystem
-        {
-        public:
-            /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
-            SW_SUBSYSTEM_NAME( "Headless", MemoryTag::EngineMisc );
-
-            /** @brief @p outState 에 결과를 적습니다(호스트 소유 — 이것보다 오래 산다). @p host 가 `EngineSubsystemHost::kServer` 면 클라이언트 작업을 거절합니다. */
-            HeadlessSubsystem( SubsystemHostMask host, CommandletState& outState );
-
-            SubsystemInitResult     initializeSubsystem() override;
-            span<const utf8* const> getSubsystemDependencies() const override;
-            span<const utf8* const> getSubsystemDependents() const override;
-
-        private:
-            CommandletState&  _state;
-            SubsystemHostMask _host;
-        };
-
         struct HeadlessSubsystemInternal
         {
             static bool isHelpRequested( const CommandLine& commandLine ) { return commandLine.isFlagGiven( CommandLineArgument::HELP ); }

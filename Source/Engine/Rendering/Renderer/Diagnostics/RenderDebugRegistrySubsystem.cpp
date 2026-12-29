@@ -386,6 +386,5 @@ namespace sw
         return RenderDebugRegistrySubsystemInternal::getDebugChecksSlot().bind( factory, "Render debug checks" );
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( RenderDebugRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RenderDebugRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

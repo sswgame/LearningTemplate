@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Level/Scene/Model/SceneViewSubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Panels/Level/Scene/Model/PropertyShapeHandleViewModel.h"
 
 namespace sw::editor
@@ -28,4 +29,6 @@ namespace sw::editor
         _listRequest.erase( _listRequest.begin() );
         return true;
     }
+
+    SW_EDITOR_SUBSYSTEM( SceneViewSubsystem );
 } // namespace sw::editor

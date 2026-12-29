@@ -432,7 +432,6 @@ namespace sw
     }
 
     // 큐는 개발 도구가 들고, 엔진 창구 칸(`IDebugDrawQueue` — 정의는 Engine.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
-    SW_ENGINE_SUBSYSTEM_SLOT( DebugDrawQueueSubsystem );
     SW_ENGINE_SUBSYSTEM( DebugDrawQueueSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         DebugDrawQueueSubsystem&    queue    = scope.emplaceSubsystem<DebugDrawQueueSubsystem>();

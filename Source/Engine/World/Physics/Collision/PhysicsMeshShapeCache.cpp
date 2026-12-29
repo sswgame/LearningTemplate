@@ -280,7 +280,6 @@ namespace sw
     }
 
     // 메시 셰이프 기하 표 — 메시 캐시(기동 단계의 에셋 매니저)가 비울 때 부르므로 그보다 오래 산다. 표의 멤버를 메시 캐시가 찾는 타입(`IMeshDerivedCache`)으로도 건다.
-    SW_ENGINE_SUBSYSTEM_SLOT( PhysicsMeshShapeCacheSubsystem );
     SW_ENGINE_SUBSYSTEM( PhysicsMeshShapeCacheSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         PhysicsMeshShapeCacheSubsystem& meshShapeTable = scope.emplaceSubsystem<PhysicsMeshShapeCacheSubsystem>();

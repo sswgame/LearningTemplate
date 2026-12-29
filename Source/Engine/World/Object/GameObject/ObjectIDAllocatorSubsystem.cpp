@@ -30,6 +30,5 @@ namespace sw
     }
 
     // 오브젝트 · 컴포넌트 id 공간 — 엔진의 모든 씬이 나눠 쓴다(`SceneEngineSubsystems::makeFromBoundEngine` 이 칸에 싣는다).
-    SW_ENGINE_SUBSYSTEM_SLOT( ObjectIDAllocatorSubsystem );
     SW_ENGINE_SUBSYSTEM( ObjectIDAllocatorSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

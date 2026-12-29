@@ -5,6 +5,7 @@
 #include "Core/File/PathUtil.h"
 #include "Core/Hash/Hash.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
@@ -61,4 +62,6 @@ namespace sw::editor
             return {};
         return string_view{ found->second };
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorDragPayloadSubsystem );
 } // namespace sw::editor

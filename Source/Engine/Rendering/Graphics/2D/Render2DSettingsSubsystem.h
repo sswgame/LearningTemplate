@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 namespace sw
 {
@@ -24,6 +25,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Render2DSettings", MemoryTag::RenderCPU );
+        SW_SUBSYSTEM_SLOT( Render2DSettingsSubsystem, Optional, ScopeOnly );
 
         /** @brief 레이어가 없는 빈 표를 만들어 소유합니다. 값은 `initializeSubsystem` 이 엔진 파일에서 읽는다(호스트는 그 전에 표를 범위에 `exposeMember` 로 건다). */
         Render2DSettingsSubsystem();

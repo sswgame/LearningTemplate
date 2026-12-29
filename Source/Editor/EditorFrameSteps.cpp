@@ -4,11 +4,11 @@
 
 #include "Editor/Base/Commands/Play/EditorScreenshotCommands.h"
 #include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/HotReload/AssetHotReloadSubsystem.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
@@ -176,7 +176,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SUBSYSTEM( EditorWindowTitleSubsystem, 9600 );
+    SW_EDITOR_SUBSYSTEM( EditorWindowTitleSubsystem );
 
     SW_EDITOR_FRAME_STEP( Commands, "commands", EditorFrameStepOrder::kCommands, &EditorFrameStepsInternal::runCommands );
     SW_EDITOR_FRAME_STEP( SourceControl, "sourceControl", EditorFrameStepOrder::kSourceControl, &EditorFrameStepsInternal::runSourceControl );

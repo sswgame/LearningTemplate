@@ -9,6 +9,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Shell/Input/EditorFileDrop.h"
 #include "Editor/Shell/Input/EditorLayoutStability.h"
@@ -760,6 +761,8 @@ namespace sw::editor
             pState->_lastLayoutChange = EditorAutomationInputInternal::describeLayoutChange( pState->_listWindowPlace, listPlace );
         pState->_listWindowPlace = std::move( listPlace );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorAutomationInputSubsystem );
 } // namespace sw::editor
 
 #include "EditorAutomationInput.cpp.gen.inl"

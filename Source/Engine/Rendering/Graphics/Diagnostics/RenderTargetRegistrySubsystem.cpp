@@ -229,6 +229,5 @@ namespace sw
         return true;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( RenderTargetRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( RenderTargetRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

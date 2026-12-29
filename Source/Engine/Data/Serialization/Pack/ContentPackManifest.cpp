@@ -679,7 +679,6 @@ namespace sw
     }
 
     // 팩 매니페스트 종류 칸 — 종류 판정(`AssetTypeRegistry::collectPathMatches` · `AssetRefBase`)이 묻는다.
-    SW_ENGINE_SUBSYSTEM_SLOT( ContentPackTypeSourceSubsystem );
     SW_ENGINE_SUBSYSTEM( ContentPackTypeSourceSubsystem, Shared, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         ContentPackTypeSourceSubsystem& owner = scope.emplaceSubsystem<ContentPackTypeSourceSubsystem>();

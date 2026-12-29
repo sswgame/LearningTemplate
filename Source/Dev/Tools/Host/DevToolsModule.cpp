@@ -160,7 +160,7 @@ namespace sw
             }
             void addConsoleHostService( SubsystemCollection& hostSubsystems, const utf8* pGameServiceName ) override
             {
-                // 호스트 서비스 목록은 이름 의존으로만 정렬한다(형식 조회 칸 없이 목록에만 더한다 — `HostLaunch::addHostSubsystem` 과 같은 길).
+                // 호스트 서비스 목록은 이름 의존으로만 정렬한다(형식 조회 칸 없이 목록에만 더한다).
                 const ScopedMemoryTag memoryScope{ DevConsoleHostSubsystem::kSubsystemMemoryTag };
                 (void)hostSubsystems.add( make_unique<DevConsoleHostSubsystem>( _pDevTools, pGameServiceName, _hostType ) );
             }

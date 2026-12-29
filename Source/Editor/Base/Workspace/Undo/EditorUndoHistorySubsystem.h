@@ -43,9 +43,8 @@ namespace sw::editor
     class SW_EDITOR_API EditorUndoHistorySubsystem final : public EditorSubsystem
     {
     public:
-        /** @brief @p stack 은 작업 공간의 씬 문서 스택입니다. 작업 공간이 이 서브시스템보다 오래 산다(의존 선언). */
-        explicit EditorUndoHistorySubsystem( CommandStack& stack )
-            : _stack{ stack }
+        EditorUndoHistorySubsystem()
+            : _pStack{ nullptr }
             , _sceneInvalidatedSubscription{}
         {
         }
@@ -57,7 +56,7 @@ namespace sw::editor
         [[nodiscard]] static UndoBufferLimit makeConfiguredLimit( const EditorToolDefaults& defaults );
 
         SW_SUBSYSTEM_NAME( "EditorUndoHistorySubsystem", MemoryTag::Editor );
-        void                    resetToFreshEditor() override { _stack.clear(); }
+        void                    resetToFreshEditor() override { _pStack->clear(); }
         span<const utf8* const> getSubsystemDependencies() const override;
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
@@ -68,7 +67,7 @@ namespace sw::editor
         const EditorUndoHistorySnapshot& getSnapshot() const { return _snapshot; }
 
     private:
-        CommandStack&             _stack;                        ///< 작업 공간의 씬 문서 스택
+        CommandStack*             _pStack;                       ///< 작업 공간의 씬 문서 스택(초기화가 범위에서 찾는다). 작업 공간이 이 서브시스템보다 오래 산다(의존 선언)
         EditorUndoHistorySnapshot _snapshot{};                   ///< 게임 단계 끝의 포커스 스택 값
         Subscription              _sceneInvalidatedSubscription; ///< 씬이 바뀌면 비운다
     };

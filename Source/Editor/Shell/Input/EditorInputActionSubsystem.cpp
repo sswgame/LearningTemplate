@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorRenderViewSubsystem.h"
@@ -151,4 +152,6 @@ namespace sw::editor
         }
         _shortcuts.setFocusedPanel( focusedPanelID );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorInputActionSubsystem );
 } // namespace sw::editor

@@ -16,10 +16,10 @@
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
 #include "Editor/Base/Config/EditorPreferences.h"
 #include "Editor/Base/Config/EditorPreferencesStore.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Base/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
@@ -48,8 +48,7 @@ namespace sw::editor
         uint8 _bSeenEjected      : 1; ///< 지난 UI 프레임에 본 Eject 상태(전이를 찾는다)
 
         SW_SUBSYSTEM_NAME( "EditorPlayLayoutSubsystem", MemoryTag::Editor );
-        static constexpr int32 kSubsystemOrder = 9610; ///< 창 제목 상태(9600) 다음 — 서로 의존하지 않는다
-        void                   resetToFreshEditor() override
+        void resetToFreshEditor() override
         {
             _bParamsApplied    = SW_FALSE;
             _bMaximizedForPlay = SW_FALSE;
@@ -65,7 +64,7 @@ namespace sw::editor
         }
     };
 
-    SW_EDITOR_SUBSYSTEM( EditorPlayLayoutSubsystem, EditorPlayLayoutSubsystem::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( EditorPlayLayoutSubsystem );
 
     namespace
     {

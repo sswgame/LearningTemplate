@@ -30,6 +30,5 @@ namespace sw
     }
 
     // 종료 요청 · 코드 — 호스트 · 엔진 · 모듈이 건다.
-    SW_ENGINE_SUBSYSTEM_SLOT( QuitRequestSubsystem );
     SW_ENGINE_SUBSYSTEM( QuitRequestSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

@@ -153,10 +153,10 @@ namespace sw
         // Subsystem
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "UIWidgetSkin", MemoryTag::UI );
-        SubsystemInitResult     initializeSubsystem() override;
-        void                    shutdownSubsystem() override;
-        span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
+        SubsystemInitResult                initializeSubsystem() override;
+        void                               shutdownSubsystem() override;
+        span<const utf8* const>            getSubsystemDependencies() const override;
 
         /** @brief 지금 겉모습입니다. 기동 단계보다 먼저 물으면(헤드리스 작업) 시트를 그 자리에서 읽습니다. 읽지 못하면 멈춥니다. */
         const UIWidgetSkin& loadSkin();

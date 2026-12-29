@@ -392,17 +392,18 @@ namespace sw
         // 3. 호스트 서브시스템(게임 · 에디터 인스턴스, 교체기, 사용자 설정, 런타임 UI 훅, 개발 콘솔)을 의존 순서로 세운다. 내리는 것은 `shutdown` 의 역순 한 줄이다.
         splash.updateStatus( "Loading Modules & Compiling Shaders...", kSplashModuleProgress );
         _launch.addGameHostSubsystem( _pWindow, {} );
+        SubsystemCollection& hostSubsystems = _launch.getHostSubsystems();
         // 사용자 설정의 화면 적용.
-        _launch.addDelegateHostSubsystem(
-            "UserSettings", {}, [this]()
+        (void)hostSubsystems.addStep(
+            "UserSettings", HostLaunch::kMemoryTag, {}, [this]()
         {
             _userSettingsHost.initialize( _launch.getEngine().getEngineRenderer(), _pWindow );
             return true;
         }, [this]()
         { _userSettingsHost.shutdown(); } );
         // 런타임 UI 의 클립보드 · 접근성 · 끝내기 명령.
-        _launch.addDelegateHostSubsystem(
-            "RuntimeUIHooks", {}, [this, pCommandLine]()
+        (void)hostSubsystems.addStep(
+            "RuntimeUIHooks", HostLaunch::kMemoryTag, {}, [this, pCommandLine]()
         {
             if ( pCommandLine->isAutomatedRun() == false ) // 함께 도는 시나리오들이 한 클립보드를 서로 덮고, 사람이 복사해 둔 글도 지운다 — 무인 실행은 엔진 안 클립보드를 쓴다
                 _uiPlatformBinding.installClipboard();

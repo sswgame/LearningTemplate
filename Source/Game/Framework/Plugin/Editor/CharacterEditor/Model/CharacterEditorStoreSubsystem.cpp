@@ -6,8 +6,8 @@
 #include "Core/File/UserDataPath.h"
 
 #include "Editor/Base/EditorNaming.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/System/Config/GameSelection.h"
@@ -63,6 +63,6 @@ namespace sw::editor
         } );
     }
 
-    SW_EDITOR_SUBSYSTEM( CharacterEditorStoreSubsystem, 300 );
+    SW_EDITOR_SUBSYSTEM( CharacterEditorStoreSubsystem );
     SW_EDITOR_FRAME_STEP( CharacterEditorStoreSubsystem, "charactereditor.localStore", EditorFrameStepOrder::kSourceControl + 50, &CharacterEditorStoreSubsystemInternal::pollCompletions );
 } // namespace sw::editor

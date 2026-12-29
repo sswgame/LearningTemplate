@@ -70,6 +70,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "DevOverlayScreensSubsystem", MemoryTag::UI );
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< UI 가 서는 호스트만
 
         explicit DevOverlayScreensSubsystem( UISubsystem& ui );
         ~DevOverlayScreensSubsystem() override;
@@ -79,8 +80,6 @@ namespace sw
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;
-        /** @brief UI 가 서는 호스트(클라이언트)에서만 선다. */
-        SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
 
         /**
          * @brief 화면 @p screen 을 목록 맨 위에 더하고 그 소유 값을 돌려줍니다. 입력 · 포커스를 받지 않는 화면만 넘긴다(받으려면 게임 UI 스택에 올린다).

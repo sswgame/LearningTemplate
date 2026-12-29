@@ -356,6 +356,5 @@ namespace sw
     }
 
     // GUID ↔ 에셋 id 색인 — 에셋 매니저가 마운트 때 채우고(`AssetManager::mountContent`) 참조 읽기(`AssetRefBase`)가 묻는다.
-    SW_ENGINE_SUBSYSTEM_SLOT( AssetIndexSubsystem );
     SW_ENGINE_SUBSYSTEM( AssetIndexSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

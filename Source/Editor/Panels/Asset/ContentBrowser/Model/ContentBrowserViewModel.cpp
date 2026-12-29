@@ -12,6 +12,7 @@
 #include "Editor/Base/Commands/Asset/EditorFolderListing.h"
 #include "Editor/Base/Config/EditorPaths.h"
 #include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/SourceControl/EditorSourceControlSubsystem.h"
 #include "Editor/Base/Workspace/Asset/EditorAssetTypeRegistry.h"
@@ -929,4 +930,6 @@ namespace sw::editor
             }
         }
     }
+
+    SW_EDITOR_SUBSYSTEM( ContentBrowserRequestSubsystem );
 } // namespace sw::editor

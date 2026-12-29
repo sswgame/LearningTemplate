@@ -8,6 +8,7 @@
 #include "Dev/Tools/AssetReload/ConfigHotReloadSubsystem.h"
 
 #include "Editor/Base/Config/EditorToolDefaults.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
@@ -39,4 +40,6 @@ namespace sw::editor
             _handler = pConfigReload->registerFileHandler( SW_DELEGATE_FUNCTION( ConfigFileReloadDelegate, &reloadIfToolDefaults ) );
         return SubsystemInitResult::Succeeded;
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorToolDefaultsReloadSubsystem );
 } // namespace sw::editor

@@ -22,7 +22,7 @@ namespace sw::editor
     class EditorSubsystem : public Subsystem
     {
     public:
-        SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
 
         /**
          * @brief 새로 띄운 에디터와 같은 자리로 되돌립니다 — 앞 시나리오 단계가 남긴 값(요청 줄 · 선택 · 보기 상태)을 비웁니다. 등록 · 장치 · 디스크와 맞춘 값은 둡니다.
@@ -32,9 +32,8 @@ namespace sw::editor
         virtual void resetToFreshEditor() = 0;
 
         /**
-         * @brief 에디터 범위 @p scope 가 소유한 서브시스템을 넣은 순서의 역순으로 모두 되돌립니다.
-         * @details 에디터 범위는 `EditorSubsystem` 만 소유한다(셸의 조립점 `EditorBuiltinSubsystems::install` 이 넣는다). 다른 서브시스템이 섞이면 메모리 태그가 달라 멈춘다.
-         *          확장이 기여한 서브시스템은 그 소유자(`EditorExtensionHostSubsystem`)가 이어서 되돌린다.
+         * @brief 에디터 범위 @p scope 와 매단 자식(확장 모듈)의 초기화된 서브시스템을 초기화의 역순으로 모두 되돌립니다. 확장의 것이 먼저다.
+         * @details 에디터 범위는 `EditorSubsystem` 만 소유한다(등록 줄 `SW_EDITOR_SUBSYSTEM` 이 넣는다). 다른 서브시스템이 섞이면 메모리 태그가 달라 멈춘다.
          */
         SW_EDITOR_API static void resetAllToFreshEditor( const SubsystemCollection& scope );
 

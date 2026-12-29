@@ -2,6 +2,7 @@
 
 #include "Editor/Base/Workspace/Undo/EditorUICommandQueueSubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -254,4 +255,6 @@ namespace sw::editor
                 break;
         }
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorUICommandQueueSubsystem );
 } // namespace sw::editor

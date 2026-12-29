@@ -2,7 +2,6 @@
 
 #include "Engine/System/Module/ModuleLoadPhaseSubsystem.h"
 
-#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -55,7 +54,7 @@ namespace sw
     {
         struct ModuleLoadPhaseSubsystemInternal
         {
-            /** @brief 내리는 짝(`ModuleLoadPhaseSubsystem::kUnloadPhaseName`)을 @p scope 에 더합니다. 정지 한 줄이라 `DelegateSubsystem` 이다. 등록 매크로 인자 안에서는 중괄호 목록의 쉼표가 인자를 가르므로 배열을 여기 둔다. */
+            /** @brief 내리는 짝(`ModuleLoadPhaseSubsystem::kUnloadPhaseName`)을 @p scope 에 더합니다. 등록 매크로 인자 안에서는 중괄호 목록의 쉼표가 인자를 가르므로 배열을 여기 둔다. */
             static void addUnloadPhase( SubsystemCollection& scope )
             {
                 static constexpr const utf8* kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName, ReflectionSubsystem::kSubsystemName, AssetManager::kSubsystemName,
@@ -64,14 +63,13 @@ namespace sw
                 static constexpr const utf8*   kArrDependent[] = { AsyncFileIOSubsystem::kSubsystemName, IEngineAudio::kOwnerSubsystemName, InputSubsystem::kSubsystemName,
                                                                    SceneSubsystem::kSubsystemName };
                 const ISubsystemLocator* const pScope          = &scope;
-                (void)scope.add( make_unique<DelegateSubsystem>( ModuleLoadPhaseSubsystem::kUnloadPhaseName, MemoryTag::Reflection, kArrDependency, nullptr,
-                                                                 SW_DELEGATE_LAMBDA( DelegateSubsystem::StopDelegate, [pScope]()
+                (void)scope.addStep(
+                    ModuleLoadPhaseSubsystem::kUnloadPhaseName, MemoryTag::Reflection, kArrDependency, nullptr, [pScope]()
                 {
                     ModuleLoaderSubsystem* pHost = ISubsystemLocator::findSubsystemFrom<ModuleLoaderSubsystem>( pScope );
                     if ( pHost != nullptr )
                         pHost->onScenesReleased();
-                } ),
-                                                                 kArrDependent ) );
+                }, kArrDependent );
             }
         };
     } // namespace

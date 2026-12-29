@@ -149,6 +149,5 @@ namespace sw
         return true;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( PhysicsSubsystem );
     SW_ENGINE_SUBSYSTEM( PhysicsSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

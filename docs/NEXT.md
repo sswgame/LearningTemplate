@@ -47,17 +47,12 @@
   - (3) `RHIContractCheck` 의 컴파일을 게임 스레드로 옮긴다. `MaterialPSOVariantManager` 는 결정적 실행이면 요청하지 않는다.
   - (4) 임시 단언으로 상황 여섯을 확인한 뒤 갈라진 길 · `runOnLoadThread` · `LoadThread` · `ScopedDisallowDiskIO` · 디스크 단언 전부를 한 커밋으로 지운다(사용자 결정 2026-12-30).
   - (5) 고를 수 있는 일: 로딩 화면이 PSO 를 기다리게 한다(`GameSceneSubsystem.cpp:81`).
-- 서브시스템 구조를 개편하고 `DelegateSubsystem` 을 흡수한다(사용자 지시 2026-12-30, 설계 끝).
-  - (1) `DelegateSubsystem` 을 `SubsystemCollection::addStep` 으로 바꾸고, `DelegateGameInstanceSubsystem` 은 주인이 `resetGameInstanceState` 를 재정의하게 한다. `SubsystemLifetime` 을 지운다.
-  - (2) 호스트를 `kSubsystemHost` 상수 하나로 정한다. (3) 엔진 등록을 칸 정의까지 한 줄로 한다. (4) 보임 열거 둘을 `SubsystemVisibility` 하나로 합친다. (5) 에디터의 순서 번호와 중앙 목록을 없앤다.
-  - (6) 파일 자리를 정리한다. `IGameClientSubsystem` · `IGameDevSubsystem` 계열 10 형식은 개명하지 않고 진짜 서브시스템(`Subsystem` 상속, 게임 인스턴스 범위 등록)으로 바꾼다(사용자 결정 2026-12-30). `Subsystem` 에는 `update` · `onBeforeStateSerialize` · `onAfterStateDeserialize` 가 없어, 그 알림은 중간 바탕 형식이 더하고 `GameInstance` 가 부른다.
-  - (7) 서브시스템 틀(`SubsystemCollection` · 등록)이 너무 복잡하므로 내부 클래스로 나눠 관리한다(사용자 결정 2026-12-30).
 - `ComponentHandle` · `GameObjectHandle` 을 `REFLECT( Value )` 값 형식 등록으로 바꾸고 `Engine/World/Object/GameObject` 로 옮긴다(사용자 지시 2026-12-30). 보통의 `REFLECT` 구조체로 올리면 상태 해시에서 빠진다(`Component.cpp:227`).
   - (1) 바이트 · 글 · 상태 해시를 고정하는 테스트를 먼저 둔다. (2) `ReflectValueOps` 함수 표를 만든다. (3) 생성기에 `Value` 키를 더한다.
   - (4) ~ (6) 헤더 이동 253 파일 · 전환 · 에디터를 한 묶음으로 한다. 병합 대기 갈래가 적을 때 시작한다. (7) 정리하고 벤치를 잰다. `TagID` 와 정체 표 두 줄은 2 차로 한다.
 - `Engine/World/Object` 폴더의 구조를 전면 개편한다(사용자 결정 2026-12-30, 설계 끝: `reports/plan-object.md`). 저장 · 네트워크 바이트는 바꾸지 않고, 틱 · 조회 벤치는 시작 전 값보다 느려지지 않는다.
   - (3) `GameObjectRegistry` 를 `GameObjectManager::State` 로 합친다. `NamingCpp.md` 두 줄이 바뀌므로 사용자 승인 뒤에만 한다.
-  - (7) 폴더 세 단을 두 단으로 줄인다(include 866 파일). 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다. 서브시스템 틀 갈래와 겹치지 않게 한다.
+  - (7) 폴더 세 단을 두 단으로 줄인다(include 866 파일). 다른 갈래가 거의 없을 때 한 번에 하고 핸들 이동과 함께 한다.
 - 줄임말 `matgraph` 를 푼다: 생성 셰이더의 폴더 · 파일과 `.matgraph.xml` 에셋 형식 이름, 69 파일 149 곳이다. 에셋 형식 이름이 바뀌므로 데이터와 함께 옮긴다(`reports/w-naming.md`).
 - 낱말 린트가 셰이더의 파일 · 폴더 이름과 매크로 매개변수 이름을 보지 않는다. 매개변수 204 개는 지금 걸릴 것이 없고, 파일 · 폴더 이름은 `matgraph` 밖에 `cctv` · `ssgi` · `vsm` · `painterly` 를 표에 올려야 한다(`reports/w-naming.md`).
 - 파이썬 스크립트에 글자로 적힌 폴더 이름 `"Source"` · `"Test"` 50 곳을 `project_paths.py` 의 이름(`Config/Build/DevFolders.json` 의 `_folderNames`)으로 옮긴다. 경로 중간의 `Test/Unit` 도 테스트로 읽는 판정(`Source/…/Test/Unit/…`)을 뿌리에서만 읽게 할지 함께 정한다.

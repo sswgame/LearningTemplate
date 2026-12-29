@@ -2,6 +2,7 @@
 
 #include "Editor/Base/Workspace/Scene/EditorDefaultObjectSubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -115,4 +116,6 @@ namespace sw::editor
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         return PropertySerializer::canCarryProperty( prop, context ) == false || PropertySerializer::isPropertyValueEqual( prop, instance, defaultInstance, context );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorDefaultObjectSubsystem );
 } // namespace sw::editor

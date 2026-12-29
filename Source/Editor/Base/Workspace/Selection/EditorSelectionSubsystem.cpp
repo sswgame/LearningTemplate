@@ -9,6 +9,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Hash/Hash.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSyncSubsystem.h"
@@ -384,4 +385,6 @@ namespace sw::editor
         if ( _onSelectionChanged.isBound() )
             _onSelectionChanged();
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorSelectionSubsystem );
 } // namespace sw::editor

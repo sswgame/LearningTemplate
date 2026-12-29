@@ -277,6 +277,5 @@ namespace sw
     }
 
     // 파일 내용 해시 캐시 — 셰이더 컴파일 · 쿠킹이 워커에서 묻는다.
-    SW_ENGINE_SUBSYSTEM_SLOT( ContentHashCacheSubsystem );
     SW_ENGINE_SUBSYSTEM( ContentHashCacheSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

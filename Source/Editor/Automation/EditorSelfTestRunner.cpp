@@ -9,8 +9,8 @@
 #include "Editor/Automation/EditorStabilityWait.h"
 #include "Editor/Base/EditorSelfTestCase.h"
 #include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
 
@@ -237,7 +237,7 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_EDITOR_SUBSYSTEM( EditorSelfTestSessionSubsystem, 9500 );
+    SW_EDITOR_SUBSYSTEM( EditorSelfTestSessionSubsystem );
 
     bool EditorSelfTestRunner::requestRun( string_view filter )
     {

@@ -147,8 +147,8 @@ namespace sw
     void HostLaunch::addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency )
     {
         // 게임(과 에디터) 인스턴스는 게임 호스트 루프가 만든다(라이브러리는 `loadModuleLibraries` 가 이미 올렸다).
-        addDelegateHostSubsystem(
-            kGameHostSubsystemName, listDependency, [this, pWindow]()
+        (void)_hostSubsystems.addStep(
+            kGameHostSubsystemName, kMemoryTag, listDependency, [this, pWindow]()
         {
             const Engine& engine = getEngine();
             if ( _hostLoop == nullptr || _hostLoop->initialize( engine.getRHI(), pWindow, engine.getEngineRenderer() ) == false )

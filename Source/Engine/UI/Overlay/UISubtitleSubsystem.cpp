@@ -340,7 +340,6 @@ namespace sw
         }
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( UISubtitleSubsystem );
     SW_ENGINE_SUBSYSTEM( UISubtitleSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         UISubtitleSubsystem&        service  = scope.emplaceSubsystem<UISubtitleSubsystem>();

@@ -14,6 +14,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Dev/Tools/Diagnostics/FrameBarrierClient.h"
 
@@ -43,6 +44,7 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "DeterministicRunSwitchSubsystem", MemoryTag::EngineMisc );
+        SW_SUBSYSTEM_SLOT( DeterministicRunSwitchSubsystem, Optional, ScopeOnly );
 
         SubsystemInitResult initializeSubsystem() override
         {

@@ -32,6 +32,13 @@ namespace sw::editor
         EditorModuleUnloadSubsystem( const EditorModuleUnloadSubsystem& )            = delete;
         EditorModuleUnloadSubsystem& operator=( const EditorModuleUnloadSubsystem& ) = delete;
 
+        /**
+         * @brief 확장 서브시스템과 패널, 팝업, 인스펙터, 명령 매니저를 등록 목록과 맞춥니다. 에디터 프레임 앞과 등록 줄을 뗀 자리에서 호출합니다.
+         * @details 확장 모듈은 에디터가 뜬 뒤에도 로드되고 언로드된다(핫 리로드). 등록 세대가 같으면 비교 한 번으로 끝난다.
+         *          부르는 서브시스템을 바꾸면 의존 목록(`getSubsystemDependencies`, 같은 .cpp)도 고친다.
+         */
+        static void syncExtensionRegistrations();
+
     private:
         /** @brief 모듈의 등록 줄을 한 차례 뗐다 — 매니저들을 목록과 맞춘다. */
         void onModuleObjectsDetached( string_view moduleName );

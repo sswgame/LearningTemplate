@@ -255,7 +255,6 @@ namespace sw
         }
     } // namespace
 
-    SW_ENGINE_SUBSYSTEM_SLOT( XTestInputInjectorSubsystem );
     SW_ENGINE_SUBSYSTEM( XTestInputInjectorSubsystem, Shared, engine::kDefaultSubsystemFactory ); // 엔진 범위 서비스(아래 층이라 모듈 부분 `SW_MODULE_PROVIDER` 를 쓸 수 없다)
 
     SW_DEV_COMMAND( XTestInput, "input.xtest", "input.xtest move <x> <y> | button <1-9> <down|up|click> | key <keysym> <down|up|tap>",

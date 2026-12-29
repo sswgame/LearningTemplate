@@ -114,6 +114,5 @@ namespace sw
     }
 
     // 트랜스폼 칸 저장소 — 서비스 범위라 엔진 범위의 어느 컴포넌트보다 나중에 내려간다(범위 안의 순서는 서브시스템이 선언한 의존이 정한다).
-    SW_ENGINE_SUBSYSTEM_SLOT( SceneTransformStorageSubsystem );
     SW_ENGINE_SUBSYSTEM( SceneTransformStorageSubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

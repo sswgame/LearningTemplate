@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Platform/Window/SplashWindow.h"
@@ -23,12 +24,12 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "Splash", MemoryTag::EngineMisc );
+        SW_SUBSYSTEM_SLOT( SplashSubsystem, Optional, ScopeOnly );
         static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 창을 두지 않는다(등록 줄이 읽는다)
 
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override { _pSplash->dismiss(); }
         span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override;
 
         /** @brief 스플래시 창입니다. 띄우지 않았으면 빈 창이라 갱신 · 닫기가 값만 바꾼다(`SplashWindow`). */
         SplashWindow& getSplash() { return *_pSplash; }

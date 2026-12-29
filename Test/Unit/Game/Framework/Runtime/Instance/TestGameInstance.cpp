@@ -3,6 +3,8 @@
 #include "pch.h"
 
 #define SW_TEST_INTERNAL // 세션을 직접 세우느라 엔진 서비스(`AssetComposition`)를 찾는다
+#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
+#include "Engine/Base/Module/ModuleSubsystemAutoRegister.h"
 #include "Engine/Base/Subsystem/EngineSubsystems.h"
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
@@ -12,15 +14,16 @@
 #include "Engine/System/Config/Network/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
-#include "Game/Framework/Runtime/Base/Flow/IGame.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Subsystem/TickableGameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Core/Registry/ScopedChainHead.h"
 #include "Unit/Engine/Network/Session/LoopbackServerConfig.h"
 #include "Unit/Engine/Network/Session/NetSessionSubsystemTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
@@ -66,6 +69,7 @@ namespace
         uint32                         getInitializeOrder() const { return _initializeOrder; }
         bool                           wasContentConfigVisibleAtInitialize() const { return _pContentAtInitialize == &_contentConfig; }
         uint32                         getShutdownCount() const { return _shutdownCount; }
+        uint32                         getFirstSceneCount() const { return _firstSceneCount; }
         const sw::SubsystemCollection& getOwnScope() { return getGameScope(); }
         /** @brief 파생 프레임 훅이 불린 차례를 @p pOrder 에 적습니다. */
         void recordUpdateOrder( sw::vector<sw::string>* pOrder ) { _pUpdateOrder = pOrder; }
@@ -101,8 +105,8 @@ namespace
             }
             return false;
         }
-        /** @brief 수명 훅만 센다 — 씬 매니저가 없는 테스트라 첫 씬(바탕의 기본)을 요청하지 않는다. */
-        void startFirstScene() override {}
+        /** @brief 부른 수만 센다 — 씬 매니저가 없는 테스트라 첫 씬(바탕의 기본)을 요청하지 않는다. */
+        void startFirstScene() override { ++_firstSceneCount; }
         void onShutdown() override { ++_shutdownCount; }
         void onUpdate( sw::GameSeconds deltaTime ) override
         {
@@ -130,35 +134,75 @@ namespace
         LifecycleTestService             _otherService;
         uint32                           _initializeCount;
         uint32                           _shutdownCount;
+        uint32                           _firstSceneCount{ 0 };
         LifecycleTestStep                _step;
         sw::vector<sw::string>*          _pUpdateOrder{ nullptr };
     };
 
-    /** @brief 개발 부분이 불린 차례를 적습니다. */
+    /** @brief 모듈이 게임 인스턴스 범위에 등록한 부분들이 불린 차례입니다. 테스트 범위에 걸고 부분이 찾아 적는다(등록은 기본 생성이라 넘길 자리가 없다). */
+    struct UpdateOrderLog
+    {
+        sw::vector<sw::string> _listOrder;
+
+        static void append( const utf8* pStep ) { sw::GameInstanceSubsystem::getSubsystem<UpdateOrderLog>()._listOrder.push_back( pStep ); }
+    };
+
+    class RecordingClientSubsystem final : public sw::IGameClientSubsystem
+    {
+    public:
+        static constexpr sw::SubsystemSimulationState kSimulationState = sw::SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 테스트 기록
+
+        SW_SUBSYSTEM_NAME( "GameInstanceTestClient", sw::MemoryTag::Game );
+        void               update( sw::GameSeconds /*deltaTime*/ ) override { UpdateOrderLog::append( "client" ); }
+        [[nodiscard]] bool hasOwnFirstScene() const override { return true; }
+    };
+
+    /** @brief 같은 인터페이스를 공개하는 개발 부분 둘을 만들 틀입니다(@p kIndex 0 · 1). */
+    template <uint32 kIndex>
     class RecordingDevSubsystem final : public sw::IGameDevSubsystem
     {
     public:
-        explicit RecordingDevSubsystem( sw::vector<sw::string>& listOrder )
-            : _listOrder{ listOrder }
-        {
-        }
-        void update( sw::GameSeconds /*deltaTime*/ ) override { _listOrder.push_back( "devPart" ); }
+        static constexpr sw::SubsystemSimulationState kSimulationState = sw::SubsystemSimulationState::presentation(); ///< 키에 싣지 않는다: 테스트 기록
 
-    private:
-        sw::vector<sw::string>& _listOrder;
+        SW_SUBSYSTEM_NAME( kIndex == 0 ? "GameInstanceTestDev0" : "GameInstanceTestDev1", sw::MemoryTag::Game );
+        void shutdownSubsystem() override { UpdateOrderLog::append( kIndex == 0 ? "dev0Shutdown" : "dev1Shutdown" ); }
+        void update( sw::GameSeconds /*deltaTime*/ ) override { UpdateOrderLog::append( kIndex == 0 ? "dev0" : "dev1" ); }
     };
 
-    class RecordingDevSubsystemFactory final : public sw::IGameDevSubsystemFactory
+    /** @brief 위의 부분 셋을 등록한 모듈 하나입니다. 소멸이 내린다. */
+    class ScopedRecordingModule
     {
     public:
-        explicit RecordingDevSubsystemFactory( sw::vector<sw::string>& listOrder )
-            : _listOrder{ listOrder }
+        ScopedRecordingModule()
+            : _chainHead{ sw::ModuleSubsystemAutoRegister::getChain() }
+            , _dev0{ makeEmptyChainScope() }
+            , _dev1{ sw::ModuleSubsystemScope::GameInstance }
+            , _client{ sw::ModuleSubsystemScope::GameInstance }
         {
         }
-        [[nodiscard]] sw::unique_ptr<sw::IGameDevSubsystem> createDevSubsystem() override { return sw::make_unique<RecordingDevSubsystem>( _listOrder ); }
+        ~ScopedRecordingModule() { unmount(); }
+
+        ScopedRecordingModule( const ScopedRecordingModule& )            = delete;
+        ScopedRecordingModule& operator=( const ScopedRecordingModule& ) = delete;
+
+        [[nodiscard]] bool mount() { return getHost().mountModule( kModuleName, &_client ); }
+        void               unmount() { getHost().unmountModule( kModuleName ); }
 
     private:
-        sw::vector<sw::string>& _listOrder;
+        static constexpr const utf8* kModuleName = "GameInstanceTestModule";
+
+        static sw::ModuleRegistrationHostSubsystem& getHost() { return sw::engine::EngineScopeUtil::getSubsystem<sw::ModuleRegistrationHostSubsystem>(); }
+        /** @brief 첫 등록자의 다음 칸이 남의 등록자를 가리키지 않게 목록을 비우고 범위를 돌려줍니다(`_chainHead` 가 되돌린다). */
+        static sw::ModuleSubsystemScope makeEmptyChainScope()
+        {
+            sw::ModuleSubsystemAutoRegister::getChain().resetHead( nullptr );
+            return sw::ModuleSubsystemScope::GameInstance;
+        }
+
+        sw::test::ScopedChainHead<sw::ModuleSubsystemAutoRegister>                         _chainHead;
+        sw::ModuleSubsystemRegistration<RecordingDevSubsystem<0>, sw::IGameDevSubsystem>   _dev0;
+        sw::ModuleSubsystemRegistration<RecordingDevSubsystem<1>, sw::IGameDevSubsystem>   _dev1;
+        sw::ModuleSubsystemRegistration<RecordingClientSubsystem, sw::IGameClientSubsystem> _client; ///< 나중에 만든 것이 사슬의 머리다
     };
 
     /** @brief 지금 게임 범위와 넷 세션의 보안 제공자입니다 — 인스턴스가 서고 진 뒤에 같아야 하는 프로세스 상태다. */
@@ -353,29 +397,71 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
     game.shutdown();
 }
 
-/** @brief [GameInstanceTest] 프레임 순서 계약 — 끝난 세이브 요청의 완료가 파생 프레임 훅보다 먼저, 개발 부분은 파생 훅 뒤다(`GameInstance::update`) */
+/**
+ * @brief [GameInstanceTest] 프레임 순서 계약 — 끝난 세이브 요청의 완료가 파생 프레임 훅보다 먼저, 모듈이 등록한 부분은 파생 훅 뒤에 클라이언트 · 개발 차례다(`GameInstance::update`).
+ *        자기 장면을 띄운 클라이언트 부분이 있으면 첫 씬을 요청하지 않는다
+ */
 SW_TEST_CASE( GameInstanceTest, UpdateOrder )
 {
-    vector<string>               listOrder;
-    RecordingDevSubsystemFactory devFactory{ listOrder };
-    GameTimeScaleSubsystem       timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
+    UpdateOrderLog         log;
+    GameTimeScaleSubsystem timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     SubsystemCollection testScope;
-    SW_REQUIRE_TRUE( testScope.registerBorrowed<IGameDevSubsystemFactory>( &devFactory ) );
+    SW_REQUIRE_TRUE( testScope.registerBorrowed( &log ) );
     SW_REQUIRE_TRUE( testScope.registerBorrowed( &timeScale ) );
     const game::ScopedGameScope scoped{ testScope };
-    MemoryLocalStoreBackend     database;
-    LifecycleTestGame           game{ database, LifecycleTestStep::Succeed };
-    game.recordUpdateOrder( &listOrder );
+    ScopedRecordingModule       module;
+    SW_REQUIRE_TRUE( module.mount() );
+    MemoryLocalStoreBackend database;
+    LifecycleTestGame       game{ database, LifecycleTestStep::Succeed };
+    game.recordUpdateOrder( &log._listOrder );
     SW_REQUIRE_TRUE( game.initialize( nullptr ) );
-    const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&listOrder]( const LocalStoreCompletion& /*completion*/ )
-    { listOrder.push_back( "saveCompletion" ); } ) );
+    SW_EXPECT_EQUAL( 0u, game.getFirstSceneCount() );
+    const Subscription request = game.getSubsystem<LocalStoreSubsystem>().submitRead( "save/none", LocalStoreSubsystem::kGameSaveSeal, SW_DELEGATE_LAMBDA( LocalStoreSubsystem::CompletionFunction, [&log]( const LocalStoreCompletion& /*completion*/ )
+    { log._listOrder.push_back( "saveCompletion" ); } ) );
     game.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_REQUIRE_EQUAL( size_t( 5 ), log._listOrder.size() );
+    SW_EXPECT_EQUAL( string( "saveCompletion" ), log._listOrder[0] );
+    SW_EXPECT_EQUAL( string( "derived" ), log._listOrder[1] );
+    SW_EXPECT_EQUAL( string( "client" ), log._listOrder[2] );
+    SW_EXPECT_EQUAL( string( "dev0" ), log._listOrder[3] );
+    SW_EXPECT_EQUAL( string( "dev1" ), log._listOrder[4] );
     game.shutdown();
-    SW_REQUIRE_EQUAL( size_t( 3 ), listOrder.size() );
-    SW_EXPECT_EQUAL( string( "saveCompletion" ), listOrder[0] );
-    SW_EXPECT_EQUAL( string( "derived" ), listOrder[1] );
-    SW_EXPECT_EQUAL( string( "devPart" ), listOrder[2] );
+    SW_EXPECT_EQUAL( size_t( 7 ), log._listOrder.size() ); // 개발 부분 둘의 종료
+}
+
+/** @brief [GameInstanceTest] 모듈이 게임 인스턴스 범위에 등록한 부분은 도는 인스턴스에도 바로 서고, 모듈을 내리면 걷히며, 인스턴스를 다시 세우면 다시 선다 */
+SW_TEST_CASE( GameInstanceTest, ModuleSubsystemsFollowTheModuleAndTheInstance )
+{
+    UpdateOrderLog         log;
+    GameTimeScaleSubsystem timeScale;
+    timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
+    SubsystemCollection testScope;
+    SW_REQUIRE_TRUE( testScope.registerBorrowed( &log ) );
+    SW_REQUIRE_TRUE( testScope.registerBorrowed( &timeScale ) );
+    const game::ScopedGameScope scoped{ testScope };
+    ScopedRecordingModule       module;
+    MemoryLocalStoreBackend     database;
+    {
+        LifecycleTestGame game{ database, LifecycleTestStep::Succeed };
+        SW_REQUIRE_TRUE( game.initialize( nullptr ) );
+        SW_EXPECT_EQUAL( 1u, game.getFirstSceneCount() ); // 아직 모듈이 없다
+        SW_REQUIRE_TRUE( module.mount() );
+        game.update( GameSeconds{ 1.0f / 60.0f } );
+        SW_EXPECT_EQUAL( size_t( 3 ), log._listOrder.size() );
+        module.unmount();
+        SW_EXPECT_EQUAL( size_t( 5 ), log._listOrder.size() );
+        game.update( GameSeconds{ 1.0f / 60.0f } );
+        SW_EXPECT_EQUAL( size_t( 5 ), log._listOrder.size() );
+        SW_REQUIRE_TRUE( module.mount() );
+        game.shutdown();
+        SW_EXPECT_EQUAL( size_t( 7 ), log._listOrder.size() );
+    }
+    LifecycleTestGame next{ database, LifecycleTestStep::Succeed };
+    SW_REQUIRE_TRUE( next.initialize( nullptr ) );
+    next.update( GameSeconds{ 1.0f / 60.0f } );
+    SW_EXPECT_EQUAL( size_t( 10 ), log._listOrder.size() );
+    next.shutdown();
 }
 
 SW_TEST_FILE_END()

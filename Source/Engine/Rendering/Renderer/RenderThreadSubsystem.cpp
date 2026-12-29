@@ -2,7 +2,6 @@
 
 #include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
 
-#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Base/Subsystem/EngineSubsystemRegistration.h"
 #include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Rendering/Graphics/RHI/RHI.h"
@@ -46,11 +45,6 @@ namespace sw
             return;
         _renderThread->waitIdle( RHIWaitIdleReason::Shutdown );
         _renderThread->stop(); // 붙인 렌더 쪽 객체 셋을 함께 놓는다
-    }
-
-    SubsystemHostMask RenderThreadSubsystem::getSubsystemHost() const
-    {
-        return kSubsystemHost;
     }
 
     SW_ENGINE_SUBSYSTEM( RenderThreadSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )

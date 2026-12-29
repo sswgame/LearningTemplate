@@ -19,6 +19,7 @@
 #include "Editor/Base/Commands/EditorCommandInfo.h"
 #include "Editor/Base/Commands/EditorCommandTarget.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/ScopedEditorProfile.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -507,4 +508,6 @@ namespace sw::editor
     SW_DEFINE_EDITOR_EXTENSION_TYPE( EditorCommandRegistration )
 
     SW_EDITOR_GAME_STEP( SceneCommands, "sceneCommands", EditorGameStepOrder::kSceneCommands, &EditorCommandSubsystemInternal::run );
+
+    SW_EDITOR_SUBSYSTEM( EditorCommandSubsystem );
 } // namespace sw::editor

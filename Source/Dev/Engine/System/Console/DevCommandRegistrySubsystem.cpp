@@ -219,6 +219,5 @@ namespace sw
         VectorUtil::sort( outListName );
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( DevCommandRegistrySubsystem );
     SW_ENGINE_SUBSYSTEM( DevCommandRegistrySubsystem, Shared, engine::kDefaultSubsystemFactory );
 } // namespace sw

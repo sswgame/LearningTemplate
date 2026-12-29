@@ -37,7 +37,6 @@ namespace sw
     class AutosaveController;
     class ScopedGameFeature;
     class LocalStoreSubsystem;
-    class IGameDevSubsystem;
     class IGameStateHost;
     class GameObjectManager;
     class ItemCatalog;
@@ -154,7 +153,7 @@ namespace sw
          * @brief 파생 초기화(`onInitialize`)가 통과한 뒤 첫 씬을 엽니다. 기본은 gamesettings 의 첫 씬입니다(`GameSceneSubsystem::requestFirstScene` — `-gv_firstScene` > 타이틀 씬 > 시작 맵).
          * @details 언리얼 `UGameInstance::StartGameInstance` 가 설정의 기본 맵을 여는 자리다 — 게임마다 `onInitialize` 끝에 같은 요청을 적지 않는다. 시작 맵은 gamesettings 의 필수 칸이라
          *          없으면 읽기에서 멈춘다(폴백 없음). 요청 실패는 씬 흐름이 알리고, 살아 있는 월드 위에 다시 선 인스턴스(핫 리로드)는 요청하지 않는다. 에디터가 자기 시작 씬을 열면
-         *          그 요청이 뒤에 와서 이긴다. 첫 씬 대신 자기 장면을 세우는 게임(벤치)만 오버라이드한다.
+         *          그 요청이 뒤에 와서 이긴다. 첫 씬 대신 자기 장면을 세운 클라이언트 전용 부분(`IGameClientSubsystem::hasOwnFirstScene`)이 있으면 부르지 않는다.
          */
         virtual void startFirstScene();
         /** @brief 파생 종료 훅입니다. */
@@ -300,7 +299,7 @@ namespace sw
         struct StateHostPort;
 
         /**
-         * @brief `initialize` 의 단계를 차례로 돌립니다(게임 범위 걸기 → 팩 설정 적용 → 인스턴스 서브시스템 → 넷 세션 → 사운드 · 필수 데이터 → 자동 저장 → `onInitialize`).
+         * @brief `initialize` 의 단계를 차례로 돌립니다(게임 범위 걸기 → 팩 설정 적용 → 인스턴스 서브시스템 → 넷 세션 → 사운드 · 필수 데이터 → 자동 저장 → `onInitialize` → 게임 기능 → 모듈이 등록한 부분 → 첫 씬).
          * @details 멈춘 단계에서 바로 false 를 돌려주고, 거두기는 부르는 쪽(`initialize`)이 `shutdown` 한 번으로 한다 — 단계마다 되감기를 따로 적지 않는다.
          */
         [[nodiscard]] bool startInstance();
@@ -334,6 +333,9 @@ namespace sw
          * @details 캐릭터 외형을 쓰는 게임마다 같은 로드 · 서비스 걸기 · 핫 리로드를 손으로 짜지 않게 데이터가 정한다(언리얼 GameInstance 서브시스템처럼 바탕이 세운다). 못 읽으면 false(게임을 띄우지 않는다).
          */
         [[nodiscard]] bool loadDeclaredCharacterData();
+        /** @brief 게임 모듈이 이 인스턴스 범위에 등록한 부분마다 @p visit( TickableGameInstanceSubsystem& ) 를 부릅니다. 클라이언트 전용 부분이 먼저, 개발 전용 부분이 뒤다. 정의는 .cpp 에만 있다. */
+        template <class TVisit>
+        void visitTickableSubsystems( TVisit&& visit ) const;
         /** @brief `loadRequiredData` 의 경로를 만듭니다. 못 만들면 이유를 오류로 남기고 false 입니다. */
         [[nodiscard]] bool tryMakeRequiredDataPath( string_view typeLabel, string& outPath ) const;
         /** @brief 필수 데이터 @p assetID 를 읽지 못했음을 파일과 이유로 알립니다. */
@@ -369,7 +371,6 @@ namespace sw
         unique_ptr<AppearanceDataWatcher> _pAppearanceWatcher;   ///< 외형 데이터 핫 리로드(`update` 가 돌린다). 감시 창구가 없으면 비었다
         unique_ptr<AutosaveController>    _pAutosave;            ///< `autosaveSettings` 를 적은 게임의 자동 저장(게임 범위 서비스)
         unique_ptr<ScopedGameFeature>     _pGameFeatureScope;    ///< gamesettings `gameFeatures` 의 게임 범위 기능(`activateGameFeatures` 가 켜고 서브시스템 종료 뒤에 끈다)
-        unique_ptr<IGameDevSubsystem>     _pDevSubsystem;        ///< 게임 `Dev/` 의 개발 전용 부분(`IGameDevSubsystemFactory` — 배포 구성에는 공장이 없어 비었다). `onInitialize` 뒤에 서고 `onShutdown` 앞에 진다
         string                            _loadedAudioEvents;    ///< `loadAudioEvents` 가 올린 사운드 이벤트 파일 — `shutdown` 이 내린다(비면 올린 것 없음)
         vector<shared_ptr<const void>>    _listBoundCatalog;     ///< 범위의 칸에 건 카탈로그의 판들(`followScopedSubsystem` — 인스턴스와 함께 놓는다. 다시 읽기는 개발 구성에만 있다)
         vector<Delegate<void()>>          _listFollowedService;  ///< 다시 읽힌 카탈로그를 범위의 칸에 다시 거는 일(`followScopedSubsystem`)

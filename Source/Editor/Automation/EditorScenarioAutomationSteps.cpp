@@ -27,8 +27,8 @@
 #include "Editor/Base/Commands/Asset/EditorAssetFileCommands.h"
 #include "Editor/Base/Commands/Scene/EditorSceneCommands.h"
 #include "Editor/Base/EditorSubsystem.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Shell/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Shell/Input/EditorAutomationInput.h"
@@ -125,7 +125,6 @@ namespace sw::editor
         {
         public:
             SW_SUBSYSTEM_NAME( "EditorSelfTestStepSubsystem", MemoryTag::Editor );
-            static constexpr int32 kSubsystemOrder = 9510; ///< 자체 테스트 세션(9500) 뒤
 
             const AutomationStep* _pRequestedStep{ nullptr };                                  ///< 실행을 청한 단계(빌림 — 시나리오가 단계를 든다)
             void                  resetToFreshEditor() override { _pRequestedStep = nullptr; } // 앞 시나리오의 단계는 이미 사라졌다
@@ -771,7 +770,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SUBSYSTEM( EditorSelfTestStepSubsystem, EditorSelfTestStepSubsystem::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( EditorSelfTestStepSubsystem );
 
     SW_AUTOMATION_STEP( editorClick, "EditorClick", &EditorScenarioAutomationStepsInternal::runClick, AutomationStepSchema::of<EditorClickParams>( &EditorScenarioStepValidation::validateClick ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorClickParams> ).withStableWait(), Render );
     SW_AUTOMATION_STEP( editorDrag, "EditorDrag", &EditorScenarioAutomationStepsInternal::runDrag, AutomationStepSchema::of<EditorDragParams>( &EditorScenarioStepValidation::validateDrag ), AutomationStepDesc{}.withPrepare( &EditorScenarioAutomationStepsInternal::prepareMarks ).withStepReadiness( &EditorScenarioAutomationStepsInternal::waitUntilHoverReady<EditorDragParams> ).withStableWait(), Render );

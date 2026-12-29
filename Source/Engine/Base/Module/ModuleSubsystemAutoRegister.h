@@ -25,9 +25,10 @@ namespace sw
     ENUM()
     enum class ModuleSubsystemScope : uint8
     {
-        Process, ///< 프로세스 범위 — 범위 사슬의 뿌리(호스트가 넘긴 호스트 범위, 호스트 범위가 없는 실행은 코어 범위). 엔진 기동 단계 · 게임 인스턴스를 다시 세워도 남는다
-        Engine,  ///< 엔진 범위(기동 단계) — 엔진 기동 단계와 함께 내려간다
-        Count,   ///< 끝 표식(범위의 수)이라 범위가 아니다
+        Process,      ///< 프로세스 범위 — 범위 사슬의 뿌리(호스트가 넘긴 호스트 범위, 호스트 범위가 없는 실행은 코어 범위). 엔진 기동 단계 · 게임 인스턴스를 다시 세워도 남는다
+        Engine,       ///< 엔진 범위(기동 단계) — 엔진 기동 단계와 함께 내려간다
+        GameInstance, ///< 게임 인스턴스의 범위 — 인스턴스가 설 때마다 새로 서고 인스턴스와 함께 내려간다(`ModuleRegistrationHostSubsystem::mountGameInstance`)
+        Count,        ///< 끝 표식(범위의 수)이라 범위가 아니다
     };
 
     /**
@@ -48,16 +49,19 @@ namespace sw
         ModuleSubsystemAutoRegister* getNext() const { return _pNext; }
         /** @brief 서브시스템이 설 범위입니다. */
         ModuleSubsystemScope getTargetScope() const { return _targetScope; }
+        /** @brief 서브시스템이 도는 호스트입니다(형식의 `kSubsystemHost`). 겹치지 않는 호스트에서는 올린 쪽이 만들지 않는다 — 서지 않은 객체가 공개한 타입으로 찾히지 않게. */
+        SubsystemHostMask getSubsystemHost() const { return _host; }
         /** @brief 서브시스템을 만들어 모듈의 자식 범위 @p moduleScope 에 더하고, 등록이 고른 타입으로 공개합니다. 초기화는 부른 쪽이 범위째 한다. */
         virtual void addTo( SubsystemCollection& moduleScope ) const = 0;
 
     protected:
-        explicit ModuleSubsystemAutoRegister( ModuleSubsystemScope targetScope ) noexcept;
+        ModuleSubsystemAutoRegister( ModuleSubsystemScope targetScope, SubsystemHostMask host ) noexcept;
         ~ModuleSubsystemAutoRegister() = default;
 
     private:
         ModuleSubsystemAutoRegister* _pNext;
         ModuleSubsystemScope         _targetScope;
+        SubsystemHostMask            _host;
     };
 
     /**
@@ -70,7 +74,7 @@ namespace sw
     {
     public:
         explicit ModuleSubsystemRegistration( ModuleSubsystemScope targetScope ) noexcept // 정적 등록자 계약(`StaticAutoRegisterSite`)
-            : ModuleSubsystemAutoRegister{ targetScope }
+            : ModuleSubsystemAutoRegister{ targetScope, TSubsystem::kSubsystemHost }
         {
         }
 
@@ -98,7 +102,7 @@ namespace sw
     /**
      * @class ModuleProviderSubsystem
      * @brief 세울 일이 없는 창구 구현 @p TProvider 하나를 멤버로 들고 공개하는 모듈 서브시스템입니다(`SW_MODULE_PROVIDER`). 이름은 @p TProvider 의 `kModuleProviderName` 입니다.
-     *        수명은 늘 `Process` 다 — 게임 인스턴스 상태를 들게 되면 제 서브시스템(`SW_MODULE_SUBSYSTEM`)으로 옮긴다.
+     *        게임 인스턴스 상태를 들게 되면 제 서브시스템(`SW_MODULE_SUBSYSTEM`)으로 옮긴다.
      * @details 창구 구현이 `Subsystem` 과 인터페이스를 함께 상속하지 않게(다중 상속 금지 — 린트 `cpp-style`) 수명 짝을 맡는다. 세우거나 내릴 일이 있으면 제 서브시스템을 두고
      *          `getPublishedProvider` 로 구현을 낸다(`OpenSSLNetSecuritySubsystem`).
      */
@@ -118,12 +122,12 @@ namespace sw
 
 /**
  * @brief 서브시스템 @p TSubsystem 을 이 이미지의 모듈 서브시스템으로 등록합니다. @p targetScope 는 `ModuleSubsystemScope` 의 열거자 이름, 나머지는 공개할 타입입니다.
- *          수명은 엔진 등록과 같이 형식에서 읽는다(`kSubsystemLifetimeConsistent` — 키 선언 `kSimulationState` 가 있으면 두 함수를 재정의해야 하고, 없으면 재정의하지 않는다).
+ *        게임 인스턴스 상태의 선언도 엔진 등록과 같이 본다(`kGameInstanceStateConsistent`). 게임 인스턴스 범위의 것은 객체가 인스턴스와 함께 사라져 비울 상태가 없으므로 보지 않는다.
  * @details 예: `SW_MODULE_SUBSYSTEM( Process, OpenSSLNetSecuritySubsystem, INetSecurityProvider );` — 프로세스 범위에 서고 `INetSecurityProvider` 로 찾힌다.
  *          .cpp 의 `namespace sw` 안(함수 밖)에 둔다 — 타입 이름을 그 이름공간에서 찾는다. 유니티 빌드가 여러 .cpp 를 합쳐도 겹치지 않게 변수 이름에 타입 이름을 붙인다.
  */
 #define SW_MODULE_SUBSYSTEM( targetScope, TSubsystem, ... )                                                                                                                           \
-    static_assert( ::sw::kSubsystemLifetimeConsistent<TSubsystem>,                                                                                                                    \
+    static_assert( ::sw::ModuleSubsystemScope::targetScope == ::sw::ModuleSubsystemScope::GameInstance || ::sw::kGameInstanceStateConsistent<TSubsystem>,                             \
                    #TSubsystem ": a subsystem with kSimulationState overrides resetGameInstanceState and findGameInstanceStateName, a subsystem without it overrides none of them" ); \
     static const ::sw::ModuleSubsystemRegistration<TSubsystem, __VA_ARGS__> sw_moduleSubsystem_##TSubsystem                                                                           \
     {                                                                                                                                                                                 \

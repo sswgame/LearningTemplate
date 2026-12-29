@@ -10,6 +10,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Dev/Engine/System/Config/GameAutoplay.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
@@ -64,6 +65,7 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "GameAutoplaySubsystem", MemoryTag::EngineMisc );
+        SW_SUBSYSTEM_SLOT( GameAutoplaySubsystem, Optional, ScopeOnly );
 
         IGameAutoplayQuery& getQuery() { return _query; }
 

@@ -2,6 +2,7 @@
 
 #include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
@@ -25,6 +26,8 @@ namespace sw
     ModuleRegistrationHostSubsystem::ModuleRegistrationHostSubsystem( SubsystemCollection& processScope, SubsystemCollection& engineScope, SubsystemHostMask hostMask )
         : _pProcessScope{ &processScope }
         , _pEngineScope{ &engineScope }
+        , _pGameInstanceScope{ nullptr }
+        , _listGameInstanceModule{}
         , _hostMask{ hostMask }
         , _arrPhaseSubscriber{}
         , _mapHead{}
@@ -101,59 +104,104 @@ namespace sw
         _arrPhaseSubscriber[static_cast<uint32>( phase )].broadcast( moduleName );
     }
 
-    SubsystemCollection& ModuleRegistrationHostSubsystem::resolveScope( ModuleSubsystemScope scope ) const
+    SubsystemCollection* ModuleRegistrationHostSubsystem::findTargetScope( ModuleSubsystemScope scope ) const
     {
-        return scope == ModuleSubsystemScope::Process ? *_pProcessScope : *_pEngineScope;
+        switch ( scope )
+        {
+            case ModuleSubsystemScope::Process:
+                return _pProcessScope;
+            case ModuleSubsystemScope::Engine:
+                return _pEngineScope;
+            case ModuleSubsystemScope::GameInstance:
+                return _pGameInstanceScope;
+            case ModuleSubsystemScope::Count:
+                break;
+        }
+        return nullptr;
     }
 
     bool ModuleRegistrationHostSubsystem::mountModule( string_view moduleName, const ModuleSubsystemAutoRegister* pHead )
     {
-        // 사슬은 나중에 만든 것이 앞이다 — 만든 순서(정적 초기화 순서)로 더한다. 초기화 순서는 그와 상관없이 의존이 정한다.
-        vector<const ModuleSubsystemAutoRegister*> listAutoRegister;
-        for ( const ModuleSubsystemAutoRegister* pAutoRegister = pHead; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->getNext() )
-        {
-            listAutoRegister.push_back( pAutoRegister );
-        }
         bool bMounted = true;
         for ( uint8 scopeIndex = 0; scopeIndex < kScopeCount; ++scopeIndex )
         {
-            const ModuleSubsystemScope scope            = static_cast<ModuleSubsystemScope>( scopeIndex );
-            SubsystemCollection&       target           = resolveScope( scope );
-            bool                       bHasAutoRegister = false;
-            for ( const ModuleSubsystemAutoRegister* pAutoRegister : listAutoRegister )
+            const ModuleSubsystemScope                 scope = static_cast<ModuleSubsystemScope>( scopeIndex );
+            vector<const ModuleSubsystemAutoRegister*> listAutoRegister;
+            for ( const ModuleSubsystemAutoRegister* pAutoRegister = pHead; pAutoRegister != nullptr; pAutoRegister = pAutoRegister->getNext() )
             {
-                bHasAutoRegister = bHasAutoRegister || pAutoRegister->getTargetScope() == scope;
+                if ( pAutoRegister->getTargetScope() == scope )
+                    listAutoRegister.push_back( pAutoRegister );
             }
-            if ( bHasAutoRegister == false )
+            if ( listAutoRegister.empty() )
                 continue;
+            // 사슬은 나중에 만든 것이 앞이다 — 만든 순서(정적 초기화 순서)로 더한다. 초기화 순서는 그와 상관없이 의존이 정한다.
+            VectorUtil::reverse( listAutoRegister );
+
+            SubsystemCollection* const pTarget       = findTargetScope( scope );
+            const bool                 bGameInstance = scope == ModuleSubsystemScope::GameInstance;
+            const bool                 bAlreadyKept  = bGameInstance && VectorUtil::containsBy<&GameInstanceModule::_name>( _listGameInstanceModule, moduleName );
             // 같은 모듈을 내리지 않고 다시 올리면 앞 이미지의 서브시스템이 남는다 — 올리는 쪽의 잘못이라 덮지 않고 알린다.
-            if ( target.findChildScope( moduleName ) != nullptr )
+            const bool bAlreadyMounted = pTarget != nullptr && pTarget->findChildScope( moduleName ) != nullptr;
+            if ( bAlreadyKept || bAlreadyMounted )
             {
                 SW_LOG_ERROR_ID( "ModuleRegistrationHostSubsystem.ModuleMountedSubsystemsAgain", "Module '%#' mounted its subsystems again without unloading - the earlier image's subsystems stay", moduleName );
                 bMounted = false;
                 continue;
             }
-            SubsystemCollection& moduleScope = target.mountChildScope( moduleName );
-            for ( size_t index = listAutoRegister.size(); index > 0; --index )
-            {
-                if ( listAutoRegister[index - 1]->getTargetScope() == scope )
-                    listAutoRegister[index - 1]->addTo( moduleScope );
-            }
-            if ( moduleScope.initializeAll( _hostMask ) == false )
-            {
-                SW_LOG_ERROR_ID( "ModuleRegistrationHostSubsystem.ModuleSubsystemsFailed", "Module '%#' subsystems failed: %#", moduleName, moduleScope.getError().c_str() );
-                target.unmountChildScope( moduleName );
+            if ( pTarget != nullptr && mountInto( *pTarget, moduleName, listAutoRegister ) == false )
                 bMounted = false;
-            }
+            if ( bGameInstance )
+                _listGameInstanceModule.push_back( GameInstanceModule{ string{ moduleName }, std::move( listAutoRegister ) } );
         }
         return bMounted;
     }
 
+    bool ModuleRegistrationHostSubsystem::mountInto( SubsystemCollection& target, string_view moduleName, const vector<const ModuleSubsystemAutoRegister*>& listAutoRegister ) const
+    {
+        SubsystemCollection& moduleScope = target.mountChildScope( moduleName );
+        for ( const ModuleSubsystemAutoRegister* pAutoRegister : listAutoRegister )
+        {
+            if ( Subsystem::overlapsHostMask( pAutoRegister->getSubsystemHost(), _hostMask ) )
+                pAutoRegister->addTo( moduleScope );
+        }
+        if ( moduleScope.initializeAll( _hostMask ) )
+            return true;
+        SW_LOG_ERROR_ID( "ModuleRegistrationHostSubsystem.ModuleSubsystemsFailed", "Module '%#' subsystems failed: %#", moduleName, moduleScope.getError().c_str() );
+        target.unmountChildScope( moduleName );
+        return false;
+    }
+
     void ModuleRegistrationHostSubsystem::unmountModule( string_view moduleName )
     {
-        // 엔진 범위 쪽이 프로세스 범위 쪽을 찾을 수 있다 — 매단 반대 순서로 뗀다.
+        // 좁은 범위 쪽이 넓은 범위 쪽을 찾을 수 있다 — 매단 반대 순서로 뗀다.
+        if ( _pGameInstanceScope != nullptr )
+            _pGameInstanceScope->unmountChildScope( moduleName );
+        (void)VectorUtil::extractBy<&GameInstanceModule::_name>( _listGameInstanceModule, moduleName );
         _pEngineScope->unmountChildScope( moduleName );
         _pProcessScope->unmountChildScope( moduleName );
+    }
+
+    bool ModuleRegistrationHostSubsystem::mountGameInstance( SubsystemCollection& gameScope )
+    {
+        _pGameInstanceScope = &gameScope;
+        bool bMounted       = true;
+        for ( const GameInstanceModule& module : _listGameInstanceModule )
+        {
+            if ( mountInto( gameScope, module._name, module._listAutoRegister ) == false )
+                bMounted = false;
+        }
+        return bMounted;
+    }
+
+    void ModuleRegistrationHostSubsystem::unmountGameInstance( const SubsystemCollection& gameScope )
+    {
+        if ( _pGameInstanceScope != &gameScope )
+            return;
+        for ( size_t index = _listGameInstanceModule.size(); index-- > 0; )
+        {
+            _pGameInstanceScope->unmountChildScope( _listGameInstanceModule[index]._name );
+        }
+        _pGameInstanceScope = nullptr;
     }
 
     void* ModuleRegistrationHostSubsystem::findForModule( uint64 typeHash, ModuleLocatorType type ) const

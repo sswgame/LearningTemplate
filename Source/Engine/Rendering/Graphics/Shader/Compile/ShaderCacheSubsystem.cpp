@@ -578,6 +578,5 @@ namespace sw
         return true;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( ShaderCacheSubsystem );
     SW_ENGINE_SUBSYSTEM( ShaderCacheSubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

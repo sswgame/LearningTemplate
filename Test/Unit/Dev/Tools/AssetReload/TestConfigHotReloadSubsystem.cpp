@@ -32,7 +32,7 @@ namespace
 
     ConfigSubsystem& requireConfig()
     {
-        ConfigSubsystem* const pConfig = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>(); // 정적 칸이 없는 기동 범위 서브시스템이다
+        ConfigSubsystem* const pConfig = engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>();
         SW_EXPECT_TRUE( pConfig != nullptr ); // 테스트 호스트가 늘 세운다
         return *pConfig;
     }

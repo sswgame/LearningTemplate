@@ -14,6 +14,7 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/Frame/EngineFrameHooks.h"
+#include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
@@ -36,7 +37,8 @@ namespace sw
     {
     public:
         SW_SUBSYSTEM_NAME( "StartupCapture", MemoryTag::RenderCPU );
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터 UI 사진이 시작 인자 사진 장부에 알린다(`EditorUICaptureSubsystem`)
+        static constexpr SubsystemHostMask   kSubsystemHost       = EngineSubsystemHost::kClient;
+        static constexpr SubsystemVisibility kSubsystemVisibility = SubsystemVisibility::HostOnly; ///< 에디터 UI 사진이 시작 인자 사진 장부에 알린다(`EditorUICaptureSubsystem`)
 
         StartupCaptureSubsystem();
         ~StartupCaptureSubsystem() override;
@@ -44,7 +46,6 @@ namespace sw
         StartupCaptureSubsystem& operator=( const StartupCaptureSubsystem& ) = delete;
 
         span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override;
 
         /** @brief 이 종류의 사진을 찍겠다고 알립니다. 첫 사진이 끝나기 전에 부릅니다. */
         void expectCapture( StartupCaptureType type ) { (void)_expectedMask.fetch_or( static_cast<uint32>( type ) ); }

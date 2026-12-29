@@ -20,8 +20,8 @@
 #include "Editor/Base/Asset/AssetWriter.h"
 #include "Editor/Base/Commands/EditorCommandSubsystem.h"
 #include "Editor/Base/Config/EditorIconGlyphTable.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
-#include "Editor/Base/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Base/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/Subsystem/GameTimeScaleSubsystem.h"
@@ -37,8 +37,6 @@ namespace sw::editor
         {
             /** @brief 기본 출력 경로 번호의 상한입니다. 다 찼으면 사람이 녹화 폴더를 비운다. */
             static constexpr uint32 kDefaultOutputNumberCount = 10000;
-            /** @brief 확장 서브시스템 등록 순서입니다(베이크 서브시스템 9100 · 9110 뒤). */
-            static constexpr uint32 kSubsystemOrder = 9120;
 
             /** @brief 녹화를 시작하고 결과를 만듭니다. */
             static DevCommandResult start( EditorScenarioRecordSubsystem& recorder, string_view path )
@@ -114,7 +112,7 @@ namespace sw::editor
         };
     } // namespace
 
-    SW_EDITOR_SUBSYSTEM( EditorScenarioRecordSubsystem, EditorScenarioRecordSubsystemInternal::kSubsystemOrder );
+    SW_EDITOR_SUBSYSTEM( EditorScenarioRecordSubsystem );
 
     SW_DEV_COMMAND( ScenarioRecord, "scenario.record", "scenario.record start <Automation/...scenario.xml> | stop",
                     "Record live input into a scenario file (input steps only; add Expect steps by hand)", &EditorScenarioRecordSubsystemInternal::runRecord );

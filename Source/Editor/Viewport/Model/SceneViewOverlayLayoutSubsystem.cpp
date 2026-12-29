@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Editor/Base/Config/EditorPaths.h"
+#include "Editor/Base/EditorSubsystemRegistration.h"
 
 namespace sw::editor
 {
@@ -76,4 +77,6 @@ namespace sw::editor
         save();
         return true;
     }
+
+    SW_EDITOR_SUBSYSTEM( SceneViewOverlayLayoutSubsystem );
 } // namespace sw::editor

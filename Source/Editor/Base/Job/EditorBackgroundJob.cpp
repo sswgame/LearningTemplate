@@ -8,6 +8,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 namespace sw::editor
@@ -96,6 +97,8 @@ namespace sw::editor
         const EditorBackgroundJobSubsystem* pJobs = editor::EditorSubsystem::findSubsystem<EditorBackgroundJobSubsystem>();
         return pJobs != nullptr ? pJobs->getStopSource().getToken() : StopToken{};
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorBackgroundJobSubsystem );
 } // namespace sw::editor
 
 namespace sw

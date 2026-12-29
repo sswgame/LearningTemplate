@@ -11,6 +11,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Base/Subsystem/EngineSubsystemHost.h"
 #include "Engine/Data/Asset/Cache/SharedAssetCache.h"
@@ -34,6 +35,7 @@ namespace sw
     public:
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 항목이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "FrameRenderer", MemoryTag::RenderCPU );
+        SW_SUBSYSTEM_SLOT( FrameRendererSubsystem, Optional, HostOnly );                  // 에디터의 렌더 디버거가 컬링 수 · 가림 사본을 읽는다
         static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient; ///< 전용 서버는 만들지 않는다(등록 줄이 읽는다)
 
         /** @brief @p frameRenderer 를 넘겨받고(서비스 목록에는 호스트가 이미 등록했다) 패킷 빌더를 만듭니다. @p rhiSubsystem 은 이것보다 오래 산다. */
@@ -46,7 +48,6 @@ namespace sw
         SubsystemInitResult     initializeSubsystem() override;
         void                    shutdownSubsystem() override;
         span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override;
 
         FrameRenderer& getFrameRenderer() const { return *_frameRenderer; }
         /** @brief 화면 밖 씬(미리보기 · 캡처)마다의 렌더러입니다. 주 렌더러의 PSO 캐시를 빌려 쓰므로 주 렌더러보다 먼저 내린다. 렌더 스레드 객체다. */

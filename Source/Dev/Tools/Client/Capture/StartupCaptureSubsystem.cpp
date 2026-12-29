@@ -115,11 +115,6 @@ namespace sw
         return kArrDependency;
     }
 
-    SubsystemHostMask StartupCaptureSubsystem::getSubsystemHost() const
-    {
-        return EngineSubsystemHost::kClient;
-    }
-
     void StartupCaptureSubsystem::reportCaptureFinished( StartupCaptureType type, bool bWritten )
     {
         if ( bWritten == false )

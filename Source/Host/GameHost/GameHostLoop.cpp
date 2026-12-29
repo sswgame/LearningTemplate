@@ -478,7 +478,7 @@ namespace sw
         engine::EngineScopeUtil::linkModuleSubsystems( outScope, bGameModule );
         // 모듈이 공개한 서브시스템(`SW_MODULE_SUBSYSTEM` — GameFramework 의 암호 제공자 …)은 목록의 행이 아니다. 모듈 범위의 부모를 그 창구로 두어 타입으로 찾게 한다 —
         // 호스트 범위 자체를 부모로 두면 게임 모듈이 호스트 전용 서비스까지 본다. 에디터 모듈의 창구는 호스트 모듈에 보인다고 스스로 선언한 서브시스템
-        // (`SubsystemModuleVisibility::HostModules`: 설정 테이블, 개발 도구의 HUD · 리로드 집계 …)도 보므로 손 목록이 없다.
+        // (`SubsystemVisibility::HostOnly`: 설정 테이블, 개발 도구의 HUD · 리로드 집계 …)도 보므로 손 목록이 없다.
         const ModuleRegistrationHostSubsystem* const pRegistrationHost = engine::EngineScopeUtil::findSubsystem<ModuleRegistrationHostSubsystem>();
         if ( pRegistrationHost == nullptr )
             outScope.setParentScope( nullptr );

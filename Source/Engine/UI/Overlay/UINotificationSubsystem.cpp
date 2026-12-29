@@ -302,7 +302,6 @@ namespace sw
             (void)pParent->removeChild( pWidget ); // 부모에서 찾은 위젯이라 항상 제거된다
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( UINotificationSubsystem );
     SW_ENGINE_SUBSYSTEM( UINotificationSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         UINotificationSubsystem&    service  = scope.emplaceSubsystem<UINotificationSubsystem>();

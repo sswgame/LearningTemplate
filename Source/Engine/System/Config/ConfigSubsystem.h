@@ -22,6 +22,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
+#include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/System/Config/IConfig.h"
 
@@ -144,7 +145,7 @@ namespace sw
         REFLECT_BODY( DevReflect );
         /** @brief 서브시스템 이름입니다(다른 선언의 의존 칸이 이 상수를 가리킨다). */
         SW_SUBSYSTEM_NAME( "Config", MemoryTag::EngineMisc );
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 설정 감시 · 프로젝트 설정 창이 찾는다(게임 모듈은 볼 이유가 없다)
+        SW_SUBSYSTEM_SLOT( ConfigSubsystem, Optional, HostOnly ); // 에디터의 설정 감시 · 프로젝트 설정 창이 찾는다(게임 모듈은 볼 이유가 없다)
         ConfigSubsystem();
         ~ConfigSubsystem() override;
         ConfigSubsystem( const ConfigSubsystem& )            = delete;
@@ -194,8 +195,7 @@ namespace sw
             }
         }
 
-        // 호스트가 기동 때 만든 테이블은 엔진 기동 범위의 서브시스템이다 — 엔진은 `engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>()`, 에디터는 모듈 호스트가 에디터 서비스 범위에
-        // 건 것을 `editor::EditorSubsystem::findSubsystem<ConfigSubsystem>()` 로 찾는다(정적 창구를 두지 않는다). 서비스 목록에 올리지 않은 것은 게임 모듈이 볼 이유가 없기 때문이다.
+        // 엔진은 `engine::EngineScopeUtil::findSubsystem<ConfigSubsystem>()`, 에디터는 호스트 노출 칸(`HostOnly`)으로 걸린 것을 `editor::EditorSubsystem::findSubsystem<ConfigSubsystem>()` 로 찾는다.
 
         /**
          * @brief 필수 호스트 설정 하나를 @p source 에서 읽어 등록하고 포인터를 반환합니다. 없거나 틀리면 nullptr 이고, 부르는 쪽이 기동을 멈춥니다.
@@ -236,7 +236,7 @@ namespace sw
          * @brief 설정 하나를 파일에서 읽어 @p outConfig 에 담습니다. 테이블에 등록하지 않습니다.
          * @details 모듈이 정의한 설정 타입은 이쪽으로 읽어 그 모듈의 객체(서비스 · 키트)가 소유한다. 이 매니저는 엔진 서비스라 모듈보다 오래 사는데, 모듈이 내려간 뒤 그 타입의
          *          객체를 소멸시키면 가상 소멸자가 사라진 이미지로 들어가 죽는다. 등록하지 않으면 그럴 객체도 `_mapSource` 의 다시 읽는 함수(모듈 코드)도 남지 않는다.
-         *          매니저의 상태를 쓰지 않아 static 이다 — 매니저가 보이지 않는 게임 모듈(`SubsystemModuleVisibility::HostModules`)도 읽는다.
+         *          매니저의 상태를 쓰지 않아 static 이다 — 매니저가 보이지 않는 게임 모듈(`SubsystemVisibility::HostOnly`)도 읽는다.
          *          경로는 부르는 쪽이 경계에서 한 번 푼다. 프로젝트 루트 상대 글은 `resolveConfigPath` 를 거치고, 이미 절대인 경로는 그대로 넘긴다.
          * @return 없으면 `Missing`(로그 없음), 틀렸으면 `Invalid`(키 이름과 함께 오류를 남겼다)
          * @note 없는 파일은 정상 상태라 `readOptionalTextFile` 한 번으로 읽는다(있는지 묻고 읽지 않는다 - R7).

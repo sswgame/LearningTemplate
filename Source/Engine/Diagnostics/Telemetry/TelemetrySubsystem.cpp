@@ -521,6 +521,5 @@ namespace sw
         return _lastSubmittedJob;
     }
 
-    SW_ENGINE_SUBSYSTEM_SLOT( TelemetrySubsystem );
     SW_ENGINE_SUBSYSTEM( TelemetrySubsystem, Startup, engine::kDefaultSubsystemFactory );
 } // namespace sw

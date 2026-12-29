@@ -4,6 +4,7 @@
 
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 #include "Editor/Base/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Base/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -106,4 +107,6 @@ namespace sw::editor
     {
         return _arrEntry[context];
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorSelectionSyncSubsystem );
 } // namespace sw::editor

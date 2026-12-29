@@ -61,10 +61,10 @@ namespace sw
         // Subsystem — 화면 스택(문서 생성 · 다시 맞추기 · 컨텍스트)에 의존한다. 종료는 화면을 모두 지운다.
         /** @brief 서브시스템 이름입니다. */
         SW_SUBSYSTEM_NAME( "UIOffscreenScreensSubsystem", MemoryTag::UI );
-        SubsystemInitResult     initializeSubsystem() override;
-        void                    shutdownSubsystem() override;
-        span<const utf8* const> getSubsystemDependencies() const override;
-        SubsystemHostMask       getSubsystemHost() const override { return EngineSubsystemHost::kClient; }
+        static constexpr SubsystemHostMask kSubsystemHost = EngineSubsystemHost::kClient;
+        SubsystemInitResult                initializeSubsystem() override;
+        void                               shutdownSubsystem() override;
+        span<const utf8* const>            getSubsystemDependencies() const override;
 
         /**
          * @brief 문서 @p documentPath 를 화면 스택 밖에서 생성해 렌더 텍스처 @p targetPath(`rendertarget/...`)에 그립니다. 입력과 포커스가 없고 게임 UI 와 섞이지 않습니다.

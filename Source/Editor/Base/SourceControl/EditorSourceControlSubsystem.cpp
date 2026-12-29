@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -12,6 +13,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Job/EditorExternalToolJob.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
@@ -486,4 +488,7 @@ namespace sw::editor
             return string{ _pProvider->canLock() ? SW_LOCKEY( "EdStatus", "SourceControlReadOnlyCheckOut" ) : SW_LOCKEY( "EdStatus", "SourceControlReadOnly" ) };
         return {};
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorSourceControlSubsystem, []( SubsystemCollection& scope )
+    { (void)scope.emplaceSubsystem<EditorSourceControlSubsystem>( ProcessRoots::get()._project.str() ); } );
 } // namespace sw::editor

@@ -11,6 +11,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
+#include "Editor/Base/EditorSubsystemRegistration.h"
 #include "Editor/Base/Workspace/EditorSubsystems.h"
 
 #include <cstdlib>
@@ -102,4 +103,6 @@ namespace sw::editor
         VectorUtil::removeIf( _listNotification, []( const NotificationItem& item )
         { return item._elapsed >= item._duration; } );
     }
+
+    SW_EDITOR_SUBSYSTEM( EditorNotificationSubsystem );
 } // namespace sw::editor

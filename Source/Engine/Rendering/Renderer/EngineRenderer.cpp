@@ -5,7 +5,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -78,11 +77,6 @@ namespace sw
     EngineRendererSubsystem::EngineRendererSubsystem( SubsystemCollection& startupScope, RHISubsystem& rhiSubsystem, FrameRendererSubsystem& frameRendererSubsystem, RenderThreadSubsystem& renderThreadSubsystem )
         : _renderer{ startupScope, rhiSubsystem, frameRendererSubsystem, renderThreadSubsystem }
     {
-    }
-
-    SubsystemHostMask EngineRendererSubsystem::getSubsystemHost() const
-    {
-        return kSubsystemHost;
     }
 
     void EngineRenderer::onStartupFinished()
@@ -515,19 +509,7 @@ namespace sw
     SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::ScopedEngineSubsystemFactory& scope, engine::EngineSubsystemFactoryContext& /*build*/ )
     {
         EngineRendererSubsystem&    subsystem = scope.emplaceSubsystem<EngineRendererSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>() );
-        EngineRenderer&             renderer  = subsystem.getEngineRenderer();
-        [[maybe_unused]] const bool bExposed  = scope.exposeMember<IEngineRenderer>( subsystem, renderer );
+        [[maybe_unused]] const bool bExposed  = scope.exposeMember<IEngineRenderer>( subsystem, subsystem.getEngineRenderer() );
         SW_ASSERT( bExposed );
-
-        // 렌더러가 든 프로세스 수명 상태 가운데 앞 게임 인스턴스의 몫(감시 값의 누적 카운터 · 개발 지연 장치의 변형 PSO)을 인스턴스 경계에서 비우는 짝이다.
-        // 렌더러는 장치를 들어 프로세스 수명이라 경계 함수를 재정의할 수 없다(`kSubsystemLifetimeMatches`). 언리얼은 PIE 를 멈출 때 월드를 정리하며 월드에 매인 렌더 상태를 놓는다.
-        static constexpr const utf8* kArrDependency[] = { EngineRendererSubsystem::kSubsystemName };
-        EngineRenderer* const        pRenderer        = &renderer;
-        (void)scope.getScope().add( make_unique<DelegateGameInstanceSubsystem>(
-            "EngineRendererGameInstance", kArrDependency, EngineRendererSubsystem::kSubsystemHost,
-            SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::ResetDelegate, [pRenderer]( GameInstanceBoundary boundary )
-        { pRenderer->resetGameInstanceState( boundary ); } ),
-            SW_DELEGATE_LAMBDA( DelegateGameInstanceSubsystem::FindDelegate, [pRenderer]()
-        { return pRenderer->findGameInstanceStateName(); } ) ) );
     } );
 } // namespace sw

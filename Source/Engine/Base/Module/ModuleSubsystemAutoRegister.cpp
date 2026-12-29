@@ -6,9 +6,10 @@ namespace sw
 {
     SW_DEFINE_REGISTRATION_CHAIN( ModuleSubsystemAutoRegister::getChain, ModuleSubsystemAutoRegister )
 
-    ModuleSubsystemAutoRegister::ModuleSubsystemAutoRegister( ModuleSubsystemScope targetScope ) noexcept
+    ModuleSubsystemAutoRegister::ModuleSubsystemAutoRegister( ModuleSubsystemScope targetScope, SubsystemHostMask host ) noexcept
         : _pNext{ getChain().pushFront( this ) }
         , _targetScope{ targetScope }
+        , _host{ host }
     {
     }
 } // namespace sw
