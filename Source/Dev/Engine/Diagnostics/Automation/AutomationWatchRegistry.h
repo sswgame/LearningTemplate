@@ -61,6 +61,8 @@ namespace sw
 
         /** @brief 활성 씬 @p pManager 에서 @p target 을 고르기 규칙으로 찾아 둔 질의를 만듭니다. @p target 이 비면 대상이 없는 질의입니다. */
         [[nodiscard]] static AutomationWatchQuery make( const GameObjectManager* pManager, string_view target, string_view key );
+        /** @brief 이미 잡은 오브젝트 @p object 를 대상으로 하는 질의입니다. 이름으로 다시 찾지 않아 같은 이름이 여럿이어도 그 오브젝트다(디버그 HUD 의 대상). */
+        [[nodiscard]] static AutomationWatchQuery makeForObject( const GameObjectManager& manager, const GameObject& object );
 
         const GameObject* findTargetObject() const { return _pTargetObject; }
         /** @brief 대상 오브젝트입니다. 없으면 @p outValue 에 까닭(`getTargetProblem`)을 적고 nullptr 입니다 — 대상에서 컴포넌트가 아닌 것을 읽는 감시 값이 씁니다. */
@@ -154,6 +156,8 @@ namespace sw
     public:
         /** @brief 이름이 `<group>.` 으로 시작하는 씬 감시 값(대상이 필요 없고 바깥 일을 따르지 않는 것)을 등록 순서로 모읍니다. 디버그 HUD 범주가 보인다. */
         SW_DEV_ENGINE_API static void collectSceneWatches( string_view group, vector<const AutomationWatchRegistration*>& outListWatch );
+        /** @brief @p object 의 컴포넌트가 적은 감시 값(`FUNCTION( Watch )` · `PROPERTY( Watch )`) 가운데 키가 필요 없고 바깥 일을 따르지 않는 것을 컴포넌트 차례로 모읍니다. `makeForObject` 질의로 읽는다. */
+        SW_DEV_ENGINE_API static void collectObjectWatches( const GameObject& object, vector<const AutomationWatchRegistration*>& outListWatch );
         /** @brief 감시 값 하나를 읽습니다. 씬 감시 값은 `_pManager` 만 쓰고 수를 냅니다. 값이 없으면 false 입니다. */
         [[nodiscard]] SW_DEV_ENGINE_API static bool read( const AutomationWatchRegistration& registration, const AutomationWatchQuery& query, AutomationWatchValue& outValue );
         /** @brief 단계의 `watch` 칸이 가리키는 등록입니다. 칸이 없거나 그 이름의 등록이 없으면 nullptr 입니다. */

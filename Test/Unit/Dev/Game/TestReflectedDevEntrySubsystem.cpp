@@ -1,6 +1,8 @@
 // ReflectedDevEntrySubsystemTest — `FUNCTION( Watch | DevCommand )` · `PROPERTY( Watch )` 메타데이터만으로 감시 값 · 개발 명령 줄이 서고, 감시 값은 대상 오브젝트의 컴포넌트를 이름으로 찾아 읽는다(nogpu).
 #include "pch.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Game/ReflectedDevEntrySubsystem.h"
 
@@ -122,6 +124,15 @@ SW_TEST_CASE( ReflectedDevEntrySubsystemTest, WatchReadsTheTargetComponent )
     // 씬에 그 형식이 없으면 값이 없다
     GameObjectManager emptyManager;
     SW_EXPECT_FALSE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::make( &emptyManager, {}, {} ), value ) );
+
+    // 오브젝트를 바로 쥔 질의는 이름으로 다시 찾지 않고, 모으기는 키가 필요하거나 바깥 일을 따르는 것을 뺀다
+    vector<const AutomationWatchRegistration*> listWatch;
+    AutomationWatchRegistry::collectObjectWatches( *pLater, listWatch );
+    SW_EXPECT_EQUAL( size_t{ 2 }, listWatch.size() );
+    SW_EXPECT_TRUE( VectorUtil::contains( listWatch, pWatch ) );
+    SW_EXPECT_TRUE( VectorUtil::contains( listWatch, AutomationWatchRegistry::find( "Test.ReflectedHasLabel" ) ) );
+    SW_EXPECT_TRUE( AutomationWatchRegistry::read( *pWatch, AutomationWatchQuery::makeForObject( manager, *pLater ), value ) );
+    SW_EXPECT_EQUAL( 10.0, value._number );
 
     // `WallWatch` 는 등록의 벽시계 칸으로 간다
     const AutomationWatchRegistration* const pWallWatch = AutomationWatchRegistry::find( "Test.ReflectedLabelLength" );

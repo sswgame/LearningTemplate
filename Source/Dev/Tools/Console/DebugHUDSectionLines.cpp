@@ -37,29 +37,21 @@ namespace sw
         }
     }
 
-    void DebugHUDSectionLines::writeWatches( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer )
-    {
-        if ( section._pWatchGroup == nullptr )
-            return;
-        vector<const AutomationWatchRegistration*> listWatch;
-        AutomationWatchRegistry::collectSceneWatches( section._pWatchGroup, listWatch );
-        const AutomationWatchQuery query = AutomationWatchQuery::make( engine::ActiveSceneUtil::findActiveObjectManager(), {}, {} );
-        for ( const AutomationWatchRegistration* pWatch : listWatch )
-        {
-            AutomationWatchValue value;
-            if ( AutomationWatchRegistry::read( *pWatch, query, value ) == false )
-                writer.addLine( pWatch->_pName, "-" ); // 지금 낼 값이 없다(씬이 없음 등)
-            else if ( value._bText )
-                writer.addLine( pWatch->_pName, value.getText() ); // 열거자 이름
-            else
-                writer.addLineFormat( pWatch->_pName, "%.2f", value._number );
-        }
-    }
-
     namespace
     {
         struct DebugHUDSectionLinesInternal
         {
+            static void writeWatch( const AutomationWatchRegistration& watch, const AutomationWatchQuery& query, DebugHUDSectionWriter& writer )
+            {
+                AutomationWatchValue value;
+                if ( AutomationWatchRegistry::read( watch, query, value ) == false )
+                    writer.addLine( watch._pName, "-" ); // 지금 낼 값이 없다(씬이 없음 등)
+                else if ( value._bText )
+                    writer.addLine( watch._pName, value.getText() ); // 열거자 이름
+                else
+                    writer.addLineFormat( watch._pName, "%.2f", value._number );
+            }
+
             /** @brief 명령 @p pCommand 의 섹션 인자를 등록부에서 찾습니다. 등록부 · 섹션이 없으면 실패입니다. */
             [[nodiscard]] static expected<const DebugHUDSectionRegistration*, DevCommandFailure> findSection( const utf8* pCommand, const string& name )
             {
@@ -176,6 +168,30 @@ namespace sw
             }
         };
     } // namespace
+
+    void DebugHUDSectionLines::writeWatches( const DebugHUDSectionRegistration& section, DebugHUDSectionWriter& writer )
+    {
+        if ( section._pWatchGroup == nullptr )
+            return;
+        vector<const AutomationWatchRegistration*> listWatch;
+        AutomationWatchRegistry::collectSceneWatches( section._pWatchGroup, listWatch );
+        const AutomationWatchQuery query = AutomationWatchQuery::make( engine::ActiveSceneUtil::findActiveObjectManager(), {}, {} );
+        for ( const AutomationWatchRegistration* pWatch : listWatch )
+        {
+            DebugHUDSectionLinesInternal::writeWatch( *pWatch, query, writer );
+        }
+    }
+
+    void DebugHUDSectionLines::writeObjectWatches( const GameObjectManager& manager, const GameObject& object, DebugHUDSectionWriter& writer )
+    {
+        vector<const AutomationWatchRegistration*> listWatch;
+        AutomationWatchRegistry::collectObjectWatches( object, listWatch );
+        const AutomationWatchQuery query = AutomationWatchQuery::makeForObject( manager, object );
+        for ( const AutomationWatchRegistration* pWatch : listWatch )
+        {
+            DebugHUDSectionLinesInternal::writeWatch( *pWatch, query, writer );
+        }
+    }
 
     SW_DEV_SCENE_COMMAND( DebugHUDPrint, "hud.print", "hud.print <section> [filter]", "Run one debug HUD section once and print its lines to the log (no HUD needed; Output Log and scenarios read it)",
                           &DebugHUDSectionLinesInternal::runPrint );
