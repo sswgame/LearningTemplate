@@ -72,6 +72,7 @@ namespace sw
         const uint32 blockMask  = bShared ? kSharedBlockMask : ~kStateFree;
         const uint32 sleeperBit = bShared ? kSharedSleeperBit : kExclusiveSleeperBit;
         uint32       spin       = 0;
+        uint32       backoff    = 1;
         bool         bSlept     = false;
         uint32       state      = _state.load( std::memory_order_relaxed );
         while ( true )
@@ -87,9 +88,13 @@ namespace sw
             }
             if ( spin < kSpinLimit )
             {
-                ++spin;
-                ThreadUtil::pauseCPU();
-                state = _state.load( std::memory_order_relaxed );
+                for ( uint32 pause = 0; pause < backoff; ++pause )
+                {
+                    ThreadUtil::pauseCPU();
+                }
+                spin += backoff;
+                backoff = backoff < kBackoffLimit ? backoff * 2 : kBackoffLimit;
+                state   = _state.load( std::memory_order_relaxed );
                 continue;
             }
             if ( ( state & sleeperBit ) == 0 )

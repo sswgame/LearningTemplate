@@ -27,7 +27,7 @@ namespace sw
      * @details 순수 스핀(TTAS)이면 쥔 스레드가 선점될 때 기다리는 쪽 전부가 퀀텀 내내 코어를 태운다 — 코어보다 스레드가 많거나
      *          (Android big.LITTLE) 구간 안에서 힙 할당 · 사용자 생성자가 돌면 커진다. 언리얼이 `FCriticalSection` 스핀에서
      *          `UE::FMutex`(짧게 스핀한 뒤 주소 대기로 잠드는 잠금)로 옮긴 것과 같은 선택이다(잠든 깃발은 Drepper "Futexes Are Tricky" 의 mutex3).
-     *          어느 방식이든 약 2 us 뒤에는 잠들므로, 쥔 쪽이 파일을 읽는 동안에도 기다리는 쪽은 코어를 쓰지 않는다.
+     *          어느 방식이든 수십 us 뒤에는 잠들므로, 쥔 쪽이 파일을 읽는 동안에도 기다리는 쪽은 코어를 쓰지 않는다.
      *          공유 모드는 쓰기 우선이다: 기다리는 독점이 있으면 새 공유는 그 뒤에 선다(읽기가 이어져도 쓰기가 굶지 않는다).
      *          그래서 공유로 쥔 채 다시 공유로 잡으면 멈출 수 있고, 검사 구성은 그 재잠금을 늘 멈춘다.
      *          잠금 계약 분석(`SW_GUARDED_BY( _spinLock )`)이 보는 잠금이다 — 가드는 `scoped_lock<spin_lock>` · `shared_lock<spin_lock>`(`scoped_lock.h`).
@@ -39,10 +39,13 @@ namespace sw
     {
     public:
         /**
-         * @brief 잠들기 전에 도는 `pauseCPU` 횟수(약 2 us, `TaskSubsystem` 의 대기 스핀과 같은 예산)입니다.
+         * @brief 잠들기 전에 도는 `pauseCPU` 횟수(수십 us)입니다. 한 번에 도는 수는 1 에서 `kBackoffLimit` 까지 두 배씩 는다.
          * @details Config JSON 이 아니라 상수인 까닭: 설정을 읽기 전(정적 초기화) · 읽은 뒤(정적 소멸)에도 쓰는 Core 잠금이다. 언리얼 `FMutex` 도 상수다.
+         *          값은 `ConcurrencyBenchTest` 로 골랐다: 64 번을 하나씩 돌던 때보다 16 스레드 다툼이 `spin_lock` 155 → 29, `mutex` 147 → 53 ns 다(짧은 구간에서 잠들고 깨우는 비용이 사라진다).
          */
-        static constexpr uint32 kSpinLimit = 64;
+        static constexpr uint32 kSpinLimit = 1024;
+        /** @brief 상태를 한 번 다시 읽기 전에 도는 `pauseCPU` 의 상한입니다. 다투는 스레드들이 같은 캐시 줄을 매번 당겨 가지 않게 한다. */
+        static constexpr uint32 kBackoffLimit = 64;
 
         /** @brief 해제 상태로 둡니다. */
         spin_lock() = default;

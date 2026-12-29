@@ -100,6 +100,7 @@ SW_TEST_CASE( TickDispatchOrderBench, ElementOrder, ._pTags = "bench", ._pDisabl
     }
     const int64 scatteredNanos = Internal::measureBatch( listElement );
     SW_LOG_INFO_ID( "TickDispatchOrderBench.Cost", "%# elements: creation order %# ns, scattered %# ns", Internal::kObjectCount, orderedNanos, scatteredNanos );
+    SW_EXPECT_TRUE( orderedNanos > 0 && scatteredNanos > 0 );
 }
 
 /** @brief [TickDispatchOrderBench] 파괴 · 재생성을 되풀이한 씬의 프레임 비용 */
@@ -135,6 +136,7 @@ SW_TEST_CASE( TickDispatchOrderBench, FrameAfterChurn, ._pTags = "bench", ._pDis
     }
     const int64 rebuiltNanos = Internal::measureUpdate( manager );
     SW_LOG_INFO_ID( "TickDispatchOrderBench.Cost", "%# movers per update: fresh %# ns, after churn %# ns", Internal::kObjectCount, freshNanos, rebuiltNanos );
+    SW_EXPECT_TRUE( freshNanos > 0 && rebuiltNanos > 0 );
 }
 
 /** @brief [TickDispatchOrderBench] 자기 루트를 오브젝트를 거쳐 쓸 때와 칸 참조로 쓸 때의 프레임 비용 */
@@ -155,6 +157,7 @@ SW_TEST_CASE( TickDispatchOrderBench, SlotWrite, ._pTags = "bench", ._pDisabledR
     const int64 chainedNanos = Internal::measureUpdate( chained );
     const int64 directNanos  = Internal::measureUpdate( direct );
     SW_LOG_INFO_ID( "TickDispatchOrderBench.Cost", "%# movers per update: through owner %# ns, slot ref %# ns", Internal::kObjectCount, chainedNanos, directNanos );
+    SW_EXPECT_TRUE( chainedNanos > 0 && directNanos > 0 );
 }
 
 SW_TEST_FILE_END()
